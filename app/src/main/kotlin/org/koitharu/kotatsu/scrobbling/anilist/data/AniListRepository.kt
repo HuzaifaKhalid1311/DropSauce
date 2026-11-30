@@ -15,11 +15,13 @@ import org.koitharu.kotatsu.parsers.InternalParsersApi
 import org.koitharu.kotatsu.parsers.util.await
 import org.koitharu.kotatsu.parsers.util.json.getStringOrNull
 import org.koitharu.kotatsu.parsers.util.json.mapJSON
+import org.koitharu.kotatsu.parsers.util.json.toStringSet
 import org.koitharu.kotatsu.parsers.util.parseJson
 import org.koitharu.kotatsu.parsers.util.toIntUp
 import org.koitharu.kotatsu.scrobbling.common.data.ScrobblerRepository
 import org.koitharu.kotatsu.scrobbling.common.data.ScrobblerStorage
 import org.koitharu.kotatsu.scrobbling.common.data.ScrobblingEntity
+import org.koitharu.kotatsu.scrobbling.common.domain.isTitleMatch
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerManga
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerMangaInfo
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerMangaType
@@ -112,6 +114,19 @@ class AniListRepository @Inject constructor(
 		return db.getScrobblingDao().delete(ScrobblerService.ANILIST.id, mangaId)
 	}
 
+	override suspend fun deleteRate(entity: ScrobblingEntity) {
+		val response = try {
+			doRequest(REQUEST_MUTATION, "DeleteMediaListEntry(id: ${entity.id}) { deleted }")
+		} catch (e: GraphQLException) {
+			// AniList answers an entry that is already gone with a "Not Found." error: the outcome we wanted
+			if (e.messages.any { it.contains("not found", ignoreCase = true) }) return
+			throw e
+		}
+		check(response.getJSONObject("data").getJSONObject("DeleteMediaListEntry").getBoolean("deleted")) {
+			"AniList did not delete entry ${entity.id}"
+		}
+	}
+
 	override fun logout() {
 		storage.clear()
 	}
@@ -129,7 +144,13 @@ class AniListRepository @Inject constructor(
 					title {
 						userPreferred
 						native
+						english
+						romaji
 					}
+					synonyms
+					format
+					startDate { year }
+					chapters
 					coverImage {
 						medium
 					}
@@ -287,20 +308,19 @@ class AniListRepository @Inject constructor(
 
 	private fun ScrobblerManga(json: JSONObject, sourceTitle: String): ScrobblerManga {
 		val title = json.getJSONObject("title")
+		val titles = title.keys().asSequence().mapNotNull { title.getStringOrNull(it) }.toList() +
+			json.optJSONArray("synonyms")?.toStringSet().orEmpty()
 		return ScrobblerManga(
 			id = json.getLong("id"),
 			name = title.getString("userPreferred"),
 			altName = title.getStringOrNull("native"),
 			cover = json.getJSONObject("coverImage").getString("medium"),
 			url = json.getString("siteUrl"),
-			isBestMatch = sourceTitle.let {
-				title.keys().forEach { key ->
-					if (title.getStringOrNull(key)?.equals(it, ignoreCase = true) == true) {
-						return@let true
-					}
-				}
-				false
-			},
+			isBestMatch = isTitleMatch(sourceTitle, titles),
+			kind = json.getStringOrNull("format"),
+			year = json.optJSONObject("startDate")?.optInt("year")?.takeIf { it > 0 },
+			chapters = json.optInt("chapters").takeIf { it > 0 },
+			titles = titles,
 		)
 	}
 

@@ -201,6 +201,9 @@ class BrokenSourcesMigrationFragment :
 		val appBar = (requireActivity() as AppBarOwner).appBar
 		val offsetListener = AppBarLayout.OnOffsetChangedListener { bar, verticalOffset ->
 			view.updatePadding(bottom = bar.totalScrollRange + verticalOffset)
+			// Moved mid-layout (snapping back, the list resizing), the new padding would otherwise wait for the
+			// next scroll, leaving the bottom button pushed partly off screen
+			if (view.isInLayout) view.post { view.requestLayout() }
 		}
 		appBar.addOnOffsetChangedListener(offsetListener)
 		viewLifecycleOwner.lifecycle.addObserver(object : DefaultLifecycleObserver {
@@ -792,7 +795,7 @@ private fun MigrationProgressBanner(progress: AutoFixService.Progress) {
 }
 
 @Composable
-private fun SourceSectionHeader(
+internal fun SourceSectionHeader(
 	title: String,
 	isChecked: Boolean? = null,
 	onToggle: (() -> Unit)? = null,
@@ -945,7 +948,7 @@ private fun SourceCheckboxRow(
 }
 
 @Composable
-private fun SourceDivider() {
+internal fun SourceDivider() {
 	HorizontalDivider(
 		modifier = Modifier.padding(start = 68.dp, end = 16.dp),
 		thickness = 1.dp,

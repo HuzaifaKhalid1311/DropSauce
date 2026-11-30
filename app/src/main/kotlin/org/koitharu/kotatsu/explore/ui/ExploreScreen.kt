@@ -650,8 +650,8 @@ private fun ExtensionsToolbar(
 ) {
 	val isMultiKind = kinds.size > 1
 	val switcher = @Composable {
-		KindSwitcherPill(
-			kinds = kinds,
+		PagerSwitcherPill(
+			titles = kinds.map { stringResource(if (it) R.string.store_kind_novel else R.string.store_kind_manga) },
 			counts = counts,
 			pagerState = pagerState,
 			enabled = enabled,
@@ -755,25 +755,25 @@ private fun SingleKindBadge(
 	}
 }
 
+/** Two pager-synced tabs in a capsule with a gliding highlight; also used by Link your library's results. */
 @Composable
-private fun KindSwitcherPill(
-	kinds: List<Boolean>,
+internal fun PagerSwitcherPill(
+	titles: List<String>,
 	counts: List<Int>,
 	pagerState: PagerState,
-	enabled: Boolean,
-	onLongClick: () -> Unit,
+	enabled: Boolean = true,
+	onLongClick: (() -> Unit)? = null,
 ) {
 	val scope = rememberCoroutineScope()
 	val haptic = rememberHapticEffect()
 	val colors = MaterialTheme.colorScheme
 	val motion = MaterialTheme.motionScheme
-	val titles = kinds.map { stringResource(if (it) R.string.store_kind_novel else R.string.store_kind_manga) }
 	// Only flip composition state once at the halfway point; the capsule itself glides in drawBehind.
-	val selectedTab by remember(pagerState, kinds.size) {
+	val selectedTab by remember(pagerState, titles.size) {
 		derivedStateOf {
 			(pagerState.currentPage + pagerState.currentPageOffsetFraction)
 				.roundToInt()
-				.coerceIn(0, (kinds.size - 1).coerceAtLeast(0))
+				.coerceIn(0, (titles.size - 1).coerceAtLeast(0))
 		}
 	}
 	val tabWidths = remember { intArrayOf(0, 0) }

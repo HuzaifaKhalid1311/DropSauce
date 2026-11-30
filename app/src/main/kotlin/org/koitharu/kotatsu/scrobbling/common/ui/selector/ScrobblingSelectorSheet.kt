@@ -99,6 +99,14 @@ class ScrobblingSelectorSheet :
 		onBackPressedDispatcher.addCallback(viewLifecycleOwner, searchBackCallback)
 		initTabs()
 		initTypeTabs()
+		if (viewModel.isBulkPick) {
+			// Link your library works on one tracker: what is being linked, and where, takes the tabs' place
+			binding.textViewBulkTitle.text = viewModel.manga.title
+			viewModel.availableScrobblers.firstOrNull()?.let {
+				binding.imageViewTracker.setImageResource(it.scrobblerService.iconResId)
+			}
+		}
+		setSearchExpanded(false)
 
 		viewModel.content.observe(viewLifecycleOwner, listAdapter)
 		viewModel.selectedItemId.observe(viewLifecycleOwner) {
@@ -236,7 +244,8 @@ class ScrobblingSelectorSheet :
 	// the field takes the whole bar (tabs and done step aside).
 	private fun setSearchExpanded(expanded: Boolean) {
 		val binding = viewBinding ?: return
-		binding.tabs.isVisible = !expanded
+		binding.tabs.isVisible = !expanded && !viewModel.isBulkPick
+		binding.layoutBulkTitle.isVisible = !expanded && viewModel.isBulkPick
 		binding.buttonDone.isVisible = !expanded
 		binding.searchView.updateLayoutParams<LinearLayout.LayoutParams> {
 			width = if (expanded) 0 else LinearLayout.LayoutParams.WRAP_CONTENT

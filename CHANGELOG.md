@@ -2,11 +2,16 @@
 
 ## Unreleased
 
+### New
+- Link your whole library to a tracker in one go, instead of one title at a time
+- Unlinking a tracker can also remove the title from your list on its website
+
 ### Improved
 - Redesigned the updates feed, with last updated time, source filters and clearing read entries
 - Pop-up messages always show above the nav bar now, and you can swipe them down to dismiss
 - History's date sections are more compact, and you can fold them all at once too
 - Migrating extensions keeps manga and novels apart, picks the match with most chapters and shows chapter differences
+- Tracker search results show the type, year and chapter count, so the right one's easy to spot
 
 ### Fixed
 - SFW only mode still showing titles from 18+ extensions in favourites, history, feed and suggestions

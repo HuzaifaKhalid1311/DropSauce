@@ -9,6 +9,12 @@ data class ScrobblerManga(
 	val cover: String?,
 	val url: String,
 	val isBestMatch: Boolean,
+	/** The tracker's own format label (manga, light_novel, ONE_SHOT…), as it sends it. */
+	val kind: String? = null,
+	val year: Int? = null,
+	val chapters: Int? = null,
+	/** Every title the tracker lists for it, for telling a related result from an unrelated one. */
+	val titles: List<String> = emptyList(),
 ) : ListModel {
 
 	override fun areItemsTheSame(other: ListModel): Boolean {

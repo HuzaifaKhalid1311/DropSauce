@@ -149,6 +149,15 @@ abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
 	@Query("SELECT COUNT(DISTINCT manga_id) FROM favourites WHERE deleted_at = 0")
 	abstract fun observeMangaCount(): Flow<Int>
 
+	/** Library titles in live [categoryIds], oldest first so a bulk run walks the library in the order it was built. */
+	@Query(
+		"SELECT favourites.manga_id FROM favourites INNER JOIN favourite_categories " +
+			"ON favourite_categories.category_id = favourites.category_id " +
+			"WHERE favourites.deleted_at = 0 AND favourite_categories.deleted_at = 0 AND favourites.category_id IN (:categoryIds) " +
+			"GROUP BY favourites.manga_id ORDER BY MIN(favourites.created_at)",
+	)
+	abstract suspend fun findMangaIdsInCategories(categoryIds: Collection<Long>): List<Long>
+
 	@Query("SELECT * FROM favourites WHERE manga_id = :mangaId AND deleted_at = 0")
 	abstract suspend fun findAllRaw(mangaId: Long): List<FavouriteEntity>
 

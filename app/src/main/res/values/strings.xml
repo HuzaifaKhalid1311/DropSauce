@@ -1405,4 +1405,57 @@
 	<string name="deselect_all">Deselect all</string>
 	<string name="expand_all">Expand all</string>
 	<string name="collapse_all">Collapse all</string>
+    <string name="bulk_track">Link your library</string>
+    <string name="bulk_track_summary">Link all your titles to your trackers in one go</string>
+    <string name="bulk_track_information">How it works</string>
+    <string name="bulk_track_info">Pick a tracker and the categories to link, then scan. The scan only searches the tracker, so nothing changes on your list yet. Titles with the exact same name are ticked for you; everything else waits in Needs you, where you can tap a title to pick the right entry. When you\'re happy, link the ticked titles. Both steps keep going in the background, at the pace the tracker allows. You can link another tracker afterwards</string>
+    <string name="bulk_track_no_trackers">Sign in to a tracker in the tracking settings first</string>
+    <string name="bulk_track_all_linked">Everything is linked</string>
+    <string name="bulk_track_scan">Scan library</string>
+    <string name="bulk_track_scanning">Scanning your library</string>
+    <string name="bulk_track_scanning_progress">Scanning %1$d of %2$d</string>
+    <string name="bulk_track_scan_done">Library scan finished</string>
+    <string name="bulk_track_ready">Tick what looks right, then link</string>
+    <string name="bulk_track_linking">Linking your library</string>
+    <string name="bulk_track_linking_progress">Linking %1$d of %2$d</string>
+    <string name="bulk_track_link_done">Library linking finished</string>
+    <string name="bulk_track_paused">Paused</string>
+    <string name="bulk_track_continue_scan">Continue scanning</string>
+    <string name="bulk_track_continue_link">Continue linking</string>
+    <string name="bulk_track_tab_needs_you">Needs you</string>
+    <string name="bulk_track_tab_matched">Matched</string>
+    <string name="bulk_track_nothing_needs_you">Nothing needs you</string>
+    <string name="bulk_track_nothing_matched">No matches yet</string>
+    <string name="bulk_track_not_found">No match found, tap to search</string>
+    <string name="bulk_track_error">Couldn\'t search, tap to try again</string>
+    <string name="bulk_track_duplicate">Already used by %s</string>
+    <string name="bulk_track_linked_state">Linked</string>
+    <string name="bulk_track_link_failed">Couldn\'t link, it\'ll be retried</string>
+    <plurals name="bulk_track_titles">
+        <item quantity="one">%d title</item>
+        <item quantity="other">%d titles</item>
+    </plurals>
+    <plurals name="bulk_track_to_link">
+        <item quantity="one">%d title to link</item>
+        <item quantity="other">%d titles to link</item>
+    </plurals>
+    <plurals name="bulk_track_link_button">
+        <item quantity="one">Link %d title</item>
+        <item quantity="other">Link %d titles</item>
+    </plurals>
+    <plurals name="bulk_track_matched">
+        <item quantity="one">%d matched</item>
+        <item quantity="other">%d matched</item>
+    </plurals>
+    <plurals name="bulk_track_needs_you">
+        <item quantity="one">%d needs you</item>
+        <item quantity="other">%d need you</item>
+    </plurals>
+    <plurals name="bulk_track_linked">
+        <item quantity="one">%d linked</item>
+        <item quantity="other">%d linked</item>
+    </plurals>
+    <string name="unlink">Unlink</string>
+    <string name="unlink_tracker_title">Unlink from %s?</string>
+    <string name="also_remove_from_tracker">Also remove it from your %s list</string>
 </resources>

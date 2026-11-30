@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.scrobbling.kitsu.data
 
+import org.koitharu.kotatsu.scrobbling.common.data.deleteRemote
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import okhttp3.FormBody
@@ -15,12 +16,14 @@ import org.koitharu.kotatsu.parsers.util.await
 import org.koitharu.kotatsu.parsers.util.json.getFloatOrDefault
 import org.koitharu.kotatsu.parsers.util.json.getIntOrDefault
 import org.koitharu.kotatsu.parsers.util.json.getStringOrNull
+import org.koitharu.kotatsu.parsers.util.json.toStringSet
 import org.koitharu.kotatsu.parsers.util.json.mapJSON
 import org.koitharu.kotatsu.parsers.util.parseJson
 import org.koitharu.kotatsu.parsers.util.urlEncoded
 import org.koitharu.kotatsu.scrobbling.common.data.ScrobblerRepository
 import org.koitharu.kotatsu.scrobbling.common.data.ScrobblerStorage
 import org.koitharu.kotatsu.scrobbling.common.data.ScrobblingEntity
+import org.koitharu.kotatsu.scrobbling.common.domain.isTitleMatch
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerManga
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerMangaInfo
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerMangaType
@@ -92,6 +95,10 @@ class KitsuRepository(
 		storage.clear()
 	}
 
+	override suspend fun deleteRate(entity: ScrobblingEntity) {
+		okHttp.deleteRemote("$BASE_WEB_URL/api/edge/library-entries/${entity.id}")
+	}
+
 	override suspend fun unregister(mangaId: Long) {
 		return db.getScrobblingDao().delete(ScrobblerService.KITSU.id, mangaId)
 	}
@@ -109,15 +116,18 @@ class KitsuRepository(
 		return response.getJSONArray("data").mapJSON { jo ->
 			val attrs = jo.getJSONObject("attributes")
 			val titles = attrs.getJSONObject("titles").valuesToStringList()
+			val allTitles = titles + attrs.optJSONArray("abbreviatedTitles")?.toStringSet().orEmpty()
 			ScrobblerManga(
 				id = jo.getAsLong("id"),
 				name = titles.first(),
 				altName = titles.drop(1).joinToString(),
 				cover = attrs.getJSONObject("posterImage").getStringOrNull("small").orEmpty(),
 				url = "$BASE_WEB_URL/manga/${attrs.getString("slug")}",
-				isBestMatch = titles.any {
-					it.equals(query, ignoreCase = true)
-				}
+				isBestMatch = isTitleMatch(query, allTitles),
+				kind = attrs.getStringOrNull("subtype"),
+				year = attrs.getStringOrNull("startDate")?.take(4)?.toIntOrNull(),
+				chapters = attrs.optInt("chapterCount").takeIf { it > 0 },
+				titles = allTitles,
 			)
 		}
 	}

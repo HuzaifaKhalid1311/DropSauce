@@ -27,7 +27,9 @@ class ShikimoriInterceptor(private val storage: ScrobblerStorage) : Interceptor 
 		if (!isAuthRequest && response.code == HttpURLConnection.HTTP_UNAUTHORIZED) {
 			throw ScrobblerAuthRequiredException(ScrobblerService.SHIKIMORI)
 		}
-		if (!response.isSuccessful && !response.isRedirect) {
+		// A DELETE of an entry that is already gone is what the caller wanted; deleteRemote treats it as done
+		val isGoneAlready = sourceRequest.method == "DELETE" && response.code == HttpURLConnection.HTTP_NOT_FOUND
+		if (!response.isSuccessful && !response.isRedirect && !isGoneAlready) {
 			throw IOException("${response.code} ${response.message}")
 		}
 		return response
