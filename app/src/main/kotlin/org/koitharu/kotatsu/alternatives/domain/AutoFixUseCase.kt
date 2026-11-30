@@ -34,7 +34,7 @@ class AutoFixUseCase @Inject constructor(
 	/**
 	 * @param targets source names in priority order. Null is the library "Fix" action: only a broken
 	 * entry is replaced, by the healthy match with the most chapters among every enabled source.
-	 * Otherwise the entry is always replaced, by the first working match in [targets] order.
+	 * Otherwise the entry is always replaced, by the working match in [targets] with the most chapters.
 	 */
 	suspend operator fun invoke(mangaId: Long, targets: List<String>? = null): Pair<Manga, Manga?> {
 		val seed = loadSeed(mangaId)
@@ -71,8 +71,9 @@ class AutoFixUseCase @Inject constructor(
 		return found.sortedBy { targets.indexOf(it.source.name) }
 	}
 
-	/** The first candidate whose first chapter actually serves pages. */
-	suspend fun pickWorking(candidates: List<Manga>): Manga? = candidates.firstOrNull { it.isHealthy() }
+	/** The candidate with the most chapters whose first chapter actually serves pages; ties go by [candidates] order. */
+	suspend fun pickWorking(candidates: List<Manga>): Manga? =
+		candidates.sortedByDescending { it.chaptersCount() }.firstOrNull { it.isHealthy() }
 
 	private suspend fun Manga.isHealthy(): Boolean = runCatchingCancellable {
 		val repo = mangaRepositoryFactory.create(source)

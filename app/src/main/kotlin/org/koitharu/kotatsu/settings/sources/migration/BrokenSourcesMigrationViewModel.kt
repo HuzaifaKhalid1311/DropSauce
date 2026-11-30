@@ -29,6 +29,7 @@ import org.koitharu.kotatsu.core.model.MangaSource
 import org.koitharu.kotatsu.core.model.getStoredTitleOrNull
 import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.kotatsumigration.data.KotatsuSourceMap
+import org.koitharu.kotatsu.lnreader.LnPluginManager
 import org.koitharu.kotatsu.mihon.MihonExtensionManager
 import org.koitharu.kotatsu.settings.sources.catalog.ExternalExtensionRepoRepository
 import org.koitharu.kotatsu.settings.sources.catalog.ExtensionStoreManager
@@ -38,6 +39,7 @@ import javax.inject.Inject
 class BrokenSourcesMigrationViewModel @Inject constructor(
 	private val database: MangaDatabase,
 	private val extensionManager: MihonExtensionManager,
+	private val lnPluginManager: LnPluginManager,
 	private val extensionRepoRepository: ExternalExtensionRepoRepository,
 	private val extensionStoreManager: ExtensionStoreManager,
 	private val kotatsuSourceMap: KotatsuSourceMap,
@@ -82,7 +84,9 @@ class BrokenSourcesMigrationViewModel @Inject constructor(
 						}
 					}
 				}
-				SourceMetadata(installedIds, repositoryIcons)
+				lnPluginManager.initialize()
+				val installedPlugins = lnPluginManager.getAll().mapTo(hashSetOf()) { it.name }
+				SourceMetadata(installedIds, repositoryIcons, installedPlugins)
 			}
 			database.getMangaDao().observeLibrarySourceUsage().collect { usages ->
 				val sources = withContext(Dispatchers.IO) { buildOptions(usages, metadata) }
@@ -113,11 +117,13 @@ class BrokenSourcesMigrationViewModel @Inject constructor(
 			} else {
 				null
 			}
-			val represented = when (mihonId) {
-				null -> mappedLegacySource != null
-				else -> mihonId in metadata.installedIds ||
+			val represented = when {
+				mihonId != null -> mihonId in metadata.installedIds ||
 					mihonId in metadata.repositoryIcons ||
 					kotatsuSourceMap.resolveById(mihonId) != null
+				// Novel plugins: only an uninstalled one belongs in Recommended
+				usage.source.startsWith(LN_PREFIX) -> usage.source in metadata.installedPlugins
+				else -> mappedLegacySource != null
 			}
 			val representedSourceId = mihonId ?: mappedLegacySource?.sourceId
 			val title = usage.sourceTitle
@@ -131,6 +137,7 @@ class BrokenSourcesMigrationViewModel @Inject constructor(
 				title = title,
 				mangaCount = usage.mangaCount,
 				isUnavailable = !represented,
+				isNovel = source.isNovelSource,
 				iconSourceKey = when {
 					mihonId != null -> usage.source
 					mappedLegacySource != null ->
@@ -155,6 +162,11 @@ class BrokenSourcesMigrationViewModel @Inject constructor(
 		}
 	}
 
+	/** Manga and novels are migrated apart: each kind lists its own extensions on both steps. */
+	fun setNovelScope(isNovel: Boolean) {
+		_state.update { it.copy(isNovelScope = isNovel) }
+	}
+
 	fun clearSelection() {
 		_state.update { it.copy(selectedSources = emptySet(), step = MigrationStep.SOURCES) }
 	}
@@ -174,7 +186,7 @@ class BrokenSourcesMigrationViewModel @Inject constructor(
 
 	/** Raw source keys behind the "from" selection. */
 	fun selectedSourceKeys(): Set<String> = _state.value.let { current ->
-		current.sources.filter { it.key in current.selectedSources }.flatMapTo(linkedSetOf()) { it.sourceKeys }
+		current.scopedSources.filter { it.key in current.selectedSources }.flatMapTo(linkedSetOf()) { it.sourceKeys }
 	}
 
 	/** Checked targets in priority order, as source names. */
@@ -182,12 +194,12 @@ class BrokenSourcesMigrationViewModel @Inject constructor(
 		current.targets.map { it.name }.filter { it in current.checkedTargets }
 	}
 
-	/** Step 2: every enabled source of the kinds being migrated, all ticked, in Explore's order. */
+	/** Step 2: every enabled source of the kind being migrated, all ticked, in Explore's order. */
 	fun openTargets() {
 		val from = selectedSourceKeys()
-		val kinds = from.mapTo(hashSetOf()) { MangaSource(it).isNovelSource }
+		val isNovel = _state.value.isNovelScope
 		val targets = sourcesRepository.getEnabledSources()
-			.filter { it.name !in from && it.isNovelSource in kinds }
+			.filter { it.name !in from && it.isNovelSource == isNovel }
 			.map { TargetOption(it.name, it.getTitle(context), it) }
 		_state.update {
 			it.copy(
@@ -236,7 +248,7 @@ class BrokenSourcesMigrationViewModel @Inject constructor(
 		}
 	}
 
-	/** Step 3 (manual): searches each entry in turn and pre-picks the first working match. */
+	/** Step 3 (manual): searches each entry in turn and pre-picks the working match with the most chapters. */
 	fun startReview() {
 		val sourceKeys = selectedSourceKeys().toList()
 		val targets = checkedTargets()
@@ -305,6 +317,7 @@ class BrokenSourcesMigrationViewModel @Inject constructor(
 
 	private companion object {
 		const val MIHON_PREFIX = "MIHON_"
+		const val LN_PREFIX = "LN_"
 	}
 }
 
@@ -312,7 +325,8 @@ internal fun mergeLibrarySourceOptions(
 	options: List<LibrarySourceOption>,
 ): List<LibrarySourceOption> {
 	return options
-			.groupBy { it.title.trim().lowercase() }
+			// A manga and a novel extension can share a name; they stay apart
+			.groupBy { (if (it.isNovel) "novel:" else "") + it.title.trim().lowercase() }
 			.map { (canonicalKey, group) ->
 				val iconSource = group.firstOrNull { !it.isUnavailable && it.iconUrl != null }
 					?: group.firstOrNull { !it.isUnavailable }
@@ -325,6 +339,7 @@ internal fun mergeLibrarySourceOptions(
 					isUnavailable = group.all { it.isUnavailable },
 					iconSourceKey = iconSource.iconSourceKey,
 					iconUrl = iconSource.iconUrl,
+					isNovel = group.first().isNovel,
 				)
 			}
 			.sortedBy { it.title.lowercase() }
@@ -350,7 +365,15 @@ data class BrokenSourcesMigrationState(
 	val review: List<ReviewItem> = emptyList(),
 	val reviewTotal: Int = 0,
 	val isMigrating: Boolean = false,
+	val isNovelScope: Boolean = false,
 ) {
+	/** The first step's list for the chosen kind; ticks on the other kind are kept but ignored. */
+	val scopedSources: List<LibrarySourceOption>
+		get() = sources.filter { it.isNovel == isNovelScope }
+
+	val hasScopedSelection: Boolean
+		get() = scopedSources.any { it.key in selectedSources }
+
 	val isReviewSearching: Boolean
 		get() = review.size < reviewTotal || review.any { it.candidates == null }
 }
@@ -381,9 +404,11 @@ data class LibrarySourceOption(
 	val isUnavailable: Boolean,
 	val iconSourceKey: String,
 	val iconUrl: String?,
+	val isNovel: Boolean = false,
 )
 
 private data class SourceMetadata(
 	val installedIds: Set<Long>,
 	val repositoryIcons: Map<Long, String>,
+	val installedPlugins: Set<String>,
 )

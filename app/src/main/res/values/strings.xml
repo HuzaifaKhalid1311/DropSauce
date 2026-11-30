@@ -987,7 +987,6 @@
     <string name="migration_progress_pattern" translatable="false">%1$d / %2$d</string>
     <string name="migration_progress_summary">%1$d replaced, %2$d failed</string>
     <string name="recommended">Recommended</string>
-    <string name="mihon_sources">Mihon sources</string>
     <string name="no_sources_to_migrate">No catalog sources found</string>
     <string name="no_sources_to_migrate_summary">Sources will appear here when favorites or history contain manga from them.</string>
     <string name="broken_sources_migration_started">Source migration started in the background</string>
@@ -1005,6 +1004,10 @@
     <plurals name="manga_count">
         <item quantity="one">%d manga</item>
         <item quantity="other">%d manga</item>
+    </plurals>
+    <plurals name="novel_count">
+        <item quantity="one">%d novel</item>
+        <item quantity="other">%d novels</item>
     </plurals>
     <string name="missing_storage_permission">There is no permission to access manga on external storage</string>
     <string name="last_used">Last used</string>

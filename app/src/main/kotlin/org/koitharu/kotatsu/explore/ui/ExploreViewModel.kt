@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -266,11 +267,15 @@ class ExploreViewModel @Inject constructor(
 		return result
 	}
 
-	private fun getSuggestionFlow(): Flow<List<Manga>?> = isSuggestionsEnabled.flatMapLatest { isEnabled ->
+	private fun getSuggestionFlow(): Flow<List<Manga>?> = combine(
+		isSuggestionsEnabled,
+		settings.observeAsFlow(AppSettings.KEY_CONTENT_FILTER) { isNsfwContentDisabled },
+		::Pair,
+	).flatMapLatest { (isEnabled, skipNsfw) ->
 		if (isEnabled) {
 			// Observe the suggestions reactively so the carousel refreshes in place when suggestions
 			// are regenerated (e.g. from the Suggestions screen) instead of staying stale until restart.
-			suggestionRepository.observeRandomList(SUGGESTIONS_COUNT)
+			suggestionRepository.observeRandomList(SUGGESTIONS_COUNT, skipNsfw)
 				.catch { emit(emptyList()) }
 				.onStart<List<Manga>?> { emit(null) }
 		} else {

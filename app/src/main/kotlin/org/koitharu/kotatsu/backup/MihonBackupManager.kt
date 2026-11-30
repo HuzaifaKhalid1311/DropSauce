@@ -57,6 +57,8 @@ import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.model.MangaSource
+import org.koitharu.kotatsu.core.model.isNsfw
 
 @Singleton
 class MihonBackupManager @Inject constructor(
@@ -462,7 +464,7 @@ class MihonBackupManager @Inject constructor(
                     url = item.url,
                     publicUrl = item.url,
                     rating = -1f,
-                    isNsfw = false,
+                    isNsfw = MangaSource(sourceName).isNsfw(),
                     contentRating = null,
                     coverUrl = item.thumbnailUrl.orEmpty(),
                     largeCoverUrl = null,

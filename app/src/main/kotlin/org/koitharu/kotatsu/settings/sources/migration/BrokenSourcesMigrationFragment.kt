@@ -14,6 +14,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,6 +28,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.FilterChip
+import org.koitharu.kotatsu.parsers.model.Manga
+import org.koitharu.kotatsu.core.nav.router
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.res.colorResource
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.LoadingIndicator
@@ -57,7 +68,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.core.view.MenuProvider
-import androidx.core.view.doOnDetach
 import androidx.core.view.updatePadding
 import androidx.fragment.app.viewModels
 import com.google.android.material.appbar.AppBarLayout
@@ -91,6 +101,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.zIndex
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.core.model.chaptersCount
@@ -130,8 +142,9 @@ class BrokenSourcesMigrationFragment :
 					imageLoader = imageLoader,
 					onToggle = viewModel::toggle,
 					onToggleRecommended = {
-						viewModel.toggleAll(state.sources.filter { it.isUnavailable }.map { it.key })
+						viewModel.toggleAll(state.scopedSources.filter { it.isUnavailable }.map { it.key })
 					},
+					onNovelScopeChange = viewModel::setNovelScope,
 					onOpenSource = { source ->
 						(requireActivity() as SettingsActivity).openFragment(
 							SourceMangaListFragment::class.java,
@@ -144,6 +157,8 @@ class BrokenSourcesMigrationFragment :
 					onMoveTarget = viewModel::moveTarget,
 					onManualReviewChange = viewModel::setManualReview,
 					onPickReplacement = ::showReplacementPicker,
+					onPreviewReplacement = { router.openDetails(it) },
+					onSkipReplacement = { viewModel.chooseReplacement(it.seed.id, null) },
 					onCancel = AutoFixService::cancel,
 					onConfirm = ::onConfirm,
 				)
@@ -188,7 +203,9 @@ class BrokenSourcesMigrationFragment :
 			view.updatePadding(bottom = bar.totalScrollRange + verticalOffset)
 		}
 		appBar.addOnOffsetChangedListener(offsetListener)
-		view.doOnDetach { appBar.removeOnOffsetChangedListener(offsetListener) }
+		viewLifecycleOwner.lifecycle.addObserver(object : DefaultLifecycleObserver {
+			override fun onDestroy(owner: LifecycleOwner) = appBar.removeOnOffsetChangedListener(offsetListener)
+		})
 		// Back walks the steps before it leaves the screen.
 		val backCallback = requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner) {
 			viewModel.back()
@@ -231,19 +248,22 @@ private fun BrokenSourcesMigrationScreen(
 	imageLoader: ImageLoader,
 	onToggle: (String) -> Unit,
 	onToggleRecommended: () -> Unit,
+	onNovelScopeChange: (Boolean) -> Unit,
 	onOpenSource: (LibrarySourceOption) -> Unit,
 	onToggleTarget: (String) -> Unit,
 	onToggleAllTargets: () -> Unit,
 	onMoveTarget: (Int, Int) -> Unit,
 	onManualReviewChange: (Boolean) -> Unit,
 	onPickReplacement: (ReviewItem) -> Unit,
+	onPreviewReplacement: (Manga) -> Unit,
+	onSkipReplacement: (ReviewItem) -> Unit,
 	onCancel: () -> Unit,
 	onConfirm: () -> Unit,
 ) {
 	// A background migration locks the setup steps; a review in progress is this screen's own work.
 	val isBusy = progress != null && state.step != MigrationStep.REVIEW
-	val unavailableSources = state.sources.filter(LibrarySourceOption::isUnavailable)
-	val mihonSources = state.sources.filterNot(LibrarySourceOption::isUnavailable)
+	val unavailableSources = state.scopedSources.filter(LibrarySourceOption::isUnavailable)
+	val mihonSources = state.scopedSources.filterNot(LibrarySourceOption::isUnavailable)
 
 	Column(
 		modifier = Modifier.fillMaxSize(),
@@ -267,6 +287,10 @@ private fun BrokenSourcesMigrationScreen(
 			MigrationProgressBanner(progress)
 		}
 
+		if (state.step == MigrationStep.SOURCES) {
+			ScopeChips(isNovel = state.isNovelScope, enabled = !isBusy, onChange = onNovelScopeChange)
+		}
+
 		Box(
 			modifier = Modifier
 				.fillMaxWidth()
@@ -287,6 +311,8 @@ private fun BrokenSourcesMigrationScreen(
 					state = state,
 					imageLoader = imageLoader,
 					onPick = onPickReplacement,
+					onPreview = onPreviewReplacement,
+					onSkip = onSkipReplacement,
 				)
 
 				state.isLoading -> Box(
@@ -296,7 +322,7 @@ private fun BrokenSourcesMigrationScreen(
 					LoadingIndicator()
 				}
 
-				state.sources.isEmpty() -> Box(
+				state.scopedSources.isEmpty() -> Box(
 					modifier = Modifier.fillMaxSize().padding(24.dp),
 					contentAlignment = Alignment.Center,
 				) {
@@ -342,7 +368,7 @@ private fun BrokenSourcesMigrationScreen(
 					if (mihonSources.isNotEmpty()) {
 						item {
 							SourceSectionHeader(
-								title = stringResource(R.string.mihon_sources),
+								title = stringResource(R.string.installed),
 								topPadding = 28.dp,
 							)
 						}
@@ -385,7 +411,7 @@ private fun BrokenSourcesMigrationScreen(
 				Button(
 					onClick = if (isBusy) onCancel else onConfirm,
 					enabled = isBusy || when (state.step) {
-						MigrationStep.SOURCES -> state.selectedSources.isNotEmpty()
+						MigrationStep.SOURCES -> state.hasScopedSelection
 						MigrationStep.TARGETS -> state.checkedTargets.isNotEmpty()
 						MigrationStep.REVIEW -> !state.isReviewSearching && !state.isMigrating && chosenCount > 0
 					},
@@ -413,6 +439,34 @@ private fun BrokenSourcesMigrationScreen(
 					)
 				}
 			}
+		}
+	}
+}
+
+/** Manga or novels: each kind is migrated on its own, from its own extensions to its own extensions. */
+@Composable
+private fun ScopeChips(isNovel: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+	Row(
+		modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+		horizontalArrangement = Arrangement.spacedBy(8.dp),
+	) {
+		for ((novel, title, icon) in listOf(
+			Triple(false, R.string.content_type_manga, R.drawable.ic_scope_manga),
+			Triple(true, R.string.content_type_novel, R.drawable.ic_scope_novel),
+		)) {
+			FilterChip(
+				selected = isNovel == novel,
+				onClick = { onChange(novel) },
+				enabled = enabled,
+				label = { Text(stringResource(title)) },
+				leadingIcon = {
+					Icon(
+						painter = painterResource(icon),
+						contentDescription = null,
+						modifier = Modifier.size(FilterChipDefaults.IconSize),
+					)
+				},
+			)
 		}
 	}
 }
@@ -541,6 +595,8 @@ private fun ReviewList(
 	state: BrokenSourcesMigrationState,
 	imageLoader: ImageLoader,
 	onPick: (ReviewItem) -> Unit,
+	onPreview: (Manga) -> Unit,
+	onSkip: (ReviewItem) -> Unit,
 ) {
 	Column(modifier = Modifier.fillMaxSize()) {
 		if (state.isReviewSearching) {
@@ -569,7 +625,13 @@ private fun ReviewList(
 				.nestedScroll(rememberNestedScrollInteropConnection()),
 		) {
 			items(state.review, key = { it.seed.id }) { item ->
-				ReviewRow(item = item, imageLoader = imageLoader, onClick = { onPick(item) })
+				ReviewRow(
+					item = item,
+					imageLoader = imageLoader,
+					onClick = { onPick(item) },
+					onPreview = onPreview,
+					onSkip = { onSkip(item) },
+				)
 				SourceDivider()
 			}
 			item { Spacer(Modifier.height(12.dp)) }
@@ -582,6 +644,8 @@ private fun ReviewRow(
 	item: ReviewItem,
 	imageLoader: ImageLoader,
 	onClick: () -> Unit,
+	onPreview: (Manga) -> Unit,
+	onSkip: () -> Unit,
 ) {
 	val context = LocalContext.current
 	val shown = item.choice ?: item.seed
@@ -620,15 +684,27 @@ private fun ReviewRow(
 			val choice = item.choice
 			Text(
 				text = when {
-					item.candidates == null -> item.seed.source.getTitle(context)
+					item.candidates == null -> AnnotatedString(item.seed.source.getTitle(context))
 					choice != null -> {
 						val chapters = choice.chaptersCount()
-						"${item.seed.source.getTitle(context)} → ${choice.source.getTitle(context)} · " +
-							pluralStringResource(R.plurals.chapters, chapters, chapters)
+						val seedChapters = item.seed.chaptersCount()
+						// Same marker as the Pick a match cards, so bad matches stand out without opening each one
+						val diff = if (chapters == 0 || seedChapters == 0) 0 else chapters - seedChapters
+						val diffColor = colorResource(if (diff > 0) R.color.common_green else R.color.common_red)
+						buildAnnotatedString {
+							append("${item.seed.source.getTitle(context)} → ${choice.source.getTitle(context)} · ")
+							append(pluralStringResource(R.plurals.chapters, chapters, chapters))
+							if (diff != 0) {
+								append("  ")
+								withStyle(SpanStyle(color = diffColor)) {
+									append(if (diff > 0) "▲ +$diff" else "▼ $diff")
+								}
+							}
+						}
 					}
 
-					item.candidates.isEmpty() -> stringResource(R.string.nothing_found)
-					else -> stringResource(R.string.skipped)
+					item.candidates.isEmpty() -> AnnotatedString(stringResource(R.string.nothing_found))
+					else -> AnnotatedString(stringResource(R.string.skipped))
 				},
 				style = MaterialTheme.typography.bodySmall,
 				color = if (item.candidates != null && choice == null) {
@@ -643,6 +719,25 @@ private fun ReviewRow(
 		if (item.candidates == null) {
 			Spacer(Modifier.width(12.dp))
 			LoadingIndicator(modifier = Modifier.size(32.dp))
+		}
+		val choice = item.choice
+		if (choice != null) {
+			Spacer(Modifier.width(8.dp))
+			FilledTonalIconButton(onClick = { onPreview(choice) }, modifier = Modifier.size(40.dp)) {
+				Icon(
+					painter = painterResource(R.drawable.ic_open_external),
+					contentDescription = stringResource(R.string.preview),
+					modifier = Modifier.size(20.dp),
+				)
+			}
+			Spacer(Modifier.width(4.dp))
+			FilledTonalIconButton(onClick = onSkip, modifier = Modifier.size(40.dp)) {
+				Icon(
+					painter = painterResource(R.drawable.ic_do_not_migrate),
+					contentDescription = stringResource(R.string.migration_skip_title),
+					modifier = Modifier.size(20.dp),
+				)
+			}
 		}
 	}
 }
@@ -824,7 +919,11 @@ private fun SourceCheckboxRow(
 				verticalAlignment = Alignment.CenterVertically,
 			) {
 				Text(
-					text = pluralStringResource(R.plurals.manga_count, source.mangaCount, source.mangaCount),
+					text = pluralStringResource(
+						if (source.isNovel) R.plurals.novel_count else R.plurals.manga_count,
+						source.mangaCount,
+						source.mangaCount,
+					),
 					style = MaterialTheme.typography.bodySmall,
 					color = MaterialTheme.colorScheme.primary,
 				)

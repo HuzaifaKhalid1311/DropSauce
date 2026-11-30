@@ -85,6 +85,7 @@ import coil3.request.ImageRequest
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipDrawable
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.toChipModel
@@ -152,19 +153,21 @@ fun ExpressiveQuickFilterRow(
 	val activeKeys = remember(chips) { chips.mapTo(HashSet(chips.size)) { chipKey(it) } }
 	pulses.keys.retainAll(activeKeys)
 
-	// A tapped chip flips right away; the list behind it catches up once the new query is mapped.
-	var pending by remember { mutableStateOf<Map<Any, Pair<ChipsView.ChipModel, ChipsView.ChipModel>>>(emptyMap()) }
-	val activePending = if (pending.isEmpty()) {
-		emptyMap()
-	} else {
-		pending.filter { (key, flip) ->
-			val (before, after) = flip
-			chips.any { chipKey(it) == key && it == before && it != after }
+	// A tapped chip flips right away and stays on what was tapped until taps stop and the list matches.
+	// Rebuilding the list lags behind quick taps, so dropping a flip early showed its in-between states.
+	var pending by remember { mutableStateOf<Map<Any, ChipsView.ChipModel>>(emptyMap()) }
+	LaunchedEffect(pending, chips) {
+		val isSynced = pending.isNotEmpty() && pending.all { (key, target) -> chips.any { chipKey(it) == key && it == target } }
+		if (isSynced) {
+			delay(PENDING_SETTLE_MS)
+			pending = emptyMap()
 		}
 	}
-	LaunchedEffect(chips) {
-		if (activePending.size != pending.size) {
-			pending = activePending
+	// Safety net counted from the last tap only, so a list that keeps changing can't hold a chip forever
+	LaunchedEffect(pending) {
+		if (pending.isNotEmpty()) {
+			delay(PENDING_TIMEOUT_MS)
+			pending = emptyMap()
 		}
 	}
 
@@ -177,23 +180,21 @@ fun ExpressiveQuickFilterRow(
 						Animatable(0f).also { pulses[key] = it }
 					}
 					pulses[key] = pulse
-					val shown = activePending[key]?.second ?: chip
 					QuickFilterChip(
-						model = shown,
+						model = pending[key] ?: chip,
 						chipHeight = chipHeight,
 						pulse = pulse,
 						imageLoader = imageLoader,
 					) {
-						val next = nextChipModel(shown)
-						val updated = activePending.toMutableMap()
-						if (next == chip) updated.remove(key) else updated[key] = chip to next
+						val updated = pending.toMutableMap()
+						val next = nextChipModel(updated[key] ?: chip)
+						updated[key] = next
 						if (next.isChecked) {
 							chips.forEach { other ->
 								val otherKey = chipKey(other)
-								val shownOther = updated[otherKey]?.second ?: other
+								val shownOther = updated[otherKey] ?: other
 								if (otherKey != key && shownOther.isChecked && conflictsWith(shownOther.data, next.data)) {
-									val cleared = shownOther.copy(isChecked = false)
-									if (cleared == other) updated.remove(otherKey) else updated[otherKey] = other to cleared
+									updated[otherKey] = shownOther.copy(isChecked = false)
 								}
 							}
 						}
@@ -282,6 +283,8 @@ private fun conflictsWith(other: Any?, applied: Any?): Boolean =
 	(applied is ListFilterOption.Inverted && other == applied.option) ||
 		(other is ListFilterOption.Inverted && other.option == applied)
 
+private const val PENDING_SETTLE_MS = 400L
+private const val PENDING_TIMEOUT_MS = 3000L
 private const val KEY_STATE = "state"
 private const val KEY_COMPLETED = "completed"
 

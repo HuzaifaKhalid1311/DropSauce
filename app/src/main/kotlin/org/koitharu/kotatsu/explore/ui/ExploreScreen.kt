@@ -71,13 +71,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -1074,7 +1081,7 @@ private fun SourcesGroupBlock(
 					index = index,
 					count = sourceItems.size,
 					columns = columns,
-					isSelected = item.id in selectedIds,
+					selection = selectionMask(sourceItems, index, columns, selectedIds),
 					imageLoader = imageLoader,
 					actions = actions,
 				)
@@ -1094,7 +1101,7 @@ private fun SourcesGroupBlock(
 					index = index,
 					count = sourceItems.size,
 					columns = columns,
-					isSelected = item.id in selectedIds,
+					selection = selectionMask(sourceItems, index, columns, selectedIds),
 					isDense = gridColumns >= 5,
 					imageLoader = imageLoader,
 					actions = actions,
@@ -1109,7 +1116,7 @@ private fun SourcesGroupBlock(
 						item = item,
 						index = index,
 						count = sourceItems.size,
-						isSelected = item.id in selectedIds,
+						selection = selectionMask(sourceItems, index, 1, selectedIds),
 						isSelecting = isSelecting,
 						imageLoader = imageLoader,
 						actions = actions,
@@ -1147,11 +1154,12 @@ private fun <T> SimpleGrid(
 @Composable
 private fun Modifier.sourceItem(
 	item: MangaSourceItem,
-	isSelected: Boolean,
+	selection: Int,
 	shape: Shape,
 	actions: ExploreActions,
 	interactionSource: MutableInteractionSource? = null,
 ): Modifier {
+	val isSelected = selection != 0
 	val scale = remember { Animatable(1f) }
 	val isFirst = remember { booleanArrayOf(true) }
 	LaunchedEffect(isSelected) {
@@ -1164,14 +1172,15 @@ private fun Modifier.sourceItem(
 	}
 	val colors = MaterialTheme.colorScheme
 	val baseContainer = colors.surfaceContainer
+	val selectedContainer = lerp(baseContainer, colors.primary, 0.20f)
 	return this
 		.graphicsLayer {
 			scaleX = scale.value
 			scaleY = scale.value
 		}
+		.then(if (isSelected) Modifier.mergedSelection(selection, shape, selectedContainer, colors.primary) else Modifier)
 		.clip(shape)
-		.background(if (isSelected) lerp(baseContainer, colors.primary, 0.20f) else baseContainer)
-		.then(if (isSelected) Modifier.border(2.dp, colors.primary, shape) else Modifier)
+		.background(if (isSelected) selectedContainer else baseContainer)
 		.combinedClickable(
 			interactionSource = interactionSource,
 			indication = LocalIndication.current,
@@ -1181,24 +1190,79 @@ private fun Modifier.sourceItem(
 		)
 }
 
+/**
+ * Selected items that touch share one outline. Each item draws the part of it over itself and over the
+ * gaps after and below it, so a group is drawn once and still follows each item's own dip.
+ */
+private fun Modifier.mergedSelection(selection: Int, shape: Shape, fill: Color, stroke: Color) = drawWithCache {
+	val gap = JoinedGap.roundToPx().toFloat()
+	val strokeWidth = 2.dp.toPx()
+	val isRtl = layoutDirection == LayoutDirection.Rtl
+	fun isSelected(dx: Int, dy: Int) = selection.isSelectedAt(if (isRtl) -dx else dx, dy)
+	// Neighbours are taken to be this item's size; only their edges next to it matter here.
+	fun cell(dx: Int, dy: Int) = Rect(
+		left = dx * (size.width + gap),
+		top = dy * (size.height + gap),
+		right = dx * (size.width + gap) + size.width,
+		bottom = dy * (size.height + gap) + size.height,
+	)
+	val pieces = ArrayList<Rect>()
+	val bridges = ArrayList<Rect>(3)
+	for (dy in -1..1) {
+		for (dx in -1..1) {
+			if (!isSelected(dx, dy)) continue
+			val c = cell(dx, dy)
+			if (dx != 0 || dy != 0) pieces += c
+			val hasRight = dx < 1 && isSelected(dx + 1, dy)
+			val hasBelow = dy < 1 && isSelected(dx, dy + 1)
+			val gaps = listOfNotNull(
+				if (hasRight) Rect(c.right, c.top, c.right + gap, c.bottom) else null,
+				if (hasBelow) Rect(c.left, c.bottom, c.right, c.bottom + gap) else null,
+				if (hasRight && hasBelow && isSelected(dx + 1, dy + 1)) Rect(c.right, c.bottom, c.right + gap, c.bottom + gap) else null,
+			)
+			pieces += gaps
+			if (dx == 0 && dy == 0) bridges += gaps
+		}
+	}
+	val outline = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache)) }
+	for (piece in pieces) {
+		outline.op(outline, Path().apply { addRect(piece) }, PathOperation.Union)
+	}
+	val owned = Rect(
+		left = 0f,
+		top = 0f,
+		right = size.width + if (isSelected(1, 0)) gap else 0f,
+		bottom = size.height + if (isSelected(0, 1)) gap else 0f,
+	)
+	onDrawWithContent {
+		drawContent()
+		bridges.forEach { drawRect(fill, it.topLeft, it.size) }
+		clipRect(owned.left, owned.top, owned.right, owned.bottom) {
+			clipPath(outline) {
+				drawPath(outline, stroke, style = Stroke(strokeWidth * 2f))
+			}
+		}
+	}
+}
+
 @Composable
 private fun SourceChip(
 	item: MangaSourceItem,
 	index: Int,
 	count: Int,
 	columns: Int,
-	isSelected: Boolean,
+	selection: Int,
 	imageLoader: ImageLoader,
 	actions: ExploreActions,
 ) {
 	val context = LocalContext.current
 	val interactionSource = remember { MutableInteractionSource() }
-	val shape = joinedGridShape(index, count, columns, pressedSeam(interactionSource))
+	val shape = joinedGridShape(index, count, columns, pressedSeam(interactionSource), selection)
 	Row(
 		modifier = Modifier
 			.fillMaxWidth()
 			.height(56.dp)
-			.sourceItem(item, isSelected, shape, actions, interactionSource)
+			.sourceItem(item, selection, shape, actions, interactionSource)
 			.padding(start = 8.dp, end = 12.dp),
 		verticalAlignment = Alignment.CenterVertically,
 	) {
@@ -1223,29 +1287,57 @@ private fun pressedSeam(interactionSource: MutableInteractionSource): Dp {
 	).value
 }
 
-/** One joined group across the grid: a corner is round only where it is on the group's outer edge. */
-private fun joinedGridShape(index: Int, count: Int, columns: Int, inner: Dp): Shape {
+/**
+ * One joined group across the grid: a corner is round only where it is on the group's outer edge,
+ * and square where the selection merges into a selected neighbour.
+ */
+private fun joinedGridShape(index: Int, count: Int, columns: Int, inner: Dp, selection: Int): Shape {
 	val column = index % columns
 	val hasAbove = index >= columns
 	val hasBelow = index + columns < count
 	val hasLeft = column > 0
 	val hasRight = column < columns - 1 && index + 1 < count
-	fun corner(isOuter: Boolean) = if (isOuter) OuterCorner else inner
+	val above = selection.isSelectedAt(0, -1)
+	val below = selection.isSelectedAt(0, 1)
+	val before = selection.isSelectedAt(-1, 0)
+	val after = selection.isSelectedAt(1, 0)
+	fun corner(isOuter: Boolean, isMerged: Boolean) = when {
+		isMerged -> 0.dp
+		isOuter -> OuterCorner
+		else -> inner
+	}
 	return RoundedCornerShape(
-		topStart = corner(!hasAbove && !hasLeft),
-		topEnd = corner(!hasAbove && !hasRight),
-		bottomEnd = corner(!hasBelow && !hasRight),
-		bottomStart = corner(!hasBelow && !hasLeft),
+		topStart = corner(!hasAbove && !hasLeft, above || before),
+		topEnd = corner(!hasAbove && !hasRight, above || after),
+		bottomEnd = corner(!hasBelow && !hasRight, below || after),
+		bottomStart = corner(!hasBelow && !hasLeft, below || before),
 	)
 }
 
-/** Joined vertical stack shape with animated seam rounding on press. */
-private fun joinedStackShape(index: Int, count: Int, inner: Dp): Shape = when {
-	count <= 1 -> RoundedCornerShape(OuterCorner)
-	index == 0 -> RoundedCornerShape(topStart = OuterCorner, topEnd = OuterCorner, bottomStart = inner, bottomEnd = inner)
-	index == count - 1 -> RoundedCornerShape(topStart = inner, topEnd = inner, bottomStart = OuterCorner, bottomEnd = OuterCorner)
-	else -> RoundedCornerShape(inner)
+/**
+ * Which cells of the 3x3 block around [index] are selected, in grid order (column -1 is the start side).
+ * 0 when the item itself is not selected.
+ */
+private fun selectionMask(items: List<MangaSourceItem>, index: Int, columns: Int, selectedIds: Set<Long>): Int {
+	if (items[index].id !in selectedIds) return 0
+	val row = index / columns
+	val column = index % columns
+	var mask = 0
+	for (dy in -1..1) {
+		for (dx in -1..1) {
+			val c = column + dx
+			val i = (row + dy) * columns + c
+			if (c in 0 until columns && i in items.indices && items[i].id in selectedIds) {
+				mask = mask or selectionBit(dx, dy)
+			}
+		}
+	}
+	return mask
 }
+
+private fun selectionBit(dx: Int, dy: Int) = 1 shl ((dy + 1) * 3 + dx + 1)
+
+private fun Int.isSelectedAt(dx: Int, dy: Int) = (this and selectionBit(dx, dy)) != 0
 
 @Composable
 private fun SourceTile(
@@ -1253,7 +1345,7 @@ private fun SourceTile(
 	index: Int,
 	count: Int,
 	columns: Int,
-	isSelected: Boolean,
+	selection: Int,
 	isDense: Boolean,
 	imageLoader: ImageLoader,
 	actions: ExploreActions,
@@ -1261,12 +1353,12 @@ private fun SourceTile(
 	val context = LocalContext.current
 	val title = item.source.getTitle(context)
 	val interactionSource = remember { MutableInteractionSource() }
-	val shape = joinedGridShape(index, count, columns, pressedSeam(interactionSource))
+	val shape = joinedGridShape(index, count, columns, pressedSeam(interactionSource), selection)
 	val iconSize = if (isDense) 44.dp else 56.dp
 	Column(
 		modifier = Modifier
 			.fillMaxWidth()
-			.sourceItem(item, isSelected, shape, actions, interactionSource)
+			.sourceItem(item, selection, shape, actions, interactionSource)
 			.padding(horizontal = if (isDense) 4.dp else 8.dp, vertical = if (isDense) 8.dp else 12.dp),
 		horizontalAlignment = Alignment.CenterHorizontally,
 	) {
@@ -1295,14 +1387,14 @@ private fun SourceRow(
 	item: MangaSourceItem,
 	index: Int,
 	count: Int,
-	isSelected: Boolean,
+	selection: Int,
 	isSelecting: Boolean,
 	imageLoader: ImageLoader,
 	actions: ExploreActions,
 ) {
 	val context = LocalContext.current
 	val interactionSource = remember { MutableInteractionSource() }
-	val shape = joinedStackShape(index, count, pressedSeam(interactionSource))
+	val shape = joinedGridShape(index, count, 1, pressedSeam(interactionSource), selection)
 	val subtitle = remember(context, item.source, item.hasUpdate) {
 		val summary = item.source.getSummary(context).orEmpty()
 		val warning = (item.source.mangaSource as? MihonMangaSource)?.contentWarning
@@ -1326,7 +1418,7 @@ private fun SourceRow(
 	Row(
 		modifier = Modifier
 			.fillMaxWidth()
-			.sourceItem(item, isSelected, shape, actions, interactionSource)
+			.sourceItem(item, selection, shape, actions, interactionSource)
 			.padding(start = 12.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
 		verticalAlignment = Alignment.CenterVertically,
 	) {

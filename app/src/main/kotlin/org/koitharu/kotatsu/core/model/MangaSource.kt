@@ -127,8 +127,9 @@ val MangaSource.isNovelSource: Boolean
 	get() = when (val source = unwrap()) {
 		is LnMangaSource -> true
 		is MihonMangaSource -> source.isNovel
-		// Extension not loaded yet (or uninstalled): fall back to the remembered novel source ids.
-		is MissingMangaSource -> source.name.startsWith("MIHON_") &&
+		// Extension not loaded yet (or uninstalled): an LNReader plugin is a novel by its name,
+		// a Mihon one by the remembered novel source ids.
+		is MissingMangaSource -> source.name.startsWith("LN_") || source.name.startsWith("MIHON_") &&
 			source.name.removePrefix("MIHON_").substringBefore(':').toLongOrNull()
 				?.let { MihonExtensionManager.isNovelSourceId(it) } == true
 

@@ -74,7 +74,6 @@ import org.koitharu.kotatsu.local.data.isEpub
 import org.koitharu.kotatsu.local.domain.DeleteLocalMangaUseCase
 import org.koitharu.kotatsu.local.domain.DeleteReadChaptersUseCase
 import org.koitharu.kotatsu.local.domain.model.LocalManga
-import org.koitharu.kotatsu.parsers.model.ContentRating
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaPage
 import org.koitharu.kotatsu.parsers.util.ifNullOrEmpty
@@ -93,6 +92,7 @@ import java.io.File
 import java.time.Instant
 import java.util.UUID
 import javax.inject.Inject
+import org.koitharu.kotatsu.core.model.isNsfw
 
 private const val BOUNDS_PAGE_OFFSET = 2
 private const val EPUB_SLIDER_MAX = 1000
@@ -233,7 +233,7 @@ class ReaderViewModel @Inject constructor(
         manga.mapNotNull { it?.id },
     )
 
-    val isMangaNsfw = manga.map { it?.contentRating == ContentRating.ADULT }
+    val isMangaNsfw = manga.map { it?.isNsfw() == true }
 
     val isBookmarkAdded = readingState.flatMapLatest { state ->
         val manga = mangaDetails.value?.toManga()

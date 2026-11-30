@@ -18,6 +18,8 @@ import org.koitharu.kotatsu.stats.data.StatsEntity
 import org.koitharu.kotatsu.core.db.entity.MangaPrefsEntity
 import org.koitharu.kotatsu.tracker.data.TrackEntity
 import org.koitharu.kotatsu.tracker.data.TrackLogEntity
+import org.koitharu.kotatsu.core.model.MangaSource
+import org.koitharu.kotatsu.core.model.isNsfw
 
 @Serializable
 class BackupIndex(
@@ -112,7 +114,7 @@ class MangaBackup(
 		url = url,
 		publicUrl = publicUrl,
 		rating = rating,
-		isNsfw = isNsfw,
+		isNsfw = isNsfw || MangaSource(source).isNsfw(),
 		contentRating = contentRating,
 		coverUrl = coverUrl,
 		largeCoverUrl = largeCoverUrl,

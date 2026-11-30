@@ -6,8 +6,10 @@
 - Redesigned the updates feed, with last updated time, source filters and clearing read entries
 - Pop-up messages always show above the nav bar now, and you can swipe them down to dismiss
 - History's date sections are more compact, and you can fold them all at once too
+- Migrating extensions keeps manga and novels apart, picks the match with most chapters and shows chapter differences
 
 ### Fixed
+- SFW only mode still showing titles from 18+ extensions in favourites, history, feed and suggestions
 - Getting new chapter notifications way more often than the check frequency you picked
 - Copy details on the crash popup copying nothing or crashing the app
 - Other small bug fixes
