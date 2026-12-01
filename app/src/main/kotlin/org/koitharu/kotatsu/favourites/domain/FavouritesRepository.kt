@@ -3,6 +3,7 @@ package org.koitharu.kotatsu.favourites.domain
 import androidx.room.withTransaction
 import dagger.Reusable
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
@@ -119,6 +120,21 @@ class FavouritesRepository @Inject constructor(
 	fun observeMangaCount(): Flow<Int> {
 		return db.getFavouritesDao().observeMangaCount()
 			.distinctUntilChanged()
+	}
+
+	fun observeLibraryCategoryCounts(skipNsfw: Boolean): Flow<Map<Long, Int>> {
+		val dao = db.getFavouritesDao()
+		return combine(
+			dao.observeLibraryCategoryCounts(skipNsfw),
+			dao.observeLibraryMangaCount(skipNsfw),
+		) { perCategory, total ->
+			buildMap(perCategory.size + 1) {
+				put(0L, total)
+				for (entry in perCategory) {
+					put(entry.categoryId, entry.count)
+				}
+			}
+		}.distinctUntilChanged()
 	}
 
 	fun observeCategories(): Flow<List<FavouriteCategory>> = observeCategories(onlyVisible = false)
@@ -316,6 +332,101 @@ class FavouritesRepository @Inject constructor(
 					isPinned = false,
 				)
 				db.getFavouritesDao().insert(entity)
+			}
+		}
+	}
+
+	/**
+	 * Moves [mangas] from [fromCategoryId] to [toCategoryId], or adds them when [fromCategoryId] is `0L`
+	 * ("All favorites"). Never overwrites existing `manga` rows (e.g., when the Downloaded filter has
+	 * temporarily substituted a `LocalMangaSource` wrapper). Undo restores only the exact memberships
+	 * and pins changed by this action.
+	 */
+	suspend fun moveToCategory(
+		fromCategoryId: Long,
+		toCategoryId: Long,
+		mangas: Collection<Manga>,
+	): ReversibleHandle? {
+		if (mangas.isEmpty() || toCategoryId == 0L || fromCategoryId == toCategoryId) {
+			return null
+		}
+		val now = System.currentTimeMillis()
+		val newlyAddedIds = ArrayList<Long>(mangas.size)
+		val removedFromSourceIds = ArrayList<Long>(mangas.size)
+		db.withTransaction {
+			val dao = db.getFavouritesDao()
+			val mangaDao = db.getMangaDao()
+			val existingInTarget = dao.findMangaIdsInCategories(listOf(toCategoryId)).toHashSet()
+			val existingInSource = if (fromCategoryId != 0L) {
+				dao.findMangaIdsInCategories(listOf(fromCategoryId)).toHashSet()
+			} else {
+				emptySet()
+			}
+			for ((index, manga) in mangas.withIndex()) {
+				if (manga.id !in existingInTarget) {
+					// Favourited titles already exist in `manga`; only upsert if somehow absent.
+					if (mangaDao.find(manga.id) == null) {
+						val tags = manga.tags.toEntities()
+						db.getTagsDao().upsert(tags)
+						mangaDao.upsert(manga.toEntity(), tags)
+					}
+					dao.insert(
+						FavouriteEntity(
+							mangaId = manga.id,
+							categoryId = toCategoryId,
+							createdAt = now - index,
+							sortKey = 0,
+							deletedAt = 0L,
+							isPinned = false,
+						),
+					)
+					newlyAddedIds += manga.id
+				}
+				if (fromCategoryId != 0L && manga.id in existingInSource) {
+					dao.delete(mangaId = manga.id, categoryId = fromCategoryId)
+					removedFromSourceIds += manga.id
+				}
+			}
+		}
+		if (newlyAddedIds.isEmpty() && removedFromSourceIds.isEmpty()) {
+			return null
+		}
+		// Record only the removed pins (and their positions) so Undo merges them back without wiping newer pin edits.
+		val removedPins = if (fromCategoryId != 0L && removedFromSourceIds.isNotEmpty()) {
+			val current = settings.getPinnedFavourites(fromCategoryId)
+			val removedSet = removedFromSourceIds.toSet()
+			val removedWithIndex = current.mapIndexedNotNull { idx, id ->
+				if (id in removedSet) idx to id else null
+			}
+			if (removedWithIndex.isNotEmpty()) {
+				settings.setPinnedFavourites(fromCategoryId, current.filterNot { it in removedSet })
+				removedWithIndex
+			} else {
+				emptyList()
+			}
+		} else {
+			emptyList()
+		}
+		return ReversibleHandle {
+			db.withTransaction {
+				val dao = db.getFavouritesDao()
+				for (id in newlyAddedIds) {
+					dao.delete(mangaId = id, categoryId = toCategoryId)
+				}
+				if (fromCategoryId != 0L) {
+					for (id in removedFromSourceIds) {
+						dao.recover(categoryId = fromCategoryId, mangaId = id)
+					}
+				}
+			}
+			if (removedPins.isNotEmpty()) {
+				val current = settings.getPinnedFavourites(fromCategoryId).toMutableList()
+				for ((originalIndex, id) in removedPins) {
+					if (id !in current) {
+						current.add(originalIndex.coerceIn(0, current.size), id)
+					}
+				}
+				settings.setPinnedFavourites(fromCategoryId, current)
 			}
 		}
 	}

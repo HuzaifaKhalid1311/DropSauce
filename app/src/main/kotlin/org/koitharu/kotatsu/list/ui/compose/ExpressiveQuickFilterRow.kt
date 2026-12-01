@@ -1,6 +1,7 @@
 package org.koitharu.kotatsu.list.ui.compose
 
 import android.content.Context
+import android.graphics.Rect as AndroidRect
 import android.view.View
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -51,10 +52,13 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
@@ -93,6 +97,7 @@ import org.koitharu.kotatsu.core.ui.widgets.ChipsView
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
 import org.koitharu.kotatsu.list.domain.ListFilterOption
+import org.koitharu.kotatsu.list.ui.model.ExtensionFilter
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -127,8 +132,9 @@ fun rememberFilterChipHeightPx(): Int {
 }
 
 /**
- * Shared M3 Expressive quick-filter chip strip used by History and Feed: pixel-matched to [ChipsView]
- * at rest, with an optimistic instant flip and a spring press expansion that nudges neighbour chips.
+ * Shared M3 Expressive quick-filter chip strip used by History, Feed, and Favourites: pixel-matched
+ * to [ChipsView] at rest, with an optimistic instant flip and a spring press expansion that nudges
+ * neighbour chips.
  */
 @Composable
 fun ExpressiveQuickFilterRow(
@@ -136,6 +142,7 @@ fun ExpressiveQuickFilterRow(
 	imageLoader: ImageLoader,
 	onFilterOptionClick: (ListFilterOption) -> Unit,
 	modifier: Modifier = Modifier,
+	onExtensionFilterClick: ((ExtensionFilter, AndroidRect) -> Unit)? = null,
 	startPadding: Dp = dimensionResource(R.dimen.grid_spacing_outer),
 	endPadding: Dp = startPadding,
 	topPadding: Dp = 2.dp,
@@ -185,21 +192,29 @@ fun ExpressiveQuickFilterRow(
 						chipHeight = chipHeight,
 						pulse = pulse,
 						imageLoader = imageLoader,
-					) {
-						val updated = pending.toMutableMap()
-						val next = nextChipModel(updated[key] ?: chip)
-						updated[key] = next
-						if (next.isChecked) {
-							chips.forEach { other ->
-								val otherKey = chipKey(other)
-								val shownOther = updated[otherKey] ?: other
-								if (otherKey != key && shownOther.isChecked && conflictsWith(shownOther.data, next.data)) {
-									updated[otherKey] = shownOther.copy(isChecked = false)
+					) { chipBounds ->
+						when (val data = chip.data) {
+							is ExtensionFilter -> {
+								onExtensionFilterClick?.invoke(data, chipBounds)
+							}
+
+							is ListFilterOption -> {
+								val updated = pending.toMutableMap()
+								val next = nextChipModel(updated[key] ?: chip)
+								updated[key] = next
+								if (next.isChecked) {
+									chips.forEach { other ->
+										val otherKey = chipKey(other)
+										val shownOther = updated[otherKey] ?: other
+										if (otherKey != key && shownOther.isChecked && conflictsWith(shownOther.data, next.data)) {
+											updated[otherKey] = shownOther.copy(isChecked = false)
+										}
+									}
 								}
+								pending = updated
+								onFilterOptionClick(data)
 							}
 						}
-						pending = updated
-						(chip.data as? ListFilterOption)?.let(onFilterOptionClick)
 					}
 				}
 			}
@@ -250,6 +265,7 @@ fun ExpressiveQuickFilterRow(
 }
 
 private fun chipKey(chip: ChipsView.ChipModel): Any = when (val data = chip.data) {
+	is ExtensionFilter -> KEY_EXTENSION_FILTER
 	is ListFilterOption.State -> KEY_STATE
 	ListFilterOption.Macro.COMPLETED, ListFilterOption.NOT_COMPLETED -> KEY_COMPLETED
 	null -> chip.titleResId
@@ -287,6 +303,7 @@ private const val PENDING_SETTLE_MS = 400L
 private const val PENDING_TIMEOUT_MS = 3000L
 private const val KEY_STATE = "state"
 private const val KEY_COMPLETED = "completed"
+private const val KEY_EXTENSION_FILTER = "extension_filter"
 
 private val MinChipWidth = 48.dp
 private val IconOnlyRestWidth = 32.dp
@@ -310,12 +327,13 @@ private fun QuickFilterChip(
 	chipHeight: Dp,
 	pulse: Animatable<Float, AnimationVector1D>,
 	imageLoader: ImageLoader,
-	onClick: () -> Unit,
+	onClick: (AndroidRect) -> Unit,
 ) {
 	val colors = MaterialTheme.colorScheme
 	val haptic = rememberHapticEffect()
 	val interactionSource = remember { MutableInteractionSource() }
 	val isPressed by interactionSource.collectIsPressedAsState()
+	val coordsHolder = remember { arrayOf<LayoutCoordinates?>(null) }
 
 	LaunchedEffect(interactionSource) {
 		val presses = ArrayList<PressInteraction.Press>(2)
@@ -395,6 +413,13 @@ private fun QuickFilterChip(
 		modifier = Modifier
 			.height(chipHeight)
 			.then(
+				if (model.data is ExtensionFilter) {
+					Modifier.onGloballyPositioned { coordsHolder[0] = it }
+				} else {
+					Modifier
+				},
+			)
+			.then(
 				if (model.isIconOnly) {
 					Modifier.width((IconOnlyRestWidth + ClickExpandWidth * pulseValue).coerceAtLeast(24.dp))
 				} else {
@@ -429,15 +454,38 @@ private fun QuickFilterChip(
 			.clickable(
 				interactionSource = interactionSource,
 				indication = ripple(),
-				role = Role.Checkbox,
+				role = if (model.data is ExtensionFilter) Role.Button else Role.Checkbox,
 				onClick = {
-					haptic(if (isChecked) HapticEffect.TOGGLE_OFF else HapticEffect.TOGGLE_ON)
-					onClick()
+					val effect = when {
+						model.data is ExtensionFilter -> HapticEffect.LIGHT_CLICK
+						isChecked -> HapticEffect.TOGGLE_OFF
+						else -> HapticEffect.TOGGLE_ON
+					}
+					haptic(effect)
+					val coords = coordsHolder[0]
+					val bounds = if (coords != null && coords.isAttached) {
+						val pos = coords.positionInWindow()
+						AndroidRect(
+							pos.x.roundToInt(),
+							pos.y.roundToInt(),
+							(pos.x + coords.size.width).roundToInt(),
+							(pos.y + coords.size.height).roundToInt(),
+						)
+					} else {
+						AndroidRect()
+					}
+					onClick(bounds)
 				},
 			)
-			.semantics {
-				toggleableState = ToggleableState(isChecked)
-			},
+			.then(
+				if (model.data is ExtensionFilter) {
+					Modifier
+				} else {
+					Modifier.semantics {
+						toggleableState = ToggleableState(isChecked)
+					}
+				},
+			),
 		contentAlignment = Alignment.Center,
 	) {
 		if (model.isIconOnly) {

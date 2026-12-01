@@ -312,10 +312,11 @@ class MainNavigationDelegate(
 	}
 
 	private fun Fragment.resetContentToTop() {
-		// Explore and Feed are Compose screens rather than RecyclerView lists.
+		// Explore, Feed, and Favourites are Compose screens rather than RecyclerView lists.
 		val recyclerView = (this as? RecyclerViewOwner)?.recyclerView ?: run {
 			(this as? ExploreFragment)?.scrollToTop(smooth = false)
 			(this as? FeedFragment)?.scrollToTop(smooth = false)
+			(this as? FavouritesContainerFragment)?.scrollToTop(smooth = false)
 			return
 		}
 		when (val lm = recyclerView.layoutManager) {
@@ -356,6 +357,7 @@ class MainNavigationDelegate(
 		val recyclerView = (fragment as? RecyclerViewOwner)?.recyclerView ?: run {
 			(fragment as? ExploreFragment)?.scrollToTop(smooth = true)
 			(fragment as? FeedFragment)?.scrollToTop(smooth = true)
+			(fragment as? FavouritesContainerFragment)?.scrollToTop(smooth = true)
 			return
 		}
 		recyclerView.smoothScrollToTop()

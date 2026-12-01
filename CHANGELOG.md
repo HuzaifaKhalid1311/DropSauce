@@ -7,6 +7,7 @@
 - Unlinking a tracker can also remove the title from your list on its website
 
 ### Improved
+- Redesigned favourites, with pinned titles, category counts, filter chips and drag to move
 - Redesigned the updates feed, with last updated time, source filters and clearing read entries
 - Pop-up messages always show above the nav bar now, and you can swipe them down to dismiss
 - History's date sections are more compact, and you can fold them all at once too

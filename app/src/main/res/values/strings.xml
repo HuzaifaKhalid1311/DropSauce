@@ -1458,4 +1458,9 @@
     <string name="unlink">Unlink</string>
     <string name="unlink_tracker_title">Unlink from %s?</string>
     <string name="also_remove_from_tracker">Also remove it from your %s list</string>
+    <string name="move_to_category">Move to %s</string>
+    <string name="add_to_category">Add to %s</string>
+    <string name="moved_to_category">Moved to %s</string>
+    <string name="added_to_category">Added to %s</string>
+    <string name="already_in_category">Already in %s</string>
 </resources>

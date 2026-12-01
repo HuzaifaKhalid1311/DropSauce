@@ -44,8 +44,14 @@
             android:id="@+id/appbar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:background="@null"
             android:clipToPadding="false"
-            android:fitsSystemWindows="false">
+            android:elevation="0dp"
+            android:fitsSystemWindows="false"
+            android:stateListAnimator="@null"
+            app:elevation="0dp"
+            app:liftOnScroll="false"
+            app:liftOnScrollColor="@null">
 
             <org.koitharu.kotatsu.core.ui.widgets.WindowInsetHolder
                 android:id="@+id/insetsHolder"

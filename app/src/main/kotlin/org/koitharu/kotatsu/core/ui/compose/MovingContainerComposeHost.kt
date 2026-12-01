@@ -46,14 +46,17 @@ class MovingContainerComposeHost @JvmOverloads constructor(
 
 	private val windowLocation = IntArray(2)
 	private val consumedBuf = IntArray(2)
-	private var downWindowY = 0
+	internal var downWindowY = 0
+		private set
 	private var preScrollRemainderY = 0f
 	private var postScrollRemainderY = 0f
 	internal var isGestureActive = false
 	internal var isFlingRunning = false
+	private var didStartTouchNestedScroll = false
 
 	private val deferredStopTouchScroll = Runnable {
-		if (!isGestureActive && !isFlingRunning) {
+		if (!isGestureActive && !isFlingRunning && didStartTouchNestedScroll) {
+			didStartTouchNestedScroll = false
 			stopNestedScroll(ViewCompat.TYPE_TOUCH)
 		}
 	}
@@ -84,6 +87,7 @@ class MovingContainerComposeHost @JvmOverloads constructor(
 				postScrollRemainderY = 0f
 				isGestureActive = true
 				isFlingRunning = false
+				didStartTouchNestedScroll = false
 				return super.dispatchTouchEvent(ev)
 			}
 
@@ -229,6 +233,9 @@ class MovingContainerComposeHost @JvmOverloads constructor(
 		if (!hasNestedScrollingParent(type)) {
 			startNestedScroll(ViewCompat.SCROLL_AXIS_VERTICAL, type)
 		}
+		if (type == ViewCompat.TYPE_TOUCH) {
+			didStartTouchNestedScroll = true
+		}
 		consumedBuf[0] = 0
 		consumedBuf[1] = 0
 		dispatchNestedPreScroll(0, viewDy, consumedBuf, null, type)
@@ -249,6 +256,9 @@ class MovingContainerComposeHost @JvmOverloads constructor(
 		postScrollRemainderY = totalUnconsumedY + dyUnconsumed
 		if (!hasNestedScrollingParent(type)) {
 			startNestedScroll(ViewCompat.SCROLL_AXIS_VERTICAL, type)
+		}
+		if (type == ViewCompat.TYPE_TOUCH) {
+			didStartTouchNestedScroll = true
 		}
 		consumedBuf[0] = 0
 		consumedBuf[1] = 0

@@ -1140,6 +1140,11 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		prefs.edit { putString(KEY_FAVORITES_PINNED + categoryId, ids.joinToString(",")) }
 	}
 
+	/** Category IDs whose Pinned section is currently folded into a compact pill. */
+	var favouritesCollapsedPinnedCategories: Set<String>
+		get() = prefs.getStringSet(KEY_FAVORITES_PINNED_COLLAPSED, null).orEmpty()
+		set(value) = prefs.edit { putStringSet(KEY_FAVORITES_PINNED_COLLAPSED, value) }
+
 	val isRelatedMangaEnabled: Boolean
 		get() = prefs.getBoolean(KEY_RELATED_MANGA, true)
 
@@ -1488,6 +1493,7 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		const val KEY_ZOOM_MODE = "zoom_mode"
 		const val KEY_HISTORY_GROUPING = "history_grouping"
 		const val KEY_HISTORY_COLLAPSED = "history_collapsed"
+		const val KEY_FAVORITES_PINNED_COLLAPSED = "favorites_pinned_collapsed"
 		const val KEY_UPDATED_GROUPING = "updated_grouping"
 		const val KEY_PROGRESS_INDICATORS = "reading_indicator_enabled"
 		const val KEY_DETAILS_UI = "details_ui"

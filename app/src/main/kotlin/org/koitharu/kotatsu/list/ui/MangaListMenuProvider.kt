@@ -8,7 +8,6 @@ import androidx.core.view.forEach
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.ui.menu.setMenuOption
-import org.koitharu.kotatsu.favourites.ui.list.FavouritesListFragment
 import org.koitharu.kotatsu.history.ui.HistoryListFragment
 import org.koitharu.kotatsu.list.domain.ListSortOrder
 import org.koitharu.kotatsu.list.ui.config.ListConfigSection
@@ -23,29 +22,22 @@ class MangaListMenuProvider(
 		get() = when (fragment) {
 			is HistoryListFragment -> ListConfigSection.History
 			is SuggestionsFragment -> ListConfigSection.Suggestions
-			is FavouritesListFragment -> ListConfigSection.Favorites(fragment.categoryId)
 			is UpdatesFragment -> ListConfigSection.Updated
 			else -> ListConfigSection.General
 		}
 
-	// Only Favourites and History are sortable; the other lists have a fixed order.
+	// Only History is sortable among MangaListFragment subclasses (Favourites uses FavouritesListMenuProvider).
 	private val sortTypes: List<ListSortOrder.Type>?
 		get() = when (fragment) {
-			is FavouritesListFragment -> ListSortOrder.FAVORITES
 			is HistoryListFragment -> ListSortOrder.HISTORY
 			else -> null
 		}
 
 	private var sortMenu: Menu? = null
-	// what the open menu shows; a category's sort reaches the view model only after its database write
 	private var shownSortOrder: ListSortOrder? = null
 
-	// null while a category's own sort is still loading
-	private val sortOrder: ListSortOrder?
-		get() = when (fragment) {
-			is FavouritesListFragment -> fragment.viewModel.sortOrder.value
-			else -> fragment.settings.historySortOrder
-		}
+	private val sortOrder: ListSortOrder
+		get() = fragment.settings.historySortOrder
 
 	override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
 		menuInflater.inflate(R.menu.opt_list, menu)
@@ -88,12 +80,7 @@ class MangaListMenuProvider(
 
 		menuItem.groupId == R.id.action_sort -> {
 			shownSortOrder?.pick(ListSortOrder.Type.entries[menuItem.itemId - Menu.FIRST])?.let { value ->
-				if (fragment is FavouritesListFragment) {
-					fragment.viewModel.setSortOrder(value)
-				} else {
-					fragment.settings.historySortOrder = value
-				}
-				// The menu stays open: show the new order right away (a category's own sort is saved in the background)
+				fragment.settings.historySortOrder = value
 				sortMenu?.let { showSortOrder(it, value) }
 			}
 			true

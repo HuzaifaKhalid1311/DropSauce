@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -60,6 +61,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.ancestors
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
@@ -70,6 +72,7 @@ import org.koitharu.kotatsu.main.ui.owners.BottomNavOwner
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 private const val SCROLLBAR_HIDE_DELAY_MS = 1000L
@@ -84,6 +87,82 @@ private const val SECTION_TICK_INTERVAL_MS = 80L
 @Composable
 fun ComposeFastScroller(
 	listState: LazyListState,
+	totalItemsCount: Int,
+	sectionTitleAt: (Int) -> String?,
+	topContentPadding: Dp,
+	bottomContentPadding: Dp,
+	endInset: Dp = 0.dp,
+	enabled: Boolean = true,
+	onDragStateChanged: (Boolean) -> Unit = {},
+	modifier: Modifier = Modifier,
+) {
+	val adapter = remember(listState) {
+		object : FastScrollAdapter {
+			override val key: Any get() = listState
+			override val canScroll: Boolean get() = listState.canScrollForward || listState.canScrollBackward
+			override val isScrolling: Boolean get() = listState.isScrollInProgress
+			override fun computeMetrics(totalCount: Int) = computeLazyScrollMetrics(listState, totalCount)
+			override suspend fun scrollToProportion(proportion: Float, totalCount: Int) =
+				scrollLazyListToProportion(listState, proportion, totalCount)
+		}
+	}
+	ComposeFastScrollerImpl(
+		adapter = adapter,
+		totalItemsCount = totalItemsCount,
+		sectionTitleAt = sectionTitleAt,
+		topContentPadding = topContentPadding,
+		bottomContentPadding = bottomContentPadding,
+		endInset = endInset,
+		enabled = enabled,
+		onDragStateChanged = onDragStateChanged,
+		modifier = modifier,
+	)
+}
+
+@Composable
+fun ComposeFastScroller(
+	gridState: LazyGridState,
+	totalItemsCount: Int,
+	sectionTitleAt: (Int) -> String?,
+	topContentPadding: Dp,
+	bottomContentPadding: Dp,
+	endInset: Dp = 0.dp,
+	enabled: Boolean = true,
+	modifier: Modifier = Modifier,
+) {
+	val adapter = remember(gridState) {
+		object : FastScrollAdapter {
+			override val key: Any get() = gridState
+			override val canScroll: Boolean get() = gridState.canScrollForward || gridState.canScrollBackward
+			override val isScrolling: Boolean get() = gridState.isScrollInProgress
+			override fun computeMetrics(totalCount: Int) = computeLazyGridScrollMetrics(gridState, totalCount)
+			override suspend fun scrollToProportion(proportion: Float, totalCount: Int) =
+				scrollLazyGridToProportion(gridState, proportion, totalCount)
+		}
+	}
+	ComposeFastScrollerImpl(
+		adapter = adapter,
+		totalItemsCount = totalItemsCount,
+		sectionTitleAt = sectionTitleAt,
+		topContentPadding = topContentPadding,
+		bottomContentPadding = bottomContentPadding,
+		endInset = endInset,
+		enabled = enabled,
+		modifier = modifier,
+	)
+}
+
+private interface FastScrollAdapter {
+	val key: Any
+	val canScroll: Boolean
+	val isScrolling: Boolean
+	fun computeMetrics(totalCount: Int): LazyScrollMetrics?
+	suspend fun scrollToProportion(proportion: Float, totalCount: Int)
+}
+
+@Composable
+private fun ComposeFastScrollerImpl(
+	adapter: FastScrollAdapter,
 	totalItemsCount: Int,
 	sectionTitleAt: (Int) -> String?,
 	topContentPadding: Dp,
@@ -171,11 +250,11 @@ fun ComposeFastScroller(
 		.coerceIn(0f, (containerHeightPx - insetTopPx).coerceAtLeast(0f))
 	val trackHeightPx = (containerHeightPx - insetTopPx - insetBottomPx).coerceAtLeast(0f)
 
-	val canScroll by remember(listState) {
-		derivedStateOf { listState.canScrollForward || listState.canScrollBackward }
+	val canScroll by remember(adapter) {
+		derivedStateOf { adapter.canScroll }
 	}
-	val isScrolling by remember(listState) {
-		derivedStateOf { listState.isScrollInProgress }
+	val isScrolling by remember(adapter) {
+		derivedStateOf { adapter.isScrolling }
 	}
 
 	var isGrabbed by remember { mutableStateOf(false) }
@@ -265,9 +344,9 @@ fun ComposeFastScroller(
 		}
 	}
 
-	val listProportion by remember(listState, totalItemsCount) {
+	val listProportion by remember(adapter, totalItemsCount) {
 		derivedStateOf {
-			computeLazyScrollMetrics(listState, totalItemsCount)?.proportion ?: 0f
+			adapter.computeMetrics(totalItemsCount)?.proportion ?: 0f
 		}
 	}
 
@@ -336,10 +415,11 @@ fun ComposeFastScroller(
 				.align(Alignment.TopEnd)
 				.fillMaxHeight()
 				.width(touchZoneWidth)
-				.pointerInput(listState) {
+				.pointerInput(adapter.key) {
 					var dragSection: String? = null
 					var grabOffsetInThumb = handleHeightPx / 2f
 					var lastTickAt = 0L
+					var activeScrollJob: Job? = null
 
 					fun applyTouchY(localY: Float) {
 						val usableTrack = currentTrackHeightPx
@@ -372,8 +452,9 @@ fun ComposeFastScroller(
 								isBubbleShown = true
 							}
 
-							scope.launch {
-								scrollLazyListToProportion(listState, proportion, count)
+							activeScrollJob?.cancel()
+							activeScrollJob = scope.launch {
+								adapter.scrollToProportion(proportion, count)
 							}
 						}
 					}
@@ -521,5 +602,75 @@ private suspend fun scrollLazyListToProportion(
 	} else {
 		val pos = (proportion * (totalItemsCount - 1)).roundToInt().coerceIn(0, totalItemsCount - 1)
 		state.scrollToItem(pos, 0)
+	}
+}
+
+private class GridRow(val startIndex: Int, val size: Int, val top: Int, val height: Int)
+
+private fun LazyGridState.visibleRows(): List<GridRow> =
+	layoutInfo.visibleItemsInfo.groupBy { it.row }.values.map { items ->
+		GridRow(
+			startIndex = items.minOf { it.index },
+			size = items.size,
+			top = items.minOf { it.offset.y },
+			height = items.maxOf { it.size.height }.coerceAtLeast(1),
+		)
+	}
+
+/**
+ * Measured in items, not pixels: `offset` is how many items have scrolled past the top (fractional
+ * inside a row) and `extent` how many fit on screen. Both change smoothly as rows of any height
+ * (chips, headers, covers) enter and leave, and `offset + extent == total` exactly at the bottom,
+ * so the thumb never jumps when a short row goes by or the end is reached.
+ */
+private fun computeLazyGridScrollMetrics(state: LazyGridState, totalItemsCount: Int): LazyScrollMetrics? {
+	if (totalItemsCount <= 0) return null
+	if (!state.canScrollBackward && !state.canScrollForward) {
+		return LazyScrollMetrics(offset = 0f, extent = 1f, range = 1f)
+	}
+	val layoutInfo = state.layoutInfo
+	val viewportEnd = (layoutInfo.viewportEndOffset - layoutInfo.afterContentPadding).toFloat()
+	var offset = -1f
+	var extent = 0f
+	for (row in state.visibleRows()) {
+		val bottom = (row.top + row.height).toFloat()
+		if (offset < 0f && bottom > 0f) {
+			offset = row.startIndex + (-row.top / row.height.toFloat()).coerceIn(0f, 1f) * row.size
+		}
+		val shown = (min(bottom, viewportEnd) - max(row.top.toFloat(), 0f)) / row.height
+		extent += shown.coerceIn(0f, 1f) * row.size
+	}
+	if (offset < 0f) return null
+	return LazyScrollMetrics(offset = offset, extent = extent, range = max(totalItemsCount.toFloat(), offset + extent))
+}
+
+/** Exact inverse of [computeLazyGridScrollMetrics], so the content always sits where the thumb is. */
+private suspend fun scrollLazyGridToProportion(
+	state: LazyGridState,
+	proportion: Float,
+	totalItemsCount: Int,
+) {
+	if (totalItemsCount <= 0) return
+	if (proportion <= 0f) {
+		state.scrollToItem(0, 0)
+		return
+	}
+	if (proportion >= 1f) {
+		state.scrollToItem(totalItemsCount - 1, Int.MAX_VALUE / 4)
+		return
+	}
+	// Second pass corrects the small change in `extent` caused by the first scroll.
+	repeat(2) {
+		val metrics = computeLazyGridScrollMetrics(state, totalItemsCount) ?: return
+		val target = proportion * (metrics.range - metrics.extent)
+		val row = state.visibleRows().firstOrNull { target >= it.startIndex && target < it.startIndex + it.size }
+		if (row == null) {
+			// Far away: land on that item first, the next pass refines the offset inside its row.
+			state.scrollToItem(target.toInt().coerceIn(0, totalItemsCount - 1))
+		} else {
+			val delta = row.top + (target - row.startIndex) / row.size * row.height
+			if (abs(delta) < 0.5f) return
+			state.scroll { scrollBy(delta) }
+		}
 	}
 }
