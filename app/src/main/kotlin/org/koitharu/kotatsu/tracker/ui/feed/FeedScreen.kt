@@ -324,7 +324,7 @@ fun FeedScreen(
 							Box(
 								modifier = Modifier
 									.fillMaxWidth()
-									.padding(start = startPad, end = endPad, top = 2.dp, bottom = 2.dp)
+									.padding(start = startPad, end = endPad, top = 2.dp)
 									.animateItem(),
 								contentAlignment = Alignment.Center,
 							) {
@@ -335,13 +335,18 @@ fun FeedScreen(
 							}
 						}
 
-						is FeedSection -> item(key = "sec:${model.key}", contentType = "section") {
-							FeedDateHeader(
-								title = remember(context, model.key, model.date) { model.getTitle(context) },
-								modifier = Modifier
-									.padding(start = startPad, end = endPad)
-									.animateItem(),
-							)
+						is FeedSection -> {
+							val isAfterUpdatedBar = items.getOrNull(index - 1) is FeedUpdatedBar
+							item(key = "sec:${model.key}", contentType = "section") {
+								FeedDateHeader(
+									title = remember(context, model.key, model.date) { model.getTitle(context) },
+									topPadding = if (isAfterUpdatedBar) 2.dp else 8.dp,
+									bottomPadding = if (isAfterUpdatedBar) 6.dp else 8.dp,
+									modifier = Modifier
+										.padding(start = startPad, end = endPad)
+										.animateItem(),
+								)
+							}
 						}
 
 						is FeedItem -> {
@@ -604,6 +609,8 @@ private fun FeedUpdatedPill(
 private fun FeedDateHeader(
 	title: String,
 	modifier: Modifier = Modifier,
+	topPadding: Dp = 8.dp,
+	bottomPadding: Dp = 8.dp,
 ) {
 	Text(
 		text = title,
@@ -614,7 +621,7 @@ private fun FeedDateHeader(
 		overflow = TextOverflow.Ellipsis,
 		modifier = modifier
 			.fillMaxWidth()
-			.padding(horizontal = 8.dp, vertical = 8.dp),
+			.padding(start = 8.dp, end = 8.dp, top = topPadding, bottom = bottomPadding),
 	)
 }
 

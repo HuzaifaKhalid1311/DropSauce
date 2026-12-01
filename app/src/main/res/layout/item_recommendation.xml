@@ -1,11 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Suggestions / related titles: a Material 3 multi-browse carousel of cover posters
+<!-- Related titles on the details page: a Material 3 multi-browse carousel of cover posters
      (CarouselLayoutManager + MultiBrowseCarouselStrategy are set in code), titles laid over the
-     covers. Until the suggestions load it holds blank skeleton tiles, so the list doesn't jump and the
-     skeleton matches exactly. Hosted by Compose (Explore, details), which sets the height
-     (SUGGESTIONS_CAROUSEL_HEIGHT) and places it 8dp inside the screen edges, so scrolled-off tiles
-     stop at the same 12dp gap on both. Explore keeps the 6dp side padding here (first tile on its
-     16dp content edge with the tile's 2dp margin); details sets its own. -->
+     covers. Hosted by Details' Compose surface, which sets the height (SUGGESTIONS_CAROUSEL_HEIGHT)
+     and horizontal padding. -->
 <FrameLayout
 	xmlns:android="http://schemas.android.com/apk/res/android"
 	xmlns:tools="http://schemas.android.com/tools"

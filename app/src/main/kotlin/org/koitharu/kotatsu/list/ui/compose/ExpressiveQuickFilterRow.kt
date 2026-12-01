@@ -103,9 +103,9 @@ import kotlin.math.roundToInt
 
 /**
  * Measures a single [Chip] configured identically to `ChipsView.DataChip` (`item_quick_filter.xml`),
- * so Compose quick-filter rows match Favourites to the exact pixel on every density and font scale.
+ * so Compose quick-filter rows match legacy chip height to the exact pixel on every density and font scale.
  */
-fun measureFilterChipHeightPx(context: Context): Int {
+private fun measureFilterChipHeightPx(context: Context): Int {
 	val probe = Chip(context).apply {
 		setChipDrawable(ChipDrawable.createFromAttributes(context, null, 0, R.style.Widget_Kotatsu_Chip_Filter))
 		isChipIconVisible = false

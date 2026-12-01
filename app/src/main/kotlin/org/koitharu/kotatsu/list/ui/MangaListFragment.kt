@@ -28,7 +28,6 @@ import org.koitharu.kotatsu.core.ui.BaseFragment
 import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
 import org.koitharu.kotatsu.core.ui.list.FitHeightGridLayoutManager
 import org.koitharu.kotatsu.core.ui.list.FitHeightLinearLayoutManager
-import org.koitharu.kotatsu.core.ui.list.ListCheckpoint
 import org.koitharu.kotatsu.core.ui.list.ListSelectionController
 import org.koitharu.kotatsu.core.ui.list.PaginationScrollListener
 import org.koitharu.kotatsu.core.ui.list.fastscroll.FastScroller
@@ -54,7 +53,6 @@ import org.koitharu.kotatsu.list.ui.model.ListHeader
 import org.koitharu.kotatsu.list.ui.model.ListModel
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.list.ui.size.DynamicItemSizeResolver
-import org.koitharu.kotatsu.main.ui.owners.ListCheckpointOwner
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaTag
 import org.koitharu.kotatsu.search.ui.MangaListActivity
@@ -82,16 +80,8 @@ abstract class MangaListFragment :
 	protected var selectionController: ListSelectionController? = null
 		private set
 	private var spanResolver: GridSpanResolver? = null
-	private var checkpoint: ListCheckpoint? = null
 	private val spanSizeLookup = SpanSizeLookup()
 	open val isSwipeRefreshEnabled = true
-
-	/**
-	 * Identifies this list for the "where you left off" pill, or `null` to opt out of it.
-	 * Must be stable across recreations — it keys the stored position.
-	 */
-	protected open val checkpointScope: String?
-		get() = null
 
 	protected abstract val viewModel: MangaListViewModel
 
@@ -144,17 +134,6 @@ abstract class MangaListFragment :
 			isEnabled = isSwipeRefreshEnabled
 		}
 		addMenuProvider(MangaListMenuProvider(this))
-		checkpointScope?.let { scope ->
-			checkpoint = ListCheckpoint(scope, settings).also {
-				it.attach(
-					recyclerView = binding.recyclerView,
-					button = (activity as? ListCheckpointOwner)?.listCheckpointButton,
-					onLoadMore = ::onScrolledToEnd,
-					onDisableRequested = ::confirmDisableCheckpoint,
-					onRevealHidden = ::revealCheckpointRow,
-				)
-			}
-		}
 
 		viewModel.listMode.observe(viewLifecycleOwner, ::onListModeChanged)
 		viewModel.gridScale.observe(viewLifecycleOwner, ::onGridScaleChanged)
@@ -177,19 +156,7 @@ abstract class MangaListFragment :
 		return insets.consumeAll(typeMask)
 	}
 
-	override fun onResume() {
-		super.onResume()
-		checkpoint?.onResume()
-	}
-
-	override fun onPause() {
-		checkpoint?.onPause()
-		super.onPause()
-	}
-
 	override fun onDestroyView() {
-		checkpoint?.detach()
-		checkpoint = null
 		listAdapter = null
 		paginationListener = null
 		selectionController = null
@@ -238,24 +205,6 @@ abstract class MangaListFragment :
 		spanSizeLookup.invalidateCache()
 		viewBinding?.recyclerView?.let {
 			paginationListener?.postInvalidate(it)
-		}
-		checkpoint?.onContentChanged()
-	}
-
-	/** Brings a loaded row that's hidden (e.g. in a folded section) back; true if it will show. */
-	protected open fun revealCheckpointRow(mangaId: Long): Boolean = false
-
-	private fun confirmDisableCheckpoint() {
-		checkpoint?.hide()
-		val context = context ?: return
-		showConfirmDialog(
-			context = context,
-			icon = R.drawable.ic_jump_back,
-			title = context.getString(R.string.list_checkpoint),
-			message = context.getString(R.string.list_checkpoint_disable_prompt),
-			confirmLabel = context.getString(R.string.disable),
-		) {
-			settings.isListCheckpointEnabled = false
 		}
 	}
 
@@ -432,9 +381,6 @@ abstract class MangaListFragment :
 	}
 
 	override fun onSelectionChanged(controller: ListSelectionController, count: Int) {
-		if (count > 0) {
-			checkpoint?.hide()
-		}
 		viewBinding?.recyclerView?.invalidateItemDecorations()
 	}
 

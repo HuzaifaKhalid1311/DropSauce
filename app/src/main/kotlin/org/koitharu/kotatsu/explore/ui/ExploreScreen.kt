@@ -1,7 +1,6 @@
 package org.koitharu.kotatsu.explore.ui
 
-import android.view.LayoutInflater
-import android.view.View
+import android.graphics.Rect as AndroidRect
 import androidx.annotation.AttrRes
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -19,16 +18,16 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -45,7 +44,9 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
@@ -53,12 +54,17 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.carousel.CarouselDefaults
+import androidx.compose.material3.carousel.CarouselItemScope
+import androidx.compose.material3.carousel.CarouselState
+import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
 import androidx.compose.material3.toPath
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
@@ -66,6 +72,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -76,10 +83,13 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.toRect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -88,15 +98,20 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -115,15 +130,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp as lerpValue
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
-import com.google.android.material.carousel.CarouselSnapHelper
 import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.RoundedPolygon
-import androidx.recyclerview.widget.RecyclerView
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.exceptions.resolve.CaptchaHandler.Companion.suppressCaptchaErrors
@@ -132,21 +145,21 @@ import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.model.isExternalSource
 import org.koitharu.kotatsu.core.model.isNovelSource
 import org.koitharu.kotatsu.core.parser.favicon.faviconUri
+import org.koitharu.kotatsu.core.ui.compose.MovingContainerComposeHost
 import org.koitharu.kotatsu.core.ui.compose.RowActionButton
+import org.koitharu.kotatsu.core.ui.compose.rememberCoordinatorBarScrollConnection
 import org.koitharu.kotatsu.core.ui.compose.topBarIconColor
 import org.koitharu.kotatsu.core.ui.image.FaviconDrawable
-import org.koitharu.kotatsu.core.ui.list.OnListItemClickListener
+import org.koitharu.kotatsu.core.ui.util.RoundedTopShape
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.getThemeColor
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
-import org.koitharu.kotatsu.databinding.ItemRecommendationBinding
-import org.koitharu.kotatsu.databinding.ItemTip2Binding
+import org.koitharu.kotatsu.core.util.ext.stableMangaCoverKey
 import org.koitharu.kotatsu.explore.data.ExtensionLayout
-import org.koitharu.kotatsu.explore.ui.adapter.LoopingCarouselAdapter
-import org.koitharu.kotatsu.explore.ui.adapter.setUpLoopingMangaCarousel
 import org.koitharu.kotatsu.explore.ui.model.ExploreSources
 import org.koitharu.kotatsu.explore.ui.model.MangaSourceItem
+import org.koitharu.kotatsu.list.ui.compose.ExpressiveTipCard
 import org.koitharu.kotatsu.list.ui.model.EmptyState
 import org.koitharu.kotatsu.list.ui.model.ListModel
 import org.koitharu.kotatsu.list.ui.model.LoadingState
@@ -156,7 +169,6 @@ import org.koitharu.kotatsu.main.ui.nav.DrawablePainter
 import org.koitharu.kotatsu.mihon.model.MihonMangaSource
 import org.koitharu.kotatsu.parsers.model.Manga
 import kotlin.math.PI
-import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -171,7 +183,7 @@ interface ExploreActions {
 	fun onDownloadsClick()
 	fun onSuggestionsMoreClick()
 	fun onMangaClick(manga: Manga)
-	fun onMangaLongClick(manga: Manga, view: View)
+	fun onMangaLongClick(manga: Manga, anchorBounds: AndroidRect)
 	fun onManageClick()
 	fun onCycleLayoutClick()
 	fun onKindLongClick()
@@ -183,12 +195,14 @@ interface ExploreActions {
 }
 
 /**
- * Explore: expressive quick-access cards, the suggestions poster carousel, and installed extensions
- * split into spotlighted pinned sources + full catalog with an inline layout switcher and live
- * pager-synced Manga / Novels pill switcher. Scrolled as one surface by the fragment's NestedScrollView.
+ * Explore: expressive quick-access cards, the looping suggestions poster carousel, and installed
+ * extensions split into spotlighted pinned sources + full catalog with an inline layout switcher
+ * and live pager-synced Manga / Novels pill switcher.
  */
 @Composable
 fun ExploreScreen(
+	host: MovingContainerComposeHost,
+	scrollState: ScrollState,
 	suggestions: List<MangaCompactListModel>?,
 	sources: ExploreSources,
 	layout: ExtensionLayout,
@@ -197,49 +211,73 @@ fun ExploreScreen(
 	isSingleKind: Boolean,
 	hasExtensionUpdates: Boolean,
 	selectedIds: Set<Long>,
+	startInset: Dp,
+	endInset: Dp,
+	bottomInset: Dp,
 	imageLoader: ImageLoader,
 	actions: ExploreActions,
 ) {
 	val config = LocalConfiguration.current
 	val density = LocalDensity.current
+	val barScrollConnection = rememberCoordinatorBarScrollConnection(host)
+	val listSpacingNormal = dimensionResource(R.dimen.list_spacing_normal)
+	val startPad = startInset + listSpacingNormal
+	val endPad = endInset + listSpacingNormal
+	val topPad = listSpacingNormal
+	val bottomPad = bottomInset + listSpacingNormal
+
 	var containerWidthPx by remember { mutableIntStateOf(0) }
 	val containerWidthDp = if (containerWidthPx > 0) {
 		with(density) { containerWidthPx.toDp() }
 	} else {
-		(config.screenWidthDp.dp - 16.dp).coerceAtLeast(280.dp)
+		(config.screenWidthDp.dp - startPad - endPad).coerceAtLeast(280.dp)
 	}
 	val isWide = containerWidthDp >= 600.dp
 
-	Column(
-		Modifier
-			.fillMaxWidth()
-			.onSizeChanged { containerWidthPx = it.width },
+	Box(
+		modifier = Modifier
+			.fillMaxSize()
+			.nestedScroll(barScrollConnection),
 	) {
-		QuickButtons(isWide = isWide, actions = actions)
-		if (suggestions != null) {
-			Spacer(Modifier.height(14.dp))
-			SuggestionsHeader(
-				title = stringResource(R.string.suggestions),
-				action = stringResource(R.string.more),
-				onAction = actions::onSuggestionsMoreClick,
+		Column(
+			modifier = Modifier
+				.fillMaxSize()
+				.clip(RoundedTopShape(radius = OuterCorner, startInset = startPad, endInset = endPad))
+				.verticalScroll(scrollState)
+				.padding(start = startPad, end = endPad, top = topPad, bottom = bottomPad)
+				.onSizeChanged { containerWidthPx = it.width },
+		) {
+			QuickButtons(isWide = isWide, actions = actions)
+			if (suggestions != null) {
+				Spacer(Modifier.height(14.dp))
+				SuggestionsHeader(
+					title = stringResource(R.string.suggestions),
+					action = stringResource(R.string.more),
+					onAction = actions::onSuggestionsMoreClick,
+				)
+				Spacer(Modifier.height(6.dp))
+				SuggestionsCarousel(
+					items = suggestions,
+					containerWidthDp = containerWidthDp,
+					imageLoader = imageLoader,
+					actions = actions,
+				)
+			}
+			Spacer(Modifier.height(16.dp))
+			ExtensionsSection(
+				sources = sources,
+				layout = layout,
+				gridColumns = gridColumns,
+				containerWidthDp = containerWidthDp,
+				isWide = isWide,
+				isNovelFirst = isNovelFirst,
+				isSingleKind = isSingleKind,
+				hasExtensionUpdates = hasExtensionUpdates,
+				selectedIds = selectedIds,
+				imageLoader = imageLoader,
+				actions = actions,
 			)
-			Spacer(Modifier.height(6.dp))
-			SuggestionsCarousel(suggestions, actions)
 		}
-		Spacer(Modifier.height(16.dp))
-		ExtensionsSection(
-			sources = sources,
-			layout = layout,
-			gridColumns = gridColumns,
-			containerWidthDp = containerWidthDp,
-			isWide = isWide,
-			isNovelFirst = isNovelFirst,
-			isSingleKind = isSingleKind,
-			hasExtensionUpdates = hasExtensionUpdates,
-			selectedIds = selectedIds,
-			imageLoader = imageLoader,
-			actions = actions,
-		)
 	}
 }
 
@@ -461,62 +499,318 @@ private fun SuggestionsHeader(title: String, action: String, onAction: () -> Uni
 	}
 }
 
-/** The shared View carousel the details page embeds too; here it loops around endlessly. */
-@Composable
-private fun SuggestionsCarousel(items: List<MangaCompactListModel>, actions: ExploreActions) {
-	val currentActions by rememberUpdatedState(actions)
-	// The snapped title's place in the cycle, so rotating doesn't send the carousel back to the start.
-	// A plain array, not Compose state: it's written on scroll and must not trigger recompositions.
-	val savedIndex = rememberSaveable { intArrayOf(-1) }
-	AndroidView(
-		factory = { context ->
-			val binding = ItemRecommendationBinding.inflate(LayoutInflater.from(context))
-			binding.recyclerView.addOnScrollListener(
-				object : RecyclerView.OnScrollListener() {
-					override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
-						if (newState == RecyclerView.SCROLL_STATE_IDLE) {
-							savedIndex[0] = (recyclerView.adapter as LoopingCarouselAdapter)
-								.cycleIndexOf(recyclerView.snappedPosition())
-						}
-					}
-				},
-			)
-			binding.recyclerView.setUpLoopingMangaCarousel(
-				object : OnListItemClickListener<Manga> {
-					override fun onItemClick(item: Manga, view: View) = currentActions.onMangaClick(item)
+private const val CAROUSEL_LOOP_CYCLES = 200
+private val CarouselTileShape = RoundedCornerShape(20.dp)
+private val CarouselTitleScrim = Brush.verticalGradient(
+	colorStops = arrayOf(
+		0.0f to Color.Transparent,
+		0.5f to Color(0x73000000),
+		1.0f to Color(0xCC000000),
+	),
+)
 
-					override fun onItemLongClick(item: Manga, view: View): Boolean {
-						currentActions.onMangaLongClick(item, view)
-						return true
-					}
-				},
-			)
-			binding.root
-		},
-		update = { root ->
-			val recyclerView = root.findViewById<RecyclerView>(R.id.recyclerView)
-			// The tile in the first big slot, kept in place when a title is hidden. Tiles scrolled off still
-			// have their full unmasked size, so only the carousel itself knows which one is in that slot.
-			val anchor = recyclerView.snappedPosition()
-			val tileWidth = root.resources.getDimension(R.dimen.carousel_tile_width)
-			// Big tiles that fit, plus the narrower peeking ones: fewer titles than that can't loop without repeats
-			val maxVisibleTiles = (root.resources.displayMetrics.widthPixels / tileWidth).toInt() + 2
-			val adapter = recyclerView.adapter as LoopingCarouselAdapter
-			val position = adapter.submit(items, anchor, maxVisibleTiles, savedIndex[0])
-			if (position >= 0) {
-				recyclerView.scrollToPosition(position)
-				savedIndex[0] = adapter.cycleIndexOf(position)
-			}
-		},
-		modifier = Modifier
-			.fillMaxWidth()
-			.height(SUGGESTIONS_CAROUSEL_HEIGHT),
-	)
+private class CarouselPositionTracker {
+	var lastItems: List<MangaCompactListModel>? = null
+	var lastCycle: List<MangaCompactListModel?> = emptyList()
+	var lastIsLooping: Boolean = false
 }
 
-private fun RecyclerView.snappedPosition(): Int = layoutManager
-	?.let { CarouselSnapHelper().findSnapView(it) }
-	?.let(::getChildAdapterPosition) ?: -1
+/**
+ * Material 3 multi-browse suggestions carousel in Compose. Shows blank skeleton tiles while loading,
+ * loops endlessly with a loop-restart marker when there are more titles than fit on screen, preserves
+ * the snapped tile when a suggestion is hidden, and restores position across rotation.
+ */
+@Composable
+private fun SuggestionsCarousel(
+	items: List<MangaCompactListModel>,
+	containerWidthDp: Dp,
+	imageLoader: ImageLoader,
+	actions: ExploreActions,
+) {
+	val context = LocalContext.current
+	val density = LocalDensity.current
+	val colors = MaterialTheme.colorScheme
+	val currentActions by rememberUpdatedState(actions)
+
+	val tileWidth = dimensionResource(R.dimen.carousel_tile_width)
+	val tileSpacing = dimensionResource(R.dimen.grid_spacing_outer_double)
+	val coverWidthPx = with(density) { tileWidth.roundToPx() }
+	val coverHeightPx = with(density) { SUGGESTIONS_CAROUSEL_HEIGHT.roundToPx() }
+
+	val isSkeleton = items.isEmpty()
+	// Big tiles that fit, plus the narrower peeking ones: fewer titles than that can't loop without repeats.
+	val maxVisibleTiles = (containerWidthDp / tileWidth).toInt().coerceAtLeast(1) + 2
+	val isLooping = !isSkeleton && items.size >= maxVisibleTiles
+	val cycle: List<MangaCompactListModel?> = remember(items, isLooping) {
+		when {
+			items.isEmpty() -> emptyList()
+			isLooping -> items + null
+			else -> items
+		}
+	}
+	val cycleSize = if (isSkeleton) ExploreViewModel.SUGGESTIONS_COUNT else cycle.size
+	val totalCount = if (isLooping) cycleSize * CAROUSEL_LOOP_CYCLES else cycleSize
+	val startPosition = if (isLooping) cycleSize * (CAROUSEL_LOOP_CYCLES / 2) else 0
+
+	// The snapped title's place in the cycle, so rotating doesn't send the carousel back to the start.
+	val savedCycleIndex = rememberSaveable { intArrayOf(-1) }
+	val tracker = remember { CarouselPositionTracker() }
+
+	val currentTotalCount by rememberUpdatedState(totalCount)
+	val initialItem = remember {
+		if (isSkeleton) {
+			0
+		} else {
+			val restored = savedCycleIndex[0]
+			if (restored in 0 until cycleSize) startPosition + restored else startPosition
+		}
+	}
+	// Plain remember (not rememberCarouselState) so savedCycleIndex is the single source of truth
+	// across rotation, even when portrait <-> landscape changes isLooping / cycleSize.
+	val carouselState = remember {
+		CarouselState(currentItem = initialItem) { currentTotalCount }
+	}
+
+	// Keep the anchored title in place when a suggestion is hidden or when transitioning from skeleton -> data.
+	LaunchedEffect(items, isLooping) {
+		val oldItems = tracker.lastItems
+		val oldCycle = tracker.lastCycle
+		val oldIsLooping = tracker.lastIsLooping
+		tracker.lastItems = items
+		tracker.lastCycle = cycle
+		tracker.lastIsLooping = isLooping
+
+		if (items.isEmpty()) {
+			if (carouselState.currentItem != 0) carouselState.scrollToItem(0)
+			return@LaunchedEffect
+		}
+		if (oldItems == items && oldIsLooping == isLooping) return@LaunchedEffect
+
+		val target = when {
+			oldItems.isNullOrEmpty() -> {
+				val restored = savedCycleIndex[0]
+				if (restored in 0 until cycleSize) startPosition + restored else startPosition
+			}
+
+			oldCycle.isEmpty() -> startPosition
+
+			else -> {
+				val anchorIdx = carouselState.currentItem.coerceAtLeast(0) % oldCycle.size
+				val anchor = oldCycle[anchorIdx]
+				when {
+					anchor == null -> (startPosition - 1).coerceAtLeast(0)
+					else -> {
+						val newIdx = items.indexOfFirst { it.id == anchor.id }
+						when {
+							newIdx >= 0 -> startPosition + newIdx
+							items.none { next -> oldItems.any { it.id == next.id } } -> startPosition
+							else -> startPosition + anchorIdx.coerceAtMost(items.size)
+						}
+					}
+				}
+			}
+		}.coerceIn(0, (totalCount - 1).coerceAtLeast(0))
+
+		if (carouselState.currentItem != target) {
+			carouselState.scrollToItem(target)
+		}
+		if (cycleSize > 0) {
+			savedCycleIndex[0] = target % cycleSize
+		}
+	}
+
+	// Persist the snapped cycle index only after an actual user scroll settles (never on initial composition).
+	val currentIsSkeleton by rememberUpdatedState(isSkeleton)
+	val currentCycleSize by rememberUpdatedState(cycleSize)
+	LaunchedEffect(carouselState) {
+		var wasScrolling = false
+		snapshotFlow { carouselState.isScrollInProgress }
+			.distinctUntilChanged()
+			.collect { scrolling ->
+				if (wasScrolling && !scrolling && !currentIsSkeleton && currentCycleSize > 0) {
+					savedCycleIndex[0] = carouselState.currentItem % currentCycleSize
+				}
+				wasScrolling = scrolling
+			}
+	}
+
+	val carouselCoordsHolder = remember { arrayOf<LayoutCoordinates?>(null) }
+
+	// Padding on the carousel itself (with contentPadding = 0) aligns tiles with SuggestionsHeader in
+	// both looping and non-looping modes, since Material3 only applies contentPadding at list ends.
+	HorizontalMultiBrowseCarousel(
+		state = carouselState,
+		preferredItemWidth = tileWidth,
+		itemSpacing = tileSpacing,
+		flingBehavior = CarouselDefaults.multiBrowseFlingBehavior(state = carouselState),
+		contentPadding = PaddingValues(0.dp),
+		modifier = Modifier
+			.fillMaxWidth()
+			.padding(horizontal = 8.dp)
+			.height(SUGGESTIONS_CAROUSEL_HEIGHT)
+			.onGloballyPositioned { carouselCoordsHolder[0] = it },
+	) { index ->
+		val coordsHolder = remember { arrayOf<LayoutCoordinates?>(null) }
+		val tileLeftInCarousel = remember { mutableFloatStateOf(Float.NaN) }
+		val edgeClipShape = rememberEdgeClampedMaskShape(
+			carouselCoordsHolder = carouselCoordsHolder,
+			tileLeftInCarousel = tileLeftInCarousel,
+		)
+		val trackPosition = Modifier.onGloballyPositioned { coords ->
+			coordsHolder[0] = coords
+			val parent = carouselCoordsHolder[0]
+			if (parent != null && parent.isAttached && coords.isAttached) {
+				val x = parent.localPositionOf(coords, Offset.Zero).x
+				if (x != tileLeftInCarousel.floatValue) {
+					tileLeftInCarousel.floatValue = x
+				}
+			}
+		}
+
+		if (isSkeleton) {
+			Box(
+				modifier = Modifier
+					.fillMaxSize()
+					.then(trackPosition)
+					.clip(edgeClipShape)
+					.background(colors.surfaceContainer),
+			)
+			return@HorizontalMultiBrowseCarousel
+		}
+
+		val entry = cycle.getOrNull(index % cycle.size)
+		if (entry == null) {
+			// Loop restart marker between the last suggestion and the first one again.
+			Box(
+				modifier = Modifier
+					.fillMaxSize()
+					.then(trackPosition)
+					.clip(edgeClipShape),
+				contentAlignment = Alignment.Center,
+			) {
+				Icon(
+					painter = painterResource(R.drawable.ic_carousel_loop),
+					contentDescription = stringResource(R.string.suggestions_loop),
+					tint = colors.onSurfaceVariant,
+					modifier = Modifier.size(24.dp),
+				)
+			}
+			return@HorizontalMultiBrowseCarousel
+		}
+
+		val currentEntry by rememberUpdatedState(entry)
+		fun anchorBounds(): AndroidRect {
+			val coords = coordsHolder[0] ?: return AndroidRect()
+			if (!coords.isAttached) return AndroidRect()
+			val pos = coords.positionInWindow()
+			val mask = carouselItemDrawInfo.maskRect
+			return AndroidRect(
+				(pos.x + mask.left).roundToInt(),
+				(pos.y + mask.top).roundToInt(),
+				(pos.x + mask.right).roundToInt(),
+				(pos.y + mask.bottom).roundToInt(),
+			)
+		}
+
+		Box(
+			modifier = Modifier
+				.fillMaxSize()
+				.then(trackPosition)
+				.clip(edgeClipShape)
+				.background(colors.surfaceContainer)
+				.pointerInput(entry.id) {
+					awaitPointerEventScope {
+						while (true) {
+							val event = awaitPointerEvent()
+							if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
+								event.changes.forEach { it.consume() }
+								currentActions.onMangaLongClick(currentEntry.toMangaWithOverride(), anchorBounds())
+							}
+						}
+					}
+				}
+				.combinedClickable(
+					hapticFeedbackEnabled = false,
+					onClick = { currentActions.onMangaClick(currentEntry.toMangaWithOverride()) },
+					onLongClick = {
+						currentActions.onMangaLongClick(currentEntry.toMangaWithOverride(), anchorBounds())
+					},
+				),
+		) {
+			AsyncImage(
+				model = remember(entry.manga.id, entry.coverUrl, coverWidthPx, coverHeightPx) {
+					ImageRequest.Builder(context)
+						.data(entry.coverUrl)
+						.size(coverWidthPx, coverHeightPx)
+						.mangaSourceExtra(entry.manga.source)
+						.stableMangaCoverKey(entry.manga, entry.coverUrl)
+						.build()
+				},
+				imageLoader = imageLoader,
+				contentDescription = entry.title,
+				contentScale = ContentScale.Crop,
+				modifier = Modifier.fillMaxSize(),
+			)
+			Text(
+				text = entry.title,
+				style = MaterialTheme.typography.labelMedium.copy(
+					shadow = Shadow(
+						color = Color(0x66000000),
+						blurRadius = 4f,
+					),
+				),
+				color = Color.White,
+				maxLines = 2,
+				overflow = TextOverflow.Ellipsis,
+				modifier = Modifier
+					.align(Alignment.BottomStart)
+					.fillMaxWidth()
+					// Fade out as the tile narrows (evaluated during draw, zero recompositions on scroll).
+					.graphicsLayer {
+						val maxSize = carouselItemDrawInfo.maxSize
+						alpha = if (maxSize > 0f) {
+							((carouselItemDrawInfo.maskRect.width / maxSize - 0.74f) / 0.16f).coerceIn(0f, 1f)
+						} else {
+							1f
+						}
+					}
+					.background(CarouselTitleScrim)
+					.padding(start = 10.dp, top = 28.dp, end = 8.dp, bottom = 10.dp),
+			)
+		}
+	}
+}
+
+/**
+ * Mirrors `EdgeMaskableFrameLayout`: clamps the carousel item's mask to the carousel's visible
+ * horizontal bounds so tiles scrolling off either side keep their 20dp rounded corners instead of
+ * being flat-cut by the pager viewport. Evaluated only in the draw/layer phase.
+ */
+@Composable
+private fun CarouselItemScope.rememberEdgeClampedMaskShape(
+	carouselCoordsHolder: Array<LayoutCoordinates?>,
+	tileLeftInCarousel: androidx.compose.runtime.FloatState,
+): Shape {
+	val density = LocalDensity.current
+	return remember(carouselItemDrawInfo, density) {
+		GenericShape { size, direction ->
+			val raw = carouselItemDrawInfo.maskRect.intersect(size.toRect())
+			val x = tileLeftInCarousel.floatValue
+			val carouselWidth = carouselCoordsHolder[0]?.takeIf { it.isAttached }?.size?.width
+			val rect = if (!x.isNaN() && carouselWidth != null && carouselWidth > 0) {
+				val left = raw.left.coerceAtLeast(-x)
+				val right = raw.right.coerceAtMost(carouselWidth - x).coerceAtLeast(left)
+				Rect(left, raw.top, right, raw.bottom)
+			} else {
+				raw
+			}
+			if (rect.width > 0.5f && rect.height > 0.5f) {
+				addOutline(CarouselTileShape.createOutline(rect.size, direction, density))
+				translate(Offset(rect.left, rect.top))
+			}
+		}
+	}
+}
 
 // endregion
 
@@ -564,7 +858,6 @@ private fun ExtensionsSection(
 		actions = actions,
 	)
 	Spacer(Modifier.height(10.dp))
-	val view = LocalView.current
 	val heights = remember(kinds) { mutableStateMapOf<Int, Int>() }
 	val tallestPx = kinds.indices.maxOfOrNull { heights[it] ?: 0 } ?: 0
 	val density = LocalDensity.current
@@ -576,31 +869,7 @@ private fun ExtensionsSection(
 		state = pagerState,
 		modifier = Modifier
 			.fillMaxWidth()
-			.heightIn(min = minPagerHeightDp)
-			// Claim horizontal swipes synchronously before NestedScrollView can steal a diagonal drag.
-			.pointerInput(kinds.size, isSelecting) {
-				if (kinds.size <= 1 || isSelecting) return@pointerInput
-				awaitEachGesture {
-					val down = awaitFirstDown(requireUnconsumed = false)
-					var dx = 0f
-					var dy = 0f
-					while (true) {
-						val event = awaitPointerEvent(PointerEventPass.Initial)
-						val change = event.changes.firstOrNull { it.id == down.id } ?: break
-						if (!change.pressed) break
-						dx += change.position.x - change.previousPosition.x
-						dy += change.position.y - change.previousPosition.y
-						val absDx = abs(dx)
-						val absDy = abs(dy)
-						if (absDx > viewConfiguration.touchSlop || absDy > viewConfiguration.touchSlop) {
-							if (absDx > absDy) {
-								view.parent?.requestDisallowInterceptTouchEvent(true)
-							}
-							break
-						}
-					}
-				}
-			},
+			.heightIn(min = minPagerHeightDp),
 		pageSpacing = 16.dp,
 		verticalAlignment = Alignment.Top,
 		beyondViewportPageCount = 1,
@@ -1567,28 +1836,12 @@ private fun EmptyStateBlock(state: EmptyState) {
 	}
 }
 
-/** The app's tip card View, so it looks like every other tip. */
 @Composable
 private fun TipBlock(tip: TipModel, onClose: (TipModel) -> Unit) {
-	val currentOnClose by rememberUpdatedState(onClose)
-	AndroidView(
-		factory = { context ->
-			ItemTip2Binding.inflate(LayoutInflater.from(context)).root.apply {
-				onCloseListener = android.view.View.OnClickListener { (tag as? TipModel)?.let(currentOnClose) }
-			}
-		},
-		update = { view ->
-			view.tag = tip
-			view.setTitle(tip.title)
-			view.setText(tip.text)
-			view.setIcon(tip.icon)
-			view.setPrimaryButtonText(tip.primaryButtonText)
-			view.setSecondaryButtonText(tip.secondaryButtonText)
-			view.setClosable(tip.isClosable)
-		},
-		modifier = Modifier
-			.fillMaxWidth()
-			.padding(top = 12.dp),
+	ExpressiveTipCard(
+		tip = tip,
+		onDismiss = { onClose(tip) },
+		modifier = Modifier.padding(top = 12.dp),
 	)
 }
 

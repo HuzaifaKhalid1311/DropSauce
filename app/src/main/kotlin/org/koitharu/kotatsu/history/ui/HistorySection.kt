@@ -5,7 +5,6 @@ import android.text.format.DateUtils
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.list.domain.ListSortOrder
 import org.koitharu.kotatsu.list.domain.ReadingProgress
-import org.koitharu.kotatsu.list.ui.ListModelDiffCallback
 import org.koitharu.kotatsu.list.ui.model.ListModel
 import org.koitharu.kotatsu.parsers.model.Manga
 import java.time.LocalDate
@@ -49,9 +48,6 @@ data class HistorySection(
 	}
 
 	override fun areItemsTheSame(other: ListModel) = other is HistorySection && other.key == key
-
-	// Non-null, so the same header is rebound in place and its count/fold animations can play.
-	override fun getChangePayload(previousState: ListModel): Any = ListModelDiffCallback.PAYLOAD_ANYTHING_CHANGED
 }
 
 /**

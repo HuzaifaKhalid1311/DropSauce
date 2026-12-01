@@ -129,6 +129,18 @@ class HistoryListViewModel @Inject constructor(
 		valueProducer = { isStatsEnabled },
 	)
 
+	val isTitleTapToReadEnabled = settings.observeAsStateFlow(
+		scope = viewModelScope + Dispatchers.Default,
+		key = AppSettings.KEY_TITLE_TAP_TO_READ,
+		valueProducer = { isTitleTapToReadEnabled },
+	)
+
+	private val _canLoadMore = MutableStateFlow(false)
+	val canLoadMore: StateFlow<Boolean> = _canLoadMore
+
+	@Volatile
+	private var lastHasMore: Boolean = false
+
 	override val content = combine(
 		observeHistory(),
 		isGroupingSettingEnabled,
@@ -144,8 +156,10 @@ class HistoryListViewModel @Inject constructor(
 		val matchingDates = dates?.takeIf { it.first == slice.allFilters }?.second
 		mapList(slice, grouped, mode, isScalingTipVisible, matchingDates, collapsed)
 	}.onEach {
+		_canLoadMore.value = lastHasMore
 		isPaginationReady.set(true)
 	}.distinctUntilChanged().catch { e ->
+		_canLoadMore.value = false
 		emit(listOf(e.toErrorState(canRetry = false)))
 	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, listOf(LoadingState))
 
@@ -220,6 +234,8 @@ class HistoryListViewModel @Inject constructor(
 		return result
 	}
 
+	fun allLoadedMangaIds(): List<Long> = currentHistory.map { it.manga.id }
+
 	fun setSectionCollapsed(key: String, isCollapsed: Boolean) {
 		val current = settings.historyCollapsedSections
 		if ((key in current) != isCollapsed) {
@@ -269,6 +285,7 @@ class HistoryListViewModel @Inject constructor(
 		val filters = slice.userFilters
 		currentHistory = list
 		foldedTail = 0
+		lastHasMore = list.size >= slice.limit
 		if (list.isEmpty()) {
 			return if (filters.isEmpty()) {
 				listOf(getEmptyState(hasFilters = false))

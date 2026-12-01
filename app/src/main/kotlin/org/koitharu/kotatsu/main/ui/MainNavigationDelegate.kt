@@ -104,6 +104,7 @@ class MainNavigationDelegate(
 	override fun onNavigationItemReselected(item: MenuItem) {
 		if (item.itemId == R.id.nav_explore) {
 			onExploreReselected?.invoke()
+			return
 		}
 		onNavigationItemReselected()
 	}
@@ -222,7 +223,11 @@ class MainNavigationDelegate(
 		}
 		if (!setPrimaryFragment(newFragment, itemId)) {
 			// probably already selected
-			onNavigationItemReselected()
+			if (itemId == R.id.nav_explore) {
+				onExploreReselected?.invoke()
+			} else {
+				onNavigationItemReselected()
+			}
 		}
 		return true
 	}
@@ -312,11 +317,12 @@ class MainNavigationDelegate(
 	}
 
 	private fun Fragment.resetContentToTop() {
-		// Explore, Feed, and Favourites are Compose screens rather than RecyclerView lists.
+		// Explore, Feed, Favourites, and History are Compose screens rather than RecyclerView lists.
 		val recyclerView = (this as? RecyclerViewOwner)?.recyclerView ?: run {
 			(this as? ExploreFragment)?.scrollToTop(smooth = false)
 			(this as? FeedFragment)?.scrollToTop(smooth = false)
 			(this as? FavouritesContainerFragment)?.scrollToTop(smooth = false)
+			(this as? HistoryListFragment)?.scrollToTop(smooth = false)
 			return
 		}
 		when (val lm = recyclerView.layoutManager) {
@@ -355,9 +361,9 @@ class MainNavigationDelegate(
 	private fun onNavigationItemReselected() {
 		val fragment = primaryFragment
 		val recyclerView = (fragment as? RecyclerViewOwner)?.recyclerView ?: run {
-			(fragment as? ExploreFragment)?.scrollToTop(smooth = true)
 			(fragment as? FeedFragment)?.scrollToTop(smooth = true)
 			(fragment as? FavouritesContainerFragment)?.scrollToTop(smooth = true)
+			(fragment as? HistoryListFragment)?.scrollToTop(smooth = true)
 			return
 		}
 		recyclerView.smoothScrollToTop()

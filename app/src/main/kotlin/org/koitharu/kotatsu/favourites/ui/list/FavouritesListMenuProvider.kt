@@ -12,8 +12,7 @@ import org.koitharu.kotatsu.list.domain.ListSortOrder
 import org.koitharu.kotatsu.list.ui.config.ListConfigSection
 
 /**
- * Provides Favourites' Sort order submenu and List options item in the top overflow menu,
- * mirroring [org.koitharu.kotatsu.list.ui.MangaListMenuProvider] so the menu behaves identically.
+ * Provides Favourites' Sort order submenu and List options item in the top overflow menu.
  */
 class FavouritesListMenuProvider(
 	private val router: AppRouter,

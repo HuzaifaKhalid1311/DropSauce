@@ -128,6 +128,7 @@ fun ComposeFastScroller(
 	bottomContentPadding: Dp,
 	endInset: Dp = 0.dp,
 	enabled: Boolean = true,
+	onDragStateChanged: (Boolean) -> Unit = {},
 	modifier: Modifier = Modifier,
 ) {
 	val adapter = remember(gridState) {
@@ -148,6 +149,7 @@ fun ComposeFastScroller(
 		bottomContentPadding = bottomContentPadding,
 		endInset = endInset,
 		enabled = enabled,
+		onDragStateChanged = onDragStateChanged,
 		modifier = modifier,
 	)
 }

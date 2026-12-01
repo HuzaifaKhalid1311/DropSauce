@@ -46,7 +46,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
@@ -288,23 +287,15 @@ fun FavouritesCategoryTabStrip(
 	}
 
 	val indicatorColor = colors.primary
-	val dividerColor = colors.outlineVariant.copy(alpha = 0.28f)
 	val indicatorHeightPx = with(density) { IndicatorHeight.toPx() }
 	val hoverIndicatorPx = with(density) { DragHoverIndicatorHeight.toPx() }
-	val dividerHeightPx = with(density) { 0.5.dp.toPx() }
+	val indicatorBottomGapPx = with(density) { 2.dp.toPx() }
 
 	Box(
 		modifier = modifier
 			.fillMaxWidth()
 			.height(tabHeight)
-			.onSizeChanged { stripWidthPx = it.width }
-			.drawBehind {
-				drawRect(
-					color = dividerColor,
-					topLeft = Offset(0f, size.height - dividerHeightPx),
-					size = Size(size.width, dividerHeightPx),
-				)
-			},
+			.onSizeChanged { stripWidthPx = it.width },
 	) {
 		Row(
 			modifier = Modifier
@@ -342,16 +333,14 @@ fun FavouritesCategoryTabStrip(
 						(toSlot.width - toSlot.contentInset * 2f).coerceAtLeast(16f),
 						fraction,
 					)
-					val top = size.height - indicatorHeightPx
-					// Double height inside clipRect clips the bottom edge razor-flat at all screen densities.
-					clipRect {
-						drawRoundRect(
-							color = indicatorColor,
-							topLeft = Offset(drawLeft, top),
-							size = Size(drawWidth, indicatorHeightPx * 2f),
-							cornerRadius = CornerRadius(indicatorHeightPx, indicatorHeightPx),
-						)
-					}
+					val top = size.height - indicatorHeightPx - indicatorBottomGapPx
+					val radius = indicatorHeightPx / 2f
+					drawRoundRect(
+						color = indicatorColor,
+						topLeft = Offset(drawLeft, top),
+						size = Size(drawWidth, indicatorHeightPx),
+						cornerRadius = CornerRadius(radius, radius),
+					)
 				},
 			verticalAlignment = Alignment.CenterVertically,
 		) {
@@ -435,15 +424,14 @@ fun FavouritesCategoryTabStrip(
 										h,
 									)
 									val barLeft = (size.width - barW) / 2f
-									val top = size.height - hoverIndicatorPx
-									clipRect {
-										drawRoundRect(
-											color = indicatorColor.copy(alpha = h),
-											topLeft = Offset(barLeft, top),
-											size = Size(barW, hoverIndicatorPx * 2f),
-											cornerRadius = CornerRadius(hoverIndicatorPx, hoverIndicatorPx),
-										)
-									}
+									val top = size.height - hoverIndicatorPx - indicatorBottomGapPx
+									val radius = hoverIndicatorPx / 2f
+									drawRoundRect(
+										color = indicatorColor.copy(alpha = h),
+										topLeft = Offset(barLeft, top),
+										size = Size(barW, hoverIndicatorPx),
+										cornerRadius = CornerRadius(radius, radius),
+									)
 								}
 							}
 							.semantics {

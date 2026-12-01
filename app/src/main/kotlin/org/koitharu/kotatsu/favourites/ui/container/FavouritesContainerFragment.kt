@@ -76,7 +76,6 @@ import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.core.util.ext.systemBarsInsets
 import org.koitharu.kotatsu.core.util.ext.toSet
 import kotlin.math.roundToInt
-import org.koitharu.kotatsu.favourites.ui.list.FavouritesEmptyState
 import org.koitharu.kotatsu.favourites.ui.list.FavouritesHostBinding
 import org.koitharu.kotatsu.favourites.ui.list.FavouritesListFragment.Companion.NO_ID
 import org.koitharu.kotatsu.favourites.ui.list.FavouritesListMenuProvider
@@ -85,6 +84,7 @@ import org.koitharu.kotatsu.favourites.ui.list.FavouritesPageContent
 import org.koitharu.kotatsu.favourites.ui.list.FavouritesPageController
 import org.koitharu.kotatsu.favourites.ui.list.showFavouritesExtensionFilterPopup
 import org.koitharu.kotatsu.list.domain.ListFilterOption
+import org.koitharu.kotatsu.list.ui.compose.ExpressiveEmptyState
 import org.koitharu.kotatsu.list.ui.compose.rememberFilterChipHeightPx
 import org.koitharu.kotatsu.list.ui.model.EmptyState
 import org.koitharu.kotatsu.list.ui.model.ExtensionFilter
@@ -331,7 +331,7 @@ class FavouritesContainerFragment :
 								.padding(start = startDp, end = endDp, bottom = bottomDp),
 							contentAlignment = Alignment.Center,
 						) {
-							FavouritesEmptyState(
+							ExpressiveEmptyState(
 								state = EmptyState(
 									icon = R.drawable.ic_empty_favourites,
 									textPrimary = R.string.text_empty_holder_primary,

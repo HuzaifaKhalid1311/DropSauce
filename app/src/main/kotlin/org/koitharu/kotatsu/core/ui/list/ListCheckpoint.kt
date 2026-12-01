@@ -1,18 +1,18 @@
 package org.koitharu.kotatsu.core.ui.list
 
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
+import android.view.View
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import org.koitharu.kotatsu.core.prefs.AppSettings
-import org.koitharu.kotatsu.core.ui.BaseListAdapter
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.hapticFeedback
 import org.koitharu.kotatsu.list.ui.model.EmptyState
 import org.koitharu.kotatsu.list.ui.model.ErrorState
+import org.koitharu.kotatsu.list.ui.model.ListModel
 import org.koitharu.kotatsu.list.ui.model.LoadingState
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
 
 /**
- * Remembers where the user was in a long list and offers a one-tap jump back to it.
+ * Remembers where the user was in a long Compose list and offers a one-tap jump back to it.
  *
  * The spot is stored as the *manga id* of the topmost visible row plus its pixel offset, rather
  * than a scroll position: History reorders itself constantly, so an index alone would be pointing
@@ -30,7 +30,7 @@ class ListCheckpoint(
 	private val settings: AppSettings,
 ) {
 
-	private var recyclerView: RecyclerView? = null
+	private var host: ComposeHost? = null
 	private var button: ListCheckpointView? = null
 	private var onDisableRequested: (() -> Unit)? = null
 	private var onLoadMore: (() -> Unit)? = null
@@ -43,30 +43,24 @@ class ListCheckpoint(
 	private var pendingTarget: Checkpoint? = null
 	private var pageRequests = 0
 	private var lastSnapshot: List<*>? = null
+	private var isObservingScroll = false
 
-	private val scrollListener = object : RecyclerView.OnScrollListener() {
-		override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
-			if (dy != 0 && pendingTarget == null) {
-				hide()
-			}
-		}
-
-		override fun onScrollStateChanged(rv: RecyclerView, newState: Int) {
-			if (newState == RecyclerView.SCROLL_STATE_DRAGGING) {
-				pendingTarget = null
-				hide()
-			}
-		}
-	}
+	private class ComposeHost(
+		val gridState: () -> LazyGridState?,
+		val items: () -> List<ListModel>,
+		val hapticView: () -> View?,
+	)
 
 	fun attach(
-		recyclerView: RecyclerView,
+		gridState: () -> LazyGridState?,
+		items: () -> List<ListModel>,
+		hapticView: () -> View?,
 		button: ListCheckpointView?,
 		onLoadMore: () -> Unit,
 		onDisableRequested: () -> Unit,
 		onRevealHidden: (mangaId: Long) -> Boolean,
 	) {
-		this.recyclerView = recyclerView
+		this.host = ComposeHost(gridState, items, hapticView)
 		this.button = button
 		this.onLoadMore = onLoadMore
 		this.onRevealHidden = onRevealHidden
@@ -82,37 +76,48 @@ class ListCheckpoint(
 				it.onDisableClick = null
 			}
 		}
-		recyclerView?.removeOnScrollListener(scrollListener)
+		isObservingScroll = false
 		isArmed = false
 		pendingTarget = null
 		lastSnapshot = null
 		button = null
-		recyclerView = null
+		host = null
+	}
+
+	/** Called by the Compose screen when its grid scrolls or when the user starts dragging it. */
+	fun onScroll(isUserDragging: Boolean) {
+		if (!isObservingScroll) return
+		if (isUserDragging) {
+			pendingTarget = null
+			hide()
+		} else if (pendingTarget == null) {
+			hide()
+		}
 	}
 
 	private fun isOwner() = button?.tag === this
 
 	/** Persists the topmost visible manga row and how far it was scrolled past. */
 	fun save() {
-		val rv = recyclerView ?: return
-		val lm = rv.layoutManager as? LinearLayoutManager ?: return
-		val firstPosition = lm.findFirstVisibleItemPosition()
-		if (firstPosition == RecyclerView.NO_POSITION) {
-			return
-		}
+		val currentHost = host ?: return
+		val gridState = currentHost.gridState() ?: return
+		val visible = gridState.layoutInfo.visibleItemsInfo
+		if (visible.isEmpty()) return
+		val firstPosition = visible.minOf { it.index }
 		if (firstPosition < MIN_DISTANCE) {
 			settings.setListCheckpoint(scope, "")
 			return
 		}
-		val items = items() ?: return
-		val lastPosition = lm.findLastVisibleItemPosition().coerceAtLeast(firstPosition)
+		val items = currentHost.items()
 		var targetPos = -1
 		var targetId = 0L
-		for (pos in firstPosition..lastPosition) {
-			val candidate = items.getOrNull(pos) as? MangaListModel
+		var targetOffset = 0
+		for (info in visible.sortedBy { it.index }) {
+			val candidate = items.getOrNull(info.index) as? MangaListModel
 			if (candidate != null) {
-				targetPos = pos
+				targetPos = info.index
 				targetId = candidate.id
+				targetOffset = info.offset.y
 				break
 			}
 		}
@@ -120,8 +125,7 @@ class ListCheckpoint(
 			settings.setListCheckpoint(scope, "") // only folded headers on screen: an older spot would mislead
 			return
 		}
-		val offset = (lm.findViewByPosition(targetPos)?.top ?: 0) - rv.paddingTop
-		settings.setListCheckpoint(scope, Checkpoint(targetId, targetPos, offset).encode())
+		settings.setListCheckpoint(scope, Checkpoint(targetId, targetPos, targetOffset).encode())
 	}
 
 	fun onResume() {
@@ -191,14 +195,13 @@ class ListCheckpoint(
 			return
 		}
 		button.show()
-		recyclerView?.removeOnScrollListener(scrollListener)
-		recyclerView?.addOnScrollListener(scrollListener)
+		isObservingScroll = true
 	}
 
 	fun hide() {
 		isArmed = false
 		pendingTarget = null
-		recyclerView?.removeOnScrollListener(scrollListener)
+		isObservingScroll = false
 		button?.hide()
 	}
 
@@ -217,10 +220,9 @@ class ListCheckpoint(
 		if (position >= 0) {
 			val wasPaging = !fromTap
 			pendingTarget = null
-			(recyclerView?.layoutManager as? LinearLayoutManager)
-				?.scrollToPositionWithOffset(position, checkpoint.offset)
+			scrollTo(position, checkpoint.offset)
 			if (wasPaging) {
-				recyclerView?.hapticFeedback(HapticEffect.LIGHT_CLICK)
+				host?.hapticView?.invoke()?.hapticFeedback(HapticEffect.LIGHT_CLICK)
 			}
 			hide()
 			return
@@ -245,10 +247,15 @@ class ListCheckpoint(
 		// Follow the list down as pages arrive instead of standing still until the row shows up,
 		// so a far-away checkpoint reads as travelling there rather than as a frozen screen.
 		if (count > 0) {
-			(recyclerView?.layoutManager as? LinearLayoutManager)
-				?.scrollToPositionWithOffset(minOf(checkpoint.index, count - 1), 0)
+			scrollTo(minOf(checkpoint.index, count - 1), 0)
 		}
 		onLoadMore?.invoke()
+	}
+
+	// requestScrollToItem defers the snap to the next measure pass (after Compose commits a newly paged
+	// or unfolded list) and preserves negative scrollOffsets (when a section header sits above the row).
+	private fun scrollTo(position: Int, offset: Int) {
+		host?.gridState?.invoke()?.requestScrollToItem(position, -offset)
 	}
 
 	private fun indexOf(mangaId: Long) = items()
@@ -256,7 +263,7 @@ class ListCheckpoint(
 
 	private fun checkpoint() = Checkpoint.parse(settings.getListCheckpoint(scope))
 
-	private fun items() = (recyclerView?.adapter as? BaseListAdapter<*>)?.items
+	private fun items(): List<ListModel>? = host?.items?.invoke()
 
 	private data class Checkpoint(
 		val mangaId: Long,
