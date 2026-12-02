@@ -1,1 +1,1 @@
-Comic and novel reader with Mihon extension and LNReader plugin support
+Light, M3 Expressive comic & novel reader with wide extension support
