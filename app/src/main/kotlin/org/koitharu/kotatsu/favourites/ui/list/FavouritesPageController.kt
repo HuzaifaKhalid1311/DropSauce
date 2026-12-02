@@ -51,10 +51,7 @@ import org.koitharu.kotatsu.list.ui.model.MangaDetailedListModel
 import org.koitharu.kotatsu.list.ui.model.MangaGridModel
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.list.ui.model.QuickFilter
-import org.koitharu.kotatsu.list.ui.model.TIP_UI_SCALING
-import org.koitharu.kotatsu.list.ui.model.TipModel
 import org.koitharu.kotatsu.list.ui.model.toErrorState
-import org.koitharu.kotatsu.list.ui.model.uiScalingTip
 import org.koitharu.kotatsu.local.data.LocalStorageChanges
 import org.koitharu.kotatsu.local.domain.model.LocalManga
 import org.koitharu.kotatsu.mihon.MihonExtensionManager
@@ -66,7 +63,6 @@ private const val PAGE_SIZE = 24
 data class FavouritesPageState(
 	val isLoading: Boolean = true,
 	val error: ErrorState? = null,
-	val tip: TipModel? = null,
 	val quickFilter: QuickFilter? = null,
 	val pinnedItems: List<MangaListModel> = emptyList(),
 	val isPinnedCollapsed: Boolean = false,
@@ -163,20 +159,15 @@ class FavouritesPageController @AssistedInject constructor(
 	val state: StateFlow<FavouritesPageState> = combine(
 		observeFavorites(),
 		observeListModeWithTriggers(),
-		combine(
-			refreshTrigger,
-			settings.observeAsFlow(AppSettings.KEY_TIPS_CLOSED) { isTipEnabled(TIP_UI_SCALING) },
-			isPinnedCollapsedFlow,
-		) { _, isScalingTipVisible, isPinnedCollapsed -> isScalingTipVisible to isPinnedCollapsed },
+		combine(refreshTrigger, isPinnedCollapsedFlow) { _, isPinnedCollapsed -> isPinnedCollapsed },
 		pinnedIds,
-	) { slice, mode, (isScalingTipVisible, isPinnedCollapsed), pinned ->
+	) { slice, mode, isPinnedCollapsed, pinned ->
 		val canLoadMore = slice.limit != Int.MAX_VALUE
 		slice.items.toPageState(
 			mode = mode,
 			filters = slice.appliedFilters,
 			pinned = pinned.takeIfDefaultState(slice.effectiveFilters),
 			isPinnedCollapsed = isPinnedCollapsed,
-			isScalingTipVisible = isScalingTipVisible,
 			canLoadMore = canLoadMore,
 		)
 	}.onEach {
@@ -221,11 +212,6 @@ class FavouritesPageController @AssistedInject constructor(
 		for (option in options) {
 			quickFilter.setFilterOption(option, isApplied = false)
 		}
-	}
-
-	/** Shared with History: dismissing it on either screen dismisses it on both. */
-	fun dismissScalingTip() {
-		settings.closeTip(TIP_UI_SCALING)
 	}
 
 	fun markAsRead(items: Set<Manga>, isRead: Boolean) {
@@ -299,7 +285,6 @@ class FavouritesPageController @AssistedInject constructor(
 		filters: Set<ListFilterOption>,
 		pinned: List<Long>,
 		isPinnedCollapsed: Boolean,
-		isScalingTipVisible: Boolean,
 		canLoadMore: Boolean,
 	): FavouritesPageState {
 		if (isEmpty()) {
@@ -314,7 +299,6 @@ class FavouritesPageController @AssistedInject constructor(
 		val (pinnedModels, regularModels) = partitionPinnedFavourites(mapped, pinned)
 		return FavouritesPageState(
 			isLoading = false,
-			tip = if (isScalingTipVisible) uiScalingTip else null,
 			quickFilter = quickFilter.filterItem(filters),
 			pinnedItems = pinnedModels,
 			isPinnedCollapsed = isPinnedCollapsed,

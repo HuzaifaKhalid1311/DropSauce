@@ -106,7 +106,6 @@ import org.koitharu.kotatsu.list.ui.GridColumns
 import org.koitharu.kotatsu.list.ui.compose.ExpressiveEmptyState
 import org.koitharu.kotatsu.list.ui.compose.ExpressiveErrorState
 import org.koitharu.kotatsu.list.ui.compose.ExpressiveQuickFilterRow
-import org.koitharu.kotatsu.list.ui.compose.ExpressiveTipCard
 import org.koitharu.kotatsu.list.ui.compose.MangaCardJoinedGap
 import org.koitharu.kotatsu.list.ui.compose.MangaItemActions
 import org.koitharu.kotatsu.list.ui.compose.MangaListCell
@@ -114,11 +113,11 @@ import org.koitharu.kotatsu.list.ui.compose.rememberFilterChipHeightPx
 import org.koitharu.kotatsu.list.ui.model.EmptyState
 import org.koitharu.kotatsu.list.ui.model.ErrorState
 import org.koitharu.kotatsu.list.ui.model.ListModel
+import org.koitharu.kotatsu.list.ui.model.layoutModeOf
 import org.koitharu.kotatsu.list.ui.model.LoadingState
 import org.koitharu.kotatsu.list.ui.model.MangaGridModel
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.list.ui.model.QuickFilter
-import org.koitharu.kotatsu.list.ui.model.TipModel
 import org.koitharu.kotatsu.parsers.model.Manga
 
 @Stable
@@ -127,7 +126,6 @@ interface HistoryPageActions : MangaItemActions {
 	fun onSectionLongClick(section: HistorySection)
 	fun onFilterOptionClick(option: ListFilterOption)
 	fun onClearFiltersClick()
-	fun onTipDismiss()
 	fun onRequestMoreItems()
 	fun onRequestAllItems()
 	fun onListScrolled(isUserDragging: Boolean)
@@ -165,7 +163,7 @@ fun HistoryScreen(
 	host: MovingContainerComposeHost,
 	gridState: LazyGridState,
 	items: List<ListModel>,
-	listMode: ListMode,
+	settingsListMode: ListMode,
 	gridScale: Float,
 	isTitleTapToReadEnabled: Boolean,
 	canLoadMore: Boolean,
@@ -195,6 +193,7 @@ fun HistoryScreen(
 	val topPad = listSpacingNormal
 	val bottomPad = bottomInset + listSpacingNormal
 
+	val listMode = remember(items, settingsListMode) { layoutModeOf(items, settingsListMode) }
 	val isGridMode = listMode == ListMode.GRID || listMode == ListMode.COVER_ONLY
 	val preferredGridWidthPx = with(density) { dimensionResource(R.dimen.preferred_grid_width).toPx() }
 	val gridSpacingPx = with(density) { dimensionResource(R.dimen.grid_spacing).toPx() }
@@ -411,14 +410,6 @@ fun HistoryScreen(
 							.defaultMinSize(minHeight = stateMinHeight),
 					)
 
-					is TipModel -> ExpressiveTipCard(
-						tip = model,
-						onDismiss = actions::onTipDismiss,
-						modifier = Modifier
-							.padding(bottom = 6.dp)
-							.animateItem(ItemFadeInSpec, ItemPlacementSpec, ItemFadeOutSpec),
-					)
-
 					is QuickFilter -> {
 						val chipStartPad = if (isGridMode) horizontalGridPad else horizontalGridPad + 4.dp
 						val chipEndPad = if (isGridMode) endGridPad else endGridPad + 4.dp
@@ -526,7 +517,6 @@ fun HistoryScreen(
 private fun historyItemKey(model: ListModel, index: Int): Any = when (model) {
 	is MangaListModel -> model.id
 	is HistorySection -> "sec:${model.key}"
-	is TipModel -> "tip:${model.key}"
 	is QuickFilter -> "quick_filter"
 	is LoadingState -> "state_loading"
 	is ErrorState -> "state_error"
@@ -537,7 +527,6 @@ private fun historyItemKey(model: ListModel, index: Int): Any = when (model) {
 private fun historyContentType(model: ListModel, listMode: ListMode): String = when (model) {
 	is MangaListModel -> listMode.name
 	is HistorySection -> "section"
-	is TipModel -> "tip"
 	is QuickFilter -> "quick_filter"
 	is LoadingState, is ErrorState, is EmptyState -> "state"
 	else -> "other"

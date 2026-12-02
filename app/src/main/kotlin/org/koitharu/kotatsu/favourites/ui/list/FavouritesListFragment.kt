@@ -140,7 +140,7 @@ class FavouritesListFragment :
 					host = binding.host,
 					gridState = gridState,
 					state = pageState,
-					listMode = listMode,
+					settingsListMode = listMode,
 					sortOrder = sortOrder,
 					gridScale = gridScale,
 					isTitleTapToReadEnabled = titleTapToRead,
@@ -282,7 +282,6 @@ class FavouritesListFragment :
 
 	override fun onTogglePinnedCollapsed() = viewModel.togglePinnedCollapsed()
 
-	override fun onTipDismiss() = viewModel.dismissScalingTip()
 
 	// endregion
 

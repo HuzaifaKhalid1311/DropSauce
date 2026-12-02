@@ -559,6 +559,10 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		get() = prefs.getBoolean(KEY_ALL_FAVOURITES_VISIBLE, true)
 		set(value) = prefs.edit { putBoolean(KEY_ALL_FAVOURITES_VISIBLE, value) }
 
+	var isFavouritesTabCountsVisible: Boolean
+		get() = prefs.getBoolean(KEY_FAVOURITES_TAB_COUNTS, true)
+		set(value) = prefs.edit { putBoolean(KEY_FAVOURITES_TAB_COUNTS, value) }
+
 	val isTrackerEnabled: Boolean
 		get() = prefs.getBoolean(KEY_TRACKER_ENABLED, true)
 
@@ -1112,7 +1116,9 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		set(value) = prefs.edit { putEnumValue(KEY_LOCAL_LIST_ORDER, value) }
 
 	var historySortOrder: ListSortOrder
+		// History only sorts by last read date now; older saved sorts fall back to newest first.
 		get() = prefs.getEnumValue(KEY_HISTORY_ORDER, ListSortOrder.LAST_READ)
+			.takeIf { it.type == ListSortOrder.Type.LAST_READ } ?: ListSortOrder.LAST_READ
 		set(value) = prefs.edit { putEnumValue(KEY_HISTORY_ORDER, value) }
 
 	var allFavoritesSortOrder: ListSortOrder
@@ -1514,6 +1520,7 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		const val KEY_DOWNLOADS_METERED_NETWORK = "downloads_metered_network"
 		const val KEY_DOWNLOADS_FORMAT = "downloads_format"
 		const val KEY_ALL_FAVOURITES_VISIBLE = "all_favourites_visible"
+		const val KEY_FAVOURITES_TAB_COUNTS = "favourites_tab_counts"
 		const val KEY_DOH = "doh"
 		const val KEY_MIHON_USER_AGENT = "mihon_user_agent"
 		const val KEY_EXIT_CONFIRM = "exit_confirm"

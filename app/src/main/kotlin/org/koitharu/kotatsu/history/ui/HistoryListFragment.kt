@@ -159,7 +159,7 @@ class HistoryListFragment :
 					host = binding.host,
 					gridState = gridState,
 					items = items,
-					listMode = listMode,
+					settingsListMode = listMode,
 					gridScale = gridScale,
 					isTitleTapToReadEnabled = titleTapToRead,
 					canLoadMore = canLoadMore,
@@ -382,7 +382,6 @@ class HistoryListFragment :
 
 	override fun onClearFiltersClick() = viewModel.clearFilter()
 
-	override fun onTipDismiss() = viewModel.dismissScalingTip()
 
 	override fun onRequestMoreItems() = viewModel.requestMoreItems()
 

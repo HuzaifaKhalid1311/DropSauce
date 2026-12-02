@@ -34,7 +34,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -55,15 +54,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.viewinterop.AndroidView
-import android.view.LayoutInflater
-import androidx.core.view.updatePadding
-import androidx.recyclerview.widget.RecyclerView
-import org.koitharu.kotatsu.core.ui.BaseListAdapter
-import org.koitharu.kotatsu.databinding.ItemRecommendationBinding
-import org.koitharu.kotatsu.explore.ui.SUGGESTIONS_CAROUSEL_HEIGHT
-import org.koitharu.kotatsu.explore.ui.adapter.setUpMangaCarousel
-import org.koitharu.kotatsu.list.ui.model.ListModel
 import android.graphics.Typeface
 import android.text.Spanned
 import android.text.style.StrikethroughSpan
@@ -87,6 +77,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import kotlin.math.ceil
 import coil3.ImageLoader
+import org.koitharu.kotatsu.explore.ui.MangaCarousel
 import coil3.compose.AsyncImage
 import coil3.request.crossfade
 import org.koitharu.kotatsu.R
@@ -548,35 +539,25 @@ internal fun ScrobblingSection(
 internal fun RelatedSection(
 	items: List<MangaListModel>,
 	accent: Color,
+	imageLoader: ImageLoader,
 	onMore: () -> Unit,
 	onItemClick: (Manga) -> Unit,
 ) {
 	SectionHeader(title = stringResource(R.string.related_manga), action = stringResource(R.string.show_all), accent = accent, onAction = onMore)
-	val currentOnItemClick by rememberUpdatedState(onItemClick)
-	// Explore places the carousel 8dp inside the screen, and tiles stop 4dp short of that edge:
-	// the 8dp inset here gives the same 12dp edge gap. The first tile still sits on the page's
-	// content edge: inset + side padding + the tile's own 2dp margin.
-	val sidePadding = with(LocalDensity.current) { (SCREEN_PADDING - RELATED_EDGE_INSET - 2.dp).roundToPx() }
-	// Explore's suggestions carousel itself, so both look and scroll exactly the same.
-	AndroidView(
-		factory = { context ->
-			val binding = ItemRecommendationBinding.inflate(LayoutInflater.from(context))
-			binding.recyclerView.updatePadding(left = sidePadding, right = sidePadding)
-			binding.recyclerView.setUpMangaCarousel { manga, _ -> currentOnItemClick(manga) }
-			binding.root
-		},
-		update = { root ->
-			@Suppress("UNCHECKED_CAST")
-			(root.findViewById<RecyclerView>(R.id.recyclerView).adapter as BaseListAdapter<ListModel>).items = items
-		},
-		modifier = Modifier
-			.fillMaxWidth()
-			.padding(horizontal = RELATED_EDGE_INSET)
-			.height(SUGGESTIONS_CAROUSEL_HEIGHT),
-	)
+	// Explore's suggestions carousel itself, at Explore's exact edges: its column is padded 8dp and the
+	// carousel another 8dp inside it. Tile sizes come from the carousel's width, so these must match.
+	BoxWithConstraints(Modifier.fillMaxWidth()) {
+		MangaCarousel(
+			items = items,
+			containerWidthDp = maxWidth - RELATED_COLUMN_INSET * 2,
+			imageLoader = imageLoader,
+			onItemClick = onItemClick,
+			horizontalPadding = RELATED_COLUMN_INSET + 8.dp,
+		)
+	}
 }
 
-private val RELATED_EDGE_INSET = 8.dp
+private val RELATED_COLUMN_INSET = 8.dp
 
 @Composable
 internal fun LocalSizeRow(size: Long, manga: Manga, onClick: (Manga) -> Unit) {

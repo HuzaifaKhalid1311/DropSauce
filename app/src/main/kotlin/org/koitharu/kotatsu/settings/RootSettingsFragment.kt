@@ -195,7 +195,7 @@ private fun RootSettingsContent(
 				SettingsSection.entries.filter { it.fragmentClass != null }.forEach { section ->
 					item { pos ->
 						val subtitle = if (section == SettingsSection.ABOUT) {
-							appVersion
+							"${stringResource(R.string.app_name)} v$appVersion"
 						} else {
 							section.summaryRes.joinToString { ctx.getString(it) }
 						}

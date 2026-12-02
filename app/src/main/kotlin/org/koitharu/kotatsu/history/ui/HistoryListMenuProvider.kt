@@ -5,7 +5,6 @@ import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import androidx.core.view.MenuProvider
-import androidx.core.view.forEach
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.prefs.AppSettings
@@ -25,9 +24,6 @@ class HistoryListMenuProvider(
 	private val viewModel: HistoryListViewModel,
 ) : MenuProvider {
 
-	private var sortMenu: Menu? = null
-	private var shownSortOrder: ListSortOrder? = null
-
 	override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
 		menuInflater.inflate(R.menu.opt_list, menu)
 		menuInflater.inflate(R.menu.opt_history, menu)
@@ -41,32 +37,15 @@ class HistoryListMenuProvider(
 		menu.findItem(R.id.action_expand_all)?.isVisible = anyCollapsed
 		menu.findItem(R.id.action_collapse_all)?.isVisible = sections.isNotEmpty() && !anyCollapsed
 
-		val sortItem = menu.findItem(R.id.action_sort) ?: return
-		val current = settings.historySortOrder
-		sortItem.isVisible = true
-		val subMenu = sortItem.subMenu ?: return
-		this.sortMenu = subMenu
-		subMenu.clear()
-		ListSortOrder.HISTORY.forEach { type ->
-			subMenu.add(R.id.action_sort, Menu.FIRST + type.ordinal, Menu.NONE, type.titleResId)
-		}
-		showSortOrder(subMenu, current)
+		// History only sorts by date: one item that shows its direction and flips it on tap.
+		menu.findItem(R.id.action_sort)?.isVisible = false
+		menu.findItem(R.id.action_sort_date)?.showSortDirection()
 	}
 
-	/** The active option shows its direction after its title; picking it again flips it. */
-	private fun showSortOrder(sortMenu: Menu, order: ListSortOrder?) {
-		shownSortOrder = order
-		sortMenu.forEach { item ->
-			val isActive = order != null && item.itemId == Menu.FIRST + order.type.ordinal
-			item.setMenuOption(
-				when {
-					!isActive -> 0
-					order.isAscending -> R.drawable.ic_arrow_up
-					else -> R.drawable.ic_arrow_down
-				},
-			)
-		}
-	}
+	/** The menu stays open on an option tap and re-reads this, so it must be set on every flip. */
+	private fun MenuItem.showSortDirection() = setMenuOption(
+		if (settings.historySortOrder.isAscending) R.drawable.ic_arrow_up else R.drawable.ic_arrow_down,
+	)
 
 	override fun onMenuItemSelected(menuItem: MenuItem): Boolean = when {
 		menuItem.itemId == R.id.action_list_mode -> {
@@ -74,11 +53,9 @@ class HistoryListMenuProvider(
 			true
 		}
 
-		menuItem.groupId == R.id.action_sort -> {
-			shownSortOrder?.pick(ListSortOrder.Type.entries[menuItem.itemId - Menu.FIRST])?.let { value ->
-				settings.historySortOrder = value
-				sortMenu?.let { showSortOrder(it, value) }
-			}
+		menuItem.itemId == R.id.action_sort_date -> {
+			settings.historySortOrder = settings.historySortOrder.pick(ListSortOrder.Type.LAST_READ)
+			menuItem.showSortDirection()
 			true
 		}
 

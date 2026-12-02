@@ -164,6 +164,7 @@ import org.koitharu.kotatsu.list.ui.model.EmptyState
 import org.koitharu.kotatsu.list.ui.model.ListModel
 import org.koitharu.kotatsu.list.ui.model.LoadingState
 import org.koitharu.kotatsu.list.ui.model.MangaCompactListModel
+import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.list.ui.model.TipModel
 import org.koitharu.kotatsu.main.ui.nav.DrawablePainter
 import org.koitharu.kotatsu.mihon.model.MihonMangaSource
@@ -256,11 +257,12 @@ fun ExploreScreen(
 					onAction = actions::onSuggestionsMoreClick,
 				)
 				Spacer(Modifier.height(6.dp))
-				SuggestionsCarousel(
+				MangaCarousel(
 					items = suggestions,
 					containerWidthDp = containerWidthDp,
 					imageLoader = imageLoader,
-					actions = actions,
+					onItemClick = actions::onMangaClick,
+					onItemLongClick = actions::onMangaLongClick,
 				)
 			}
 			Spacer(Modifier.height(16.dp))
@@ -510,27 +512,31 @@ private val CarouselTitleScrim = Brush.verticalGradient(
 )
 
 private class CarouselPositionTracker {
-	var lastItems: List<MangaCompactListModel>? = null
-	var lastCycle: List<MangaCompactListModel?> = emptyList()
+	var lastItems: List<MangaListModel>? = null
+	var lastCycle: List<MangaListModel?> = emptyList()
 	var lastIsLooping: Boolean = false
 }
 
 /**
- * Material 3 multi-browse suggestions carousel in Compose. Shows blank skeleton tiles while loading,
- * loops endlessly with a loop-restart marker when there are more titles than fit on screen, preserves
- * the snapped tile when a suggestion is hidden, and restores position across rotation.
+ * Material 3 multi-browse manga carousel (Explore's suggestions, details' related titles). Shows blank
+ * skeleton tiles while loading, loops endlessly with a loop-restart marker when there are more titles
+ * than fit on screen, preserves the snapped tile when a title is removed, and restores position across
+ * rotation. [horizontalPadding] is where tiles stop at both edges.
  */
 @Composable
-private fun SuggestionsCarousel(
-	items: List<MangaCompactListModel>,
+internal fun MangaCarousel(
+	items: List<MangaListModel>,
 	containerWidthDp: Dp,
 	imageLoader: ImageLoader,
-	actions: ExploreActions,
+	onItemClick: (Manga) -> Unit,
+	onItemLongClick: ((Manga, AndroidRect) -> Unit)? = null,
+	horizontalPadding: Dp = 8.dp,
 ) {
 	val context = LocalContext.current
 	val density = LocalDensity.current
 	val colors = MaterialTheme.colorScheme
-	val currentActions by rememberUpdatedState(actions)
+	val currentOnItemClick by rememberUpdatedState(onItemClick)
+	val currentOnItemLongClick by rememberUpdatedState(onItemLongClick)
 
 	val tileWidth = dimensionResource(R.dimen.carousel_tile_width)
 	val tileSpacing = dimensionResource(R.dimen.grid_spacing_outer_double)
@@ -541,7 +547,7 @@ private fun SuggestionsCarousel(
 	// Big tiles that fit, plus the narrower peeking ones: fewer titles than that can't loop without repeats.
 	val maxVisibleTiles = (containerWidthDp / tileWidth).toInt().coerceAtLeast(1) + 2
 	val isLooping = !isSkeleton && items.size >= maxVisibleTiles
-	val cycle: List<MangaCompactListModel?> = remember(items, isLooping) {
+	val cycle: List<MangaListModel?> = remember(items, isLooping) {
 		when {
 			items.isEmpty() -> emptyList()
 			isLooping -> items + null
@@ -646,7 +652,7 @@ private fun SuggestionsCarousel(
 		contentPadding = PaddingValues(0.dp),
 		modifier = Modifier
 			.fillMaxWidth()
-			.padding(horizontal = 8.dp)
+			.padding(horizontal = horizontalPadding)
 			.height(SUGGESTIONS_CAROUSEL_HEIGHT)
 			.onGloballyPositioned { carouselCoordsHolder[0] = it },
 	) { index ->
@@ -722,18 +728,19 @@ private fun SuggestionsCarousel(
 					awaitPointerEventScope {
 						while (true) {
 							val event = awaitPointerEvent()
+							val onLongClick = currentOnItemLongClick ?: continue
 							if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
 								event.changes.forEach { it.consume() }
-								currentActions.onMangaLongClick(currentEntry.toMangaWithOverride(), anchorBounds())
+								onLongClick(currentEntry.toMangaWithOverride(), anchorBounds())
 							}
 						}
 					}
 				}
 				.combinedClickable(
 					hapticFeedbackEnabled = false,
-					onClick = { currentActions.onMangaClick(currentEntry.toMangaWithOverride()) },
-					onLongClick = {
-						currentActions.onMangaLongClick(currentEntry.toMangaWithOverride(), anchorBounds())
+					onClick = { currentOnItemClick(currentEntry.toMangaWithOverride()) },
+					onLongClick = currentOnItemLongClick?.let { onLongClick ->
+						{ onLongClick(currentEntry.toMangaWithOverride(), anchorBounds()) }
 					},
 				),
 		) {
@@ -782,7 +789,7 @@ private fun SuggestionsCarousel(
 }
 
 /**
- * Mirrors `EdgeMaskableFrameLayout`: clamps the carousel item's mask to the carousel's visible
+ * Clamps the carousel item's mask to the carousel's visible
  * horizontal bounds so tiles scrolling off either side keep their 20dp rounded corners instead of
  * being flat-cut by the pager viewport. Evaluated only in the draw/layer phase.
  */

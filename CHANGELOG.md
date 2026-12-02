@@ -7,10 +7,10 @@
 - Unlinking a tracker can also remove the title from your list on its website
 
 ### Improved
-- Redesigned favourites, with pinned titles, category counts, filter chips and drag to move
+- Redesigned favourites, with pinned titles, category counts you can hide, filter chips and drag to move
 - Redesigned the updates feed, with last updated time, source filters and clearing read entries
 - Pop-up messages always show above the nav bar now, and you can swipe them down to dismiss
-- Refreshed history to match favourites, with compact sections and a fold-all option
+- Refreshed history to match favourites, with compact sections, a fold-all option and a simple date sort
 - Migrating extensions keeps manga and novels apart, picks the match with most chapters and shows chapter differences
 - Tracker search results show the type, year and chapter count, so the right one's easy to spot
 
@@ -18,6 +18,8 @@
 - SFW only mode still showing titles from 18+ extensions in favourites, history, feed and suggestions
 - Getting new chapter notifications way more often than the check frequency you picked
 - Copy details on the crash popup copying nothing or crashing the app
+- Covers blowing up for a moment when switching to a list layout
+- The tracking sheet sometimes jumping to full screen when opened
 - Other small bug fixes
 
 ## 1.2.0 (2026-11-27)

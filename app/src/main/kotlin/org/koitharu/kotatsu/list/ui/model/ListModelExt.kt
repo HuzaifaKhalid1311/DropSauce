@@ -3,6 +3,7 @@ package org.koitharu.kotatsu.list.ui.model
 import androidx.annotation.StringRes
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.exceptions.resolve.ExceptionResolver
+import org.koitharu.kotatsu.core.prefs.ListMode
 import org.koitharu.kotatsu.core.util.ext.getDisplayIcon
 import org.koitharu.kotatsu.parsers.util.ifZero
 
@@ -26,3 +27,15 @@ operator fun ListModel.plus(list: List<ListModel>): List<ListModel> {
 }
 
 operator fun ListModel.plus(other: ListModel): List<ListModel> = listOf(this, other)
+
+/**
+ * The mode [rows] were actually mapped with. A list-mode switch reaches the screen before the remapped
+ * rows do, so laying out by the setting alone shows old grid covers in one wide column for a frame.
+ */
+fun layoutModeOf(rows: Iterable<ListModel>, fallback: ListMode): ListMode =
+	when (val row = rows.firstOrNull { it is MangaListModel }) {
+		is MangaGridModel -> if (row.isTitleHidden) ListMode.COVER_ONLY else ListMode.GRID
+		is MangaCompactListModel -> ListMode.LIST
+		is MangaDetailedListModel -> ListMode.DETAILED_LIST
+		else -> fallback
+	}

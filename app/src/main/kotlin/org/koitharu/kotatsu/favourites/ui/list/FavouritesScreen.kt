@@ -91,7 +91,6 @@ import org.koitharu.kotatsu.list.ui.GridColumns
 import org.koitharu.kotatsu.list.ui.compose.ExpressiveEmptyState
 import org.koitharu.kotatsu.list.ui.compose.ExpressiveErrorState
 import org.koitharu.kotatsu.list.ui.compose.ExpressiveQuickFilterRow
-import org.koitharu.kotatsu.list.ui.compose.ExpressiveTipCard
 import org.koitharu.kotatsu.list.ui.compose.MangaCardJoinedGap
 import org.koitharu.kotatsu.list.ui.compose.MangaItemActions
 import org.koitharu.kotatsu.list.ui.compose.MangaListCell
@@ -99,6 +98,7 @@ import org.koitharu.kotatsu.list.ui.compose.rememberFilterChipHeightPx
 import org.koitharu.kotatsu.list.ui.model.ExtensionFilter
 import org.koitharu.kotatsu.list.ui.model.MangaGridModel
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
+import org.koitharu.kotatsu.list.ui.model.layoutModeOf
 
 @Stable
 interface FavouritesPageActions : MangaItemActions {
@@ -106,7 +106,6 @@ interface FavouritesPageActions : MangaItemActions {
 	fun onExtensionFilterClick(filter: ExtensionFilter, anchorBounds: AndroidRect)
 	fun onClearFiltersClick()
 	fun onTogglePinnedCollapsed()
-	fun onTipDismiss()
 }
 
 private const val COMPACT_SPAN_COUNT = 2
@@ -128,7 +127,7 @@ fun FavouritesPageContent(
 	host: MovingContainerComposeHost,
 	gridState: LazyGridState,
 	state: FavouritesPageState,
-	listMode: ListMode,
+	settingsListMode: ListMode,
 	sortOrder: ListSortOrder?,
 	gridScale: Float,
 	isTitleTapToReadEnabled: Boolean,
@@ -160,6 +159,9 @@ fun FavouritesPageContent(
 	val topPad = listSpacingNormal
 	val bottomPad = bottomInset + listSpacingNormal
 
+	val listMode = remember(state.pinnedItems, state.items, settingsListMode) {
+		layoutModeOf(state.pinnedItems.ifEmpty { state.items }, settingsListMode)
+	}
 	val isGridMode = listMode == ListMode.GRID || listMode == ListMode.COVER_ONLY
 	val preferredGridWidthPx = with(density) { dimensionResource(R.dimen.preferred_grid_width).toPx() }
 	val gridSpacingPx = with(density) { dimensionResource(R.dimen.grid_spacing).toPx() }
@@ -235,7 +237,7 @@ fun FavouritesPageContent(
 	}
 
 	// Build a lightweight index map for fast-scroll section bubbles and pagination count.
-	val prefixSlotCount = (if (state.tip != null) 1 else 0) + (if (state.quickFilter != null) 1 else 0)
+	val prefixSlotCount = if (state.quickFilter != null) 1 else 0
 	val hasPinned = state.pinnedItems.isNotEmpty()
 	val hasRegular = state.items.isNotEmpty()
 	val visiblePinnedCount = if (hasPinned && !state.isPinnedCollapsed) state.pinnedItems.size else 0
@@ -310,18 +312,6 @@ fun FavouritesPageContent(
 					)
 				}
 				return@LazyVerticalGrid
-			}
-
-			state.tip?.let { tip ->
-				item(key = "tip:${tip.key}", span = { GridItemSpan(maxLineSpan) }, contentType = "tip") {
-					ExpressiveTipCard(
-						tip = tip,
-						onDismiss = actions::onTipDismiss,
-						modifier = Modifier
-							.padding(bottom = 6.dp)
-							.animateItem(ItemFadeInSpec, ItemPlacementSpec, ItemFadeOutSpec),
-					)
-				}
 			}
 
 			state.quickFilter?.let { filter ->

@@ -41,9 +41,7 @@ import org.koitharu.kotatsu.list.ui.MangaListViewModel
 import org.koitharu.kotatsu.list.ui.model.EmptyState
 import org.koitharu.kotatsu.list.ui.model.ListModel
 import org.koitharu.kotatsu.list.ui.model.LoadingState
-import org.koitharu.kotatsu.list.ui.model.TIP_UI_SCALING
 import org.koitharu.kotatsu.list.ui.model.toErrorState
-import org.koitharu.kotatsu.list.ui.model.uiScalingTip
 import org.koitharu.kotatsu.local.data.LocalStorageChanges
 import org.koitharu.kotatsu.local.domain.model.LocalManga
 import org.koitharu.kotatsu.mihon.MihonExtensionManager
@@ -110,11 +108,9 @@ class HistoryListViewModel @Inject constructor(
 	/** Dates across the whole matching history (no page limit), paired with the filters that produced them. */
 	private val sectionDates: Flow<Pair<Set<ListFilterOption>, List<HistorySectionDates>>?> = combine(
 		isGroupingSettingEnabled,
-		sortOrder,
 		quickFilter.appliedOptions.combineWithSettings(),
-	) { grouped, order, filters ->
-		(grouped && order.isGroupingSupported()) to filters
-	}.distinctUntilChanged().flatMapLatest { (grouped, filters) ->
+		::Pair,
+	).distinctUntilChanged().flatMapLatest { (grouped, filters) ->
 		// Downloaded entries are matched against local storage, which the database can't count.
 		if (!grouped || ListFilterOption.Downloaded in filters) {
 			flowOf(null)
@@ -149,12 +145,10 @@ class HistoryListViewModel @Inject constructor(
 		combine(observeListModeWithTriggers(), trackingRepository.observeTracksChanged().distinctUntilChanged()) { mode, _ ->
 			ModeEmission(mode)
 		},
-		settings.observeAsFlow(AppSettings.KEY_TIPS_CLOSED) { isTipEnabled(TIP_UI_SCALING) },
 		combine(sectionDates, collapsedSections, ::Pair),
-	) { slice, groupingSetting, mode, isScalingTipVisible, (dates, collapsed) ->
-		val grouped = groupingSetting && slice.order.isGroupingSupported()
+	) { slice, groupingSetting, mode, (dates, collapsed) ->
 		val matchingDates = dates?.takeIf { it.first == slice.allFilters }?.second
-		mapList(slice, grouped, mode, isScalingTipVisible, matchingDates, collapsed)
+		mapList(slice, groupingSetting, mode, matchingDates, collapsed)
 	}.onEach {
 		_canLoadMore.value = lastHasMore
 		isPaginationReady.set(true)
@@ -166,11 +160,6 @@ class HistoryListViewModel @Inject constructor(
 	override fun onRefresh() = Unit
 
 	override fun onRetry() = Unit
-
-	/** Shared with Favourites: dismissing it on either screen dismisses it on both. */
-	fun dismissScalingTip() {
-		settings.closeTip(TIP_UI_SCALING)
-	}
 
 	fun clearHistory(minDate: Instant?) {
 		launchJob(Dispatchers.Default) {
@@ -277,7 +266,6 @@ class HistoryListViewModel @Inject constructor(
 		slice: HistorySlice,
 		grouped: Boolean,
 		mode: ModeEmission,
-		isScalingTipVisible: Boolean,
 		sectionDates: List<HistorySectionDates>?,
 		collapsed: Set<String>,
 	): List<ListModel> {
@@ -294,9 +282,6 @@ class HistoryListViewModel @Inject constructor(
 			}
 		}
 		val result = ArrayList<ListModel>(list.size + 8)
-		if (isScalingTipVisible) {
-			result += uiScalingTip
-		}
 		quickFilter.filterItem(filters)?.let(result::add)
 		val cache = mappedCache?.takeIf { it.mode === mode } ?: MappedRows(mode)
 		mappedCache = cache
@@ -309,9 +294,9 @@ class HistoryListViewModel @Inject constructor(
 			return result
 		}
 		val overrides = dataRepository.getOverrides()
-		val resolver = HistorySectionResolver(slice.order.type)
+		val resolver = HistorySectionResolver()
 		val counts = sectionDates?.let { resolveCounts(it, resolver) }
-		val keys = list.map { (_, h) -> resolver.resolve(h.createdAt.toEpochMilli(), h.updatedAt.toEpochMilli(), h.percent) }
+		val keys = list.map { (_, h) -> resolver.resolve(h.updatedAt.toEpochMilli()) }
 		val hasMore = list.size >= slice.limit
 		var start = 0
 		while (start < list.size) {
@@ -320,20 +305,18 @@ class HistoryListViewModel @Inject constructor(
 			while (end < list.size && keys[end] == key) end++
 			val section = list.subList(start, end)
 			val isLast = end == list.size
-			val isCollapsed = key != null && key in collapsed
-			if (key != null) {
-				val total = counts?.get(key)
-				result += HistorySection(
-					key = key,
-					count = maxOf(total ?: 0, section.size),
-					isCountExact = total != null || !(isLast && hasMore),
-					isCollapsed = isCollapsed,
-					itemIds = section.map { it.manga.id },
-					previews = section.take(3).map { it.manga.withOverride(overrides[it.manga.id]) },
-				)
-				if (isLast && isCollapsed && total != null) {
-					foldedTail = (total - section.size).coerceAtLeast(0)
-				}
+			val isCollapsed = key in collapsed
+			val total = counts?.get(key)
+			result += HistorySection(
+				key = key,
+				count = maxOf(total ?: 0, section.size),
+				isCountExact = total != null || !(isLast && hasMore),
+				isCollapsed = isCollapsed,
+				itemIds = section.map { it.manga.id },
+				previews = section.take(3).map { it.manga.withOverride(overrides[it.manga.id]) },
+			)
+			if (isLast && isCollapsed && total != null) {
+				foldedTail = (total - section.size).coerceAtLeast(0)
 			}
 			if (!isCollapsed) {
 				section.mapTo(result) { row(it) }
@@ -345,14 +328,14 @@ class HistoryListViewModel @Inject constructor(
 
 	private fun resolveCounts(rows: List<HistorySectionDates>, resolver: HistorySectionResolver): Map<String, Int> {
 		countsCache?.takeIf {
-			it.rows === rows && it.type == resolver.type && it.today == resolver.today && it.zone == resolver.zone
+			it.rows === rows && it.today == resolver.today && it.zone == resolver.zone
 		}?.let { return it.counts }
 		val counts = HashMap<String, Int>()
 		for (row in rows) {
-			val key = resolver.resolve(row.createdAt, row.updatedAt, row.percent) ?: continue
+			val key = resolver.resolve(row.updatedAt)
 			counts[key] = (counts[key] ?: 0) + 1
 		}
-		countsCache = CachedCounts(rows, resolver.type, resolver.today, resolver.zone, counts)
+		countsCache = CachedCounts(rows, resolver.today, resolver.zone, counts)
 		return counts
 	}
 
@@ -390,7 +373,6 @@ private class MappedRows(val mode: ModeEmission) {
 
 private class CachedCounts(
 	val rows: List<HistorySectionDates>,
-	val type: ListSortOrder.Type,
 	val today: LocalDate,
 	val zone: ZoneId,
 	val counts: Map<String, Int>,

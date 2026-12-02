@@ -71,8 +71,9 @@ class FavouritesContainerViewModel @Inject constructor(
 		categoriesStateFlow.filterNotNull(),
 		observeAllFavouritesVisibility(),
 		categoryCountsFlow,
-	) { list, showAll, counts ->
-		list.toUi(showAll, counts)
+		settings.observeAsFlow(AppSettings.KEY_FAVOURITES_TAB_COUNTS) { isFavouritesTabCountsVisible },
+	) { list, showAll, counts, showCounts ->
+		list.toUi(showAll, if (showCounts) counts else emptyMap())
 	}.onEach { tabs ->
 		val validIds = tabs.mapTo(HashSet(tabs.size)) { it.id }
 		if (tabs.isEmpty()) {

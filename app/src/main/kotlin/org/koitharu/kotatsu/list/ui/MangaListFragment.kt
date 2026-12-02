@@ -51,6 +51,7 @@ import org.koitharu.kotatsu.list.ui.adapter.MangaListListener
 import org.koitharu.kotatsu.list.ui.adapter.TypedListSpacingDecoration
 import org.koitharu.kotatsu.list.ui.model.ListHeader
 import org.koitharu.kotatsu.list.ui.model.ListModel
+import org.koitharu.kotatsu.list.ui.model.layoutModeOf
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.list.ui.size.DynamicItemSizeResolver
 import org.koitharu.kotatsu.parsers.model.Manga
@@ -80,6 +81,7 @@ abstract class MangaListFragment :
 	protected var selectionController: ListSelectionController? = null
 		private set
 	private var spanResolver: GridSpanResolver? = null
+	private var appliedListMode: ListMode? = null
 	private val spanSizeLookup = SpanSizeLookup()
 	open val isSwipeRefreshEnabled = true
 
@@ -101,7 +103,10 @@ abstract class MangaListFragment :
 
 	override fun onViewBindingCreated(binding: FragmentListBinding, savedInstanceState: Bundle?) {
 		super.onViewBindingCreated(binding, savedInstanceState)
-		listAdapter = onCreateAdapter()
+		listAdapter = onCreateAdapter().also { adapter ->
+			// Swap the layout together with the remapped rows, never before them (see layoutModeOf).
+			adapter.addListListener { _, current -> applyListMode(layoutModeOf(current, viewModel.listMode.value)) }
+		}
 		spanResolver = GridSpanResolver(binding.root.resources)
 		selectionController = ListSelectionController(
 			appCompatDelegate = checkNotNull(findAppCompatDelegate()),
@@ -135,7 +140,9 @@ abstract class MangaListFragment :
 		}
 		addMenuProvider(MangaListMenuProvider(this))
 
-		viewModel.listMode.observe(viewLifecycleOwner, ::onListModeChanged)
+		viewModel.listMode.observe(viewLifecycleOwner) { mode ->
+			applyListMode(layoutModeOf(listAdapter?.items.orEmpty(), mode))
+		}
 		viewModel.gridScale.observe(viewLifecycleOwner, ::onGridScaleChanged)
 		viewModel.isLoading.observe(viewLifecycleOwner, ::onLoadingStateChanged)
 		viewModel.content.observe(viewLifecycleOwner, ::onListChanged)
@@ -161,6 +168,7 @@ abstract class MangaListFragment :
 		paginationListener = null
 		selectionController = null
 		spanResolver = null
+		appliedListMode = null
 		spanSizeLookup.invalidateCache()
 		super.onDestroyView()
 	}
@@ -273,7 +281,9 @@ abstract class MangaListFragment :
 		spanResolver?.setGridSize(scale, requireViewBinding().recyclerView)
 	}
 
-	private fun onListModeChanged(mode: ListMode) {
+	private fun applyListMode(mode: ListMode) {
+		if (mode == appliedListMode) return
+		appliedListMode = mode
 		spanSizeLookup.invalidateCache()
 		with(requireViewBinding().recyclerView) {
 			removeOnLayoutChangeListener(spanResolver)
