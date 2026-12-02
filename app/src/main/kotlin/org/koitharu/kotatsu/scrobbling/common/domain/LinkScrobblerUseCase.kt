@@ -39,8 +39,9 @@ class LinkScrobblerUseCase @Inject constructor(
 			call = call,
 		)
 		// A tracker that is already ahead of local history keeps its count; progress sync pulls it
-		// back into the app instead of the app pushing it backwards.
-		if (history != null && !scrobbler.hasRemoteProgress(manga.id)) {
+		// back into the app instead of the app pushing it backwards. A brand-new entry has no
+		// pre-existing remote progress worth preserving even if the server initializes chapter to 1.
+		if (history != null && (!wasAlreadyTracked || !scrobbler.hasRemoteProgress(manga.id))) {
 			if (!isBulk) {
 				call { scrobbler.scrobble(manga, history.chapterId) }
 			} else if (!manga.chapters.isNullOrEmpty()) {

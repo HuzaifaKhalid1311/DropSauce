@@ -597,9 +597,9 @@ class MihonBackupManager @Inject constructor(
     2 -> 2 // AniList
     3 -> 4 // Kitsu
     4 -> 1 // Shikimori
+    7 -> 7 // MangaUpdates
     11 -> 5 // MangaBaka
     12 -> 6 // Comick (same HID-to-number encoding as Mihon)
-    7 -> 7 // MangaUpdates
     else -> null
   }
 
@@ -607,12 +607,11 @@ class MihonBackupManager @Inject constructor(
   private fun mihonScoreMax(syncId: Int): Float = when (syncId) {
     2, 11 -> 100f // AniList, MangaBaka
     3 -> 20f // Kitsu
-    else -> 10f // MyAnimeList, Shikimori, Comick
+    else -> 10f // MyAnimeList, Shikimori, MangaUpdates, Comick
   }
 
-  /** Mihon's status numbers are per tracker: MyAnimeList skips 5, MangaBaka adds 7 "considering". */
+  /** Mihon's status numbers are per tracker: MyAnimeList skips 5, MangaBaka adds 7 "considering", MangaUpdates numbers 0..4. */
   private fun decodeTrackingStatus(syncId: Int, status: Int): ScrobblingStatus? {
-    // MangaUpdates numbers its own lists from 0, with "unfinished" in the place of "dropped"
     if (syncId == 7) {
       return when (status) {
         0 -> ScrobblingStatus.READING

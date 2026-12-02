@@ -29,8 +29,11 @@ private const val SERIES_ID_PREFIX = "id:"
 /** The MangaUpdates list id of a stored [status], or -1 when it is not one of the five lists. */
 internal fun listIdOf(status: String?): Int = LIST_STATUSES.indexOf(status)
 
-/** The 1-based page that starts at [offset] items, which is how MangaUpdates paginates. */
-internal fun pageOf(offset: Int): Int = offset / SEARCH_PAGE_SIZE + 1
+/**
+ * The 1-based page for [offset] loaded items. Rounds up so a short or filtered page still advances
+ * to page 2 instead of re-fetching page 1 and halting pagination.
+ */
+internal fun pageOf(offset: Int): Int = if (offset <= 0) 1 else (offset - 1) / SEARCH_PAGE_SIZE + 2
 
 /**
  * `id:12345` or `id:pb8ztfm` is a way to look a series up directly, as in Mihon. Returns what follows
@@ -48,6 +51,9 @@ internal fun String.seriesIdQueryOrNull(): String? {
  */
 internal fun String.toSeriesIdOrNull(): Long? = (toLongOrNull() ?: toLongOrNull(36))?.takeIf { it > 0 }
 
+/** Extracts the 4-digit release year from MangaUpdates strings like `"2021"` or `"2018?"`. */
+internal fun parseYear(raw: String?): Int? = raw?.trim()?.take(4)?.toIntOrNull()?.takeIf { it > 0 }
+
 /**
  * A rating on the 0..10 scale as the API wants it: whole 0.1 steps within 1.0..10.0, or `null` for
  * "no rating" (the API deletes the rating rather than accept 0).
@@ -59,16 +65,3 @@ internal fun Float.toApiRating(): Double? {
 
 /** An API rating as the 0..1 fraction the app keeps. */
 internal fun Double?.toRatingFraction(): Float = ((this ?: 0.0) / RATING_MAX).toFloat().coerceIn(0f, 1f)
-
-private const val CREDENTIALS_SEPARATOR = '\n'
-
-internal fun encodeCredentials(username: String, password: String): String =
-	username + CREDENTIALS_SEPARATOR + password
-
-/** The `(username, password)` inside [code], or `null` when it is not a pair or either is empty. */
-internal fun decodeCredentials(code: String): Pair<String, String>? {
-	if (CREDENTIALS_SEPARATOR !in code) return null
-	val username = code.substringBefore(CREDENTIALS_SEPARATOR)
-	val password = code.substringAfter(CREDENTIALS_SEPARATOR)
-	return if (username.isEmpty() || password.isEmpty()) null else username to password
-}

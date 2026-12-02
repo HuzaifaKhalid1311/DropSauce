@@ -28,7 +28,7 @@ class ScrobblerAuthHelper @Inject constructor(
 	@SuppressLint("UnsafeImplicitIntentLaunch")
 	fun startAuth(context: Context, scrobbler: ScrobblerService) = runCatching {
 		when (scrobbler) {
-			// These two sign in with a username and password, on screens of their own
+			// These two sign in with credentials on their own screen rather than a browser OAuth flow
 			ScrobblerService.KITSU -> context.startActivity(Intent(context, KitsuAuthActivity::class.java))
 			ScrobblerService.MANGAUPDATES -> context.startActivity(Intent(context, MangaUpdatesAuthActivity::class.java))
 			else -> {

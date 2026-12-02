@@ -45,6 +45,9 @@ abstract class Scrobbler(
 		repository.cachedUser?.let {
 			emit(it)
 		}
+		if (!repository.isAuthorized) {
+			return@flow
+		}
 		runCatchingCancellable {
 			repository.loadUser()
 		}.onSuccess {
@@ -116,10 +119,12 @@ abstract class Scrobbler(
 		}
 		val entity = db.getScrobblingDao().find(scrobblerService.id, manga.id) ?: return
 		repository.updateRate(entity.id, entity.mangaId, number)
+		// Re-read after the chapter write so a status already moved on the website survives
+		val updated = db.getScrobblingDao().find(scrobblerService.id, manga.id) ?: entity
 		// Reading a chapter means it is no longer merely "planned", and no tracker flips that for us.
 		// Only PLANNED is touched, so a manually set "on hold"/"dropped"/"completed" survives.
-		if (isNotStarted(entity.status)) {
-			updateScrobblingInfo(manga.id, entity.rating, ScrobblingStatus.READING, entity.comment)
+		if (isNotStarted(updated.status)) {
+			updateScrobblingInfo(manga.id, updated.rating, ScrobblingStatus.READING, updated.comment)
 		}
 	}
 

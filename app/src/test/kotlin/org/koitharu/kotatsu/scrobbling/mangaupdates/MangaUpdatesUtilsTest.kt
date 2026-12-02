@@ -9,10 +9,10 @@ import org.koitharu.kotatsu.scrobbling.mangaupdates.data.STATUS_ON_HOLD
 import org.koitharu.kotatsu.scrobbling.mangaupdates.data.STATUS_READING
 import org.koitharu.kotatsu.scrobbling.mangaupdates.data.STATUS_UNFINISHED
 import org.koitharu.kotatsu.scrobbling.mangaupdates.data.STATUS_WISH_LIST
-import org.koitharu.kotatsu.scrobbling.mangaupdates.data.decodeCredentials
-import org.koitharu.kotatsu.scrobbling.mangaupdates.data.encodeCredentials
+import org.koitharu.kotatsu.scrobbling.mangaupdates.data.extractErrorMessage
 import org.koitharu.kotatsu.scrobbling.mangaupdates.data.listIdOf
 import org.koitharu.kotatsu.scrobbling.mangaupdates.data.pageOf
+import org.koitharu.kotatsu.scrobbling.mangaupdates.data.parseYear
 import org.koitharu.kotatsu.scrobbling.mangaupdates.data.seriesIdQueryOrNull
 import org.koitharu.kotatsu.scrobbling.mangaupdates.data.toApiRating
 import org.koitharu.kotatsu.scrobbling.mangaupdates.data.toRatingFraction
@@ -37,10 +37,12 @@ class MangaUpdatesUtilsTest {
 	}
 
 	@Test
-	fun paginationIsOneBased() {
+	fun paginationAdvancesAfterShortPages() {
 		assertEquals(1, pageOf(0))
-		assertEquals(1, pageOf(24))
+		assertEquals(2, pageOf(1))
+		assertEquals(2, pageOf(24))
 		assertEquals(2, pageOf(25))
+		assertEquals(3, pageOf(26))
 		assertEquals(3, pageOf(50))
 	}
 
@@ -68,6 +70,17 @@ class MangaUpdatesUtilsTest {
 	}
 
 	@Test
+	fun parseYearHandlesPlainUncertainAndMissingValues() {
+		assertEquals(2021, parseYear("2021"))
+		assertEquals(2018, parseYear("2018?"))
+		assertEquals(1997, parseYear(" 1997-07 "))
+		assertNull(parseYear(""))
+		assertNull(parseYear("0"))
+		assertNull(parseYear(null))
+		assertNull(parseYear("unknown"))
+	}
+
+	@Test
 	fun noRatingIsSentAsNull() {
 		assertNull(0f.toApiRating())
 		assertNull((-1f).toApiRating())
@@ -91,16 +104,24 @@ class MangaUpdatesUtilsTest {
 	}
 
 	@Test
-	fun credentialsRoundTrip() {
-		assertEquals("user" to "pass", decodeCredentials(encodeCredentials("user", "pass")))
-		// the characters that made ';' a poor separator
-		assertEquals("a;b c" to "p;ss:w rd", decodeCredentials(encodeCredentials("a;b c", "p;ss:w rd")))
-	}
-
-	@Test
-	fun incompleteCredentialsAreRejected() {
-		assertNull(decodeCredentials("justausername"))
-		assertNull(decodeCredentials(encodeCredentials("", "pass")))
-		assertNull(decodeCredentials(encodeCredentials("user", "")))
+	fun errorMessageReadsHtmlTitleOrHttpFallbackInsteadOfRawMarkup() {
+		assertEquals(
+			"502 Bad Gateway",
+			extractErrorMessage(
+				code = 502,
+				httpMessage = "Bad Gateway",
+				mimeType = "text/html",
+				body = "<!DOCTYPE html><html><head><title>502 Bad Gateway</title></head><body>oops</body></html>",
+			),
+		)
+		assertEquals(
+			"HTTP 503",
+			extractErrorMessage(
+				code = 503,
+				httpMessage = "",
+				mimeType = "text/html",
+				body = "<html><body>Service unavailable</body></html>",
+			),
+		)
 	}
 }

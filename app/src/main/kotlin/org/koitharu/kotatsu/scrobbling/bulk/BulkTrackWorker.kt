@@ -229,6 +229,7 @@ class BulkTrackWorker @AssistedInject constructor(
 		val gap = when (service) {
 			// 30 requests a minute while AniList is degraded; MangaBaka allows 30 searches a minute
 			ScrobblerService.ANILIST, ScrobblerService.MANGABAKA -> 2_100L
+			ScrobblerService.MANGAUPDATES -> 1_500L
 			ScrobblerService.SHIKIMORI -> 700L
 			else -> 1_000L
 		}

@@ -4,6 +4,7 @@ import org.koitharu.kotatsu.core.db.MangaDatabase
 import org.koitharu.kotatsu.core.parser.MangaRepository
 import org.koitharu.kotatsu.scrobbling.common.domain.Scrobbler
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerService
+import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerUser
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblingStatus
 import org.koitharu.kotatsu.scrobbling.mangaupdates.data.MangaUpdatesRepository
 import org.koitharu.kotatsu.scrobbling.mangaupdates.data.RATING_SCALE
@@ -17,10 +18,10 @@ import javax.inject.Singleton
 
 @Singleton
 class MangaUpdatesScrobbler @Inject constructor(
-	repository: MangaUpdatesRepository,
+	private val mangaUpdatesRepository: MangaUpdatesRepository,
 	db: MangaDatabase,
 	mangaRepositoryFactory: MangaRepository.Factory,
-) : Scrobbler(db, ScrobblerService.MANGAUPDATES, repository, mangaRepositoryFactory, RATING_SCALE) {
+) : Scrobbler(db, ScrobblerService.MANGAUPDATES, mangaUpdatesRepository, mangaRepositoryFactory, RATING_SCALE) {
 
 	init {
 		statuses[ScrobblingStatus.PLANNED] = STATUS_WISH_LIST
@@ -28,5 +29,10 @@ class MangaUpdatesScrobbler @Inject constructor(
 		statuses[ScrobblingStatus.COMPLETED] = STATUS_COMPLETE
 		statuses[ScrobblingStatus.ON_HOLD] = STATUS_ON_HOLD
 		statuses[ScrobblingStatus.DROPPED] = STATUS_UNFINISHED
+	}
+
+	suspend fun login(username: String, password: String): ScrobblerUser {
+		mangaUpdatesRepository.login(username, password)
+		return mangaUpdatesRepository.loadUser()
 	}
 }
