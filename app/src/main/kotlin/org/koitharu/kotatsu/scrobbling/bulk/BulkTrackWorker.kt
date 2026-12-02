@@ -36,6 +36,7 @@ import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import org.koitharu.kotatsu.scrobbling.bulk.BulkTrackItem.LinkState
 import org.koitharu.kotatsu.scrobbling.bulk.BulkTrackItem.Match
 import org.koitharu.kotatsu.scrobbling.bulk.BulkTrackState.Phase
+import org.koitharu.kotatsu.scrobbling.common.data.TrackerRateLimitRegistry
 import org.koitharu.kotatsu.scrobbling.common.domain.LinkScrobblerUseCase
 import org.koitharu.kotatsu.scrobbling.common.domain.Scrobbler
 import org.koitharu.kotatsu.scrobbling.common.domain.TrackerCall
@@ -62,6 +63,7 @@ class BulkTrackWorker @AssistedInject constructor(
 	private val db: MangaDatabase,
 	private val mangaDataRepository: MangaDataRepository,
 	private val linkScrobblerUseCase: LinkScrobblerUseCase,
+	private val rateLimits: TrackerRateLimitRegistry,
 	private val workManager: WorkManager,
 ) : CoroutineWorker(context, params) {
 
@@ -75,10 +77,12 @@ class BulkTrackWorker @AssistedInject constructor(
 			?: return Result.success()
 		trySetForeground()
 		try {
-			when (state.phase) {
-				Phase.SCANNING -> scan(scrobbler)
-				Phase.LINKING -> link(scrobbler)
-				else -> Unit
+			rateLimits.withBulkMode(scrobbler.scrobblerService) {
+				when (state.phase) {
+					Phase.SCANNING -> scan(scrobbler)
+					Phase.LINKING -> link(scrobbler)
+					else -> Unit
+				}
 			}
 		} finally {
 			notificationManager.cancel(FOREGROUND_ID)

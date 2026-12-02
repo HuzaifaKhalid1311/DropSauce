@@ -2,6 +2,9 @@ package org.koitharu.kotatsu.scrobbling.common.domain
 
 import androidx.annotation.FloatRange
 import androidx.core.text.parseAsHtml
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
@@ -175,8 +178,13 @@ abstract class Scrobbler(
 	fun observeAllScrobblingInfo(): Flow<List<ScrobblingInfo>> {
 		return db.getScrobblingDao().observe(scrobblerService.id)
 			.map { entities ->
-				// Sequential so loading hundreds of linked titles never floods OkHttp's per-host slots
-				entities.mapNotNull { it.toScrobblingInfo() }
+				coroutineScope {
+					entities.map {
+						async {
+							it.toScrobblingInfo()
+						}
+					}.awaitAll()
+				}.filterNotNull()
 			}
 	}
 

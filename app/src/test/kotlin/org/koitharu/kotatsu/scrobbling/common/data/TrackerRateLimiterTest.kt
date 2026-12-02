@@ -352,7 +352,7 @@ class TrackerRateLimiterTest {
 	}
 
 	@Test
-	fun `cached response triggers refund and 304 ignores stale merged headers`() {
+	fun `general tracker use outside bulk mode is completely unthrottled`() {
 		var now = 0L
 		val limiter = TrackerRateLimiter(
 			service = ScrobblerService.ANILIST,
@@ -360,6 +360,53 @@ class TrackerRateLimiterTest {
 			wallClockNow = { 1_700_000_000_000L + now },
 			waiter = { _, ms -> now += ms },
 		)
+		val client = OkHttpClient.Builder()
+			.addInterceptor(TrackerRateLimitInterceptor(limiter))
+			.addInterceptor { chain ->
+				val req = chain.request()
+				val net = Response.Builder()
+					.request(req)
+					.protocol(Protocol.HTTP_2)
+					.code(200)
+					.message("OK")
+					.headers(Headers.headersOf("X-RateLimit-Limit", "30", "X-RateLimit-Remaining", "1"))
+					.build()
+				net.newBuilder()
+					.body("{}".toResponseBody("application/json".toMediaType()))
+					.networkResponse(net)
+					.build()
+			}
+			.build()
+		val req = Request.Builder().url("https://graphql.anilist.co").build()
+
+		// Rapid back-to-back calls outside bulk mode incur zero delay
+		repeat(5) {
+			client.newCall(req).execute().close()
+		}
+		assertEquals(0L, now)
+
+		// Entering bulk mode activates pacing; exiting restores zero-delay general use
+		limiter.beginBulk()
+		client.newCall(req).execute().close()
+		client.newCall(req).execute().close()
+		assertTrue(now >= 2_500L)
+		val afterBulk = now
+		limiter.endBulk()
+		repeat(3) {
+			client.newCall(req).execute().close()
+		}
+		assertEquals(afterBulk, now)
+	}
+
+	@Test
+	fun `cached response triggers refund and 304 ignores stale merged headers`() {
+		var now = 0L
+		val limiter = TrackerRateLimiter(
+			service = ScrobblerService.ANILIST,
+			monotonicNow = { now },
+			wallClockNow = { 1_700_000_000_000L + now },
+			waiter = { _, ms -> now += ms },
+		).apply { beginBulk() }
 		var serveCacheOnly = true
 		val client = OkHttpClient.Builder()
 			.addInterceptor(TrackerRateLimitInterceptor(limiter))
@@ -427,7 +474,7 @@ class TrackerRateLimiterTest {
 				monotonicNow = { now },
 				wallClockNow = { 1_700_000_000_000L + now },
 				waiter = { _, ms -> now += ms },
-			)
+			).apply { beginBulk() }
 			var nextCode = 429
 			var nextHeaders = Headers.headersOf("Retry-After", "15")
 			var nextBody = "<html><title>Rate limited</title></html>"

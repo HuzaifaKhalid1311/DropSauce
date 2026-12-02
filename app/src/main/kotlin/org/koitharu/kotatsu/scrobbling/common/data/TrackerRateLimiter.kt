@@ -13,9 +13,13 @@ import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerService
 import java.net.HttpURLConnection
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
+import java.util.EnumMap
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.locks.Condition
 import java.util.concurrent.locks.ReentrantLock
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlin.concurrent.withLock
 import kotlin.math.ceil
 
@@ -32,12 +36,39 @@ internal fun interface RateWaiter {
 }
 
 /**
- * Per-tracker client-side rate limiter shared by every request to a service (bulk scan/link,
- * manual searches, progress sync, and tracked-list loading).
+ * Holds each tracker's bulk-mode [TrackerRateLimiter]. General tracker requests run unthrottled;
+ * [org.koitharu.kotatsu.scrobbling.bulk.BulkTrackWorker] enters [withBulkMode] so mass scanning
+ * and linking pace every HTTP request safely below the tracker's limits.
+ */
+@Singleton
+class TrackerRateLimitRegistry @Inject constructor() {
+
+	private val limiters = EnumMap<ScrobblerService, TrackerRateLimiter>(ScrobblerService::class.java).apply {
+		for (service in ScrobblerService.entries) {
+			put(service, TrackerRateLimiter(service))
+		}
+	}
+
+	internal fun limiter(service: ScrobblerService): TrackerRateLimiter = checkNotNull(limiters[service])
+
+	suspend fun <T> withBulkMode(service: ScrobblerService, block: suspend () -> T): T {
+		val limiter = limiter(service)
+		limiter.beginBulk()
+		return try {
+			block()
+		} finally {
+			limiter.endBulk()
+		}
+	}
+}
+
+/**
+ * Per-tracker rate limiter active only while bulk library tracking is running for [service].
  *
- * Keeps traffic comfortably below each tracker's real limit with minimum spacing to avoid burst
- * triggers, watches server `X-RateLimit-*` / `RateLimit-*` headers so we pause before exhausting
- * the quota, and enforces shared cooldowns with escalating backoff when a tracker returns 429.
+ * Keeps bulk traffic comfortably below each tracker's real limit with minimum spacing to avoid
+ * burst triggers, watches server `X-RateLimit-*` / `RateLimit-*` headers so we pause before
+ * exhausting the quota, and enforces shared cooldowns with escalating backoff when a tracker
+ * returns 429.
  */
 internal class TrackerRateLimiter(
 	private val service: ScrobblerService,
@@ -48,11 +79,23 @@ internal class TrackerRateLimiter(
 	},
 ) {
 
+	private val bulkDepth = AtomicInteger(0)
 	private val defaultBucket = BucketState(defaultConfigFor(service))
 	private val mangaBakaSearchBucket = if (service == ScrobblerService.MANGABAKA) {
 		BucketState(MANGABAKA_SEARCH_CONFIG)
 	} else {
 		null
+	}
+
+	val isBulkActive: Boolean
+		get() = bulkDepth.get() > 0
+
+	fun beginBulk() {
+		bulkDepth.incrementAndGet()
+	}
+
+	fun endBulk() {
+		bulkDepth.updateAndGet { (it - 1).coerceAtLeast(0) }
 	}
 
 	/**
@@ -176,25 +219,15 @@ internal class TrackerRateLimiter(
 	}
 
 	/**
-	 * Records a 429 (or retryable 503) lockout across every caller of this tracker, honoring
-	 * `Retry-After` / `X-RateLimit-Reset` plus a safety buffer and escalating on repeated hits.
+	 * Records a 429 (or retryable 503) lockout across active bulk runs, honoring `Retry-After` /
+	 * `X-RateLimit-Reset` plus a safety buffer and escalating on repeated hits.
 	 */
 	fun onRateLimited(url: HttpUrl, headers: Headers, acquiredAt: Long = UNSET): Long {
 		val state = bucketFor(url)
 		val serverDateMs = parseHttpDate(headers["Date"])
 		val serverNow = serverDateMs ?: wallClockNow()
 		val limit = parsePositiveInt(headers["X-RateLimit-Limit"] ?: headers["RateLimit-Limit"])
-		val retryAfterMs = parseRetryAfterMs(headers[CommonHeaders.RETRY_AFTER], serverNow)
-		val resetDelayMs = parseReset(
-			headers["X-RateLimit-Reset"] ?: headers["RateLimit-Reset"],
-			serverNow,
-			hasServerDate = serverDateMs != null,
-		)?.delayMs
-		val serverWaitMs = when {
-			retryAfterMs != null && retryAfterMs > 0L -> retryAfterMs
-			resetDelayMs != null && resetDelayMs > 0L -> resetDelayMs
-			else -> 0L
-		}
+		val serverWaitMs = parseServerWaitMs(headers, serverNow, hasServerDate = serverDateMs != null)
 		return state.lock.withLock {
 			if (!isOAuthUrl(url) && limit != null && state.config.limitHeaderUsesBucketPeriod) {
 				state.observedServerLimit = limit
@@ -226,6 +259,27 @@ internal class TrackerRateLimiter(
 			}
 			state.condition.signalAll()
 			cooldownMs
+		}
+	}
+
+	/** Stateless retry-delay parsing used on 429s outside bulk mode so general use keeps zero limiter state. */
+	fun parseDirectRetryDelayMs(headers: Headers): Long {
+		val serverDateMs = parseHttpDate(headers["Date"])
+		val serverNow = serverDateMs ?: wallClockNow()
+		return parseServerWaitMs(headers, serverNow, hasServerDate = serverDateMs != null)
+	}
+
+	private fun parseServerWaitMs(headers: Headers, serverNow: Long, hasServerDate: Boolean): Long {
+		val retryAfterMs = parseRetryAfterMs(headers[CommonHeaders.RETRY_AFTER], serverNow)
+		val resetDelayMs = parseReset(
+			headers["X-RateLimit-Reset"] ?: headers["RateLimit-Reset"],
+			serverNow,
+			hasServerDate = hasServerDate,
+		)?.delayMs
+		return when {
+			retryAfterMs != null && retryAfterMs > 0L -> retryAfterMs
+			resetDelayMs != null && resetDelayMs > 0L -> resetDelayMs
+			else -> 0L
 		}
 	}
 
@@ -269,7 +323,7 @@ internal class TrackerRateLimiter(
 
 	companion object {
 
-		private const val UNSET = Long.MIN_VALUE
+		internal const val UNSET = Long.MIN_VALUE
 		private const val MINUTE_MS = 60_000L
 		private const val CANCEL_POLL_MS = 200L
 		private const val FAST_FAIL_LOCKOUT_THRESHOLD_MS = 2_000L
@@ -383,24 +437,30 @@ internal class TrackerRateLimiter(
 
 /**
  * OkHttp interceptor placed inner to each tracker's auth/error interceptor (and outer to
- * [org.koitharu.kotatsu.core.network.CloudFlareInterceptor]) so Cloudflare challenges stop runs
- * immediately and 429s always become [TooManyRequestExceptions] before tracker interceptors run.
+ * [org.koitharu.kotatsu.core.network.CloudFlareInterceptor]).
+ *
+ * Outside bulk mode, normal tracker requests pass straight through with zero throttling; only 429s
+ * (and non-Cloudflare 503 + `Retry-After`) are turned into [TooManyRequestExceptions] before
+ * tracker interceptors can swallow them. While bulk tracking is active for this service, every
+ * HTTP request is paced and header-monitored through [limiter].
  */
 class TrackerRateLimitInterceptor internal constructor(
 	private val limiter: TrackerRateLimiter,
 ) : Interceptor {
 
-	constructor(service: ScrobblerService) : this(TrackerRateLimiter(service))
-
 	override fun intercept(chain: Interceptor.Chain): Response {
 		val request = chain.request()
-		val call = chain.call()
 		val url = request.url
-		val acquiredAt = limiter.acquire(url, url.toString(), call::isCanceled)
+		val isBulk = limiter.isBulkActive
+		val acquiredAt = if (isBulk) {
+			limiter.acquire(url, url.toString(), chain.call()::isCanceled)
+		} else {
+			TrackerRateLimiter.UNSET
+		}
 		val response = chain.proceed(request)
 		val networkResponse = response.networkResponse
 		if (networkResponse == null) {
-			limiter.refund(url, acquiredAt)
+			if (isBulk) limiter.refund(url, acquiredAt)
 			return response
 		}
 		// Read raw network headers so a 304 never feeds stale cached quota headers into the limiter
@@ -410,16 +470,22 @@ class TrackerRateLimitInterceptor internal constructor(
 				networkHeaders[CommonHeaders.RETRY_AFTER] != null &&
 				networkHeaders[HEADER_CF_MITIGATED] == null)
 		if (isRetryableOverload) {
-			val cooldownMs = limiter.onRateLimited(url, networkHeaders, acquiredAt)
+			val cooldownMs = if (isBulk) {
+				limiter.onRateLimited(url, networkHeaders, acquiredAt)
+			} else {
+				limiter.parseDirectRetryDelayMs(networkHeaders)
+			}
 			response.closeQuietly()
 			throw TooManyRequestExceptions(url.toString(), cooldownMs)
 		}
-		limiter.onResponse(
-			url = url,
-			headers = networkHeaders,
-			resetBackoff = response.isSuccessful || response.code == HttpURLConnection.HTTP_NOT_FOUND,
-			acquiredAt = acquiredAt,
-		)
+		if (isBulk) {
+			limiter.onResponse(
+				url = url,
+				headers = networkHeaders,
+				resetBackoff = response.isSuccessful || response.code == HttpURLConnection.HTTP_NOT_FOUND,
+				acquiredAt = acquiredAt,
+			)
+		}
 		return response
 	}
 

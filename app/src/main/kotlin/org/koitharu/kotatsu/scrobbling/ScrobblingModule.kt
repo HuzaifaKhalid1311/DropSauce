@@ -18,6 +18,7 @@ import org.koitharu.kotatsu.scrobbling.anilist.data.AniListInterceptor
 import org.koitharu.kotatsu.scrobbling.anilist.domain.AniListScrobbler
 import org.koitharu.kotatsu.scrobbling.common.data.ScrobblerStorage
 import org.koitharu.kotatsu.scrobbling.common.data.TrackerRateLimitInterceptor
+import org.koitharu.kotatsu.scrobbling.common.data.TrackerRateLimitRegistry
 import org.koitharu.kotatsu.scrobbling.common.domain.Scrobbler
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerService
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerType
@@ -50,10 +51,11 @@ object ScrobblingModule {
 		@BaseHttpClient baseHttpClient: OkHttpClient,
 		authenticator: ShikimoriAuthenticator,
 		@ScrobblerType(ScrobblerService.SHIKIMORI) storage: ScrobblerStorage,
+		rateLimits: TrackerRateLimitRegistry,
 	): OkHttpClient = baseHttpClient.newBuilder().apply {
 		authenticator(authenticator)
 		addInterceptor(ShikimoriInterceptor(storage))
-		addInterceptor(TrackerRateLimitInterceptor(ScrobblerService.SHIKIMORI))
+		addInterceptor(TrackerRateLimitInterceptor(rateLimits.limiter(ScrobblerService.SHIKIMORI)))
 		addInterceptor(CloudFlareInterceptor())
 	}.build()
 
@@ -64,10 +66,11 @@ object ScrobblingModule {
 		@BaseHttpClient baseHttpClient: OkHttpClient,
 		authenticator: MALAuthenticator,
 		@ScrobblerType(ScrobblerService.MAL) storage: ScrobblerStorage,
+		rateLimits: TrackerRateLimitRegistry,
 	): OkHttpClient = baseHttpClient.newBuilder().apply {
 		authenticator(authenticator)
 		addInterceptor(MALInterceptor(storage))
-		addInterceptor(TrackerRateLimitInterceptor(ScrobblerService.MAL))
+		addInterceptor(TrackerRateLimitInterceptor(rateLimits.limiter(ScrobblerService.MAL)))
 		addInterceptor(CloudFlareInterceptor())
 	}.build()
 
@@ -78,10 +81,11 @@ object ScrobblingModule {
 		@BaseHttpClient baseHttpClient: OkHttpClient,
 		authenticator: AniListAuthenticator,
 		@ScrobblerType(ScrobblerService.ANILIST) storage: ScrobblerStorage,
+		rateLimits: TrackerRateLimitRegistry,
 	): OkHttpClient = baseHttpClient.newBuilder().apply {
 		authenticator(authenticator)
 		addInterceptor(AniListInterceptor(storage))
-		addInterceptor(TrackerRateLimitInterceptor(ScrobblerService.ANILIST))
+		addInterceptor(TrackerRateLimitInterceptor(rateLimits.limiter(ScrobblerService.ANILIST)))
 		addInterceptor(CloudFlareInterceptor())
 	}.build()
 
@@ -92,10 +96,11 @@ object ScrobblingModule {
 		@BaseHttpClient baseHttpClient: OkHttpClient,
 		authenticator: MangaBakaAuthenticator,
 		@ScrobblerType(ScrobblerService.MANGABAKA) storage: ScrobblerStorage,
+		rateLimits: TrackerRateLimitRegistry,
 	): OkHttpClient = baseHttpClient.newBuilder().apply {
 		authenticator(authenticator)
 		addInterceptor(MangaBakaInterceptor(storage))
-		addInterceptor(TrackerRateLimitInterceptor(ScrobblerService.MANGABAKA))
+		addInterceptor(TrackerRateLimitInterceptor(rateLimits.limiter(ScrobblerService.MANGABAKA)))
 		addInterceptor(CloudFlareInterceptor())
 	}.build()
 
@@ -106,10 +111,11 @@ object ScrobblingModule {
 		@BaseHttpClient baseHttpClient: OkHttpClient,
 		authenticator: ComickAuthenticator,
 		@ScrobblerType(ScrobblerService.COMICK) storage: ScrobblerStorage,
+		rateLimits: TrackerRateLimitRegistry,
 	): OkHttpClient = baseHttpClient.newBuilder().apply {
 		authenticator(authenticator)
 		addInterceptor(ComickInterceptor(storage))
-		addInterceptor(TrackerRateLimitInterceptor(ScrobblerService.COMICK))
+		addInterceptor(TrackerRateLimitInterceptor(rateLimits.limiter(ScrobblerService.COMICK)))
 		addInterceptor(CloudFlareInterceptor())
 	}.build()
 
@@ -120,11 +126,12 @@ object ScrobblingModule {
 		@ScrobblerType(ScrobblerService.KITSU) storage: ScrobblerStorage,
 		database: MangaDatabase,
 		authenticator: KitsuAuthenticator,
+		rateLimits: TrackerRateLimitRegistry,
 	): KitsuRepository {
 		val okHttp = OkHttpClient.Builder().apply {
 			authenticator(authenticator)
 			addInterceptor(KitsuInterceptor(storage))
-			addInterceptor(TrackerRateLimitInterceptor(ScrobblerService.KITSU))
+			addInterceptor(TrackerRateLimitInterceptor(rateLimits.limiter(ScrobblerService.KITSU)))
 			addInterceptor(CloudFlareInterceptor())
 			if (BuildConfig.DEBUG) {
 				addInterceptor(CurlLoggingInterceptor())
