@@ -281,11 +281,12 @@ class DetailsViewModel @Inject constructor(
 		}
 	}
 
-	fun unregisterScrobbling(index: Int) {
+	fun unregisterScrobbling(index: Int, removeFromList: Boolean) {
 		val scrobbler = getScrobbler(index) ?: return
 		launchJob(Dispatchers.Default) {
 			scrobbler.unregisterScrobbling(
 				mangaId = mangaId,
+				removeFromList = removeFromList,
 			)
 		}
 	}

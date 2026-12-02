@@ -28,7 +28,6 @@ import org.koitharu.kotatsu.core.ui.BaseFragment
 import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
 import org.koitharu.kotatsu.core.ui.list.FitHeightGridLayoutManager
 import org.koitharu.kotatsu.core.ui.list.FitHeightLinearLayoutManager
-import org.koitharu.kotatsu.core.ui.list.ListCheckpoint
 import org.koitharu.kotatsu.core.ui.list.ListSelectionController
 import org.koitharu.kotatsu.core.ui.list.PaginationScrollListener
 import org.koitharu.kotatsu.core.ui.list.fastscroll.FastScroller
@@ -52,9 +51,9 @@ import org.koitharu.kotatsu.list.ui.adapter.MangaListListener
 import org.koitharu.kotatsu.list.ui.adapter.TypedListSpacingDecoration
 import org.koitharu.kotatsu.list.ui.model.ListHeader
 import org.koitharu.kotatsu.list.ui.model.ListModel
+import org.koitharu.kotatsu.list.ui.model.layoutModeOf
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.list.ui.size.DynamicItemSizeResolver
-import org.koitharu.kotatsu.main.ui.owners.ListCheckpointOwner
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaTag
 import org.koitharu.kotatsu.search.ui.MangaListActivity
@@ -76,20 +75,15 @@ abstract class MangaListFragment :
 	@Inject
 	lateinit var settings: AppSettings
 
-	private var listAdapter: MangaListAdapter? = null
+	protected var listAdapter: MangaListAdapter? = null
+		private set
 	private var paginationListener: PaginationScrollListener? = null
-	private var selectionController: ListSelectionController? = null
+	protected var selectionController: ListSelectionController? = null
+		private set
 	private var spanResolver: GridSpanResolver? = null
-	private var checkpoint: ListCheckpoint? = null
+	private var appliedListMode: ListMode? = null
 	private val spanSizeLookup = SpanSizeLookup()
 	open val isSwipeRefreshEnabled = true
-
-	/**
-	 * Identifies this list for the "where you left off" pill, or `null` to opt out of it.
-	 * Must be stable across recreations — it keys the stored position.
-	 */
-	protected open val checkpointScope: String?
-		get() = null
 
 	protected abstract val viewModel: MangaListViewModel
 
@@ -109,7 +103,10 @@ abstract class MangaListFragment :
 
 	override fun onViewBindingCreated(binding: FragmentListBinding, savedInstanceState: Bundle?) {
 		super.onViewBindingCreated(binding, savedInstanceState)
-		listAdapter = onCreateAdapter()
+		listAdapter = onCreateAdapter().also { adapter ->
+			// Swap the layout together with the remapped rows, never before them (see layoutModeOf).
+			adapter.addListListener { _, current -> applyListMode(layoutModeOf(current, viewModel.listMode.value)) }
+		}
 		spanResolver = GridSpanResolver(binding.root.resources)
 		selectionController = ListSelectionController(
 			appCompatDelegate = checkNotNull(findAppCompatDelegate()),
@@ -142,18 +139,10 @@ abstract class MangaListFragment :
 			isEnabled = isSwipeRefreshEnabled
 		}
 		addMenuProvider(MangaListMenuProvider(this))
-		checkpointScope?.let { scope ->
-			checkpoint = ListCheckpoint(scope, settings).also {
-				it.attach(
-					recyclerView = binding.recyclerView,
-					button = (activity as? ListCheckpointOwner)?.listCheckpointButton,
-					onLoadMore = ::onScrolledToEnd,
-					onDisableRequested = ::confirmDisableCheckpoint,
-				)
-			}
-		}
 
-		viewModel.listMode.observe(viewLifecycleOwner, ::onListModeChanged)
+		viewModel.listMode.observe(viewLifecycleOwner) { mode ->
+			applyListMode(layoutModeOf(listAdapter?.items.orEmpty(), mode))
+		}
 		viewModel.gridScale.observe(viewLifecycleOwner, ::onGridScaleChanged)
 		viewModel.isLoading.observe(viewLifecycleOwner, ::onLoadingStateChanged)
 		viewModel.content.observe(viewLifecycleOwner, ::onListChanged)
@@ -174,23 +163,12 @@ abstract class MangaListFragment :
 		return insets.consumeAll(typeMask)
 	}
 
-	override fun onResume() {
-		super.onResume()
-		checkpoint?.onResume()
-	}
-
-	override fun onPause() {
-		checkpoint?.onPause()
-		super.onPause()
-	}
-
 	override fun onDestroyView() {
-		checkpoint?.detach()
-		checkpoint = null
 		listAdapter = null
 		paginationListener = null
 		selectionController = null
 		spanResolver = null
+		appliedListMode = null
 		spanSizeLookup.invalidateCache()
 		super.onDestroyView()
 	}
@@ -235,21 +213,6 @@ abstract class MangaListFragment :
 		spanSizeLookup.invalidateCache()
 		viewBinding?.recyclerView?.let {
 			paginationListener?.postInvalidate(it)
-		}
-		checkpoint?.onContentChanged()
-	}
-
-	private fun confirmDisableCheckpoint() {
-		checkpoint?.hide()
-		val context = context ?: return
-		showConfirmDialog(
-			context = context,
-			icon = R.drawable.ic_jump_back,
-			title = context.getString(R.string.list_checkpoint),
-			message = context.getString(R.string.list_checkpoint_disable_prompt),
-			confirmLabel = context.getString(R.string.disable),
-		) {
-			settings.isListCheckpointEnabled = false
 		}
 	}
 
@@ -318,7 +281,9 @@ abstract class MangaListFragment :
 		spanResolver?.setGridSize(scale, requireViewBinding().recyclerView)
 	}
 
-	private fun onListModeChanged(mode: ListMode) {
+	private fun applyListMode(mode: ListMode) {
+		if (mode == appliedListMode) return
+		appliedListMode = mode
 		spanSizeLookup.invalidateCache()
 		with(requireViewBinding().recyclerView) {
 			removeOnLayoutChangeListener(spanResolver)
@@ -438,7 +403,7 @@ abstract class MangaListFragment :
 		requireViewBinding().swipeRefreshLayout.isEnabled = isSwipeRefreshEnabled
 	}
 
-	private fun collectSelectedItems(): Set<Manga> {
+	protected open fun collectSelectedItems(): Set<Manga> {
 		val checkedIds = selectionController?.peekCheckedIds() ?: return emptySet()
 		val items = listAdapter?.items ?: return emptySet()
 		val result = LinkedHashSet<Manga>(checkedIds.size) // keeps on-screen order

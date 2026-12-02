@@ -201,6 +201,7 @@ fun DetailsExpressiveScreen(
 				RelatedSection(
 					items = related,
 					accent = accentColor,
+					imageLoader = imageLoader,
 					onMore = { actions.onRelatedMore(manga) },
 					onItemClick = actions.onRelatedClick,
 				)

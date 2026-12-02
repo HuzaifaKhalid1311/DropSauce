@@ -40,12 +40,12 @@ import org.koitharu.kotatsu.details.service.MangaPrefetchService
 import org.koitharu.kotatsu.details.ui.model.ChapterListItem
 import org.koitharu.kotatsu.details.ui.pager.ChaptersPagesSheet
 import org.koitharu.kotatsu.download.ui.worker.DownloadStartedObserver
-import org.koitharu.kotatsu.parsers.model.ContentRating
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.settings.compose.rememberBooleanPref
 import org.koitharu.kotatsu.settings.compose.rememberDetailsBackdropBlurPref
 import coil3.ImageLoader
 import javax.inject.Inject
+import org.koitharu.kotatsu.core.model.isNsfw
 
 /**
  * Brand-new Material 3 Expressive details screen, rendered entirely with Jetpack Compose. It shares
@@ -156,7 +156,7 @@ class DetailsExpressiveActivity :
 	}
 
 	override fun isNsfwContent(): Flow<Boolean> =
-		viewModel.manga.map { it?.contentRating == ContentRating.ADULT }
+		viewModel.manga.map { it?.isNsfw() == true }
 
 	private fun setupContent() {
 		val actions = DetailsExpressiveActions(

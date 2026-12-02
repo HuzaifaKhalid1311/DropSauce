@@ -46,8 +46,6 @@ enum class ListSortOrder(
 	/** Mihon's rule: picking the active column flips the direction, picking another one keeps it. */
 	fun pick(type: Type) = type.toSortOrder(if (this.type == type) !isAscending else isAscending)
 
-	fun isGroupingSupported() = type == Type.LAST_READ || type == Type.DATE_ADDED || type == Type.PROGRESS
-
 	/**
 	 * Sortable columns, in the order they are shown to the user: Mihon's set first, then the ones
 	 * only DropSauce has.
@@ -71,8 +69,6 @@ enum class ListSortOrder(
 	}
 
 	companion object {
-
-		val HISTORY: List<Type> = Type.entries - Type.DATE_ADDED
 
 		val FAVORITES: List<Type> = Type.entries
 

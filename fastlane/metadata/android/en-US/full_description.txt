@@ -2,6 +2,8 @@
 
 <p>The app comes with no content and no sources. You choose and add extension repositories yourself: it runs Mihon and Tsundoku APK extensions and LNReader JS plugins. You can also read your own files: CBZ, EPUB and PDF.</p>
 
+<p>The GitHub release also supports Google Drive sync.</p>
+
 <p><b>Features</b></p>
 <ul>
 <li>Manga, webtoon and novel readers with configurable controls, gestures and zoom</li>

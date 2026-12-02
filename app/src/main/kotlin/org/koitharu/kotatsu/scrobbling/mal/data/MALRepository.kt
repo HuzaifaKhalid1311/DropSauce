@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.scrobbling.mal.data
 
+import org.koitharu.kotatsu.scrobbling.common.data.deleteRemote
 import android.content.Context
 import android.util.Base64
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -12,11 +13,13 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.db.MangaDatabase
 import org.koitharu.kotatsu.parsers.util.await
 import org.koitharu.kotatsu.parsers.util.json.getStringOrNull
+import org.koitharu.kotatsu.parsers.util.json.toStringSet
 import org.koitharu.kotatsu.parsers.util.json.mapJSONNotNull
 import org.koitharu.kotatsu.parsers.util.parseJson
 import org.koitharu.kotatsu.scrobbling.common.data.ScrobblerRepository
 import org.koitharu.kotatsu.scrobbling.common.data.ScrobblerStorage
 import org.koitharu.kotatsu.scrobbling.common.data.ScrobblingEntity
+import org.koitharu.kotatsu.scrobbling.common.domain.isTitleMatch
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerManga
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerMangaInfo
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerMangaType
@@ -91,6 +94,10 @@ class MALRepository @Inject constructor(
 		return MALUser(response).also { storage.user = it }
 	}
 
+	override suspend fun deleteRate(entity: ScrobblingEntity) {
+		okHttp.deleteRemote("$BASE_API_URL/manga/${entity.targetId}/my_list_status")
+	}
+
 	override suspend fun unregister(mangaId: Long) {
 		return db.getScrobblingDao().delete(ScrobblerService.MAL.id, mangaId)
 	}
@@ -106,7 +113,7 @@ class MALRepository @Inject constructor(
 			.addQueryParameter("offset", offset.toString())
 			.addQueryParameter("limit", MANGA_PAGE_SIZE.toString())
 			.addQueryParameter("nsfw", "true")
-			.addQueryParameter("fields", "media_type,main_picture")
+			.addQueryParameter("fields", "media_type,main_picture,alternative_titles,start_date,num_chapters")
 			// WARNING! MAL API throws a 400 when the query is over 64 characters
 			.addQueryParameter("q", query.take(64))
 			.build()
@@ -250,13 +257,20 @@ class MALRepository @Inject constructor(
 	private fun jsonToManga(json: JSONObject, sourceTitle: String): ScrobblerManga {
 		val node = json.getJSONObject("node")
 		val title = node.getString("title")
+		val alt = node.optJSONObject("alternative_titles")
+		val titles = listOfNotNull(title, alt?.getStringOrNull("en"), alt?.getStringOrNull("ja")) +
+			alt?.optJSONArray("synonyms")?.toStringSet().orEmpty()
 		return ScrobblerManga(
 			id = node.getLong("id"),
 			name = title,
 			altName = null,
 			cover = node.optJSONObject("main_picture")?.getStringOrNull("large"),
 			url = "$BASE_WEB_URL/manga/${node.getLong("id")}",
-			isBestMatch = title.equals(sourceTitle, ignoreCase = true),
+			isBestMatch = isTitleMatch(sourceTitle, titles),
+			kind = node.getStringOrNull("media_type"),
+			year = node.getStringOrNull("start_date")?.take(4)?.toIntOrNull(),
+			chapters = node.optInt("num_chapters").takeIf { it > 0 },
+			titles = titles,
 		)
 	}
 

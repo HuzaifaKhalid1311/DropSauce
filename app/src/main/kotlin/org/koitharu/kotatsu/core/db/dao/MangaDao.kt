@@ -23,6 +23,9 @@ data class LibrarySourceUsage(
 @Dao
 abstract class MangaDao {
 
+	@Query("UPDATE manga SET nsfw = 1 WHERE nsfw = 0 AND source IN (:sources)")
+	abstract suspend fun markNsfw(sources: Collection<String>)
+
 	@Transaction
 	@Query("SELECT * FROM manga WHERE manga_id = :id")
 	abstract suspend fun find(id: Long): MangaWithTags?

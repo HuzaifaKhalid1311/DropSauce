@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.scrobbling.shikimori.data
 
+import org.koitharu.kotatsu.scrobbling.common.data.deleteRemote
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import okhttp3.FormBody
@@ -19,6 +20,7 @@ import org.koitharu.kotatsu.parsers.util.toAbsoluteUrl
 import org.koitharu.kotatsu.scrobbling.common.data.ScrobblerRepository
 import org.koitharu.kotatsu.scrobbling.common.data.ScrobblerStorage
 import org.koitharu.kotatsu.scrobbling.common.data.ScrobblingEntity
+import org.koitharu.kotatsu.scrobbling.common.domain.isTitleMatch
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerManga
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerMangaInfo
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerMangaType
@@ -83,6 +85,10 @@ class ShikimoriRepository @Inject constructor(
 		get() {
 			return storage.user
 		}
+
+	override suspend fun deleteRate(entity: ScrobblingEntity) {
+		okHttp.deleteRemote("${BASE_URL}api/v2/user_rates/${entity.id}")
+	}
 
 	override suspend fun unregister(mangaId: Long) {
 		return db.getScrobblingDao().delete(ScrobblerService.SHIKIMORI.id, mangaId)
@@ -236,15 +242,21 @@ class ShikimoriRepository @Inject constructor(
 		return entity
 	}
 
-	private fun ScrobblerManga(json: JSONObject, sourceTitle: String) = ScrobblerManga(
-		id = json.getLong("id"),
-		name = json.getString("name"),
-		altName = json.getStringOrNull("russian"),
-		cover = json.getJSONObject("image").getString("preview").toAbsoluteUrl(DOMAIN),
-		url = json.getString("url").toAbsoluteUrl(DOMAIN),
-		isBestMatch = sourceTitle.equals(json.getString("name"), ignoreCase = true)
-			|| json.getStringOrNull("russian")?.equals(sourceTitle, ignoreCase = true) == true
-	)
+	private fun ScrobblerManga(json: JSONObject, sourceTitle: String): ScrobblerManga {
+		val titles = listOfNotNull(json.getString("name"), json.getStringOrNull("russian"))
+		return ScrobblerManga(
+			id = json.getLong("id"),
+			name = json.getString("name"),
+			altName = json.getStringOrNull("russian"),
+			cover = json.getJSONObject("image").getString("preview").toAbsoluteUrl(DOMAIN),
+			url = json.getString("url").toAbsoluteUrl(DOMAIN),
+			isBestMatch = isTitleMatch(sourceTitle, titles),
+			kind = json.getStringOrNull("kind"),
+			year = json.getStringOrNull("aired_on")?.take(4)?.toIntOrNull(),
+			chapters = json.optInt("chapters").takeIf { it > 0 },
+			titles = titles,
+		)
+	}
 
 	private fun ScrobblerMangaInfo(json: JSONObject) = ScrobblerMangaInfo(
 		id = json.getLong("id"),

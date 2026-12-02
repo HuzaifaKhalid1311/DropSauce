@@ -67,6 +67,7 @@ import org.koitharu.kotatsu.core.util.ext.stableMangaCoverKey
 import org.koitharu.kotatsu.details.data.MangaDetails
 import org.koitharu.kotatsu.parsers.model.ContentRating
 import org.koitharu.kotatsu.parsers.model.Manga
+import org.koitharu.kotatsu.core.model.isNsfw
 
 private val COVER_WIDTH = 158.dp
 private val COVER_HEIGHT = 236.dp
@@ -362,7 +363,8 @@ internal fun StatPills(
 		},
 		verticalArrangement = Arrangement.spacedBy(8.dp),
 	) {
-		val hasContentRating = showContentRating && (manga.contentRating == ContentRating.SUGGESTIVE || manga.contentRating == ContentRating.ADULT)
+		val isAdult = manga.isNsfw()
+		val hasContentRating = showContentRating && (isAdult || manga.contentRating == ContentRating.SUGGESTIVE)
 		if (hasContentRating || manga.state != null || !manga.isLocal) {
 			Row(
 				modifier = Modifier.fillMaxWidth(),
@@ -374,10 +376,7 @@ internal fun StatPills(
 				verticalAlignment = Alignment.CenterVertically,
 			) {
 				if (hasContentRating) {
-					when (manga.contentRating) {
-						ContentRating.SUGGESTIVE -> Pill(text = "16+", accent = accent)
-						ContentRating.ADULT -> Pill(text = "18+", accent = accent)
-					}
+					Pill(text = if (isAdult) "18+" else "16+", accent = accent)
 				}
 				manga.state?.let { state ->
 					Pill(text = stringResource(state.titleResId), accent = accent)

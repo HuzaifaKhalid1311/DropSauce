@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.details.ui.scrobbling
 
+import org.koitharu.kotatsu.scrobbling.common.ui.showUnlinkTrackerDialog
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -74,8 +75,11 @@ class ScrobblingInfoSheet : BaseAdaptiveSheet<SheetScrobblingBinding>() {
 						onOpenInBrowser = { openInBrowser(info) },
 						onEdit = { editBinding(info) },
 						onUnregister = {
-							viewModel.unregisterScrobbling(scrobblerIndex)
-							dismiss()
+							showUnlinkTrackerDialog(requireContext(), info.scrobbler, removeByDefault = false) {
+								viewModel.unregisterScrobbling(scrobblerIndex, removeFromList = it)
+								// Trackers are found by position here, so the next one would slide into this sheet
+								dismiss()
+							}
 						},
 					)
 				}

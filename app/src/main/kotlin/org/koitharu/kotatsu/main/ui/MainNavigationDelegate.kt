@@ -13,7 +13,6 @@ import androidx.core.view.isVisible
 import androidx.core.view.iterator
 import androidx.core.view.size
 import androidx.core.view.updateLayoutParams
-import androidx.core.widget.NestedScrollView
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.Lifecycle
@@ -105,6 +104,7 @@ class MainNavigationDelegate(
 	override fun onNavigationItemReselected(item: MenuItem) {
 		if (item.itemId == R.id.nav_explore) {
 			onExploreReselected?.invoke()
+			return
 		}
 		onNavigationItemReselected()
 	}
@@ -223,7 +223,11 @@ class MainNavigationDelegate(
 		}
 		if (!setPrimaryFragment(newFragment, itemId)) {
 			// probably already selected
-			onNavigationItemReselected()
+			if (itemId == R.id.nav_explore) {
+				onExploreReselected?.invoke()
+			} else {
+				onNavigationItemReselected()
+			}
 		}
 		return true
 	}
@@ -313,9 +317,12 @@ class MainNavigationDelegate(
 	}
 
 	private fun Fragment.resetContentToTop() {
-		// Explore scrolls its whole content in one NestedScrollView rather than exposing a list.
+		// Explore, Feed, Favourites, and History are Compose screens rather than RecyclerView lists.
 		val recyclerView = (this as? RecyclerViewOwner)?.recyclerView ?: run {
-			(view as? NestedScrollView)?.scrollTo(0, 0)
+			(this as? ExploreFragment)?.scrollToTop(smooth = false)
+			(this as? FeedFragment)?.scrollToTop(smooth = false)
+			(this as? FavouritesContainerFragment)?.scrollToTop(smooth = false)
+			(this as? HistoryListFragment)?.scrollToTop(smooth = false)
 			return
 		}
 		when (val lm = recyclerView.layoutManager) {
@@ -354,7 +361,9 @@ class MainNavigationDelegate(
 	private fun onNavigationItemReselected() {
 		val fragment = primaryFragment
 		val recyclerView = (fragment as? RecyclerViewOwner)?.recyclerView ?: run {
-			(fragment?.view as? NestedScrollView)?.smoothScrollTo(0, 0)
+			(fragment as? FeedFragment)?.scrollToTop(smooth = true)
+			(fragment as? FavouritesContainerFragment)?.scrollToTop(smooth = true)
+			(fragment as? HistoryListFragment)?.scrollToTop(smooth = true)
 			return
 		}
 		recyclerView.smoothScrollToTop()

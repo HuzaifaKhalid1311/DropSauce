@@ -3,26 +3,49 @@
 ## Unreleased
 
 ### New
-- Links in PDFs work: web links open in your browser and contents or footnote links jump to the right page
-- Long-press text in a PDF to copy it, look it up in the dictionary or highlight it, and your highlights show up in your bookmarks (Android 15, or 12 to 14 with recent system updates)
-- PDFs with a table of contents now show their real chapters, and you keep your place
-- Search a PDF's text with the search button at the top of the reader, and the matches get marked on the page
-- Track your reading on Comick, sign in from the services settings
+- Link your whole library to a tracker in one go, instead of one title at a time
+- Unlinking a tracker can also remove the title from your list on its website
 
 ### Improved
-- The chapters popup on a manga's page is a lighter colour and opens right under the cover or progress card
-- PDFs stay sharp however far you zoom in
-- Searching a book's text shows the results right in the search popup, with your words highlighted
-- More sensitive tags like self-harm or nudity get the orange warning colour, and harmless ones like sister or scar don't anymore
-- New Static app icon that never changes colour, for launchers that glitch with the themed ones
-- MangaBaka's icon shows in colour in the trackers menu instead of a blank silhouette
+- Redesigned favourites, with pinned titles, category counts you can hide, filter chips and drag to move
+- Redesigned the updates feed, with last updated time, source filters and clearing read entries
+- Pop-up messages always show above the nav bar now, and you can swipe them down to dismiss
+- Refreshed history to match favourites, with compact sections, a fold-all option and a simple date sort
+- Migrating extensions keeps manga and novels apart, picks the match with most chapters and shows chapter differences
+- Tracker search results show the type, year and chapter count, so the right one's easy to spot
 
 ### Fixed
-- Newer Keiyoushi extensions like MangaFire no longer fail on a manga's page with a "must not be called concurrently" error
-- The dictionary popup opens at half the screen instead of jumping to full screen for long meanings
-- Restoring a Mihon backup brings back the right tracker ratings and statuses
-- Opening a chapter no longer occasionally lands on a neighbouring chapter instead of the one you tapped
-- Changing a cover from the full-screen cover view shows the new one right away
+- SFW only mode still showing titles from 18+ extensions in favourites, history, feed and suggestions
+- Getting new chapter notifications way more often than the check frequency you picked
+- Copy details on the crash popup copying nothing or crashing the app
+- Covers blowing up for a moment when switching to a list layout
+- The tracking sheet sometimes jumping to full screen when opened
+- Other small bug fixes
+
+## 1.2.0 (2026-11-27)
+
+### New
+- PDFs got a big upgrade: links work, you can search, select and highlight text, chapters come from the table of contents, and zoom stays sharp
+- Track your reading on Comick
+- Hold a suggestion in Explore to never see it again
+- New Erza theme, a deep red
+- Static app icon option, for launchers that glitch with the themed ones
+
+### Improved
+- Redesigned Explore, with a manga/novel switcher and a chips, grid or list layout
+- Redesigned history, with sections you can fold away
+- New scrollbar that's easier to grab
+- Nicer option pickers in settings and the reader
+- Searching a book's text shows the results right in the search popup
+- The Expressive theme is now called Dynamic
+
+### Fixed
+- Newer Keiyoushi extensions like MangaFire failing on a manga's page
+- Wrong tracker ratings and statuses after restoring a Mihon backup
+- Opening a chapter sometimes opening the one next to it
+- Black text and icons in the Dynamic theme on some phones
+- The crash report popping up on every start
+- Up to four suggestion notifications at once
 - Other small bug fixes
 
 ## 1.1.5 (2026-11-20)

@@ -7,6 +7,7 @@ import org.koitharu.kotatsu.core.util.ext.textAndVisible
 import org.koitharu.kotatsu.databinding.ItemMangaListBinding
 import org.koitharu.kotatsu.list.ui.model.ListModel
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerManga
+import org.koitharu.kotatsu.scrobbling.common.ui.trackerEntryInfo
 
 fun scrobblingMangaAD(
 	clickListener: OnListItemClickListener<ScrobblerManga>,
@@ -21,7 +22,8 @@ fun scrobblingMangaAD(
 		binding.textViewTitle.text = item.name
 		val endIcon = if (item.isBestMatch) R.drawable.ic_star_small else 0
 		binding.textViewTitle.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, endIcon, 0)
-		binding.textViewSubtitle.textAndVisible = item.altName
+		binding.textViewSubtitle.textAndVisible = trackerEntryInfo(context.resources, item.kind, item.year, item.chapters)
+			?: item.altName
 		binding.imageViewCover.setImageAsync(item.cover, null)
 	}
 }

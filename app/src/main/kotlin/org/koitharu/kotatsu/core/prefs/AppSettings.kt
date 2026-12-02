@@ -40,6 +40,7 @@ import org.koitharu.kotatsu.core.util.ext.putAll
 import org.koitharu.kotatsu.core.util.ext.putEnumValue
 import org.koitharu.kotatsu.core.util.ext.takeIfReadable
 import org.koitharu.kotatsu.core.util.ext.toUriOrNull
+import org.koitharu.kotatsu.explore.data.ExtensionLayout
 import org.koitharu.kotatsu.explore.data.SourcesSortOrder
 import org.koitharu.kotatsu.favourites.domain.model.CategoriesOrder
 import org.koitharu.kotatsu.list.domain.ListSortOrder
@@ -558,6 +559,10 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		get() = prefs.getBoolean(KEY_ALL_FAVOURITES_VISIBLE, true)
 		set(value) = prefs.edit { putBoolean(KEY_ALL_FAVOURITES_VISIBLE, value) }
 
+	var isFavouritesTabCountsVisible: Boolean
+		get() = prefs.getBoolean(KEY_FAVOURITES_TAB_COUNTS, true)
+		set(value) = prefs.edit { putBoolean(KEY_FAVOURITES_TAB_COUNTS, value) }
+
 	val isTrackerEnabled: Boolean
 		get() = prefs.getBoolean(KEY_TRACKER_ENABLED, true)
 
@@ -615,6 +620,11 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 	var isHistoryGroupingEnabled: Boolean
 		get() = prefs.getBoolean(KEY_HISTORY_GROUPING, true)
 		set(value) = prefs.edit { putBoolean(KEY_HISTORY_GROUPING, value) }
+
+	/** Keys of the History date sections the user folded away. */
+	var historyCollapsedSections: Set<String>
+		get() = prefs.getStringSet(KEY_HISTORY_COLLAPSED, null).orEmpty()
+		set(value) = prefs.edit { putStringSet(KEY_HISTORY_COLLAPSED, value) }
 
 	var isUpdatedGroupingEnabled: Boolean
 		get() = prefs.getBoolean(KEY_UPDATED_GROUPING, true)
@@ -848,9 +858,9 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		get() = prefs.getEnumValue(KEY_SOURCES_ORDER, SourcesSortOrder.ALPHABETIC)
 		set(value) = prefs.edit { putEnumValue(KEY_SOURCES_ORDER, value) }
 
-	var isSourcesGridMode: Boolean
-		get() = prefs.getBoolean(KEY_SOURCES_GRID, true)
-		set(value) = prefs.edit { putBoolean(KEY_SOURCES_GRID, value) }
+	var sourcesLayout: ExtensionLayout
+		get() = prefs.getEnumValue(KEY_SOURCES_LAYOUT, ExtensionLayout.CHIPS)
+		set(value) = prefs.edit { putEnumValue(KEY_SOURCES_LAYOUT, value) }
 
 	/** Extensions in a row of Explore's grid on a phone (3, 4 or 5); wider screens fit proportionally more. */
 	val sourcesGridColumns: Int
@@ -1106,7 +1116,9 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		set(value) = prefs.edit { putEnumValue(KEY_LOCAL_LIST_ORDER, value) }
 
 	var historySortOrder: ListSortOrder
+		// History only sorts by last read date now; older saved sorts fall back to newest first.
 		get() = prefs.getEnumValue(KEY_HISTORY_ORDER, ListSortOrder.LAST_READ)
+			.takeIf { it.type == ListSortOrder.Type.LAST_READ } ?: ListSortOrder.LAST_READ
 		set(value) = prefs.edit { putEnumValue(KEY_HISTORY_ORDER, value) }
 
 	var allFavoritesSortOrder: ListSortOrder
@@ -1133,6 +1145,11 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 	fun setPinnedFavourites(categoryId: Long, ids: List<Long>) {
 		prefs.edit { putString(KEY_FAVORITES_PINNED + categoryId, ids.joinToString(",")) }
 	}
+
+	/** Category IDs whose Pinned section is currently folded into a compact pill. */
+	var favouritesCollapsedPinnedCategories: Set<String>
+		get() = prefs.getStringSet(KEY_FAVORITES_PINNED_COLLAPSED, null).orEmpty()
+		set(value) = prefs.edit { putStringSet(KEY_FAVORITES_PINNED_COLLAPSED, value) }
 
 	val isRelatedMangaEnabled: Boolean
 		get() = prefs.getBoolean(KEY_RELATED_MANGA, true)
@@ -1481,6 +1498,8 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		private const val KEY_PROTECT_APP_BIOMETRIC_OLD = "protect_app_bio"
 		const val KEY_ZOOM_MODE = "zoom_mode"
 		const val KEY_HISTORY_GROUPING = "history_grouping"
+		const val KEY_HISTORY_COLLAPSED = "history_collapsed"
+		const val KEY_FAVORITES_PINNED_COLLAPSED = "favorites_pinned_collapsed"
 		const val KEY_UPDATED_GROUPING = "updated_grouping"
 		const val KEY_PROGRESS_INDICATORS = "reading_indicator_enabled"
 		const val KEY_DETAILS_UI = "details_ui"
@@ -1501,6 +1520,7 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		const val KEY_DOWNLOADS_METERED_NETWORK = "downloads_metered_network"
 		const val KEY_DOWNLOADS_FORMAT = "downloads_format"
 		const val KEY_ALL_FAVOURITES_VISIBLE = "all_favourites_visible"
+		const val KEY_FAVOURITES_TAB_COUNTS = "favourites_tab_counts"
 		const val KEY_DOH = "doh"
 		const val KEY_MIHON_USER_AGENT = "mihon_user_agent"
 		const val KEY_EXIT_CONFIRM = "exit_confirm"
@@ -1527,7 +1547,7 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		const val KEY_WEBTOON_PULL_GESTURE = "webtoon_pull_gesture"
 		const val KEY_PREFETCH_CONTENT = "prefetch_content"
 		const val KEY_APP_LOCALE = "app_locale"
-		const val KEY_SOURCES_GRID = "sources_grid"
+		const val KEY_SOURCES_LAYOUT = "sources_layout"
 		const val KEY_SOURCES_GRID_COLUMNS = "sources_grid_columns"
 		const val KEY_TIPS_CLOSED = "tips_closed"
 

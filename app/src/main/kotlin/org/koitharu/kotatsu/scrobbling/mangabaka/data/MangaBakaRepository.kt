@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.scrobbling.mangabaka.data
 
+import org.koitharu.kotatsu.scrobbling.common.data.deleteRemote
 import android.content.Context
 import android.util.Base64
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -19,6 +20,7 @@ import org.koitharu.kotatsu.parsers.util.parseJson
 import org.koitharu.kotatsu.scrobbling.common.data.ScrobblerRepository
 import org.koitharu.kotatsu.scrobbling.common.data.ScrobblerStorage
 import org.koitharu.kotatsu.scrobbling.common.data.ScrobblingEntity
+import org.koitharu.kotatsu.scrobbling.common.domain.isTitleMatch
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerManga
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerMangaInfo
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerMangaType
@@ -112,6 +114,10 @@ class MangaBakaRepository @Inject constructor(
 
 	override fun logout() {
 		storage.clear()
+	}
+
+	override suspend fun deleteRate(entity: ScrobblingEntity) {
+		okHttp.deleteRemote("$BASE_API_URL/my/library/${entity.targetId}")
 	}
 
 	override suspend fun unregister(mangaId: Long) {
@@ -281,13 +287,19 @@ class MangaBakaRepository @Inject constructor(
 
 	private fun jsonToManga(json: JSONObject, sourceTitle: String): ScrobblerManga {
 		val title = json.title()
+		val titles = json.allTitles().filterNotNull()
 		return ScrobblerManga(
 			id = json.getLong("id"),
 			name = title,
 			altName = json.getStringOrNull("native_title"),
 			cover = json.coverUrl(),
 			url = "$BASE_WEB_URL/${json.getLong("id")}",
-			isBestMatch = title.equals(sourceTitle, ignoreCase = true),
+			isBestMatch = isTitleMatch(sourceTitle, titles),
+			kind = json.getStringOrNull("type"),
+			year = json.optInt("year").takeIf { it > 0 },
+			// Sent as a string ("12")
+			chapters = json.getStringOrNull("total_chapters")?.toIntOrNull()?.takeIf { it > 0 },
+			titles = titles,
 		)
 	}
 
@@ -295,6 +307,17 @@ class MangaBakaRepository @Inject constructor(
 		?: getStringOrNull("romanized_title")
 		?: getStringOrNull("native_title")
 		?: "#${getLong("id")}"
+
+	/** Main, native, romanized and every secondary title, which MangaBaka groups by language. */
+	private fun JSONObject.allTitles(): List<String?> = buildList {
+		add(getStringOrNull("title"))
+		add(getStringOrNull("native_title"))
+		add(getStringOrNull("romanized_title"))
+		val secondary = optJSONObject("secondary_titles") ?: return@buildList
+		for (language in secondary.keys()) {
+			secondary.optJSONArray(language)?.mapJSONNotNull { it.getStringOrNull("title") }?.let(::addAll)
+		}
+	}
 
 	private fun JSONObject.coverUrl(): String? = optJSONObject("cover")
 		?.optJSONObject("x250")

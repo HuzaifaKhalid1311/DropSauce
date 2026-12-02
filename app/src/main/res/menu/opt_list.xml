@@ -4,7 +4,7 @@
 	xmlns:app="http://schemas.android.com/apk/res-auto">
 
 	<!-- never: an action-bar button would open appcompat's own sub-menu popup, not the app's menu.
-	     The sort options are filled in by MangaListMenuProvider. -->
+	     Sort options are populated by HistoryListMenuProvider / FavouritesListMenuProvider. -->
 	<item
 		android:id="@+id/action_sort"
 		android:icon="@drawable/ic_sort_asc"

@@ -75,19 +75,29 @@ abstract class Scrobbler(
 	 * reading status or a chapter count set on the website always wins over anything the app can infer
 	 * from local history. [fallbackStatus] is only written when the entry is brand new.
 	 *
-	 * @return `true` if the tracker had no progress of its own, so local progress is safe to push.
+	 * @param call runs each network step on its own, so a retried step never repeats one that worked.
+	 * @return `true` if the tracker already had this entry, `false` if it was just created.
 	 */
-	suspend fun linkManga(mangaId: Long, targetId: Long, fallbackStatus: ScrobblingStatus): Boolean {
+	suspend fun linkManga(
+		mangaId: Long,
+		targetId: Long,
+		fallbackStatus: ScrobblingStatus,
+		call: TrackerCall = DirectCall,
+	): Boolean {
 		// Every service invents a status when it creates an entry ("reading" on most of them), so the
 		// stored status cannot tell an adopted entry from a fresh one — only createRate knows.
-		val wasAlreadyTracked = repository.createRate(mangaId, targetId)
-		if (wasAlreadyTracked) {
-			return db.getScrobblingDao().find(scrobblerService.id, mangaId)?.chapter?.let { it <= 0 } != false
+		var wasAlreadyTracked = false
+		call { wasAlreadyTracked = repository.createRate(mangaId, targetId) }
+		if (!wasAlreadyTracked) {
+			// Brand new entry, so it has no start date of its own worth keeping
+			call { updateScrobblingInfo(mangaId, rating = 0f, fallbackStatus, comment = null, forceStartDate = true) }
 		}
-		// Brand new entry, so it has no start date of its own worth keeping
-		updateScrobblingInfo(mangaId, rating = 0f, fallbackStatus, comment = null, forceStartDate = true)
-		return true
+		return wasAlreadyTracked
 	}
+
+	/** Whether the linked entry already counts read chapters, which local progress must not push backwards. */
+	suspend fun hasRemoteProgress(mangaId: Long): Boolean =
+		db.getScrobblingDao().find(scrobblerService.id, mangaId)?.chapter?.let { it > 0 } == true
 
 	suspend fun scrobble(manga: Manga, chapterId: Long) {
 		var chapters = manga.chapters
@@ -176,8 +186,22 @@ abstract class Scrobbler(
 			}
 	}
 
-	suspend fun unregisterScrobbling(mangaId: Long) {
+	/**
+	 * Forgets the link. With [removeFromList] the entry is deleted from the user's list on the website
+	 * first, so a failed delete leaves the link in place for another try.
+	 */
+	suspend fun unregisterScrobbling(mangaId: Long, removeFromList: Boolean = false) {
+		if (removeFromList) {
+			db.getScrobblingDao().find(scrobblerService.id, mangaId)?.let { removeFromList(it) }
+		}
 		repository.unregister(mangaId)
+	}
+
+	/** Deletes [entity]'s entry from the user's list on the website, unless another library title still uses it. */
+	suspend fun removeFromList(entity: ScrobblingEntity) {
+		if (db.getScrobblingDao().countOtherLinks(scrobblerService.id, entity.targetId, entity.mangaId) == 0) {
+			repository.deleteRate(entity)
+		}
 	}
 
 	protected suspend fun getMangaInfo(id: Long): ScrobblerMangaInfo {
@@ -211,6 +235,11 @@ abstract class Scrobbler(
 		)
 	}
 }
+
+/** Wraps one tracker network call; bulk linking paces and retries through it. */
+typealias TrackerCall = suspend (suspend () -> Unit) -> Unit
+
+val DirectCall: TrackerCall = { it() }
 
 suspend fun Scrobbler.tryScrobble(manga: Manga, chapterId: Long): Boolean {
 	return runCatchingCancellable {

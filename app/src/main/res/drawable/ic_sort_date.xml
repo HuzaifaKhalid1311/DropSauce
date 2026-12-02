@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?><!-- Material Symbols: calendar_clock -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+	android:width="24dp"
+	android:height="24dp"
+	android:tint="?attr/colorControlNormal"
+	android:viewportWidth="24"
+	android:viewportHeight="24">
+	<path
+		android:fillColor="@android:color/white"
+		android:pathData="M5,22q-0.825,0 -1.412,-0.587T3,20V6q0,-0.825 0.588,-1.412T5,4h1V2h2v2h8V2h2v2h1q0.825,0 1.413,0.588T21,6v4.675q0,0.425 -0.288,0.713t-0.712,0.287t-0.712,-0.288t-0.288,-0.712V10H5v10h5.8q0.425,0 0.713,0.288T11.8,21t-0.288,0.713T10.8,22zM14.463,21.538Q13,20.075 13,18t1.463,-3.537T18,13t3.538,1.463T23,18t-1.463,3.538T18,23t-3.537,-1.463m5.212,-1.162l0.7,-0.7L18.5,17.8V15h-1v3.2z" />
+</vector>

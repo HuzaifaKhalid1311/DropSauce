@@ -17,8 +17,12 @@ import kotlinx.coroutines.sync.withLock
 import org.koitharu.kotatsu.extensions.runtime.ExternalExtensionManagerFacade
 import org.koitharu.kotatsu.mihon.model.MihonLoadResult
 import org.koitharu.kotatsu.mihon.model.MihonMangaSource
+import org.koitharu.kotatsu.core.db.MangaDatabase
+import org.koitharu.kotatsu.core.model.ContentWarning
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.observeAsFlow
+import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
+import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -27,6 +31,7 @@ class MihonExtensionManager @Inject constructor(
 	@ApplicationContext private val context: Context,
 	private val loader: MihonExtensionLoader,
 	private val settings: AppSettings,
+	private val db: MangaDatabase,
 ) {
 
 	companion object {
@@ -94,6 +99,16 @@ class MihonExtensionManager @Inject constructor(
 
 	init {
 		activeInstance = this
+		// Titles saved before their extension was known as 18+ (or before it was installed) get marked
+		// here, so the SFW filter hides them. They stay marked after the extension is uninstalled.
+		scope.launch {
+			installedExtensions.collect {
+				val names = facade.getWrappedSources().filter { it.contentWarning == ContentWarning.NSFW }.map { it.name }
+				if (names.isNotEmpty()) {
+					runCatchingCancellable { names.chunked(500).forEach { db.getMangaDao().markNsfw(it) } }.onFailure { it.printStackTraceDebug() }
+				}
+			}
+		}
 		scope.launch {
 			settings.observeAsFlow(AppSettings.KEY_PRIVATE_INSTALLER) { isPrivateInstallEnabled }
 				.drop(1)
@@ -115,7 +130,10 @@ class MihonExtensionManager @Inject constructor(
 	}
 
 	private fun rememberNovelSources() {
-		val ids = facade.getWrappedSources().filter { it.isNovel }.mapTo(HashSet()) { it.sourceId }
+		// Uninstalled extensions keep their entry, so their titles still count as novels (e.g. when migrating)
+		val loaded = facade.getWrappedSources()
+		val ids = knownNovelSourceIds - loaded.mapTo(HashSet()) { it.sourceId } +
+			loaded.filter { it.isNovel }.map { it.sourceId }
 		knownNovelSourceIds = ids
 		if (settings.novelSourceIds != ids) {
 			settings.novelSourceIds = ids

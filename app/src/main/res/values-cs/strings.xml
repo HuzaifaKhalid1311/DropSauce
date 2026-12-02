@@ -230,7 +230,6 @@
     <string name="mark_as_current">Označit jako aktuální</string>
     <string name="language">Jazyk</string>
     <string name="color_theme">Schéma barev</string>
-    <string name="show_in_grid_view">Zobrazovat v zobrazení mřížek</string>
     <string name="nothing_here">Nic tu není</string>
     <string name="scrobbling_empty_hint">Pro sledování pokroku čtení, vyberte Menu → Sledovat na displeji detailů mangy.</string>
     <string name="services">Služby</string>
@@ -641,7 +640,7 @@
     <string name="collapse_long_description">Sbalit dlouhý popis</string>
     <string name="changelog">Seznam změn</string>
     <string name="enter_name">Vložte jméno</string>
-    <string name="theme_name_expressive">Výrazný (Test)</string>
+    <string name="theme_name_expressive">Dynamický</string>
     <string name="pull_to_prev_chapter">Uvolněte pro otevření předešlé kapitoly</string>
     <string name="pull_to_next_chapter">Uvolněte pro otevření další kapitoly</string>
     <string name="pull_top_no_prev">Žádná předešlá kapitola</string>

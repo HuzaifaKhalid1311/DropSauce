@@ -121,7 +121,10 @@ fun MenuItem.setMenuOption(@DrawableRes trailingIcon: Int): MenuItem = apply { o
 
 /** Drop-in for appcompat's PopupMenu that shows the app's Compose menu instead. */
 @SuppressLint("RestrictedApi")
-class MenuPopup(private val anchor: View) {
+class MenuPopup(
+	private val anchor: View,
+	private val anchorBounds: Rect? = null,
+) {
 
 	private val builder = MenuBuilder(anchor.context)
 	private var onItemClick: ((MenuItem) -> Boolean)? = null
@@ -155,7 +158,7 @@ class MenuPopup(private val anchor: View) {
 	}
 
 	fun show() {
-		showExpressiveMenu(anchor, builder, builder.visibleItems, forceShowIcon) { onDismiss?.invoke() }
+		showExpressiveMenu(anchor, builder, builder.visibleItems, forceShowIcon, anchorBounds) { onDismiss?.invoke() }
 	}
 }
 
@@ -169,12 +172,15 @@ fun showExpressiveMenu(
 	menu: MenuBuilder,
 	items: List<MenuItemImpl>,
 	forceShowIcon: Boolean = false,
+	anchorBounds: Rect? = null,
 	onDismiss: () -> Unit = {},
 ) {
 	val root = anchor.rootView as? ViewGroup ?: return
 	if (items.isEmpty() || !anchor.isAttachedToWindow) return
-	val location = IntArray(2).also { anchor.getLocationInWindow(it) }
-	val bounds = Rect(location[0], location[1], location[0] + anchor.width, location[1] + anchor.height)
+	val bounds = anchorBounds ?: run {
+		val location = IntArray(2).also { anchor.getLocationInWindow(it) }
+		Rect(location[0], location[1], location[0] + anchor.width, location[1] + anchor.height)
+	}
 	val safeArea = ViewCompat.getRootWindowInsets(anchor)?.getInsets(
 		WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime(),
 	)

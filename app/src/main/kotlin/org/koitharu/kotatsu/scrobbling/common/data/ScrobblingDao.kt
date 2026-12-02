@@ -33,6 +33,19 @@ abstract class ScrobblingDao {
 	)
 	abstract suspend fun findLinkedMangaIds(mangaId: Long): LongArray
 
+	@Query("SELECT manga_id FROM scrobblings WHERE scrobbler = :scrobbler")
+	abstract suspend fun findMangaIds(scrobbler: Int): LongArray
+
+	@Query("SELECT * FROM scrobblings WHERE scrobbler = :scrobbler")
+	abstract suspend fun findAllOf(scrobbler: Int): List<ScrobblingEntity>
+
+	/** The library title already linked to [targetId], so bulk linking never ties two titles to one entry. */
+	@Query("SELECT manga_id FROM scrobblings WHERE scrobbler = :scrobbler AND target_id = :targetId LIMIT 1")
+	abstract suspend fun findMangaIdByTarget(scrobbler: Int, targetId: Long): Long?
+
+	@Query("SELECT COUNT(*) FROM scrobblings WHERE scrobbler = :scrobbler AND target_id = :targetId AND manga_id != :mangaId")
+	abstract suspend fun countOtherLinks(scrobbler: Int, targetId: Long, mangaId: Long): Int
+
 	@Upsert
 	abstract suspend fun upsert(entity: ScrobblingEntity)
 

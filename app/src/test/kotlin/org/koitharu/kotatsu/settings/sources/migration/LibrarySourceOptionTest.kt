@@ -22,11 +22,27 @@ class LibrarySourceOptionTest {
 		assertFalse(merged.single().isUnavailable)
 	}
 
+	@Test
+	fun `manga and novel sources with the same name stay apart`() {
+		val merged = mergeLibrarySourceOptions(
+			listOf(
+				option(key = "MIHON_1", title = "Kagane", count = 2, unavailable = false),
+				option(key = "LN_kagane", title = "Kagane", count = 3, unavailable = true, isNovel = true),
+			),
+		)
+
+		assertEquals(2, merged.size)
+		assertEquals(setOf("MIHON_1"), merged.single { !it.isNovel }.sourceKeys)
+		assertEquals(setOf("LN_kagane"), merged.single { it.isNovel }.sourceKeys)
+		assertEquals(2, merged.map { it.key }.toSet().size)
+	}
+
 	private fun option(
 		key: String,
 		title: String,
 		count: Int,
 		unavailable: Boolean,
+		isNovel: Boolean = false,
 	) = LibrarySourceOption(
 		key = key,
 		sourceKeys = setOf(key),
@@ -35,5 +51,6 @@ class LibrarySourceOptionTest {
 		isUnavailable = unavailable,
 		iconSourceKey = key,
 		iconUrl = null,
+		isNovel = isNovel,
 	)
 }

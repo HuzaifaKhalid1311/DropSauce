@@ -286,7 +286,6 @@
     <string name="mark_as_current">标为当前进度</string>
     <string name="language">语言</string>
     <string name="color_theme">配色主题</string>
-    <string name="show_in_grid_view">网格视图</string>
     <string name="services">服务</string>
     <string name="nothing_here">一片荒漠</string>
     <string name="scrobbling_empty_hint">要记录阅读进度，在漫画详情页里选择【菜单】→【进度记录】。</string>
@@ -670,7 +669,7 @@
     <string name="expand">展开</string>
     <string name="adblock">屏蔽广告</string>
     <string name="adblock_summary">屏蔽内置浏览器内显示的广告 (实验性)</string>
-    <string name="theme_name_expressive">印象 (实验性)</string>
+    <string name="theme_name_expressive">动态</string>
     <string name="collapse_long_description">折叠过长简介</string>
     <string name="changelog_summary">最近已发布版本的更新日志</string>
     <string name="changelog">更新日志</string>

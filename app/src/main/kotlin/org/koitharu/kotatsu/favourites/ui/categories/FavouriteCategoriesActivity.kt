@@ -7,6 +7,18 @@ import android.view.View
 import android.view.ViewGroup.MarginLayoutParams
 import androidx.activity.viewModels
 import androidx.appcompat.view.ActionMode
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
@@ -16,11 +28,16 @@ import coil3.ImageLoader
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.util.ext.roundTopCorners
 import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
 import org.koitharu.kotatsu.core.model.FavouriteCategory
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.ui.BaseActivity
+import org.koitharu.kotatsu.core.ui.dialog.DialogCornerAction
+import org.koitharu.kotatsu.core.ui.dialog.ExpressiveDialogCard
+import org.koitharu.kotatsu.core.ui.dialog.ExpressiveOptionGroupItem
+import org.koitharu.kotatsu.core.ui.dialog.showComposeDialog
 import org.koitharu.kotatsu.core.ui.list.ListSelectionController
 import org.koitharu.kotatsu.core.util.ext.consumeAllSystemBarsInsets
 import org.koitharu.kotatsu.core.util.ext.end
@@ -32,6 +49,7 @@ import org.koitharu.kotatsu.favourites.ui.categories.adapter.CategoriesAdapter
 import org.koitharu.kotatsu.list.ui.adapter.ListStateHolderListener
 import org.koitharu.kotatsu.list.ui.adapter.TypedListSpacingDecoration
 import org.koitharu.kotatsu.list.ui.model.ListModel
+import org.koitharu.kotatsu.settings.compose.SettingsSwitch
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -43,6 +61,9 @@ class FavouriteCategoriesActivity :
 
 	@Inject
 	lateinit var coil: ImageLoader
+
+	@Inject
+	lateinit var settings: AppSettings
 
 	private val viewModel by viewModels<FavouritesCategoriesViewModel>()
 
@@ -110,6 +131,11 @@ class FavouriteCategoriesActivity :
 	}
 
 	override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
+		R.id.action_category_tabs -> {
+			showCategoryTabsDialog()
+			true
+		}
+
 		R.id.action_categories_order -> {
 			router.showCategoriesOrderSheet()
 			true
@@ -121,6 +147,36 @@ class FavouriteCategoriesActivity :
 		}
 
 		else -> super.onOptionsItemSelected(item)
+	}
+
+	/** Favourites' category tab options; toggles apply right away, like settings rows. */
+	private fun showCategoryTabsDialog() {
+		showComposeDialog(this) { dismiss ->
+			var showCounts by remember { mutableStateOf(settings.isFavouritesTabCountsVisible) }
+			fun setShowCounts(value: Boolean) {
+				showCounts = value
+				settings.isFavouritesTabCountsVisible = value
+			}
+			ExpressiveDialogCard(
+				icon = painterResource(R.drawable.ic_category_tabs),
+				title = stringResource(R.string.category_tabs),
+				cornerAction = DialogCornerAction(
+					icon = painterResource(R.drawable.ic_close),
+					label = stringResource(R.string.close),
+					onClick = dismiss,
+				),
+			) {
+				ExpressiveOptionGroupItem(index = 0, count = 1, onClick = { setShowCounts(!showCounts) }) {
+					Text(
+						text = stringResource(R.string.show_item_counts),
+						style = MaterialTheme.typography.bodyLarge,
+						modifier = Modifier.weight(1f),
+					)
+					Spacer(Modifier.width(12.dp))
+					SettingsSwitch(checked = showCounts, onCheckedChange = ::setShowCounts)
+				}
+			}
+		}
 	}
 
 	override fun onClick(v: View) {
