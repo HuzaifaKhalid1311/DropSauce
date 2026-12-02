@@ -2,6 +2,7 @@ package org.koitharu.kotatsu.scrobbling.shikimori.data
 
 import okhttp3.Interceptor
 import okhttp3.Response
+import okhttp3.internal.closeQuietly
 import okio.IOException
 import org.koitharu.kotatsu.core.network.CommonHeaders
 import org.koitharu.kotatsu.scrobbling.common.data.ScrobblerStorage
@@ -25,11 +26,13 @@ class ShikimoriInterceptor(private val storage: ScrobblerStorage) : Interceptor 
 		}
 		val response = chain.proceed(request.build())
 		if (!isAuthRequest && response.code == HttpURLConnection.HTTP_UNAUTHORIZED) {
+			response.closeQuietly()
 			throw ScrobblerAuthRequiredException(ScrobblerService.SHIKIMORI)
 		}
 		// A DELETE of an entry that is already gone is what the caller wanted; deleteRemote treats it as done
 		val isGoneAlready = sourceRequest.method == "DELETE" && response.code == HttpURLConnection.HTTP_NOT_FOUND
 		if (!response.isSuccessful && !response.isRedirect && !isGoneAlready) {
+			response.closeQuietly()
 			throw IOException("${response.code} ${response.message}")
 		}
 		return response

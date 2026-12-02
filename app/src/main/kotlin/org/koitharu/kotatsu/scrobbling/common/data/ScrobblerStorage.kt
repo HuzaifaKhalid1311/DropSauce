@@ -1,6 +1,7 @@
 package org.koitharu.kotatsu.scrobbling.common.data
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.core.content.edit
 import org.jsoup.internal.StringUtil.StringJoiner
 import org.koitharu.kotatsu.parsers.util.nullIfEmpty
@@ -11,9 +12,13 @@ private const val KEY_ACCESS_TOKEN = "access_token"
 private const val KEY_REFRESH_TOKEN = "refresh_token"
 private const val KEY_USER = "user"
 
-class ScrobblerStorage(context: Context, service: ScrobblerService) {
+class ScrobblerStorage internal constructor(
+	private val prefs: SharedPreferences,
+) {
 
-	private val prefs = context.getSharedPreferences(service.name, Context.MODE_PRIVATE)
+	constructor(context: Context, service: ScrobblerService) : this(
+		context.getSharedPreferences(service.name, Context.MODE_PRIVATE),
+	)
 
 	var accessToken: String?
 		get() = prefs.getString(KEY_ACCESS_TOKEN, null)

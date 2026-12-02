@@ -1,20 +1,18 @@
 package org.koitharu.kotatsu.scrobbling.common.domain
 
 import androidx.annotation.FloatRange
-import androidx.collection.LongSparseArray
-import androidx.collection.getOrElse
 import androidx.core.text.parseAsHtml
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import org.koitharu.kotatsu.core.db.MangaDatabase
+import org.koitharu.kotatsu.core.exceptions.CloudFlareBlockedException
+import org.koitharu.kotatsu.core.exceptions.CloudFlareProtectedException
 import org.koitharu.kotatsu.core.parser.MangaRepository
 import org.koitharu.kotatsu.core.util.ext.findKeyByValue
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.core.util.ext.sanitize
+import org.koitharu.kotatsu.parsers.exception.TooManyRequestExceptions
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.util.findById
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
@@ -28,6 +26,7 @@ import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerUser
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblingInfo
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblingStatus
 import java.util.EnumMap
+import java.util.concurrent.ConcurrentHashMap
 
 abstract class Scrobbler(
 	protected val db: MangaDatabase,
@@ -38,7 +37,7 @@ abstract class Scrobbler(
 	private val ratingMax: Float = 1f,
 ) {
 
-	private val infoCache = LongSparseArray<ScrobblerMangaInfo>()
+	private val infoCache = ConcurrentHashMap<Long, ScrobblerMangaInfo>()
 	protected val statuses = EnumMap<ScrobblingStatus, String>(ScrobblingStatus::class.java)
 
 	val user: Flow<ScrobblerUser> = flow {
@@ -176,13 +175,8 @@ abstract class Scrobbler(
 	fun observeAllScrobblingInfo(): Flow<List<ScrobblingInfo>> {
 		return db.getScrobblingDao().observe(scrobblerService.id)
 			.map { entities ->
-				coroutineScope {
-					entities.map {
-						async {
-							it.toScrobblingInfo()
-						}
-					}.awaitAll()
-				}.filterNotNull()
+				// Sequential so loading hundreds of linked titles never floods OkHttp's per-host slots
+				entities.mapNotNull { it.toScrobblingInfo() }
 			}
 	}
 
@@ -209,15 +203,13 @@ abstract class Scrobbler(
 	}
 
 	private suspend fun ScrobblingEntity.toScrobblingInfo(): ScrobblingInfo? {
-		val mangaInfo = infoCache.getOrElse(targetId) {
-			runCatchingCancellable {
-				getMangaInfo(targetId)
-			}.onFailure {
-				it.printStackTraceDebug()
-			}.onSuccess {
-				infoCache.put(targetId, it)
-			}.getOrNull() ?: return null
-		}
+		val mangaInfo = infoCache[targetId] ?: runCatchingCancellable {
+			getMangaInfo(targetId)
+		}.onFailure {
+			it.printStackTraceDebug()
+		}.onSuccess {
+			infoCache[targetId] = it
+		}.getOrNull() ?: return null
 		return ScrobblingInfo(
 			scrobbler = scrobblerService,
 			mangaId = mangaId,
@@ -236,10 +228,21 @@ abstract class Scrobbler(
 	}
 }
 
-/** Wraps one tracker network call; bulk linking paces and retries through it. */
+/** Wraps one tracker network call; bulk linking retries rate-limit lockouts through it. */
 typealias TrackerCall = suspend (suspend () -> Unit) -> Unit
 
 val DirectCall: TrackerCall = { it() }
+
+/**
+ * Errors that affect the whole tracker session (exhausted rate limits, expired auth, Cloudflare
+ * blocks) rather than a single title: bulk runs must pause immediately instead of poking more titles.
+ */
+fun Throwable.isTrackerStopError(): Boolean = generateSequence(this) { it.cause }.any {
+	it is TooManyRequestExceptions ||
+		it is ScrobblerAuthRequiredException ||
+		it is CloudFlareBlockedException ||
+		it is CloudFlareProtectedException
+}
 
 suspend fun Scrobbler.tryScrobble(manga: Manga, chapterId: Long): Boolean {
 	return runCatchingCancellable {

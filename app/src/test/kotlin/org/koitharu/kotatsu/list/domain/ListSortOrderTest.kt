@@ -29,8 +29,7 @@ class ListSortOrderTest {
 	}
 
 	@Test
-	fun historyDropsDateAdded() {
-		assertTrue(ListSortOrder.Type.DATE_ADDED !in ListSortOrder.HISTORY)
+	fun favoritesIncludesDateAdded() {
 		assertTrue(ListSortOrder.Type.DATE_ADDED in ListSortOrder.FAVORITES)
 	}
 

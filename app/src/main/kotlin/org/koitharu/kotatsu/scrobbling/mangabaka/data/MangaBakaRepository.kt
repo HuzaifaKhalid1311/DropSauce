@@ -11,6 +11,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
+import org.jsoup.HttpStatusException
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.db.MangaDatabase
 import org.koitharu.kotatsu.parsers.util.await
@@ -162,9 +163,20 @@ class MangaBakaRepository @Inject constructor(
 			.url("$BASE_API_URL/my/library/$scrobblerMangaId")
 			.post(body)
 			.build()
-		okHttp.newCall(request).await().parseJson()
-		// the create response carries no library data, so read it back
-		fetchRate(mangaId, scrobblerMangaId, comment = null)
+		okHttp.newCall(request).await().use { response ->
+			if (!response.isSuccessful) {
+				throw HttpStatusException(response.message, response.code, request.url.toString())
+			}
+		}
+		// Avoid a third GET round-trip: we just created a fresh entry with state=reading and zero progress
+		saveRate(
+			mangaId = mangaId,
+			targetId = scrobblerMangaId,
+			status = "reading",
+			chapter = 0,
+			rating = 0f,
+			comment = null,
+		)
 		return false
 	}
 

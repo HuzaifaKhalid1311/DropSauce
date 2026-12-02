@@ -46,7 +46,10 @@ class LinkScrobblerUseCase @Inject constructor(
 			} else if (!manga.chapters.isNullOrEmpty()) {
 				runCatchingCancellable {
 					call { scrobbler.scrobble(manga, history.chapterId) }
-				}.onFailure { it.printStackTraceDebug() }
+				}.onFailure { error ->
+					error.printStackTraceDebug()
+					if (error.isTrackerStopError()) throw error
+				}
 			}
 		}
 		return !wasAlreadyTracked

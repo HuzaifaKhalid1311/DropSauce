@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Fixed
+- Bulk linking a large library sometimes hitting tracker rate limits
+
 ## 1.2.1 (2026-12-02)
 
 ### New

@@ -2,6 +2,7 @@ package org.koitharu.kotatsu.scrobbling.mal.data
 
 import okhttp3.Interceptor
 import okhttp3.Response
+import okhttp3.internal.closeQuietly
 import okio.IOException
 import org.koitharu.kotatsu.core.network.CommonHeaders
 import org.koitharu.kotatsu.parsers.util.mimeType
@@ -29,6 +30,7 @@ class MALInterceptor(private val storage: ScrobblerStorage) : Interceptor {
 		}
 		val response = chain.proceed(request.build())
 		if (!isAuthRequest && response.code == HttpURLConnection.HTTP_UNAUTHORIZED) {
+			response.closeQuietly()
 			throw ScrobblerAuthRequiredException(ScrobblerService.MAL)
 		}
 		if (response.mimeType == HTML) {
