@@ -149,8 +149,11 @@ class HistoryRepository @Inject constructor(
 		notify: Boolean = true,
 		/** Keeps an existing entry's place and date in History, for edits that aren't reading. */
 		keepDate: Boolean = false,
+		/** Signals the database commit before any tracker or feed notification. */
+		onCommitted: (() -> Unit)? = null,
 	) {
 		if (!force && shouldSkip(manga)) {
+			onCommitted?.invoke()
 			return
 		}
 		assert(manga.chapters != null)
@@ -168,6 +171,7 @@ class HistoryRepository @Inject constructor(
 				}
 			}
 		}
+		onCommitted?.invoke()
 		if (notify) {
 			// trackers only store the chapter, so re-sending an unchanged one is a wasted network round trip
 			onHistoryChanged(manga, chapterId, updateScrobblers = isChapterChanged)

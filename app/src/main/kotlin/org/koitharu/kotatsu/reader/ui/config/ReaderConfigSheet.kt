@@ -375,6 +375,12 @@ class ReaderConfigSheet : BaseAdaptiveSheet<SheetReaderConfigBinding>() {
 	@Composable
 	private fun EpubConfigContent(bottomPadding: Dp) {
 		val customFontName = remember(customFontUiRevision) { settings.epubCustomFontName }
+		val bookId = viewModel.getMangaOrNull()?.id
+		var showChapterTitles by remember(bookId) { mutableStateOf(bookId?.let(settings::isEpubChapterTitleEnabled) ?: false) }
+		var formatSceneBreaks by remember(bookId) { mutableStateOf(bookId?.let(settings::isEpubSceneBreakEnabled) ?: false) }
+		var hideTableOfContents by remember { mutableStateOf(settings.isEpubHideTableOfContentsEnabled) }
+		var hideChapterComments by remember { mutableStateOf(settings.isEpubHideChapterCommentsEnabled) }
+		var htmlRendererEnabled by remember { mutableStateOf(settings.isEpubHtmlRendererEnabled) }
 		var publisherStyleEnabled by remember { mutableStateOf(settings.isEpubPublisherStyleEnabled) }
 		var bionicReadingEnabled by remember { mutableStateOf(settings.isEpubBionicReadingEnabled) }
 		var tapGesturesEnabled by remember { mutableStateOf(settings.isEpubPagedTapGesturesEnabled) }
@@ -565,6 +571,79 @@ class ReaderConfigSheet : BaseAdaptiveSheet<SheetReaderConfigBinding>() {
 						)
 						Spacer(Modifier.height(12.dp))
 						SettingsGroup {
+							item { pos ->
+								SwitchSettingsItem(
+									title = stringResource(R.string.epub_html_reader),
+									subtitle = stringResource(R.string.epub_html_renderer_summary),
+									checked = htmlRendererEnabled,
+									onCheckedChange = {
+										htmlRendererEnabled = it
+										settings.isEpubHtmlRendererEnabled = it
+									},
+									icon = R.drawable.ic_book_page,
+									shape = pos.shape,
+								)
+							}
+							item { pos ->
+								SwitchSettingsItem(
+									title = stringResource(R.string.epub_hide_chapter_comments),
+									subtitle = stringResource(R.string.epub_hide_chapter_comments_summary),
+									checked = hideChapterComments,
+									onCheckedChange = {
+										hideChapterComments = it
+										settings.isEpubHideChapterCommentsEnabled = it
+									},
+									icon = R.drawable.ic_book_page,
+									shape = pos.shape,
+									enabled = htmlRendererEnabled,
+								)
+							}
+							item { pos ->
+								SwitchSettingsItem(
+									title = stringResource(R.string.epub_hide_table_of_contents),
+									subtitle = stringResource(R.string.epub_hide_table_of_contents_summary),
+									checked = hideTableOfContents,
+									onCheckedChange = {
+										hideTableOfContents = it
+										settings.isEpubHideTableOfContentsEnabled = it
+									},
+									icon = R.drawable.ic_book_page,
+									shape = pos.shape,
+									enabled = htmlRendererEnabled,
+								)
+							}
+							item { pos ->
+								SwitchSettingsItem(
+									title = stringResource(R.string.epub_book_chapter_title),
+									subtitle = stringResource(R.string.epub_book_chapter_title_summary),
+									checked = showChapterTitles,
+									onCheckedChange = { checked ->
+										bookId?.let { id ->
+											showChapterTitles = checked
+											settings.setEpubChapterTitleEnabled(id, checked)
+										}
+									},
+									icon = R.drawable.ic_book_page,
+									shape = pos.shape,
+									enabled = bookId != null,
+								)
+							}
+							item { pos ->
+								SwitchSettingsItem(
+									title = stringResource(R.string.epub_book_scene_break),
+									subtitle = stringResource(R.string.epub_book_scene_break_summary),
+									checked = formatSceneBreaks,
+									onCheckedChange = { checked ->
+										bookId?.let { id ->
+											formatSceneBreaks = checked
+											settings.setEpubSceneBreakEnabled(id, checked)
+										}
+									},
+									icon = R.drawable.ic_horizontal_rule,
+									shape = pos.shape,
+									enabled = bookId != null,
+								)
+							}
 							item { pos ->
 								SwitchSettingsItem(
 									title = stringResource(R.string.epub_publisher_style),
