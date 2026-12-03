@@ -58,10 +58,6 @@ internal class PublisherHtmlView(
 	private var singleAnchorQueued = false
 	private var initialRestore = true
 	private val startupCover = android.graphics.drawable.ColorDrawable(android.graphics.Color.WHITE)
-	private val startupTime = android.os.SystemClock.elapsedRealtime()
-	private fun startupLog(stage: String) {
-		if (initialRestore) android.util.Log.d("HtmlReaderStartup", "$stage: ${android.os.SystemClock.elapsedRealtime() - startupTime} ms")
-	}
 	private fun layoutKey() = "${width}x${height}:${resources.displayMetrics.density}:${css.hashCode()}:$bionic:$rtl"
 	private var snapshotQueued = false
 	private var snapshotInFlight = false
@@ -146,7 +142,6 @@ internal class PublisherHtmlView(
 
 			override fun onPageFinished(view: WebView, url: String) {
 				if (disposed) return
-				startupLog("document load callback")
 				if (continuous) {
 					if (key(Uri.parse(url)) == scrollUrl?.let(::key) && !scrollHostLoaded) initializeScrollHost()
 					return
@@ -271,7 +266,6 @@ internal class PublisherHtmlView(
 
 	private fun revealInitialPosition() {
 		if (initialRestore && ready && !disposed) {
-			startupLog("first positioned page ready")
 			initialRestore = false
 			foreground = null
 		}
@@ -281,7 +275,6 @@ internal class PublisherHtmlView(
 	private var scrollBackground = android.graphics.Color.WHITE
 
 	private fun openContinuous(index: Int, position: Double, saved: PublisherReadingPosition? = null) {
-		startupLog("requested index=$index fraction=$position anchor=${saved?.anchor}")
 		restorePosition = saved
 		capturedPosition = null
 		scrollOrigin = 0.0
@@ -323,7 +316,6 @@ internal class PublisherHtmlView(
 			if (result != "true") { fallbackToSingleChapter(); return@evaluateJavascript }
 			scrollHostLoaded = true
 			scrollHostOpening = false
-			startupLog("continuous host initialized")
 			if (initialSeek == scrollSeekGeneration && initialStyle == css && initialBackground == scrollBackground && initialBionic == bionic) {
 				queueSnapshot()
 				return@evaluateJavascript
@@ -396,7 +388,6 @@ internal class PublisherHtmlView(
 								}
 							}, 360L)
 						}
-						if (initialRestore) android.util.Log.d("HtmlReaderStartup", "restored index=$index coordinate=$coordinate fraction=$scrollFraction anchor=${capturedPosition?.anchor} verification=${result.optJSONObject("restore")}")
 						restorePosition = null
 						scrollSeekPending = false
 						snapshotRetries = 0
@@ -419,7 +410,6 @@ internal class PublisherHtmlView(
 	// retain the previous single-visibleChapter renderer for this reader session.
 	private fun fallbackToSingleChapter() {
 		if (!continuous || disposed || visibleChapter !in urls.indices) return
-		startupLog("continuous initialization fallback")
 		val index = visibleChapter
 		val position = scrollFraction
 		continuousDisabled = true
@@ -548,15 +538,12 @@ internal class PublisherHtmlView(
 				}
 				if($paged&&count!==$cachedCount)result.anchors=p.pages(document,pageWidth,count);
 				result.count=count;
-				if($paged)result.geometry={viewportWidth:pageWidth,viewportHeight:document.documentElement.clientHeight,bodyHeight:body.offsetHeight,scrollWidth:document.documentElement.scrollWidth,scale:window.visualViewport?.scale};
 				return result;
 			})()
 		""".trimIndent()
 		evaluateJavascript(script) { json ->
 			if (disposed || revision != ticket) return@evaluateJavascript
-			startupLog("chapter style and page mapping complete")
 			val anchorTarget = runCatching { JSONObject(json) }.getOrNull()
-			if (paged) android.util.Log.d("HtmlReaderStartup", "pagination pages=${anchorTarget?.optInt("count")} geometry=${anchorTarget?.optJSONObject("geometry")} native=${width}x${height}")
 			val anchors = anchorTarget?.optJSONArray("anchors")
 			pageAnchors = if (anchors == null) cachedAnchors?.takeIf { it.size == anchorTarget?.optInt("count", -1) }.orEmpty()
 			else List(anchors.length()) { i ->

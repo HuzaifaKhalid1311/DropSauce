@@ -980,15 +980,10 @@ class ReaderViewModel @Inject constructor(
             val queuedChapter = queued?.let { manga.findChapterById(it.chapterId) }
             if (queued != null && queuedChapter != null &&
                 (ReaderIntent.EXTRA_BRANCH !in savedStateHandle || queuedChapter.branch == requestedBranch)) {
-                android.util.Log.d("HtmlReaderStartup", "resume from pending native history")
                 return queued.logChosen(manga, isLoaded, "pending native history")
             }
         }
-        val historyWaitStart = android.os.SystemClock.elapsedRealtime()
         historyUpdateUseCase.awaitPendingSave(manga.id)
-        if (manga.isEpub && settings.isEpubHtmlRendererEnabled) {
-            android.util.Log.d("HtmlReaderStartup", "history commit wait: ${android.os.SystemClock.elapsedRealtime() - historyWaitStart} ms")
-        }
         // continue reading
         val history = historyRepository.getOne(manga)
         if (history != null) {

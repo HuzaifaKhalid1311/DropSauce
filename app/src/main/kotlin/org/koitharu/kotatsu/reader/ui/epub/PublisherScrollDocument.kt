@@ -13,7 +13,7 @@ internal const val PUBLISHER_SCROLL_SCRIPT = """
  hostStyle.textContent='html,body{margin:0;padding:0;overflow-x:hidden;overflow-anchor:none;} iframe{display:block;width:100%;border:0;margin:0;padding:0;overflow:hidden;overflow-anchor:none;}';
  doc.head.appendChild(hostStyle);
  let urls=[], titles=[], css='', bionic=false, bg='#fff', active=-1, target=null, lastHeight=0;
- let updating=false, lastRestore=null;
+ let updating=false;
  const textPosition=${PUBLISHER_TEXT_POSITION_SCRIPT};
  let starting=true, initialBufferPending=false, bufferScheduled=false;
  // The native loading cover hides the first layout without suppressing WebView drawing.
@@ -218,7 +218,6 @@ internal const val PUBLISHER_SCROLL_SCRIPT = """
    }
    // Only a verified snapshot may release the initial loading cover.
    if(!verify)return false;
-   lastRestore={requestedFraction:t.fraction,requestedAnchor:t.position?.anchor,wanted:coordinate,actual:window.scrollY-top(f),height:f.offsetHeight};
    target=null;
    if(starting){starting=false;initialBufferPending=true;}
    else if(!initialBufferPending)windowFor(t.index);
@@ -261,7 +260,7 @@ internal const val PUBLISHER_SCROLL_SCRIPT = """
          updateTail();
        },120);
      }
-     return Object.assign(position(withAnchor),{restore:lastRestore});
+     return position(withAnchor);
    }
    if(p.chapter>=0&&p.chapter!==active){active=p.chapter;windowFor(active);}
    // A run of very short chapters may fit within one viewport. Extend the

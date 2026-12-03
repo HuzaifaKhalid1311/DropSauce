@@ -515,7 +515,6 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		// A local book opens straight from disk, but a novel chapter is a network fetch — the indicator
 		// covers the gap. `finally` also clears it on the early returns below.
 		setChapterLoading(true)
-		val startup = android.os.SystemClock.elapsedRealtime()
 		try {
 			if (chapters.isEmpty() && !loading) {
 				loading = true
@@ -531,11 +530,9 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 			val chapter = chapters.indexOfFirst { it.id == state.chapterId }
 				.takeIf { it >= 0 } ?: return
 			val html = wantsHtml()
-			if (html) android.util.Log.d("HtmlReaderStartup", "book preparation: ${android.os.SystemClock.elapsedRealtime() - startup} ms")
 			withContext(Dispatchers.IO) {
 				if (html) ensureHtmlTextLength(chapter) else ensureChaptersLoaded(chapter.preloadRange())
 			}
-			if (html) android.util.Log.d("HtmlReaderStartup", "book and native text map ready: ${android.os.SystemClock.elapsedRealtime() - startup} ms")
 			if (wantsHtml() && navigationVersion != viewModel.epubNavigationVersion) return
 			if (wantsHtml()) {
 				htmlNavigationVersion = navigationVersion
@@ -543,7 +540,6 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 			}
 			val offset = ReaderState.decodeEpubOffset(state.scroll)
 				?: (locatorLength(chapter).toLong() * state.scroll.coerceIn(0, 1000) / 1000).toInt()
-			if (html) android.util.Log.d("HtmlReaderStartup", "resume chapter=${state.chapterId} page=${state.page} scroll=${state.scroll} nativeOffset=$offset")
 			renderMode(
 				Locator(chapter, offset),
 				state.page.takeIf { isPagedMode },
@@ -1587,7 +1583,6 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		if (chapters.isEmpty()) return null
 		publisherHtmlView?.let { web ->
 			val state = htmlReaderState(web) ?: viewModel.getCurrentState()
-			if (state != null) android.util.Log.d("HtmlReaderStartup", "save chapter=${state.chapterId} page=${state.page} scroll=${state.scroll} fraction=${web.fraction}")
 			return state
 		}
 		if (wantsHtml() && verticalView == null && pagerView == null) return viewModel.getCurrentState()
