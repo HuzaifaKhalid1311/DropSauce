@@ -17,6 +17,7 @@
 			android:id="@+id/toolbar"
 			android:layout_width="match_parent"
 			android:layout_height="?attr/actionBarSize"
+			app:titleTextAppearance="@style/TextAppearance.Kotatsu.CollapsedTitle"
 			tools:title="@string/widget_favorites_config_title" />
 	</com.google.android.material.appbar.AppBarLayout>
 

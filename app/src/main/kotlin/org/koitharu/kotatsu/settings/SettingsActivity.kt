@@ -158,6 +158,9 @@ class SettingsActivity :
 				addToBackStack(null)
 			}
 		}
+		// New sub-screens always start at scroll 0; expand immediately instead of waiting for
+		// Compose's first LaunchedEffect frame if the previous screen had collapsed the app bar.
+		viewBinding.appbar.setExpanded(true, false)
 	}
 
 	private fun toggleSearchMode(isEnabled: Boolean) {

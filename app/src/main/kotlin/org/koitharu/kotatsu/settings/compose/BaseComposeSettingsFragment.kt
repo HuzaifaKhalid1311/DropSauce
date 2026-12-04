@@ -1,16 +1,24 @@
 package org.koitharu.kotatsu.settings.compose
 
-import androidx.annotation.StringRes
 import android.os.Bundle
+import android.view.Menu
+import android.view.MenuInflater
+import android.view.MenuItem
+import android.view.View
+import androidx.annotation.StringRes
+import androidx.core.view.MenuProvider
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentManager
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 
 /**
  * Common base for any Compose-hosted settings screen.
  *
- * - Pushes the screen's title up to the host activity's MaterialToolbar in `onResume`,
- *   synchronously — no SideEffect race. This guarantees the title displayed in the
- *   activity's toolbar matches the current fragment by the time the user sees the frame
- *   after a back-pop.
+ * - Pushes the screen's title up to the host activity's MaterialToolbar in `onCreate`/`onStart`/
+ *   `onResume`, synchronously — no SideEffect race.
+ * - Provides [addToolbarMenuProvider] so toolbar icons appear/disappear on frame 0 of fragment
+ *   transitions instead of waiting ~300ms for `MaterialSharedAxis` animations to finish.
  */
 abstract class BaseComposeSettingsFragment(
 	@StringRes private val titleId: Int,
@@ -29,6 +37,56 @@ abstract class BaseComposeSettingsFragment(
 	override fun onResume() {
 		super.onResume()
 		updateTitle()
+	}
+
+	/**
+	 * Registers a toolbar [MenuProvider] gated on whether this fragment is currently the active
+	 * destination in its container. Without this, `Lifecycle.State.RESUMED` delays incoming icons
+	 * until after `MaterialSharedAxis` finishes (~300ms), while bare `viewLifecycleOwner` keeps
+	 * outgoing icons alive during the exit animation (shrinking the toolbar title width and
+	 * causing long titles like "Check for new chapters" to briefly ellipsize).
+	 */
+	protected fun addToolbarMenuProvider(provider: MenuProvider) {
+		val host = requireActivity()
+		val owner = viewLifecycleOwner
+		val fm = parentFragmentManager
+		fun isActive(): Boolean {
+			if (!isAdded || isRemoving || isDetached || view == null) return false
+			val containerId = id
+			if (containerId == View.NO_ID) return true
+			return fm.findFragmentById(containerId) === this
+		}
+		val gated = object : MenuProvider {
+			override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
+				if (isActive()) provider.onCreateMenu(menu, menuInflater)
+			}
+
+			override fun onPrepareMenu(menu: Menu) {
+				if (isActive()) provider.onPrepareMenu(menu)
+			}
+
+			override fun onMenuItemSelected(menuItem: MenuItem): Boolean =
+				isActive() && provider.onMenuItemSelected(menuItem)
+
+			override fun onMenuClosed(menu: Menu) {
+				if (isActive()) provider.onMenuClosed(menu)
+			}
+		}
+		host.addMenuProvider(gated, owner)
+		val backStackListener = FragmentManager.OnBackStackChangedListener {
+			host.invalidateMenu()
+		}
+		fm.addOnBackStackChangedListener(backStackListener)
+		owner.lifecycle.addObserver(
+			object : DefaultLifecycleObserver {
+				override fun onStart(owner: LifecycleOwner) = host.invalidateMenu()
+				override fun onResume(owner: LifecycleOwner) = host.invalidateMenu()
+				override fun onPause(owner: LifecycleOwner) = host.invalidateMenu()
+				override fun onDestroy(owner: LifecycleOwner) {
+					fm.removeOnBackStackChangedListener(backStackListener)
+				}
+			},
+		)
 	}
 
 	private fun updateTitle() {

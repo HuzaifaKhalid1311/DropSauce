@@ -9,6 +9,7 @@
 ### Improved
 - Feed has one category popup, a manga/novel filter and an on-device filter
 - Bottom bar blur fades out cleanly at the end of lists
+- Bolder, sharper header font on top bars, details, stats and hero screens
 - Static app icon set as the default for everyone
 - Faster, smoother theme switching in settings and initial setup
 - F-Droid build explains why Google Drive sync is GitHub-only
@@ -17,6 +18,7 @@
 - Bulk tracking sometimes picking an unrelated title over exact matches
 - Tapping a distant category tab in favourites skipping the swipe animation
 - Filter chips in the chapters list using the wrong colors
+- Top bar icons in settings taking a moment to update when switching screens
 
 ## 1.2.2 (2026-12-02)
 

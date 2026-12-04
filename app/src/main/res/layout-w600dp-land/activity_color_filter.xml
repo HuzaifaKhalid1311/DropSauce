@@ -11,6 +11,7 @@
 		android:id="@+id/toolbar"
 		android:layout_width="match_parent"
 		android:layout_height="?attr/actionBarSize"
+		app:titleTextAppearance="@style/TextAppearance.Kotatsu.CollapsedTitle"
 		tools:navigationIcon="@drawable/abc_ic_clear_material"
 		tools:title="@string/color_correction">
 

@@ -269,6 +269,7 @@
 		<item name="contentScrim">?android:attr/colorBackground</item>
 		<item name="statusBarScrim">?android:attr/colorBackground</item>
 		<item name="titleCollapseMode">scale</item>
+		<item name="expandedTitleTextAppearance">@style/TextAppearance.Kotatsu.ExpandedTitle</item>
 		<item name="collapsedTitleTextAppearance">@style/TextAppearance.Kotatsu.CollapsedTitle</item>
 	</style>
 
@@ -276,6 +277,7 @@
 		<item name="contentScrim">?android:attr/colorBackground</item>
 		<item name="statusBarScrim">?android:attr/colorBackground</item>
 		<item name="titleCollapseMode">scale</item>
+		<item name="expandedTitleTextAppearance">@style/TextAppearance.Kotatsu.ExpandedTitle</item>
 		<item name="collapsedTitleTextAppearance">@style/TextAppearance.Kotatsu.CollapsedTitle</item>
 	</style>
 
@@ -283,15 +285,30 @@
 		<item name="contentScrim">?android:attr/colorBackground</item>
 		<item name="statusBarScrim">?android:attr/colorBackground</item>
 		<item name="titleCollapseMode">scale</item>
+		<item name="expandedTitleTextAppearance">@style/TextAppearance.Kotatsu.ExpandedTitle.Large</item>
 		<item name="collapsedTitleTextAppearance">@style/TextAppearance.Kotatsu.CollapsedTitle</item>
 	</style>
 
-	<!-- Collapsed state of the collapsing header title. Matches the expanded title's
-	     heading font/weight so the scale transition doesn't snap typefaces mid-flight. -->
+	<!-- Top-bar header styles (expanded & collapsed). Both use the same baked static
+	     Google Sans Flex heading font (`wght` 900, `wdth` 112.5, `ROND` 35) so the scale
+	     transition doesn't snap typefaces mid-flight, while keeping the exact same sizes
+	     and leaving body/in-page headings untouched. -->
+	<style name="TextAppearance.Kotatsu.ExpandedTitle" parent="TextAppearance.Kotatsu.HeadlineSmall">
+		<item name="android:fontFamily">@font/gflex_topbar</item>
+		<item name="fontFamily">@font/gflex_topbar</item>
+		<item name="android:textFontWeight" tools:targetApi="p">900</item>
+	</style>
+
+	<style name="TextAppearance.Kotatsu.ExpandedTitle.Large" parent="TextAppearance.Kotatsu.HeadlineMedium">
+		<item name="android:fontFamily">@font/gflex_topbar</item>
+		<item name="fontFamily">@font/gflex_topbar</item>
+		<item name="android:textFontWeight" tools:targetApi="p">900</item>
+	</style>
+
 	<style name="TextAppearance.Kotatsu.CollapsedTitle" parent="TextAppearance.Kotatsu.TitleLarge">
-		<item name="android:fontFamily">@font/gflex_heading</item>
-		<item name="fontFamily">@font/gflex_heading</item>
-		<item name="android:textFontWeight" tools:targetApi="p">700</item>
+		<item name="android:fontFamily">@font/gflex_topbar</item>
+		<item name="fontFamily">@font/gflex_topbar</item>
+		<item name="android:textFontWeight" tools:targetApi="p">900</item>
 	</style>
 
 	<style name="Widget.Kotatsu.Button.More" parent="Widget.Material3Expressive.Button.TextButton">

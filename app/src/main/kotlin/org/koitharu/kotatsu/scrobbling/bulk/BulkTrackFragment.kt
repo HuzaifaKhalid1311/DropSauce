@@ -77,7 +77,6 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.MangaSource
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
-import org.koitharu.kotatsu.core.util.ext.addMenuProvider
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.core.util.ext.observe
@@ -182,7 +181,7 @@ class BulkTrackFragment : BaseComposeSettingsFragment(R.string.bulk_track) {
 			.map { !it.isLoading && !it.isSetup }
 			.distinctUntilChanged()
 			.observe(viewLifecycleOwner) { activity?.invalidateMenu() }
-		addMenuProvider(object : MenuProvider {
+		addToolbarMenuProvider(object : MenuProvider {
 			override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
 				val current = viewModel.state.value
 				if (!current.isLoading && !current.isSetup) {

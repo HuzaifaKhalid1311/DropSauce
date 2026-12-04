@@ -95,11 +95,8 @@ class RootSettingsFragment : BaseComposeSettingsFragment(R.string.settings) {
 	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
 		super.onViewCreated(view, savedInstanceState)
 		// The search icon lives on the activity toolbar and is only present while the
-		// root settings screen is shown (tied to this fragment's view lifecycle).
-		requireActivity().addMenuProvider(
-			SettingsSearchMenuProvider(searchViewModel),
-			viewLifecycleOwner,
-		)
+		// root settings screen is active (immediate swap so it doesn't linger during exit).
+		addToolbarMenuProvider(SettingsSearchMenuProvider(searchViewModel))
 	}
 
 	private fun openGithub() {

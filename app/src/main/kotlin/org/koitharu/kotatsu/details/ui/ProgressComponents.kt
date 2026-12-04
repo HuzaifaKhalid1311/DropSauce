@@ -20,11 +20,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.details.ui.model.HistoryInfo
 import org.koitharu.kotatsu.list.domain.ReadingProgress
+import org.koitharu.kotatsu.settings.compose.asDisplayTitle
 
 @Composable
 internal fun ProgressCard(historyInfo: HistoryInfo, isLoading: Boolean, accent: Color, modifier: Modifier = Modifier) {
@@ -66,8 +66,7 @@ internal fun ProgressCard(historyInfo: HistoryInfo, isLoading: Boolean, accent: 
 			if (showProgress) {
 				Text(
 					text = stringResource(R.string.percent_string_pattern, displayPercent.toString()),
-					style = MaterialTheme.typography.titleMedium,
-					fontWeight = FontWeight.Bold,
+					style = MaterialTheme.typography.titleMedium.asDisplayTitle(tabularNumbers = true),
 					color = accent,
 				)
 			}

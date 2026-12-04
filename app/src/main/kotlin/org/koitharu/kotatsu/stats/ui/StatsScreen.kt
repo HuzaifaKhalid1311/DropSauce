@@ -60,6 +60,7 @@ import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.core.util.ext.stableMangaCoverKey
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.util.format
+import org.koitharu.kotatsu.settings.compose.asHero
 import org.koitharu.kotatsu.stats.domain.ReadingStats
 import org.koitharu.kotatsu.stats.domain.StatsPeriod
 import org.koitharu.kotatsu.stats.domain.StatsRecord
@@ -174,8 +175,7 @@ fun StatsScreen(
 					Spacer(Modifier.height(4.dp))
 					Text(
 						text = formatDurationShort(resources, bucket?.duration ?: stats.totalDuration),
-						style = MaterialTheme.typography.displaySmall,
-						fontWeight = FontWeight.Bold,
+						style = MaterialTheme.typography.displaySmall.asHero(tabularNumbers = true),
 						color = MaterialTheme.colorScheme.onSurface,
 					)
 					Text(

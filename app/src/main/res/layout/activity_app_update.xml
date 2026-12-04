@@ -36,7 +36,7 @@
 		android:layout_marginTop="16dp"
 		android:gravity="center_horizontal"
 		android:text="@string/app_update_available"
-		android:textAppearance="?attr/textAppearanceHeadlineSmall"
+		android:textAppearance="@style/TextAppearance.Kotatsu.ExpandedTitle"
 		android:textColor="?attr/colorOnSurface" />
 
 	<com.google.android.material.progressindicator.LinearProgressIndicator

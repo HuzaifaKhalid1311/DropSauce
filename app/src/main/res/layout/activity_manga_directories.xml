@@ -16,7 +16,8 @@
             android:id="@id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            app:layout_scrollFlags="noScroll">
+            app:layout_scrollFlags="noScroll"
+            app:titleTextAppearance="@style/TextAppearance.Kotatsu.CollapsedTitle">
 
         </com.google.android.material.appbar.MaterialToolbar>
 

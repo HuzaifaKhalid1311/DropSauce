@@ -25,6 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.settings.compose.asHero
 import org.koitharu.kotatsu.stats.domain.StatsBucket
 import org.koitharu.kotatsu.stats.domain.StatsBucketUnit
 import org.koitharu.kotatsu.stats.ui.StatTile
@@ -106,8 +107,7 @@ fun MangaStatsContent(
 			)
 			Text(
 				text = (bucket?.duration ?: buckets.sumOf { it.duration }).toString(),
-				style = MaterialTheme.typography.headlineMedium,
-				fontWeight = FontWeight.Bold,
+				style = MaterialTheme.typography.headlineMedium.asHero(tabularNumbers = true),
 				color = MaterialTheme.colorScheme.onSurface,
 			)
 			Spacer(Modifier.height(14.dp))

@@ -82,7 +82,6 @@ import org.koitharu.kotatsu.core.model.MangaSource
 import org.koitharu.kotatsu.core.parser.favicon.faviconUri
 import org.koitharu.kotatsu.core.exceptions.resolve.CaptchaHandler.Companion.suppressCaptchaErrors
 import org.koitharu.kotatsu.core.ui.image.FaviconDrawable
-import org.koitharu.kotatsu.core.util.ext.addMenuProvider
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.main.ui.nav.DrawablePainter
 import org.koitharu.kotatsu.settings.SettingsActivity
@@ -223,7 +222,7 @@ class BrokenSourcesMigrationFragment :
 				Toast.LENGTH_LONG,
 			).show()
 		}
-		addMenuProvider(object : MenuProvider {
+		addToolbarMenuProvider(object : MenuProvider {
 			override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
 				menu.add(Menu.NONE, MENU_INFO, Menu.NONE, R.string.migration_information).apply {
 					setIcon(R.drawable.ic_info)
