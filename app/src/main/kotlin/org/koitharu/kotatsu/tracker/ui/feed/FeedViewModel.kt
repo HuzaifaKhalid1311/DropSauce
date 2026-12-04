@@ -34,6 +34,7 @@ import org.koitharu.kotatsu.history.data.HistoryRepository
 import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.list.domain.MangaListMapper
 import org.koitharu.kotatsu.list.domain.QuickFilterListener
+import org.koitharu.kotatsu.list.ui.model.CategoryFilter
 import org.koitharu.kotatsu.list.ui.model.EmptyState
 import org.koitharu.kotatsu.list.ui.model.ListModel
 import org.koitharu.kotatsu.list.ui.model.LoadingState
@@ -206,6 +207,12 @@ class FeedViewModel @Inject constructor(
 		}
 	}
 
+	fun clearFilterOptions(options: Collection<ListFilterOption>) {
+		for (option in options) {
+			quickFilter.setFilterOption(option, false)
+		}
+	}
+
 	fun requestMoreItems() {
 		if (hasMoreItems && isReady.compareAndSet(true, false)) {
 			limit.value = (limit.value.toLong() + PAGE_SIZE).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
@@ -329,7 +336,8 @@ class FeedViewModel @Inject constructor(
 		val unreadChip = ListFilterOption.Unread
 			.toChipModel(isChecked = ListFilterOption.Unread in slice.filters)
 			.copy(counter = unread)
-		result += QuickFilter(listOf(unreadChip) + slice.quickFilterChips)
+		val (categoryChips, otherChips) = slice.quickFilterChips.partition { it.data is CategoryFilter }
+		result += QuickFilter(categoryChips + unreadChip + otherChips)
 		result += FeedUpdatedBar
 
 		if (visibleItems.isEmpty()) {

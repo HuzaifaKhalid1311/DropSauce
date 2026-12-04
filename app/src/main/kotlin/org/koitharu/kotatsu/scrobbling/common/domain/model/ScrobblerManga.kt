@@ -13,7 +13,9 @@ data class ScrobblerManga(
 	val kind: String? = null,
 	val year: Int? = null,
 	val chapters: Int? = null,
-	/** Every title the tracker lists for it, for telling a related result from an unrelated one. */
+	/** Official/main titles (display, romaji, english, native) — excludes loose synonyms. */
+	val primaryTitles: List<String> = listOf(name),
+	/** Every title the tracker lists for it (including synonyms), for telling a related result from an unrelated one. */
 	val titles: List<String> = emptyList(),
 ) : ListModel {
 

@@ -28,6 +28,7 @@ class FavouriteTabPopupMenuProvider(
 
 	override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
 		when (menuItem.itemId) {
+			R.id.action_update -> viewModel.updateCategory(categoryId)
 			R.id.action_hide -> viewModel.hide(categoryId)
 			R.id.action_edit -> router.openFavoriteCategoryEdit(categoryId)
 			R.id.action_delete -> confirmDelete()

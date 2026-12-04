@@ -38,6 +38,22 @@ class ActivityRecreationHandle @Inject constructor() : DefaultActivityLifecycleC
 		pendingRecreate.remove(activity)
 	}
 
+	/**
+	 * Recreates [foreground] immediately behind [org.koitharu.kotatsu.core.ui.ThemeSwitchCoverActivity]
+	 * and queues every other activity to recreate when resumed, without triggering the alpha-dip fade.
+	 */
+	fun recreateFromCover(foreground: Activity) {
+		beginAnimatedRecreate(fromCover = true)
+		val allActivities = activities.keys.toList()
+		for (activity in allActivities) {
+			if (activity === foreground) {
+				ActivityCompat.recreate(activity)
+			} else if (activity.javaClass.simpleName != "ThemeSwitchCoverActivity") {
+				pendingRecreate[activity] = Unit
+			}
+		}
+	}
+
 	fun recreateAll() {
 		beginAnimatedRecreate()
 		val currentResumed = resumedActivities.keys.toList()
@@ -74,8 +90,9 @@ class ActivityRecreationHandle @Inject constructor() : DefaultActivityLifecycleC
 	 * instead of popping. An in-place [ActivityCompat.recreate] has no enter transition, so the
 	 * fresh toolbar otherwise visibly settles (back button + title reflow); the fade masks it.
 	 */
-	private fun beginAnimatedRecreate() {
+	private fun beginAnimatedRecreate(fromCover: Boolean = false) {
 		isAnimatedRecreateInProgress = true
+		isCoverRecreateInProgress = fromCover
 		mainHandler.removeCallbacks(clearAnimatedRecreate)
 		mainHandler.postDelayed(clearAnimatedRecreate, ANIMATED_RECREATE_WINDOW_MS)
 	}
@@ -86,12 +103,21 @@ class ActivityRecreationHandle @Inject constructor() : DefaultActivityLifecycleC
 		// onActivityStarted callbacks fired by the recreated activity are still covered.
 		private const val ANIMATED_RECREATE_WINDOW_MS = 1_500L
 		private val mainHandler = Handler(Looper.getMainLooper())
-		private val clearAnimatedRecreate = Runnable { isAnimatedRecreateInProgress = false }
+		private val clearAnimatedRecreate = Runnable {
+			isAnimatedRecreateInProgress = false
+			isCoverRecreateInProgress = false
+		}
 
 		/** True while activities recreated here should fade their content in (theme/colour change). */
 		@JvmStatic
 		@Volatile
 		var isAnimatedRecreateInProgress = false
+			private set
+
+		/** True when [org.koitharu.kotatsu.core.ui.ThemeSwitchCoverActivity] is already masking the switch. */
+		@JvmStatic
+		@Volatile
+		var isCoverRecreateInProgress = false
 			private set
 	}
 }

@@ -56,6 +56,7 @@ import org.koitharu.kotatsu.local.data.LocalStorageChanges
 import org.koitharu.kotatsu.local.domain.model.LocalManga
 import org.koitharu.kotatsu.mihon.MihonExtensionManager
 import org.koitharu.kotatsu.parsers.model.Manga
+import org.koitharu.kotatsu.tracker.domain.TrackingRepository
 
 private const val PAGE_SIZE = 24
 
@@ -102,6 +103,7 @@ class FavouritesPageController @AssistedInject constructor(
 	private val settings: AppSettings,
 	private val mihonExtensionManager: MihonExtensionManager,
 	private val mangaDataRepository: MangaDataRepository,
+	private val trackingRepository: TrackingRepository,
 	@param:LocalStorageChanges private val localStorageChanges: SharedFlow<LocalManga?>,
 ) : QuickFilterListener {
 
@@ -312,6 +314,7 @@ class FavouritesPageController @AssistedInject constructor(
 		merge(
 			mangaDataRepository.observeOverridesTrigger(emitInitialState = true),
 			mangaDataRepository.observeFavoritesTrigger(emitInitialState = true),
+			trackingRepository.observeTracksChanged().distinctUntilChanged(),
 			localStorageChanges.onStart { emit(null) },
 		),
 		settings.observeChanges().filter { key ->

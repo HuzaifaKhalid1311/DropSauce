@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.tracker.ui.feed
 
+import android.graphics.Rect as AndroidRect
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.Menu
@@ -45,6 +46,8 @@ import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.core.util.ext.systemBarsInsets
 import org.koitharu.kotatsu.core.util.ext.toSet
 import org.koitharu.kotatsu.list.domain.ListFilterOption
+import org.koitharu.kotatsu.list.ui.compose.showCategoryFilterPopup
+import org.koitharu.kotatsu.list.ui.model.CategoryFilter
 import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
 import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import org.koitharu.kotatsu.tracker.ui.feed.model.FeedItem
@@ -202,6 +205,21 @@ class FeedFragment :
 
 	override fun onFilterOptionClick(option: ListFilterOption) {
 		viewModel.toggleFilterOption(option)
+	}
+
+	override fun onCategoryFilterClick(filter: CategoryFilter, anchorBounds: AndroidRect) {
+		val anchor = viewBinding?.host?.composeView ?: return
+		showCategoryFilterPopup(
+			anchorView = anchor,
+			anchorBounds = anchorBounds,
+			filter = filter,
+			onOptionChanged = { option, isApplied ->
+				viewModel.setFilterOption(option, isApplied)
+			},
+			onReset = { options ->
+				viewModel.clearFilterOptions(options)
+			},
+		)
 	}
 
 	override fun onClearFiltersClick() {

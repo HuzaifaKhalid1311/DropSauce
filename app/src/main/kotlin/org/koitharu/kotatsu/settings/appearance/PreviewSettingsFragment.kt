@@ -556,7 +556,7 @@ private fun PreviewSourcePill(modifier: Modifier = Modifier) {
 	val content = MaterialTheme.colorScheme.onSurfaceVariant
 	Surface(
 		shape = RoundedCornerShape(50),
-		color = MaterialTheme.colorScheme.surfaceContainerHigh,
+		color = MaterialTheme.colorScheme.surfaceContainer,
 		modifier = modifier,
 	) {
 		Row(

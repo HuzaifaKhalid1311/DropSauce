@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### New
+- Hold a favourite category tab to check that tab for new chapters
+- Start over button in Link your library to cancel and reset a run
+
+### Improved
+- Feed's category filters combined into one popup
+- Static app icon set as the default for everyone
+- Smoother theme switching in settings and initial setup
+- F-Droid build explains why Google Drive sync is GitHub-only
+
+### Fixed
+- Bulk tracking sometimes picking an unrelated title over exact matches
+- Tapping a distant category tab in favourites skipping the swipe animation
+
 ## 1.2.2 (2026-12-02)
 
 ### Fixed

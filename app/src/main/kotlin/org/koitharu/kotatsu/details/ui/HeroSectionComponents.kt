@@ -415,7 +415,7 @@ internal fun SourcePill(
 ) {
 	Surface(
 		shape = RoundedCornerShape(50),
-		color = MaterialTheme.colorScheme.surfaceContainerHigh,
+		color = MaterialTheme.colorScheme.surfaceContainer,
 		modifier = modifier.clickable(onClick = onClick),
 	) {
 		Row(

@@ -18,10 +18,11 @@ import org.koitharu.kotatsu.core.util.ext.processLifecycleScope
 import javax.inject.Inject
 
 /**
- * Launcher icon choices, all following the app's light / dark / OLED look (Mono only has light and dark),
- * except Static: the dark default icon that never switches, for launchers that glitch on icon swaps.
+ * Launcher icon choices. Static is the dark default icon that never switches (and is the default for
+ * all users, avoiding launcher closes on theme changes); Blue ([DEFAULT]), Themed, and Mono follow
+ * the app's light / dark / OLED look (Mono has light and dark).
  */
-enum class AppIcon { DEFAULT, THEMED, MONO, STATIC }
+enum class AppIcon { STATIC, DEFAULT, THEMED, MONO }
 
 /**
  * Each icon is an `org.koitharu.kotatsu.icon.*` activity-alias of MainActivity in the manifest, and

@@ -62,6 +62,7 @@
     <string name="sort_order">Sorting order</string>
     <string name="filter">Filter</string>
     <string name="extension_filters">Extension Filter</string>
+    <string name="category_filter">Category Filter</string>
     <string name="theme">Theme</string>
     <string name="light">Light</string>
     <string name="dark">Dark</string>
@@ -253,6 +254,9 @@
     <string name="clear_feed">Clear feed</string>
     <string name="text_clear_updates_feed_prompt">Clear all update history permanently?</string>
     <string name="check_for_new_chapters">Check for new chapters</string>
+    <string name="checking_for_updates">Checking for new chapters</string>
+    <string name="checking_category_updates">Checking \"%1$s\" for new chapters</string>
+    <string name="updates_already_checking">Already checking for new chapters</string>
     <string name="reverse_list">Reverse List</string>
     <string name="chapters_grid_view">Grid view</string>
     <string name="sign_in">Sign in</string>
@@ -517,8 +521,8 @@
     <string name="no_extensions_installed">No extensions installed</string>
     <string name="theme_name_expressive">Dynamic</string>
     <string name="app_icon">App icon</string>
-    <string name="app_icon_summary">The app will close to change the icon</string>
-    <string name="app_icon_follows_theme">Icons follow light and dark mode. Themed also matches your app color, Static never changes</string>
+    <string name="app_icon_summary">The app will close when changing the icon, and when changing theme or color unless using Static</string>
+    <string name="app_icon_follows_theme">Static never changes. The other icons follow light and dark mode, and Themed also matches your app color</string>
     <string name="retry_failed">Retry failed</string>
     <string name="add_quick_genre">Add a genre</string>
     <string name="dont_suggest">Don\'t suggest</string>
@@ -535,7 +539,7 @@
     <string name="tts_sleep_timer">Sleep timer</string>
     <string name="tts_sleep_timer_remaining">Sleep timer: %1$s</string>
     <string name="tts_sleep_timer_eoc">End of chapter</string>
-    <string name="app_icon_default">Default</string>
+    <string name="app_icon_default">Blue</string>
     <string name="app_icon_mono">Mono</string>
     <string name="app_icon_static">Static</string>
     <string name="app_icon_themed">Themed</string>
@@ -1409,6 +1413,13 @@
     <string name="bulk_track">Link your library</string>
     <string name="bulk_track_summary">Link all your titles to your trackers in one go</string>
     <string name="bulk_track_information">How it works</string>
+    <string name="bulk_track_reset">Start over</string>
+    <string name="bulk_track_reset_title">Cancel setup?</string>
+    <string name="bulk_track_reset_message">This stops the current run and starts over from the beginning. Anything already linked will stay linked.</string>
+    <string name="sync_fdroid_summary">Available in the GitHub release</string>
+    <string name="sync_fdroid_title">Google Drive sync isn\'t available in the F-Droid build</string>
+    <string name="sync_fdroid_message">Google Drive sign-in relies on Google Play Services, which F-Droid\'s policy doesn\'t allow. Download the GitHub release instead if you want cloud sync.</string>
+    <string name="sync_fdroid_action">Get GitHub release</string>
     <string name="bulk_track_info">Pick a tracker and the categories to link, then scan. The scan only searches the tracker, so nothing changes on your list yet. Titles with the exact same name are ticked for you; everything else waits in Needs you, where you can tap a title to pick the right entry. When you\'re happy, link the ticked titles. Both steps keep going in the background, at the pace the tracker allows. You can link another tracker afterwards</string>
     <string name="bulk_track_no_trackers">Sign in to a tracker in the tracking settings first</string>
     <string name="bulk_track_all_linked">Everything is linked</string>

@@ -109,6 +109,26 @@ class TrackingRepository @Inject constructor(
 		}
 	}
 
+	suspend fun getTracksForCategory(categoryId: Long): List<MangaTracking> {
+		val entries = if (categoryId == 0L) {
+			db.getFavouritesDao().findAllForLibrary()
+		} else {
+			db.getFavouritesDao().findAll(categoryId)
+		}
+		val tracksDao = db.getTracksDao()
+		return entries.map { entry ->
+			val manga = entry.manga.toManga(emptySet(), null)
+			val track = tracksDao.find(manga.id)
+			MangaTracking(
+				manga = manga,
+				lastChapterId = track?.lastChapterId ?: 0L,
+				lastCheck = track?.lastCheckTime?.toInstantOrNull(),
+				lastChapterDate = track?.lastChapterDate?.toInstantOrNull(),
+				newChapters = track?.newChapters ?: 0,
+			)
+		}.sortedBy { it.lastCheck?.toEpochMilli() ?: 0L }
+	}
+
 	suspend fun getTrackOrNull(manga: Manga): MangaTracking? {
 		val track = db.getTracksDao().find(manga.id) ?: return null
 		return MangaTracking(

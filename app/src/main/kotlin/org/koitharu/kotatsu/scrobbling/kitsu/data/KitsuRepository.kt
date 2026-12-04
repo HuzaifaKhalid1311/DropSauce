@@ -123,10 +123,11 @@ class KitsuRepository(
 				altName = titles.drop(1).joinToString(),
 				cover = attrs.getJSONObject("posterImage").getStringOrNull("small").orEmpty(),
 				url = "$BASE_WEB_URL/manga/${attrs.getString("slug")}",
-				isBestMatch = isTitleMatch(query, allTitles),
+				isBestMatch = isTitleMatch(query, titles),
 				kind = attrs.getStringOrNull("subtype"),
 				year = attrs.getStringOrNull("startDate")?.take(4)?.toIntOrNull(),
 				chapters = attrs.optInt("chapterCount").takeIf { it > 0 },
+				primaryTitles = titles,
 				titles = allTitles,
 			)
 		}

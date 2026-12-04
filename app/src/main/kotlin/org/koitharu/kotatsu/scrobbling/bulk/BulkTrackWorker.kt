@@ -164,13 +164,25 @@ class BulkTrackWorker @AssistedInject constructor(
 			call { results = scrobbler.findManga(query, 0, type) }
 			if (results.isNotEmpty()) break
 		}
-		val best = results.filter { r -> r.isBestMatch || names.any { isTitleMatch(it, r.titles) } }.distinctBy { it.id }
+		// Official/primary titles always outrank loose synonyms (e.g. anthologies that list a
+		// short-story name in synonyms must never take spot #1 ahead of the actual manga).
+		val primaryMatches = results.filter { r ->
+			r.isBestMatch || names.any { isTitleMatch(it, r.primaryTitles) }
+		}.distinctBy { it.id }
+		val primaryIds = primaryMatches.mapTo(HashSet()) { it.id }
+		val synonymMatches = results.filter { r ->
+			r.id !in primaryIds && names.any { isTitleMatch(it, r.titles) }
+		}.distinctBy { it.id }
+		val matchIds = primaryIds + synonymMatches.map { it.id }
 		// Some trackers answer a search they can't match with popular titles: only results sharing a word
 		// with the title are suggested. The rest stay saved, so tapping the row still shows them.
-		val related = results.filter { it in best || isTitleRelated(names, it.titles + it.name) }
-		val candidates = (best + related + results).distinctBy { it.id }
-		// Shikimori's search only returns comics, so a novel's "exact" match is its manga: never pre-tick that
-		val exact = best.singleOrNull()?.takeUnless { type.isNovel && scrobbler.scrobblerService == ScrobblerService.SHIKIMORI }
+		val related = results.filter { it.id in matchIds || isTitleRelated(names, it.titles + it.name) }
+		val candidates = (primaryMatches + synonymMatches + related + results)
+			.distinctBy { it.id }
+			.map { r -> if (r.id in primaryIds && !r.isBestMatch) r.copy(isBestMatch = true) else r }
+		// Shikimori's search only returns comics, so a novel's "exact" match is its manga: never pre-tick that.
+		// Synonym-only hits also stay in Needs you so an unrelated anthology is never auto-linked.
+		val exact = primaryMatches.singleOrNull()?.takeUnless { type.isNovel && scrobbler.scrobblerService == ScrobblerService.SHIKIMORI }
 		return when {
 			related.isEmpty() -> manga.toItem(Match.NOT_FOUND, candidates)
 			exact == null -> manga.toItem(Match.UNSURE, candidates)
@@ -402,6 +414,7 @@ fun ScrobblerManga.toCandidate() = BulkTrackCandidate(
 	kind = kind,
 	year = year,
 	chapters = chapters,
+	isBestMatch = isBestMatch,
 )
 
 /** Done / total for the step the session is on. */

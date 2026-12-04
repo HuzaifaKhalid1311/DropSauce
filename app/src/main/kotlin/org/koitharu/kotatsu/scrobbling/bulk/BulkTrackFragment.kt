@@ -71,6 +71,8 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import com.google.android.material.appbar.AppBarLayout
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.MangaSource
 import org.koitharu.kotatsu.core.nav.router
@@ -78,6 +80,7 @@ import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
 import org.koitharu.kotatsu.core.util.ext.addMenuProvider
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
+import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.explore.ui.PagerSwitcherPill
 import org.koitharu.kotatsu.main.ui.nav.rememberAnyDrawablePainter
@@ -175,18 +178,37 @@ class BulkTrackFragment : BaseComposeSettingsFragment(R.string.bulk_track) {
 			// Opened from the finished notification it is the activity's only page
 			if (!parentFragmentManager.popBackStackImmediate()) requireActivity().finish()
 		}
+		viewModel.state
+			.map { !it.isLoading && !it.isSetup }
+			.distinctUntilChanged()
+			.observe(viewLifecycleOwner) { activity?.invalidateMenu() }
 		addMenuProvider(object : MenuProvider {
 			override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
+				val current = viewModel.state.value
+				if (!current.isLoading && !current.isSetup) {
+					menu.add(Menu.NONE, MENU_CANCEL, Menu.NONE, R.string.bulk_track_reset).apply {
+						setIcon(R.drawable.ic_bulk_cancel)
+						setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+					}
+				}
 				menu.add(Menu.NONE, MENU_INFO, Menu.NONE, R.string.bulk_track_information).apply {
 					setIcon(R.drawable.ic_info)
 					setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
 				}
 			}
 
-			override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
-				if (menuItem.itemId != MENU_INFO) return false
-				viewModel.toggleInfo()
-				return true
+			override fun onMenuItemSelected(menuItem: MenuItem): Boolean = when (menuItem.itemId) {
+				MENU_CANCEL -> {
+					confirmReset()
+					true
+				}
+
+				MENU_INFO -> {
+					viewModel.toggleInfo()
+					true
+				}
+
+				else -> false
 			}
 		})
 	}
@@ -227,7 +249,22 @@ class BulkTrackFragment : BaseComposeSettingsFragment(R.string.bulk_track) {
 		}
 	}
 
+	private fun confirmReset() {
+		val context = context ?: return
+		showConfirmDialog(
+			context = context,
+			icon = R.drawable.ic_bulk_cancel,
+			title = context.getString(R.string.bulk_track_reset_title),
+			message = context.getString(R.string.bulk_track_reset_message),
+			confirmLabel = context.getString(R.string.bulk_track_reset),
+			destructive = true,
+		) {
+			viewModel.reset()
+		}
+	}
+
 	private companion object {
+		const val MENU_CANCEL = 0x42544A
 		const val MENU_INFO = 0x42544B
 	}
 }

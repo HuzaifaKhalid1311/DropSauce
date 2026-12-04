@@ -11,4 +11,8 @@ class GetTracksUseCase @Inject constructor(
 		repository.updateTracks()
 		return repository.getTracks(offset = 0, limit = limit)
 	}
+
+	suspend fun forCategory(categoryId: Long): List<MangaTracking> {
+		return repository.getTracksForCategory(categoryId)
+	}
 }

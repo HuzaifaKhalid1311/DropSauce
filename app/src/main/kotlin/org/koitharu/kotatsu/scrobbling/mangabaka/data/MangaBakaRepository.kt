@@ -299,6 +299,11 @@ class MangaBakaRepository @Inject constructor(
 
 	private fun jsonToManga(json: JSONObject, sourceTitle: String): ScrobblerManga {
 		val title = json.title()
+		val primaryTitles = listOfNotNull(
+			json.getStringOrNull("title"),
+			json.getStringOrNull("native_title"),
+			json.getStringOrNull("romanized_title"),
+		)
 		val titles = json.allTitles().filterNotNull()
 		return ScrobblerManga(
 			id = json.getLong("id"),
@@ -306,11 +311,12 @@ class MangaBakaRepository @Inject constructor(
 			altName = json.getStringOrNull("native_title"),
 			cover = json.coverUrl(),
 			url = "$BASE_WEB_URL/${json.getLong("id")}",
-			isBestMatch = isTitleMatch(sourceTitle, titles),
+			isBestMatch = isTitleMatch(sourceTitle, primaryTitles),
 			kind = json.getStringOrNull("type"),
 			year = json.optInt("year").takeIf { it > 0 },
 			// Sent as a string ("12")
 			chapters = json.getStringOrNull("total_chapters")?.toIntOrNull()?.takeIf { it > 0 },
+			primaryTitles = primaryTitles,
 			titles = titles,
 		)
 	}

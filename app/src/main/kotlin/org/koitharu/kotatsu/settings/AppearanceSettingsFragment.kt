@@ -45,6 +45,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -111,10 +114,7 @@ class AppearanceSettingsFragment : BaseComposeSettingsFragment(R.string.appearan
 	private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
 		when (key) {
 			AppSettings.KEY_THEME -> {
-				// Let the picked tile's outline move first, so the switch starts from the new selection.
-				view?.postDelayed({
-					activity?.let { ThemeSwitchCoverActivity.switchNightMode(it, settings.theme) }
-				}, 300)
+				activity?.let { ThemeSwitchCoverActivity.switchNightMode(it, settings.theme) }
 			}
 			AppSettings.KEY_APP_ICON -> activity?.takeUnless {
 				// e.g. Default in dark mode -> Static: the same launcher entry, so nothing to close for
@@ -130,7 +130,13 @@ class AppearanceSettingsFragment : BaseComposeSettingsFragment(R.string.appearan
 				}
 			}
 			AppSettings.KEY_COLOR_THEME,
-			AppSettings.KEY_THEME_AMOLED,
+			AppSettings.KEY_THEME_AMOLED -> {
+				activity?.let { host ->
+					ThemeSwitchCoverActivity.recreateWithCover(host) {
+						activityRecreationHandle.recreateFromCover(host)
+					}
+				} ?: activityRecreationHandle.recreateAll()
+			}
 			AppSettings.KEY_UI_SCALE -> {
 				activityRecreationHandle.recreateAll()
 			}
@@ -302,7 +308,7 @@ private fun AppearanceScreen(
 	var colorScheme by rememberStringPref(AppSettings.KEY_COLOR_THEME, ColorScheme.default.name)
 	var theme by rememberStringPref(AppSettings.KEY_THEME, "-1")
 	var amoled by rememberBooleanPref(AppSettings.KEY_THEME_AMOLED, false)
-	var appIcon by rememberStringPref(AppSettings.KEY_APP_ICON, AppIcon.DEFAULT.name)
+	var appIcon by rememberStringPref(AppSettings.KEY_APP_ICON, AppIcon.STATIC.name)
 	var uiScale by rememberIntPref(AppSettings.KEY_UI_SCALE, 100)
 	var hapticFeedback by rememberBooleanPref(AppSettings.KEY_HAPTIC_FEEDBACK, true)
 	var hideStatusBar by rememberBooleanPref(AppSettings.KEY_HIDE_STATUS_BAR, false)
@@ -376,14 +382,26 @@ private fun AppearanceScreen(
 						AppCompatDelegate.MODE_NIGHT_NO -> false
 						else -> isSystemDark
 					}
+					val amoledOrigin = remember { arrayOf(Offset.Unspecified) }
 					SwitchSettingsItem(
 						title = stringResource(R.string.black_dark_theme),
 						subtitle = stringResource(R.string.black_dark_theme_summary),
 						checked = amoled,
-						onCheckedChange = { amoled = it },
+						onCheckedChange = {
+							val c = amoledOrigin[0]
+							if (c != Offset.Unspecified) {
+								ThemeSwitchCoverActivity.recordRevealOrigin(c.x, c.y)
+							}
+							amoled = it
+						},
 						icon = R.drawable.ic_eye_off,
 						enabled = isDarkActive,
 						shape = pos.shape,
+						modifier = Modifier.onGloballyPositioned { coords ->
+							val bounds = coords.boundsInWindow()
+							// Anchor near the switch on the trailing edge
+							amoledOrigin[0] = Offset(bounds.right - bounds.height / 2f, bounds.center.y)
+						},
 					)
 				}
 				item { pos ->
@@ -769,15 +787,16 @@ private fun AppIconPicker(
 ) {
 	val haptic = rememberHapticEffect()
 	val context = LocalContext.current
-	val labels = listOf(R.string.app_icon_default, R.string.app_icon_themed, R.string.app_icon_mono, R.string.app_icon_static)
 	Row(
 		modifier = Modifier.fillMaxWidth(),
 		horizontalArrangement = Arrangement.spacedBy(8.dp),
 	) {
 		AppIcon.entries.forEach { icon ->
-			if (icon == AppIcon.STATIC) {
-				// Static turns the theming off, so it sits apart from the themed choices.
-				VerticalDivider(modifier = Modifier.padding(top = 8.dp).height(48.dp))
+			val labelRes = when (icon) {
+				AppIcon.STATIC -> R.string.app_icon_static
+				AppIcon.DEFAULT -> R.string.app_icon_default
+				AppIcon.THEMED -> R.string.app_icon_themed
+				AppIcon.MONO -> R.string.app_icon_mono
 			}
 			val res = AppIconManager.iconRes(icon, scheme, isDark, isOled)
 			// Both layers edge to edge, so the tile's own rounded shape is the icon's shape.
@@ -786,7 +805,7 @@ private fun AppIconPicker(
 				DrawablePainter(LayerDrawable(arrayOf(adaptive.background, adaptive.foreground)))
 			}
 			PreviewTile(
-				label = stringResource(labels[icon.ordinal]),
+				label = stringResource(labelRes),
 				selected = icon.name == selected,
 				enabled = true,
 				onClick = {
@@ -803,6 +822,10 @@ private fun AppIconPicker(
 					contentDescription = null,
 					modifier = Modifier.matchParentSize(),
 				)
+			}
+			if (icon == AppIcon.STATIC) {
+				// Static keeps the icon fixed, so it sits apart on the left from the dynamic choices.
+				VerticalDivider(modifier = Modifier.padding(top = 8.dp).height(48.dp))
 			}
 		}
 	}

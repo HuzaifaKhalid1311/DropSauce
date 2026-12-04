@@ -57,14 +57,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.settings.compose.SegmentedRow
 import org.koitharu.kotatsu.core.prefs.ColorScheme
+import org.koitharu.kotatsu.core.ui.ThemeSwitchCoverActivity
+import org.koitharu.kotatsu.settings.compose.SegmentedRow
 import org.koitharu.kotatsu.settings.compose.ColorSchemePickerRow
 
 private const val PAGE_COUNT = 4
@@ -357,12 +361,24 @@ private fun WelcomeSlide(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
                 // AMOLED row
                 val contentAlpha = if (isDarkEnabled) 1f else 0.38f
+                val amoledOrigin = remember { arrayOf(Offset.Unspecified) }
+                val toggleAmoled: (Boolean) -> Unit = { next ->
+                    val c = amoledOrigin[0]
+                    if (c != Offset.Unspecified) {
+                        ThemeSwitchCoverActivity.recordRevealOrigin(c.x, c.y)
+                    }
+                    actions.onAmoledChange(next)
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .onGloballyPositioned { coords ->
+                            val bounds = coords.boundsInWindow()
+                            amoledOrigin[0] = Offset(bounds.right - bounds.height / 2f, bounds.center.y)
+                        }
                         .clickable(
                             enabled = isDarkEnabled,
-                            onClick = { actions.onAmoledChange(!isAmoledEnabled) },
+                            onClick = { toggleAmoled(!isAmoledEnabled) },
                         ),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
@@ -386,7 +402,7 @@ private fun WelcomeSlide(
                     }
                     Switch(
                         checked = isAmoledEnabled && isDarkEnabled,
-                        onCheckedChange = { if (isDarkEnabled) actions.onAmoledChange(it) },
+                        onCheckedChange = { if (isDarkEnabled) toggleAmoled(it) },
                         enabled = isDarkEnabled,
                     )
                 }

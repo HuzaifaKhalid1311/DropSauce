@@ -5,6 +5,7 @@ import org.koitharu.kotatsu.scrobbling.bulk.BulkTrackPicker
 import org.koitharu.kotatsu.scrobbling.bulk.BulkTrackStore
 import org.koitharu.kotatsu.scrobbling.bulk.toCandidate
 import org.koitharu.kotatsu.scrobbling.common.domain.isTitleMatch
+import org.koitharu.kotatsu.scrobbling.common.domain.withoutBracketNotes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.recyclerview.widget.RecyclerView.NO_ID
@@ -155,7 +156,8 @@ class ScrobblingSelectorViewModel @Inject constructor(
 				val newList = (if (append) {
 					scrobblerMangaList.value + list
 				} else {
-					list
+					// Keep exact primary title matches at the top above loose synonym/search hits
+					list.sortedByDescending { it.isBestMatch }
 				}).distinctBy { x -> x.id }
 				val changed = newList != scrobblerMangaList.value
 				scrobblerMangaList.value = newList
@@ -232,21 +234,28 @@ class ScrobblingSelectorViewModel @Inject constructor(
 		bulkStore.load()
 		val saved = bulkStore.state.value.items.find { it.mangaId == manga.id }
 		if (saved == null || saved.candidates.isEmpty()) return false
-		scrobblerMangaList.value = saved.candidates.map {
+		val cleanTitle = manga.title.withoutBracketNotes()
+		val mapped = saved.candidates.map {
 			ScrobblerManga(
 				id = it.id,
 				name = it.name,
 				altName = null,
 				cover = it.cover,
 				url = it.url,
-				isBestMatch = isTitleMatch(manga.title, listOf(it.name)),
+				isBestMatch = it.isBestMatch || isTitleMatch(cleanTitle, listOf(it.name)),
 				kind = it.kind,
 				year = it.year,
 				chapters = it.chapters,
 			)
 		}
+		val isPickedOrLinked = saved.isChecked || saved.link == BulkTrackItem.LinkState.LINKED
+		scrobblerMangaList.value = if (isPickedOrLinked) {
+			mapped
+		} else {
+			mapped.sortedByDescending { it.isBestMatch }
+		}
 		hasNextPage.value = true
-		if (saved.isChecked || saved.link == BulkTrackItem.LinkState.LINKED) {
+		if (isPickedOrLinked) {
 			selectedItemId.value = saved.candidates.first().id
 		}
 		return true

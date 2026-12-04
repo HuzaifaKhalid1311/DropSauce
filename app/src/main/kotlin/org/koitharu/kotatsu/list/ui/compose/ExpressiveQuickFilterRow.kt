@@ -97,6 +97,7 @@ import org.koitharu.kotatsu.core.ui.widgets.ChipsView
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
 import org.koitharu.kotatsu.list.domain.ListFilterOption
+import org.koitharu.kotatsu.list.ui.model.CategoryFilter
 import org.koitharu.kotatsu.list.ui.model.ExtensionFilter
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -143,6 +144,7 @@ fun ExpressiveQuickFilterRow(
 	onFilterOptionClick: (ListFilterOption) -> Unit,
 	modifier: Modifier = Modifier,
 	onExtensionFilterClick: ((ExtensionFilter, AndroidRect) -> Unit)? = null,
+	onCategoryFilterClick: ((CategoryFilter, AndroidRect) -> Unit)? = null,
 	startPadding: Dp = dimensionResource(R.dimen.grid_spacing_outer),
 	endPadding: Dp = startPadding,
 	topPadding: Dp = 2.dp,
@@ -196,6 +198,10 @@ fun ExpressiveQuickFilterRow(
 						when (val data = chip.data) {
 							is ExtensionFilter -> {
 								onExtensionFilterClick?.invoke(data, chipBounds)
+							}
+
+							is CategoryFilter -> {
+								onCategoryFilterClick?.invoke(data, chipBounds)
 							}
 
 							is ListFilterOption -> {
@@ -266,6 +272,7 @@ fun ExpressiveQuickFilterRow(
 
 private fun chipKey(chip: ChipsView.ChipModel): Any = when (val data = chip.data) {
 	is ExtensionFilter -> KEY_EXTENSION_FILTER
+	is CategoryFilter -> KEY_CATEGORY_FILTER
 	is ListFilterOption.State -> KEY_STATE
 	ListFilterOption.Macro.COMPLETED, ListFilterOption.NOT_COMPLETED -> KEY_COMPLETED
 	null -> chip.titleResId
@@ -304,6 +311,7 @@ private const val PENDING_TIMEOUT_MS = 3000L
 private const val KEY_STATE = "state"
 private const val KEY_COMPLETED = "completed"
 private const val KEY_EXTENSION_FILTER = "extension_filter"
+private const val KEY_CATEGORY_FILTER = "category_filter"
 
 private val MinChipWidth = 48.dp
 private val IconOnlyRestWidth = 32.dp
@@ -331,6 +339,7 @@ private fun QuickFilterChip(
 ) {
 	val colors = MaterialTheme.colorScheme
 	val haptic = rememberHapticEffect()
+	val isPopupChip = model.data is ExtensionFilter || model.data is CategoryFilter
 	val interactionSource = remember { MutableInteractionSource() }
 	val isPressed by interactionSource.collectIsPressedAsState()
 	val coordsHolder = remember { arrayOf<LayoutCoordinates?>(null) }
@@ -454,10 +463,10 @@ private fun QuickFilterChip(
 			.clickable(
 				interactionSource = interactionSource,
 				indication = ripple(),
-				role = if (model.data is ExtensionFilter) Role.Button else Role.Checkbox,
+				role = if (isPopupChip) Role.Button else Role.Checkbox,
 				onClick = {
 					val effect = when {
-						model.data is ExtensionFilter -> HapticEffect.LIGHT_CLICK
+						isPopupChip -> HapticEffect.LIGHT_CLICK
 						isChecked -> HapticEffect.TOGGLE_OFF
 						else -> HapticEffect.TOGGLE_ON
 					}
@@ -478,7 +487,7 @@ private fun QuickFilterChip(
 				},
 			)
 			.then(
-				if (model.data is ExtensionFilter) {
+				if (isPopupChip) {
 					Modifier
 				} else {
 					Modifier.semantics {

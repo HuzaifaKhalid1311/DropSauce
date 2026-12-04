@@ -44,7 +44,7 @@ internal fun SectionCard(
 		.then(modifier)
 	Surface(
 		shape = RoundedCornerShape(CARD_CORNER),
-		color = MaterialTheme.colorScheme.surfaceContainerHigh,
+		color = MaterialTheme.colorScheme.surfaceContainer,
 		modifier = if (onClick != null) base.clickable(onClick = onClick) else base,
 	) {
 		Column(modifier = Modifier.padding(20.dp), content = content)
@@ -92,7 +92,7 @@ internal fun Pill(
 	onClick: (() -> Unit)? = null,
 	leading: (@Composable () -> Unit)? = null,
 ) {
-	val container = if (highlighted) accent.copy(alpha = 0.20f) else MaterialTheme.colorScheme.surfaceContainerHigh
+	val container = if (highlighted) accent.copy(alpha = 0.20f) else MaterialTheme.colorScheme.surfaceContainer
 	val content = if (highlighted) accent else MaterialTheme.colorScheme.onSurfaceVariant
 	Surface(
 		shape = RoundedCornerShape(50),

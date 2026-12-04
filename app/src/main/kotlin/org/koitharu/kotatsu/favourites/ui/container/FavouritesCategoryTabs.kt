@@ -11,6 +11,7 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,7 +38,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -61,9 +61,14 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -71,8 +76,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
@@ -93,6 +98,34 @@ private val DragHitAbove = 16.dp
 private val DragHitBelow = 24.dp
 
 private val TabSlideSpec = tween<Float>(durationMillis = 240, easing = FastOutSlowInEasing)
+private val TabWeightSpec = tween<Float>(durationMillis = 220, easing = FastOutSlowInEasing)
+
+private const val TAB_WEIGHT_MIN = 500
+private const val TAB_WEIGHT_MAX = 750
+private const val TAB_WEIGHT_STEP = 10
+private const val TAB_ROND_ROUNDED = 100f
+
+/**
+ * Pre-built variable-font weight steps for Google Sans Flex so tab labels morph smoothly between
+ * regular and bold without per-frame typeface allocations.
+ */
+@OptIn(ExperimentalTextApi::class)
+private val TabWeightFontFamilies: Array<FontFamily> by lazy(LazyThreadSafetyMode.NONE) {
+	val count = (TAB_WEIGHT_MAX - TAB_WEIGHT_MIN) / TAB_WEIGHT_STEP + 1
+	Array(count) { i ->
+		val wght = TAB_WEIGHT_MIN + i * TAB_WEIGHT_STEP
+		FontFamily(
+			Font(
+				resId = R.font.gflex_variable,
+				weight = FontWeight.Normal,
+				variationSettings = FontVariation.Settings(
+					FontVariation.weight(wght),
+					FontVariation.Setting("ROND", TAB_ROND_ROUNDED),
+				),
+			),
+		)
+	}
+}
 
 private data class TabSlotMetrics(
 	val left: Float,
@@ -101,9 +134,9 @@ private data class TabSlotMetrics(
 )
 
 /**
- * Flat, unrounded, ungrouped scrollable category tabs with inline favourite counts, constant bold
- * labels, smooth pager-synced underline indicator (direct glide on distant taps without flashing
- * intermediate pages), long-press/right-click tab menus, and subtle drop-target feedback.
+ * Flat, unrounded, ungrouped scrollable category tabs with inline favourite counts, animated
+ * variable-weight labels (regular unselected → bold selected), smooth pager-synced underline
+ * indicator and swipe transitions, long-press/right-click tab menus, and subtle drop-target feedback.
  */
 @Composable
 fun FavouritesCategoryTabStrip(
@@ -245,16 +278,14 @@ fun FavouritesCategoryTabStrip(
 		}
 	}
 
-	// Cancel any programmatic distant-jump indicator glide if the user starts manually swiping.
+	// Cancel any programmatic distant-jump transition if the user starts manually swiping.
 	LaunchedEffect(pagerState) {
-		snapshotFlow { pagerState.isScrollInProgress }
-			.distinctUntilChanged()
-			.collect { scrolling ->
-				if (scrolling && jumpTargetIndex != null) {
-					tabSwitchJob?.cancel()
-					jumpTargetIndex = null
-				}
+		pagerState.interactionSource.interactions.collect { interaction ->
+			if (interaction is DragInteraction.Start && jumpTargetIndex != null) {
+				tabSwitchJob?.cancel()
+				jumpTargetIndex = null
 			}
+		}
 	}
 
 	// Auto-scroll the tab strip horizontally when dragging selected titles near either edge.
@@ -376,6 +407,15 @@ fun FavouritesCategoryTabStrip(
 						animationSpec = motion.fastEffectsSpec(),
 						label = "tabHoverProgress",
 					)
+					val weightProgress by animateFloatAsState(
+						targetValue = if ((!isDragging && isSelected) || isDropHovered) 1f else 0f,
+						animationSpec = TabWeightSpec,
+						label = "tabWeight",
+					)
+					val weightFamily = TabWeightFontFamilies[
+						(weightProgress * TabWeightFontFamilies.lastIndex).roundToInt()
+							.coerceIn(0, TabWeightFontFamilies.lastIndex),
+					]
 					val countColor = labelColor.copy(alpha = if (isSelected || isDropHovered) 0.9f else 0.7f)
 					// Same count pill as Explore's Manga / Novel switcher. Both colours opaque: fading from a solid
 					// one to a see-through tint passes through a half-transparent dark mix that blinks.
@@ -479,21 +519,36 @@ fun FavouritesCategoryTabStrip(
 										} else {
 											pagerState.currentPage + pagerState.currentPageOffsetFraction
 										}
-										val isAdjacent = jumpTargetIndex == null && abs(index - pagerState.currentPage) <= 1
+										val isClose = jumpTargetIndex == null && abs(index - pagerState.currentPage) <= 2
 										tabSwitchJob?.cancel()
-										tabSwitchJob = if (isAdjacent) {
+										tabSwitchJob = if (isClose) {
 											scope.launch {
 												pagerState.animateScrollToPage(index, animationSpec = TabSlideSpec)
 											}
 										} else {
-											// Jump straight to distant pages without composing/flashing skipped tabs,
-											// while smoothly gliding the underline indicator directly to the target tab.
+											// For distant tabs, glide the underline directly while sliding the pager
+											// from the immediate neighbour so the transition animates without composing
+											// every skipped page in between.
 											scope.launch {
 												try {
 													jumpIndicatorPos.snapTo(currentVisual)
 													jumpTargetIndex = index
-													pagerState.scrollToPage(index)
-													jumpIndicatorPos.animateTo(index.toFloat(), TabSlideSpec)
+													val nearPage = when {
+														abs(index - pagerState.currentPage) <= 2 -> null
+														index > pagerState.currentPage -> index - 1
+														else -> index + 1
+													}
+													coroutineScope {
+														launch {
+															jumpIndicatorPos.animateTo(index.toFloat(), TabSlideSpec)
+														}
+														launch {
+															if (nearPage != null) {
+																pagerState.scrollToPage(nearPage)
+															}
+															pagerState.animateScrollToPage(index, animationSpec = TabSlideSpec)
+														}
+													}
 												} finally {
 													if (jumpTargetIndex == index) {
 														jumpTargetIndex = null
@@ -509,16 +564,35 @@ fun FavouritesCategoryTabStrip(
 						verticalAlignment = Alignment.CenterVertically,
 						horizontalArrangement = Arrangement.spacedBy(5.dp),
 					) {
-						Text(
-							text = title,
-							style = MaterialTheme.typography.titleSmall,
-							fontWeight = FontWeight.Bold,
-							color = labelColor,
-							maxLines = 1,
-							softWrap = false,
-							overflow = TextOverflow.Ellipsis,
+						// Reserve the selected bold width with an invisible copy so neighbouring tabs
+						// never shift horizontally as the variable font weight animates.
+						Box(
+							contentAlignment = Alignment.Center,
 							modifier = Modifier.widthIn(max = TabMaxLabelWidth),
-						)
+						) {
+							Text(
+								text = title,
+								style = MaterialTheme.typography.titleSmall,
+								fontFamily = TabWeightFontFamilies.last(),
+								fontWeight = FontWeight.Normal,
+								maxLines = 1,
+								softWrap = false,
+								overflow = TextOverflow.Ellipsis,
+								modifier = Modifier
+									.alpha(0f)
+									.clearAndSetSemantics {},
+							)
+							Text(
+								text = title,
+								style = MaterialTheme.typography.titleSmall,
+								fontFamily = weightFamily,
+								fontWeight = FontWeight.Normal,
+								color = labelColor,
+								maxLines = 1,
+								softWrap = false,
+								overflow = TextOverflow.Ellipsis,
+							)
+						}
 						if (tab.count > 0) {
 							RollingNumber(
 								value = tab.count,

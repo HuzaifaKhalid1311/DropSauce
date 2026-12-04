@@ -69,9 +69,9 @@ internal fun ChaptersPill(count: Int, onClick: () -> Unit) {
 	Surface(
 		onClick = onClick,
 		shape = RoundedCornerShape(50),
-		color = MaterialTheme.colorScheme.surfaceContainerHighest,
-		tonalElevation = 3.dp,
-		shadowElevation = 3.dp,
+		color = MaterialTheme.colorScheme.surfaceContainer,
+		tonalElevation = 0.dp,
+		shadowElevation = 4.dp,
 	) {
 		Row(
 			modifier = Modifier.padding(horizontal = 18.dp, vertical = 11.dp),
