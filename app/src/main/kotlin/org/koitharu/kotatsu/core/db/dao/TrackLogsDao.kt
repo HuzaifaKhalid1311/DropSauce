@@ -44,9 +44,6 @@ abstract class TrackLogsDao : MangaQueryBuilder.ConditionCallback {
 	@Query("SELECT DISTINCT manga_id FROM track_logs WHERE id IN (:ids)")
 	abstract suspend fun findMangaIdsByLogIds(ids: Collection<Long>): LongArray
 
-	@Query("SELECT manga.source FROM track_logs INNER JOIN manga ON manga.manga_id = track_logs.manga_id GROUP BY manga.source ORDER BY COUNT(*) DESC LIMIT :limit")
-	abstract suspend fun findPopularSources(limit: Int): List<String>
-
 	@Insert(onConflict = OnConflictStrategy.REPLACE)
 	abstract suspend fun insert(entity: TrackLogEntity): Long
 

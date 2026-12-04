@@ -89,8 +89,11 @@ import org.koitharu.kotatsu.list.ui.compose.rememberFilterChipHeightPx
 import org.koitharu.kotatsu.list.ui.model.EmptyState
 import org.koitharu.kotatsu.list.ui.model.ExtensionFilter
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
+import org.koitharu.kotatsu.main.ui.BottomBlurFactorProvider
 import org.koitharu.kotatsu.main.ui.MainNavigationDelegate.TabTransition
+import org.koitharu.kotatsu.main.ui.bottomBlurFactor
 import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
+import kotlin.math.abs
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import javax.inject.Inject
@@ -102,7 +105,8 @@ private const val KEY_SELECTION_CATEGORY_ID = "selection_category_id"
 class FavouritesContainerFragment :
 	BaseFragment<FavouritesHostBinding>(),
 	ActionModeListener,
-	ListSelectionController.Callback {
+	ListSelectionController.Callback,
+	BottomBlurFactorProvider {
 
 	@Inject
 	lateinit var coil: ImageLoader
@@ -535,6 +539,37 @@ class FavouritesContainerFragment :
 		if (hidden) {
 			cancelActiveDrag()
 		}
+	}
+
+	override fun getBottomBlurFactor(screenBottomInContainer: Float, barOverlap: Float): Float {
+		if (viewModel.isEmpty.value) return 0f
+		val pager = pagerState ?: return 0f
+		val tabs = tabsState.value
+		if (tabs.isEmpty()) return 0f
+		val current = pager.currentPage
+		val currentFactor = pageBottomBlurFactor(current, tabs, screenBottomInContainer, barOverlap)
+		val offset = pager.currentPageOffsetFraction
+		if (offset == 0f) return currentFactor
+		val adjacent = if (offset > 0f) current + 1 else current - 1
+		if (adjacent !in tabs.indices) return currentFactor
+		val adjacentFactor = pageBottomBlurFactor(adjacent, tabs, screenBottomInContainer, barOverlap)
+		val fraction = abs(offset).coerceIn(0f, 1f)
+		return currentFactor + (adjacentFactor - currentFactor) * fraction
+	}
+
+	private fun pageBottomBlurFactor(
+		pageIndex: Int,
+		tabs: List<FavouriteTabModel>,
+		screenBottomInContainer: Float,
+		barOverlap: Float,
+	): Float {
+		val tab = tabs.getOrNull(pageIndex) ?: return 0f
+		val state = viewModel.pageControllerOrNull(tab.id)?.state?.value
+		if (state == null || state.isLoading || state.error != null || state.emptyState != null) {
+			return 0f
+		}
+		val gridState = gridStates[tab.id] ?: return 0f
+		return gridState.bottomBlurFactor(screenBottomInContainer, barOverlap)
 	}
 
 	/**

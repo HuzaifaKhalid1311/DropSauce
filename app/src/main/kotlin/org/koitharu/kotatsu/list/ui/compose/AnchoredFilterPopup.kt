@@ -345,14 +345,9 @@ fun FilterPopupCheckboxRow(
 			.semantics {
 				toggleableState = if (isChecked) ToggleableState.On else ToggleableState.Off
 			}
-			.padding(horizontal = 14.dp, vertical = 10.dp),
+			.padding(start = 16.dp, end = 14.dp, top = 10.dp, bottom = 10.dp),
 		verticalAlignment = Alignment.CenterVertically,
 	) {
-		Checkbox(
-			checked = isChecked,
-			onCheckedChange = null,
-		)
-		Spacer(Modifier.width(12.dp))
 		if (leading != null) {
 			leading()
 			Spacer(Modifier.width(10.dp))
@@ -366,6 +361,11 @@ fun FilterPopupCheckboxRow(
 			softWrap = false,
 			overflow = TextOverflow.Ellipsis,
 			modifier = Modifier.weight(1f),
+		)
+		Spacer(Modifier.width(12.dp))
+		Checkbox(
+			checked = isChecked,
+			onCheckedChange = null,
 		)
 	}
 }

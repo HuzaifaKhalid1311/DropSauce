@@ -40,7 +40,7 @@
 		<item name="bottomSheetStyle">@style/Widget.Kotatsu.BottomSheet.Details</item>
 	</style>
 
-	<!-- The details chapters popup sits on colorSurfaceContainer, so its tonal pills, tab indicator,
+	<!-- The details chapters popup sits on colorSurfaceContainerLow, so its tonal pills, tab indicator,
 	     and grid cards (colorSurfaceContainer elsewhere) go one step up to keep their contrast. -->
 	<style name="ThemeOverlay.Kotatsu.RaisedContainers" parent="">
 		<item name="colorSurfaceContainer">?attr/colorSurfaceContainerHigh</item>
@@ -85,7 +85,7 @@
 	     overlay tint so the band stays identical to the content. -->
 	<style name="Widget.Kotatsu.BottomSheet.Details" parent="Widget.Material3.BottomSheet.Modal">
 		<item name="shapeAppearanceOverlay">@style/ShapeAppearanceOverlay.Kotatsu.DetailsSheet</item>
-		<item name="backgroundTint">?attr/colorSurfaceContainer</item>
+		<item name="backgroundTint">?attr/colorSurfaceContainerLow</item>
 		<item name="android:elevation">0dp</item>
 		<item name="paddingBottomSystemWindowInsets">false</item>
 	</style>
@@ -248,7 +248,10 @@
 
 	<style name="Widget.Kotatsu.Chip.Filter" parent="Widget.Material3.Chip.Filter">
 		<item name="chipBackgroundColor">@color/selector_chip_filter_background</item>
+		<item name="chipStrokeColor">@color/selector_chip_filter_stroke</item>
 		<item name="android:textColor">@color/selector_chip_filter_text</item>
+		<item name="chipIconTint">@color/selector_chip_filter_text</item>
+		<item name="closeIconTint">@color/selector_chip_filter_text</item>
 		<item name="checkedIconTint">?attr/colorOnSecondaryContainer</item>
 	</style>
 

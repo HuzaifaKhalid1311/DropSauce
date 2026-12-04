@@ -295,7 +295,7 @@ class ChaptersPagesSheet : BaseAdaptiveSheet<SheetChaptersPagesBinding>(),
 
 	companion object {
 
-		/** As a popup the sheet sits on surfaceContainer, so pills and grid cards inside it step up one tone. */
+		/** As a popup the sheet sits on surfaceContainerLow, so pills and grid cards inside it step up one tone. */
 		fun Fragment.detailsSheetInflater(inflater: LayoutInflater): LayoutInflater {
 			val sheet = this as? ChaptersPagesSheet ?: parentFragment as? ChaptersPagesSheet
 			return if (sheet?.showsDialog == true) {
@@ -305,11 +305,11 @@ class ChaptersPagesSheet : BaseAdaptiveSheet<SheetChaptersPagesBinding>(),
 			}
 		}
 
-		/** The sheet's surface: surfaceContainer as a popup, the screen's own background as the tablet pane. */
+		/** The sheet's surface: surfaceContainerLow as a popup, the screen's own background as the tablet pane. */
 		fun Fragment.detailsSheetSurfaceColor(): Int {
 			val sheet = this as? ChaptersPagesSheet ?: parentFragment as? ChaptersPagesSheet
 			return requireActivity().getThemeColor(
-				if (sheet?.dialog != null) materialR.attr.colorSurfaceContainer else android.R.attr.colorBackground,
+				if (sheet?.dialog != null) materialR.attr.colorSurfaceContainerLow else android.R.attr.colorBackground,
 			)
 		}
 

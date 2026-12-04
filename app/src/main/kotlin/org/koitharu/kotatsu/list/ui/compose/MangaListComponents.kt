@@ -384,14 +384,13 @@ fun MangaGridCard(
 		Brush.verticalGradient(
 			colorStops = arrayOf(
 				0.00f to darkAccent.copy(alpha = 0.00f),
-				0.18f to darkAccent.copy(alpha = 0.04f),
-				0.34f to darkAccent.copy(alpha = 0.15f),
-				0.50f to darkAccent.copy(alpha = 0.31f),
-				0.64f to darkAccent.copy(alpha = 0.49f),
-				0.76f to darkAccent.copy(alpha = 0.64f),
-				0.86f to darkAccent.copy(alpha = 0.77f),
-				0.94f to darkAccent.copy(alpha = 0.86f),
-				1.00f to darkAccent.copy(alpha = 0.95f),
+				0.16f to darkAccent.copy(alpha = 0.08f),
+				0.32f to darkAccent.copy(alpha = 0.24f),
+				0.48f to darkAccent.copy(alpha = 0.46f),
+				0.64f to darkAccent.copy(alpha = 0.63f),
+				0.78f to darkAccent.copy(alpha = 0.73f),
+				0.90f to darkAccent.copy(alpha = 0.77f),
+				1.00f to darkAccent.copy(alpha = 0.78f),
 			),
 		)
 	}
@@ -449,7 +448,7 @@ fun MangaGridCard(
 					modifier = Modifier
 						.align(Alignment.BottomCenter)
 						.fillMaxWidth()
-						.height(if (isCompact) 60.dp else 72.dp)
+						.height(if (isCompact) 68.dp else 84.dp)
 						.background(scrimBrush),
 				)
 				Text(

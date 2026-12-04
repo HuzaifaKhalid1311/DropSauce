@@ -64,6 +64,7 @@ import org.koitharu.kotatsu.core.prefs.NavItem
 import org.koitharu.kotatsu.core.ui.BaseActivity
 import org.koitharu.kotatsu.core.ui.list.ListCheckpointView
 import org.koitharu.kotatsu.core.ui.util.FadingAppbarMediator
+import org.koitharu.kotatsu.core.ui.util.RecyclerViewOwner
 import org.koitharu.kotatsu.core.ui.util.StatusBarScrim
 import org.koitharu.kotatsu.core.ui.widgets.SlidingBottomNavigationView
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
@@ -246,7 +247,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		searchSuggestionViewModel.isIncognitoModeEnabled.observe(this, this::onIncognitoModeChanged)
 		viewBinding.bottomNav?.addOnLayoutChangeListener(this)
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-			barBlur = BarBlur(viewBinding.container, viewBinding.bottomNav)
+			barBlur = BarBlur(viewBinding.container, viewBinding.bottomNav, ::resolveBottomBlurFactor)
 		}
 		settings.observe(AppSettings.KEY_BAR_BLUR).observe(this) { onBarBlurChanged() }
 		setupContainerInsetsListener()
@@ -270,6 +271,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 	) {
 		adjustFabVisibility(topFragment = fragment)
 		adjustAppbar(topFragment = fragment, transition = transition)
+		barBlur?.invalidate()
 		if (fromUser) {
 			actionModeDelegate.finishActionMode()
 			viewBinding.appbar.setExpanded(true)
@@ -696,6 +698,15 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		blur?.isEnabled = settings.isBarBlurEnabled
 		// The blur brings its own status bar fade; the plain scrim is the fallback.
 		viewBinding.statusBarScrim.isVisible = blur?.isEnabled != true
+	}
+
+	private fun resolveBottomBlurFactor(screenBottomInContainer: Float, barOverlap: Float): Float {
+		val fragment = navigationDelegate.primaryFragment ?: return 1f
+		if (fragment is BottomBlurFactorProvider) {
+			return fragment.getBottomBlurFactor(screenBottomInContainer, barOverlap)
+		}
+		val recyclerView = (fragment as? RecyclerViewOwner)?.recyclerView ?: return 1f
+		return recyclerView.bottomBlurFactor(viewBinding.container, screenBottomInContainer, barOverlap)
 	}
 
 	private fun updateContainerBottomMargin() {

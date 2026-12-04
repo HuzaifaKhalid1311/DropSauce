@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.plus
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.model.isNovelSource
 import org.koitharu.kotatsu.core.model.toChipModel
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.observeAsFlow
@@ -119,7 +120,8 @@ class FeedViewModel @Inject constructor(
 	private val baseSlice: Flow<FeedBaseSlice> = combine(
 		combine(limit, quickFilter.appliedOptions.combineWithSettings(), ::Pair)
 			.flatMapLatest { (currentLimit, queryFilters) ->
-				repository.observeTrackingLog(currentLimit, queryFilters).map { rows ->
+				val sqlFilters = queryFilters.filterNotTo(HashSet()) { it is ListFilterOption.ContentKind }
+				repository.observeTrackingLog(currentLimit, sqlFilters).map { rows ->
 					currentLimit to rows
 				}
 			},
@@ -132,9 +134,13 @@ class FeedViewModel @Inject constructor(
 	) { (currentLimit, rawList), isTipVisible, _, _ ->
 		val filters = quickFilter.appliedOptions.value
 		val isUnreadOnly = ListFilterOption.Unread in filters
+		val contentKind = filters.filterIsInstance<ListFilterOption.ContentKind>().firstOrNull()?.kind
 		val mapped = rawList
 			.map { it.createdAt to mangaListMapper.toFeedItem(it) }
-			.filter { !isUnreadOnly || it.second.isNew }
+			.filter { (_, item) ->
+				(!isUnreadOnly || item.isNew) &&
+					(contentKind == null || item.manga.source.isNovelSource == (contentKind == ListFilterOption.ContentKind.Kind.NOVEL))
+			}
 		val hasMore = rawList.size >= currentLimit
 		hasMoreItems = hasMore
 		latestMappedItems = mapped.map { it.second }

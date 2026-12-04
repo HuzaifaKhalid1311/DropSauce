@@ -217,6 +217,7 @@ fun ExploreScreen(
 	bottomInset: Dp,
 	imageLoader: ImageLoader,
 	actions: ExploreActions,
+	onContentHeightChanged: (Int) -> Unit = {},
 ) {
 	val config = LocalConfiguration.current
 	val density = LocalDensity.current
@@ -225,6 +226,7 @@ fun ExploreScreen(
 	val startPad = startInset + listSpacingNormal
 	val endPad = endInset + listSpacingNormal
 	val topPad = listSpacingNormal
+	val topPadPx = with(density) { topPad.roundToPx() }
 	val bottomPad = bottomInset + listSpacingNormal
 
 	var containerWidthPx by remember { mutableIntStateOf(0) }
@@ -245,40 +247,48 @@ fun ExploreScreen(
 				.fillMaxSize()
 				.clip(RoundedTopShape(radius = OuterCorner, startInset = startPad, endInset = endPad))
 				.verticalScroll(scrollState)
-				.padding(start = startPad, end = endPad, top = topPad, bottom = bottomPad)
-				.onSizeChanged { containerWidthPx = it.width },
+				.padding(start = startPad, end = endPad, top = topPad, bottom = bottomPad),
 		) {
-			QuickButtons(isWide = isWide, actions = actions)
-			if (suggestions != null) {
-				Spacer(Modifier.height(14.dp))
-				SuggestionsHeader(
-					title = stringResource(R.string.suggestions),
-					action = stringResource(R.string.more),
-					onAction = actions::onSuggestionsMoreClick,
-				)
-				Spacer(Modifier.height(6.dp))
-				MangaCarousel(
-					items = suggestions,
+			Column(
+				modifier = Modifier
+					.fillMaxWidth()
+					.onSizeChanged {
+						containerWidthPx = it.width
+						onContentHeightChanged(topPadPx + it.height)
+					},
+			) {
+				QuickButtons(isWide = isWide, actions = actions)
+				if (suggestions != null) {
+					Spacer(Modifier.height(14.dp))
+					SuggestionsHeader(
+						title = stringResource(R.string.suggestions),
+						action = stringResource(R.string.more),
+						onAction = actions::onSuggestionsMoreClick,
+					)
+					Spacer(Modifier.height(6.dp))
+					MangaCarousel(
+						items = suggestions,
+						containerWidthDp = containerWidthDp,
+						imageLoader = imageLoader,
+						onItemClick = actions::onMangaClick,
+						onItemLongClick = actions::onMangaLongClick,
+					)
+				}
+				Spacer(Modifier.height(16.dp))
+				ExtensionsSection(
+					sources = sources,
+					layout = layout,
+					gridColumns = gridColumns,
 					containerWidthDp = containerWidthDp,
+					isWide = isWide,
+					isNovelFirst = isNovelFirst,
+					isSingleKind = isSingleKind,
+					hasExtensionUpdates = hasExtensionUpdates,
+					selectedIds = selectedIds,
 					imageLoader = imageLoader,
-					onItemClick = actions::onMangaClick,
-					onItemLongClick = actions::onMangaLongClick,
+					actions = actions,
 				)
 			}
-			Spacer(Modifier.height(16.dp))
-			ExtensionsSection(
-				sources = sources,
-				layout = layout,
-				gridColumns = gridColumns,
-				containerWidthDp = containerWidthDp,
-				isWide = isWide,
-				isNovelFirst = isNovelFirst,
-				isSingleKind = isSingleKind,
-				hasExtensionUpdates = hasExtensionUpdates,
-				selectedIds = selectedIds,
-				imageLoader = imageLoader,
-				actions = actions,
-			)
 		}
 	}
 }

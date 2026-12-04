@@ -274,6 +274,7 @@ private fun chipKey(chip: ChipsView.ChipModel): Any = when (val data = chip.data
 	is ExtensionFilter -> KEY_EXTENSION_FILTER
 	is CategoryFilter -> KEY_CATEGORY_FILTER
 	is ListFilterOption.State -> KEY_STATE
+	is ListFilterOption.ContentKind -> KEY_CONTENT_KIND
 	ListFilterOption.Macro.COMPLETED, ListFilterOption.NOT_COMPLETED -> KEY_COMPLETED
 	null -> chip.titleResId
 	else -> data
@@ -289,6 +290,19 @@ private fun nextChipModel(chip: ChipsView.ChipModel): ChipsView.ChipModel = when
 			titleResId = nextOption.titleResId,
 			icon = nextOption.iconResId,
 			isChecked = nextState != null,
+			data = nextOption,
+		)
+	}
+
+	is ListFilterOption.ContentKind -> {
+		val cycle = ListFilterOption.ContentKind.CYCLE
+		val nextKind = cycle.getOrNull(cycle.indexOf(data.kind) + 1)
+		val nextOption = ListFilterOption.ContentKind(nextKind)
+		chip.copy(
+			title = null,
+			titleResId = nextOption.titleResId,
+			icon = nextOption.iconResId,
+			isChecked = nextKind != null,
 			data = nextOption,
 		)
 	}
@@ -309,6 +323,7 @@ private fun conflictsWith(other: Any?, applied: Any?): Boolean =
 private const val PENDING_SETTLE_MS = 400L
 private const val PENDING_TIMEOUT_MS = 3000L
 private const val KEY_STATE = "state"
+private const val KEY_CONTENT_KIND = "content_kind"
 private const val KEY_COMPLETED = "completed"
 private const val KEY_EXTENSION_FILTER = "extension_filter"
 private const val KEY_CATEGORY_FILTER = "category_filter"

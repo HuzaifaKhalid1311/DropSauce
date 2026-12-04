@@ -58,6 +58,8 @@ import org.koitharu.kotatsu.core.util.ext.systemBarsInsets
 import org.koitharu.kotatsu.core.util.ext.toSet
 import org.koitharu.kotatsu.explore.ui.model.MangaSourceItem
 import org.koitharu.kotatsu.list.ui.model.TipModel
+import org.koitharu.kotatsu.main.ui.BottomBlurFactorProvider
+import org.koitharu.kotatsu.main.ui.blurFactorForContentBottom
 import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.settings.compose.ChoiceDialogCard
@@ -74,7 +76,8 @@ class ExploreHostBinding(
 class ExploreFragment :
 	BaseFragment<ExploreHostBinding>(),
 	ExploreActions,
-	ListSelectionController.Callback {
+	ListSelectionController.Callback,
+	BottomBlurFactorProvider {
 
 	@Inject
 	lateinit var imageLoader: ImageLoader
@@ -83,6 +86,7 @@ class ExploreFragment :
 	private var selectionController: ListSelectionController? = null
 	private var scrollState: ScrollState? = null
 	private var composeScope: CoroutineScope? = null
+	private var contentHeightPx: Int = 0
 
 	private val selectedIds = mutableStateOf(emptySet<Long>())
 	private val leftInsetPx = mutableIntStateOf(0)
@@ -91,6 +95,17 @@ class ExploreFragment :
 
 	override fun onCreateViewBinding(inflater: LayoutInflater, container: ViewGroup?): ExploreHostBinding {
 		return ExploreHostBinding(MovingContainerComposeHost(inflater.context))
+	}
+
+	override fun getBottomBlurFactor(screenBottomInContainer: Float, barOverlap: Float): Float {
+		val state = scrollState ?: return 0f
+		val height = contentHeightPx
+		if (height <= 0) return 0f
+		return blurFactorForContentBottom(
+			contentBottomInContainer = (height - state.value).toFloat(),
+			screenBottomInContainer = screenBottomInContainer,
+			barOverlap = barOverlap,
+		)
 	}
 
 	override fun onViewBindingCreated(binding: ExploreHostBinding, savedInstanceState: Bundle?) {
@@ -143,6 +158,12 @@ class ExploreFragment :
 					bottomInset = bottomDp,
 					imageLoader = imageLoader,
 					actions = this,
+					onContentHeightChanged = { height ->
+						if (contentHeightPx != height) {
+							contentHeightPx = height
+							viewBinding?.host?.invalidate()
+						}
+					},
 				)
 			}
 		}

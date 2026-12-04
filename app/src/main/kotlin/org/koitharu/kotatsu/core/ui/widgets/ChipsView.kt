@@ -13,6 +13,7 @@ import androidx.annotation.ColorRes
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import androidx.core.text.buildSpannedString
 import androidx.core.text.inSpans
 import androidx.core.view.children
@@ -31,6 +32,7 @@ import coil3.transform.RoundedCornersTransformation
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipDrawable
 import com.google.android.material.chip.ChipGroup
+import com.google.android.material.shape.ShapeAppearanceModel
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.image.ChipIconTarget
@@ -149,6 +151,7 @@ class ChipsView @JvmOverloads constructor(
 
 		private val defaultStrokeColor: ColorStateList?
 		private val defaultTextColor: ColorStateList?
+		private val defaultShapeAppearance: ShapeAppearanceModel
 		private var defaultChipStartPadding = 0f
 		private var defaultChipEndPadding = 0f
 		private var defaultIconStartPadding = 0f
@@ -166,7 +169,15 @@ class ChipsView @JvmOverloads constructor(
 			val drawable = ChipDrawable.createFromAttributes(context, null, 0, chipStyle)
 			setChipDrawable(drawable)
 			defaultStrokeColor = chipStrokeColor
-			val styledTextColor = drawable.textAppearance?.textColor ?: textColors
+			defaultShapeAppearance = shapeAppearanceModel
+			// ChipDrawable ignores android:textColor on the style (it only reads android:textAppearance),
+			// so resolve android:textColor from chipStyle directly to pick up filter text selectors.
+			val textColorAttrs = context.obtainStyledAttributes(chipStyle, intArrayOf(android.R.attr.textColor))
+			val styledTextColor = try {
+				textColorAttrs.getColorStateList(0)
+			} finally {
+				textColorAttrs.recycle()
+			} ?: drawable.textAppearance?.textColor ?: textColors
 			defaultTextColor = styledTextColor
 			if (styledTextColor != null) {
 				setTextColor(styledTextColor)
@@ -208,10 +219,14 @@ class ChipsView @JvmOverloads constructor(
 					append(' ')
 					inSpans(
 						ForegroundColorSpan(
-							context.getThemeColor(
-								android.R.attr.textColorSecondary,
-								Color.LTGRAY,
-							),
+							if (model.isChecked) {
+								ColorUtils.setAlphaComponent(
+									context.getThemeColor(materialR.attr.colorOnSecondaryContainer, Color.LTGRAY),
+									184,
+								)
+							} else {
+								context.getThemeColor(materialR.attr.colorOnSurfaceVariant, Color.LTGRAY)
+							},
 						),
 						RelativeSizeSpan(0.74f),
 					) {
@@ -228,9 +243,11 @@ class ChipsView @JvmOverloads constructor(
 			if (model.isChecked) {
 				isCheckable = true
 				isChecked = true
+				shapeAppearanceModel = defaultShapeAppearance.withCornerSize(defaultChipMinHeight / 2f)
 			} else {
 				isChecked = false
 				isCheckable = false
+				shapeAppearanceModel = defaultShapeAppearance
 			}
 			if (model.tint == 0) {
 				chipStrokeColor = defaultStrokeColor

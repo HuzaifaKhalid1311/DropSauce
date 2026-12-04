@@ -7,7 +7,8 @@
 - Start over button in Link your library to cancel and reset a run
 
 ### Improved
-- Feed's category filters combined into one popup
+- Feed has one category popup and a manga/novel filter instead of extension chips
+- Bottom bar blur fades out cleanly at the end of lists
 - Static app icon set as the default for everyone
 - Faster, smoother theme switching in settings and initial setup
 - F-Droid build explains why Google Drive sync is GitHub-only

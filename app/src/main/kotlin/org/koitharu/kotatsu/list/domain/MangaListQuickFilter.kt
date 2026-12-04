@@ -41,6 +41,10 @@ abstract class MangaListQuickFilter(
 			cycleStateFilter()
 			return
 		}
+		if (option is ListFilterOption.ContentKind) {
+			cycleContentKindFilter()
+			return
+		}
 		if (option == ListFilterOption.Macro.COMPLETED || option == ListFilterOption.NOT_COMPLETED) {
 			cycleCompletedFilter()
 			return
@@ -112,6 +116,18 @@ abstract class MangaListQuickFilter(
 			set.removeIf { it is ListFilterOption.State }
 			if (next != null) {
 				set.add(ListFilterOption.State(next))
+			}
+		}
+	}
+
+	private fun cycleContentKindFilter() {
+		val cycle = ListFilterOption.ContentKind.CYCLE
+		val current = appliedFilter.value.filterIsInstance<ListFilterOption.ContentKind>().firstOrNull()?.kind
+		val next = cycle.getOrNull(cycle.indexOf(current) + 1)
+		appliedFilter.value = ArraySet(appliedFilter.value).also { set ->
+			set.removeIf { it is ListFilterOption.ContentKind }
+			if (next != null) {
+				set.add(ListFilterOption.ContentKind(next))
 			}
 		}
 	}

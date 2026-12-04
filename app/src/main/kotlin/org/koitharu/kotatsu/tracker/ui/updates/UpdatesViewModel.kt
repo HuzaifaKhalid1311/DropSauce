@@ -7,10 +7,12 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.model.isNovelSource
 import org.koitharu.kotatsu.core.parser.MangaDataRepository
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.ListMode
@@ -47,10 +49,19 @@ class UpdatesViewModel @Inject constructor(
 
 	override val content = combine(
 		quickFilter.appliedOptions.flatMapLatest { filterOptions ->
+			val sqlFilters = filterOptions.filterNotTo(HashSet()) { it is ListFilterOption.ContentKind }
+			val kind = filterOptions.filterIsInstance<ListFilterOption.ContentKind>().firstOrNull()?.kind
 			repository.observeUpdatedManga(
 				limit = 0,
-				filterOptions = filterOptions,
-			)
+				filterOptions = sqlFilters,
+			).map { list ->
+				if (kind == null) {
+					list
+				} else {
+					val wantNovel = kind == ListFilterOption.ContentKind.Kind.NOVEL
+					list.filter { it.manga.source.isNovelSource == wantNovel }
+				}
+			}
 		},
 		settings.observeAsFlow(AppSettings.KEY_UPDATED_GROUPING) { isUpdatedGroupingEnabled },
 		observeListModeWithTriggers(),
