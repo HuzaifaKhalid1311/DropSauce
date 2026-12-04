@@ -4,6 +4,7 @@ import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.app.Activity
+import android.app.UiModeManager
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
@@ -45,9 +46,9 @@ class ThemeSwitchCoverActivity : Activity() {
 			if (activity === this@ThemeSwitchCoverActivity) return
 			val expected = targetClass
 			if (expected == null || activity::class.java == expected) {
-				// Reveal on the next vsync after the rebuilt screen's first draw is queued.
+				// Reveal as soon as the rebuilt screen commits its first draw.
 				activity.window.decorView.doOnPreDraw {
-					coverView?.postOnAnimation(::reveal)
+					coverView?.post(::reveal)
 				}
 			}
 		}
@@ -55,16 +56,22 @@ class ThemeSwitchCoverActivity : Activity() {
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+			overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0)
+			overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, 0)
+		}
 		val shot = pendingShot
 		val action = pendingAction
 		targetClass = pendingTargetClass
 		val originX = pendingOriginX
 		val originY = pendingOriginY
+		val timeoutMs = pendingTimeoutMs
 		pendingShot = null
 		pendingAction = null
 		pendingTargetClass = null
 		pendingOriginX = -1f
 		pendingOriginY = -1f
+		pendingTimeoutMs = TIMEOUT_MS
 		if (shot == null || action == null) {
 			isSwitching = false
 			finish()
@@ -87,11 +94,11 @@ class ThemeSwitchCoverActivity : Activity() {
 		coverView = view
 		setContentView(view)
 		application.registerActivityLifecycleCallbacks(lifecycleCallbacks)
-		// Run the theme switch only once the frozen cover is drawn on screen.
+		// Run right after the cover's first draw submits so system_server processes the switch immediately.
 		view.doOnPreDraw {
-			view.post { action() }
+			mainHandler.postAtFrontOfQueue { action() }
 		}
-		view.postDelayed(::reveal, TIMEOUT_MS)
+		view.postDelayed(::reveal, timeoutMs)
 	}
 
 	override fun onDestroy() {
@@ -193,17 +200,20 @@ class ThemeSwitchCoverActivity : Activity() {
 
 	companion object {
 
-		private const val REVEAL_DURATION_MS = 360L
-		private const val TIMEOUT_MS = 1200L
+		private const val REVEAL_DURATION_MS = 300L
+		private const val TIMEOUT_MS = 900L
+		private const val UNKNOWN_TARGET_TIMEOUT_MS = 280L
 		private const val ORIGIN_MAX_AGE_MS = 600L
 
 		private val EmphasizedDecelerate = PathInterpolator(0.2f, 0f, 0f, 1f)
+		private val mainHandler = Handler(Looper.getMainLooper())
 
 		private var pendingShot: Bitmap? = null
 		private var pendingAction: (() -> Unit)? = null
 		private var pendingTargetClass: Class<out Activity>? = null
 		private var pendingOriginX: Float = -1f
 		private var pendingOriginY: Float = -1f
+		private var pendingTimeoutMs: Long = TIMEOUT_MS
 		private var isSwitching: Boolean = false
 
 		private var lastOriginX: Float = -1f
@@ -225,27 +235,38 @@ class ThemeSwitchCoverActivity : Activity() {
 		fun switchNightMode(activity: Activity, mode: Int, onBeforeApply: (() -> Unit)? = null) {
 			// If effective dark/light state isn't changing (e.g. Dark -> Follow System on a dark phone),
 			// Android won't recreate the activity, so apply directly without launching a cover.
+			// On Android 12+, Resources.getSystem().configuration reflects the app's own setApplicationNightMode
+			// override instead of the device setting, so read the system night mode from UiModeManager.
 			val currentDark = (activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
 				Configuration.UI_MODE_NIGHT_YES
-			val targetDark = when (mode) {
+			val targetDark: Boolean? = when (mode) {
 				AppCompatDelegate.MODE_NIGHT_YES -> true
 				AppCompatDelegate.MODE_NIGHT_NO -> false
-				else -> (Resources.getSystem().configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-					Configuration.UI_MODE_NIGHT_YES
+				else -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+					when (activity.getSystemService(UiModeManager::class.java).nightMode) {
+						UiModeManager.MODE_NIGHT_YES -> true
+						UiModeManager.MODE_NIGHT_NO -> false
+						else -> null // AUTO / CUSTOM schedule: unknown while overridden by the app
+					}
+				} else {
+					(Resources.getSystem().configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+						Configuration.UI_MODE_NIGHT_YES
+				}
 			}
-			if (currentDark == targetDark) {
+			if (targetDark != null && currentDark == targetDark) {
 				onBeforeApply?.invoke()
 				activity.applyNightMode(mode)
 				return
 			}
+			val timeoutMs = if (targetDark == null) UNKNOWN_TARGET_TIMEOUT_MS else TIMEOUT_MS
 			val appContext = activity.applicationContext
-			launchWithCover(activity) {
+			launchWithCover(activity, timeoutMs) {
 				onBeforeApply?.invoke()
 				appContext.applyNightMode(mode)
 			}
 		}
 
-		private fun launchWithCover(activity: Activity, action: () -> Unit) {
+		private fun launchWithCover(activity: Activity, timeoutMs: Long, action: () -> Unit) {
 			if (isSwitching || activity.isFinishing || activity.isDestroyed) {
 				action()
 				return
@@ -264,7 +285,7 @@ class ThemeSwitchCoverActivity : Activity() {
 			lastOriginAt = 0L
 
 			isSwitching = true
-			val shot = Bitmap.createBitmap(decor.width, decor.height, Bitmap.Config.ARGB_8888)
+			val shot = Bitmap.createBitmap(decor.width, decor.height, Bitmap.Config.RGB_565)
 			PixelCopy.request(window, shot, { result ->
 				if (result == PixelCopy.SUCCESS && !activity.isFinishing && !activity.isDestroyed) {
 					pendingShot = shot
@@ -272,6 +293,7 @@ class ThemeSwitchCoverActivity : Activity() {
 					pendingTargetClass = activity::class.java
 					pendingOriginX = originX
 					pendingOriginY = originY
+					pendingTimeoutMs = timeoutMs
 					activity.startActivity(Intent(activity, ThemeSwitchCoverActivity::class.java))
 					@Suppress("DEPRECATION")
 					activity.overridePendingTransition(0, 0)
@@ -280,7 +302,7 @@ class ThemeSwitchCoverActivity : Activity() {
 					isSwitching = false
 					action()
 				}
-			}, Handler(Looper.getMainLooper()))
+			}, mainHandler)
 		}
 	}
 }

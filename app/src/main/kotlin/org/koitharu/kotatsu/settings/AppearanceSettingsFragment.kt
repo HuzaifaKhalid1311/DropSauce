@@ -269,41 +269,16 @@ private fun AppearanceScreen(
 ) {
 	val ctx = LocalContext.current
 
-	// Enum-backed array sources
+	// Enum-backed array sources (top section only; below-the-fold sections load lazily in their items)
 	val themeEntries = remember { ctx.resources.getStringArray(R.array.themes).toList() }
 	val themeValues = remember { ctx.resources.getStringArray(R.array.values_theme).toList() }
-
-	// Same names as the display options sheet on the lists themselves.
-	val listModeEntries = remember {
-		listOf(R.string.compact, R.string.details, R.string.grid, R.string.cover_only).map(ctx::getString)
+	val followSystemLabel = stringResource(R.string.follow_system)
+	val cachedLocales = remember { getCachedAppLocales(ctx) }
+	val localeEntries = remember(followSystemLabel, cachedLocales) {
+		listOf(followSystemLabel) + cachedLocales.map { it.first }
 	}
-	val listModeValues = remember { ListMode.entries.names().toList() }
-	val badgeEntries = remember { ctx.resources.getStringArray(R.array.list_badges).toList() }
-	val badgeValues = remember { ctx.resources.getStringArray(R.array.values_list_badges).toList() }
-	val detailsTabEntries = remember { ctx.resources.getStringArray(R.array.details_tabs).toList() }
-	val detailsTabValues = remember { ctx.resources.getStringArray(R.array.details_tabs_values).toList() }
-	val readingIndicatorEntries = remember { ctx.resources.getStringArray(R.array.reading_indicator_modes).toList() }
-	val readingIndicatorValues = remember { ctx.resources.getStringArray(R.array.values_reading_indicator_modes).toList() }
-	val searchSuggestionEntries = remember {
-		SearchSuggestionType.entries.map { ctx.getString(it.titleResId) }
-	}
-	val searchSuggestionValues = remember { SearchSuggestionType.entries.names().toList() }
-	val protectTimeoutEntries = remember {
-		AppProtectionTimeout.entries.map { ctx.getString(it.titleResId) }
-	}
-	val protectTimeoutValues = remember { AppProtectionTimeout.entries.names().toList() }
-	val screenshotsPolicyEntries = remember {
-		ctx.resources.getStringArray(R.array.screenshots_policy).toList()
-	}
-	val screenshotsPolicyValues = remember { ScreenshotsPolicy.entries.names().toList() }
-	val locales = remember {
-		ctx.getLocalesConfig().toList().sortedWithSafe(LocaleComparator())
-	}
-	val localeEntries = remember(locales) {
-		listOf(ctx.getString(R.string.follow_system)) + locales.map { it.getDisplayName(it).toTitleCase(it) }
-	}
-	val localeValues = remember(locales) {
-		listOf("") + locales.map { it.toLanguageTag() }
+	val localeValues = remember(cachedLocales) {
+		listOf("") + cachedLocales.map { it.second }
 	}
 
 	// Bound preferences
@@ -317,20 +292,12 @@ private fun AppearanceScreen(
 	var locale by rememberStringPref(AppSettings.KEY_APP_LOCALE, "")
 	var listMode by rememberStringPref(AppSettings.KEY_LIST_MODE, ListMode.GRID.name)
 	var gridSize by rememberIntPref(AppSettings.KEY_GRID_SIZE, 100)
-	val gridWidth = remember { GridColumns.referenceWidth(ctx.resources) }
-	val maxGridColumns = remember { GridColumns.maxColumns(ctx.resources, gridWidth) }
 	var quickFilter by rememberBooleanPref(AppSettings.KEY_QUICK_FILTER, true)
 	var listCheckpoint by rememberBooleanPref(AppSettings.KEY_LIST_CHECKPOINT, true)
 	var readingIndicator by rememberReadingIndicatorPref(AppSettings.KEY_PROGRESS_INDICATORS)
-	val badgeDefaults = remember { ctx.resources.getStringArray(R.array.values_list_badges_default).toSet() }
-	var mangaListBadges by rememberStringSetPref(AppSettings.KEY_MANGA_LIST_BADGES, badgeDefaults)
-
 	var descriptionCollapse by rememberBooleanPref(AppSettings.KEY_COLLAPSE_DESCRIPTION, true)
 	var pagesTab by rememberBooleanPref(AppSettings.KEY_PAGES_TAB, true)
 	var detailsTab by rememberStringPref(AppSettings.KEY_DETAILS_TAB, "-1")
-
-	// Same default as AppSettings.searchSuggestionTypes: every type on until picked otherwise.
-	var searchSuggestions by rememberStringSetPref(AppSettings.KEY_SEARCH_SUGGESTION_TYPES, searchSuggestionValues.toSet())
 	var mainFab by rememberBooleanPref(AppSettings.KEY_MAIN_FAB, true)
 	var navLabels by rememberBooleanPref(AppSettings.KEY_NAV_LABELS, true)
 	var navPinned by rememberBooleanPref(AppSettings.KEY_NAV_PINNED, true)
@@ -348,10 +315,6 @@ private fun AppearanceScreen(
 		AppSettings.KEY_SCREENSHOTS_POLICY,
 		ScreenshotsPolicy.BLOCK_INCOGNITO.name,
 	)
-
-	// PIN works without a device screen lock, so the option is always available; the method
-	// chooser greys out the device-auth choice when biometric/credential auth is unsupported.
-	val protectAppSummary = stringResource(R.string.require_unlock_summary)
 
 	SettingsScaffold {
 		// The color scheme picker is its own inline widget (horizontal cards), rendered
@@ -482,6 +445,23 @@ private fun AppearanceScreen(
 		}
 		item { Spacer(Modifier.height(8.dp).fillMaxWidth()) }
 		item {
+			// Same names as the display options sheet on the lists themselves.
+			val listModeEntries = remember {
+				listOf(R.string.compact, R.string.details, R.string.grid, R.string.cover_only).map(ctx::getString)
+			}
+			val listModeValues = remember { ListMode.entries.names().toList() }
+			val gridWidth = remember { GridColumns.referenceWidth(ctx.resources) }
+			val maxGridColumns = remember { GridColumns.maxColumns(ctx.resources, gridWidth) }
+			val readingIndicatorEntries = remember {
+				ctx.resources.getStringArray(R.array.reading_indicator_modes).toList()
+			}
+			val readingIndicatorValues = remember {
+				ctx.resources.getStringArray(R.array.values_reading_indicator_modes).toList()
+			}
+			val badgeEntries = remember { ctx.resources.getStringArray(R.array.list_badges).toList() }
+			val badgeValues = remember { ctx.resources.getStringArray(R.array.values_list_badges).toList() }
+			val badgeDefaults = remember { ctx.resources.getStringArray(R.array.values_list_badges_default).toSet() }
+			var mangaListBadges by rememberStringSetPref(AppSettings.KEY_MANGA_LIST_BADGES, badgeDefaults)
 			SettingsGroup(title = stringResource(R.string.manga_list)) {
 				item { pos ->
 					PreviewChoiceSettingsItem(
@@ -567,6 +547,8 @@ private fun AppearanceScreen(
 		}
 		item { Spacer(Modifier.height(8.dp).fillMaxWidth()) }
 		item {
+			val detailsTabEntries = remember { ctx.resources.getStringArray(R.array.details_tabs).toList() }
+			val detailsTabValues = remember { ctx.resources.getStringArray(R.array.details_tabs_values).toList() }
 			SettingsGroup(title = stringResource(R.string.details)) {
 				item { pos ->
 					SwitchSettingsItem(
@@ -616,6 +598,15 @@ private fun AppearanceScreen(
 		}
 		item { Spacer(Modifier.height(8.dp).fillMaxWidth()) }
 		item {
+			val searchSuggestionEntries = remember {
+				SearchSuggestionType.entries.map { ctx.getString(it.titleResId) }
+			}
+			val searchSuggestionValues = remember { SearchSuggestionType.entries.names().toList() }
+			// Same default as AppSettings.searchSuggestionTypes: every type on until picked otherwise.
+			var searchSuggestions by rememberStringSetPref(
+				AppSettings.KEY_SEARCH_SUGGESTION_TYPES,
+				searchSuggestionValues.toSet(),
+			)
 			SettingsGroup(title = stringResource(R.string.main_screen)) {
 				item { pos ->
 					MultiSelectSettingsItem(
@@ -719,6 +710,17 @@ private fun AppearanceScreen(
 		}
 		item { Spacer(Modifier.height(8.dp).fillMaxWidth()) }
 		item {
+			// PIN works without a device screen lock, so the option is always available; the method
+			// chooser greys out the device-auth choice when biometric/credential auth is unsupported.
+			val protectAppSummary = stringResource(R.string.require_unlock_summary)
+			val protectTimeoutEntries = remember {
+				AppProtectionTimeout.entries.map { ctx.getString(it.titleResId) }
+			}
+			val protectTimeoutValues = remember { AppProtectionTimeout.entries.names().toList() }
+			val screenshotsPolicyEntries = remember {
+				ctx.resources.getStringArray(R.array.screenshots_policy).toList()
+			}
+			val screenshotsPolicyValues = remember { ScreenshotsPolicy.entries.names().toList() }
 			SettingsGroup(title = stringResource(R.string.privacy)) {
 				item { pos ->
 					SwitchSettingsItem(
@@ -790,9 +792,12 @@ private fun AppIconPicker(
 			}
 			val res = AppIconManager.iconRes(icon, scheme, isDark, isOled)
 			// Both layers edge to edge, so the tile's own rounded shape is the icon's shape.
-			val painter = remember(context, res) {
-				val adaptive = ContextCompat.getDrawable(context, res) as AdaptiveIconDrawable
-				DrawablePainter(LayerDrawable(arrayOf(adaptive.background, adaptive.foreground)))
+			val painter = remember(context, res, scheme) {
+				if (icon == AppIcon.THEMED && (scheme == ColorScheme.DEFAULT || scheme == ColorScheme.EXPRESSIVE)) {
+					loadAppIconPainter(context, res)
+				} else {
+					appIconPainterCache.getOrPut(res) { loadAppIconPainter(context.applicationContext, res) }
+				}
 			}
 			PreviewTile(
 				label = stringResource(labelRes),
@@ -819,4 +824,22 @@ private fun AppIconPicker(
 			}
 		}
 	}
+}
+
+private var cachedAppLocales: List<Pair<String, String>>? = null
+
+private fun getCachedAppLocales(context: android.content.Context): List<Pair<String, String>> {
+	cachedAppLocales?.let { return it }
+	val loaded = context.getLocalesConfig().toList().sortedWithSafe(LocaleComparator()).map {
+		it.getDisplayName(it).toTitleCase(it) to it.toLanguageTag()
+	}
+	cachedAppLocales = loaded
+	return loaded
+}
+
+private val appIconPainterCache = HashMap<Int, DrawablePainter>()
+
+private fun loadAppIconPainter(context: android.content.Context, resId: Int): DrawablePainter {
+	val adaptive = ContextCompat.getDrawable(context, resId) as AdaptiveIconDrawable
+	return DrawablePainter(LayerDrawable(arrayOf(adaptive.background, adaptive.foreground)))
 }

@@ -9,7 +9,7 @@
 ### Improved
 - Feed's category filters combined into one popup
 - Static app icon set as the default for everyone
-- Smoother theme switching in settings and initial setup
+- Faster, smoother theme switching in settings and initial setup
 - F-Droid build explains why Google Drive sync is GitHub-only
 
 ### Fixed
