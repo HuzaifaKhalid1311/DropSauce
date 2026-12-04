@@ -42,12 +42,24 @@ internal fun SectionCard(
 		.fillMaxWidth()
 		.padding(horizontal = SCREEN_PADDING, vertical = 8.dp)
 		.then(modifier)
-	Surface(
-		shape = RoundedCornerShape(CARD_CORNER),
-		color = MaterialTheme.colorScheme.surfaceContainer,
-		modifier = if (onClick != null) base.clickable(onClick = onClick) else base,
-	) {
-		Column(modifier = Modifier.padding(20.dp), content = content)
+	val shape = RoundedCornerShape(CARD_CORNER)
+	if (onClick != null) {
+		Surface(
+			onClick = onClick,
+			shape = shape,
+			color = MaterialTheme.colorScheme.surfaceContainer,
+			modifier = base,
+		) {
+			Column(modifier = Modifier.padding(20.dp), content = content)
+		}
+	} else {
+		Surface(
+			shape = shape,
+			color = MaterialTheme.colorScheme.surfaceContainer,
+			modifier = base,
+		) {
+			Column(modifier = Modifier.padding(20.dp), content = content)
+		}
 	}
 }
 

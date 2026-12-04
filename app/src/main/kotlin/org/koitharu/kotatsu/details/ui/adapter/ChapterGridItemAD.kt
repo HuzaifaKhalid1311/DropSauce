@@ -38,18 +38,18 @@ fun chapterGridItemAD(
 		when {
 			item.isCurrent -> {
 				binding.root.setCardBackgroundColor(context.getThemeColor(android.R.attr.textColorPrimary))
-				binding.textViewTitle.setTextColor(context.getThemeColor(materialR.attr.colorSurfaceContainerHigh))
+				binding.textViewTitle.setTextColor(context.getThemeColor(materialR.attr.colorSurfaceContainer))
 				binding.textViewTitle.typeface = Typeface.DEFAULT_BOLD
 			}
 
 			item.isUnread -> {
-				binding.root.setCardBackgroundColor(context.getThemeColor(materialR.attr.colorSurfaceContainerHigh))
+				binding.root.setCardBackgroundColor(context.getThemeColor(materialR.attr.colorSurfaceContainer))
 				binding.textViewTitle.setTextColor(context.getThemeColorStateList(android.R.attr.textColorPrimary))
 				binding.textViewTitle.typeface = Typeface.DEFAULT
 			}
 
 			else -> {
-				binding.root.setCardBackgroundColor(context.getThemeColor(materialR.attr.colorSurfaceContainerHigh))
+				binding.root.setCardBackgroundColor(context.getThemeColor(materialR.attr.colorSurfaceContainer))
 				binding.textViewTitle.setTextColor(context.getThemeColorStateList(android.R.attr.textColorHint))
 				binding.textViewTitle.typeface = Typeface.DEFAULT
 			}

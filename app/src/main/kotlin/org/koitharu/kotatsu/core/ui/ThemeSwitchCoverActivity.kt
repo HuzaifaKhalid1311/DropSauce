@@ -217,8 +217,12 @@ class ThemeSwitchCoverActivity : Activity() {
 			lastOriginAt = SystemClock.uptimeMillis()
 		}
 
-		/** Applies night [mode] (an AppCompatDelegate constant) from [activity] with a smooth reveal. */
-		fun switchNightMode(activity: Activity, mode: Int) {
+		/**
+		 * Applies night [mode] (an AppCompatDelegate constant) from [activity] with a smooth reveal.
+		 * [onBeforeApply] runs right before applying the mode (behind the frozen cover when one is shown)
+		 * so callers don't mutate UI state before PixelCopy captures the old frame.
+		 */
+		fun switchNightMode(activity: Activity, mode: Int, onBeforeApply: (() -> Unit)? = null) {
 			// If effective dark/light state isn't changing (e.g. Dark -> Follow System on a dark phone),
 			// Android won't recreate the activity, so apply directly without launching a cover.
 			val currentDark = (activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
@@ -230,11 +234,15 @@ class ThemeSwitchCoverActivity : Activity() {
 					Configuration.UI_MODE_NIGHT_YES
 			}
 			if (currentDark == targetDark) {
+				onBeforeApply?.invoke()
 				activity.applyNightMode(mode)
 				return
 			}
 			val appContext = activity.applicationContext
-			launchWithCover(activity) { appContext.applyNightMode(mode) }
+			launchWithCover(activity) {
+				onBeforeApply?.invoke()
+				appContext.applyNightMode(mode)
+			}
 		}
 
 		/** Runs [onRecreate] (e.g. color scheme or AMOLED change) behind a circular reveal cover. */

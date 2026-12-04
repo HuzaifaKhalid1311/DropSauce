@@ -15,6 +15,7 @@
 ### Fixed
 - Bulk tracking sometimes picking an unrelated title over exact matches
 - Tapping a distant category tab in favourites skipping the swipe animation
+- Filter chips in the chapters list using the wrong colors
 
 ## 1.2.2 (2026-12-02)
 

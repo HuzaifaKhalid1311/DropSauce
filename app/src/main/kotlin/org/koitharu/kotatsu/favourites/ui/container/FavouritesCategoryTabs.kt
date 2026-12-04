@@ -100,8 +100,8 @@ private val DragHitBelow = 24.dp
 private val TabSlideSpec = tween<Float>(durationMillis = 240, easing = FastOutSlowInEasing)
 private val TabWeightSpec = tween<Float>(durationMillis = 220, easing = FastOutSlowInEasing)
 
-private const val TAB_WEIGHT_MIN = 500
-private const val TAB_WEIGHT_MAX = 750
+private const val TAB_WEIGHT_MIN = 600
+private const val TAB_WEIGHT_MAX = 800
 private const val TAB_WEIGHT_STEP = 10
 private const val TAB_ROND_ROUNDED = 100f
 
@@ -407,20 +407,30 @@ fun FavouritesCategoryTabStrip(
 						animationSpec = motion.fastEffectsSpec(),
 						label = "tabHoverProgress",
 					)
+					val isEmphasized = (!isDragging && isSelected) || isDropHovered
 					val weightProgress by animateFloatAsState(
-						targetValue = if ((!isDragging && isSelected) || isDropHovered) 1f else 0f,
+						targetValue = if (isEmphasized) 1f else 0f,
 						animationSpec = TabWeightSpec,
 						label = "tabWeight",
 					)
-					val weightFamily = TabWeightFontFamilies[
-						(weightProgress * TabWeightFontFamilies.lastIndex).roundToInt()
-							.coerceIn(0, TabWeightFontFamilies.lastIndex),
-					]
+					val animatedFamily = if (weightProgress > 0.01f && weightProgress < 0.99f) {
+						TabWeightFontFamilies[
+							(weightProgress * TabWeightFontFamilies.lastIndex).roundToInt()
+								.coerceIn(0, TabWeightFontFamilies.lastIndex),
+						]
+					} else {
+						null
+					}
+					val animatedWeight = when {
+						animatedFamily != null -> FontWeight.Normal
+						weightProgress >= 0.99f -> FontWeight.Bold
+						else -> FontWeight.Medium
+					}
 					val countColor = labelColor.copy(alpha = if (isSelected || isDropHovered) 0.9f else 0.7f)
 					// Same count pill as Explore's Manga / Novel switcher. Both colours opaque: fading from a solid
 					// one to a see-through tint passes through a half-transparent dark mix that blinks.
 					val countBg by animateColorAsState(
-						targetValue = if ((!isDragging && isSelected) || isDropHovered) {
+						targetValue = if (isEmphasized) {
 							colors.secondaryContainer
 						} else {
 							colors.surfaceContainerHighest
@@ -573,8 +583,7 @@ fun FavouritesCategoryTabStrip(
 							Text(
 								text = title,
 								style = MaterialTheme.typography.titleSmall,
-								fontFamily = TabWeightFontFamilies.last(),
-								fontWeight = FontWeight.Normal,
+								fontWeight = FontWeight.Bold,
 								maxLines = 1,
 								softWrap = false,
 								overflow = TextOverflow.Ellipsis,
@@ -585,8 +594,8 @@ fun FavouritesCategoryTabStrip(
 							Text(
 								text = title,
 								style = MaterialTheme.typography.titleSmall,
-								fontFamily = weightFamily,
-								fontWeight = FontWeight.Normal,
+								fontFamily = animatedFamily,
+								fontWeight = animatedWeight,
 								color = labelColor,
 								maxLines = 1,
 								softWrap = false,
@@ -597,7 +606,7 @@ fun FavouritesCategoryTabStrip(
 							RollingNumber(
 								value = tab.count,
 								style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-								fontWeight = FontWeight.SemiBold,
+								fontWeight = if (isEmphasized) FontWeight.SemiBold else FontWeight.Medium,
 								color = countColor,
 								modifier = Modifier
 									.background(countBg, CircleShape)

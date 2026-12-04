@@ -158,19 +158,28 @@ class OnboardingActivity : BaseActivity<ActivityOnboardingBinding>() {
                     syncStepDone = syncStepDone,
                     actions = OnboardingActions(
                         onThemeChange = { mode ->
-                            viewModel.setTheme(mode)
-                            ThemeSwitchCoverActivity.switchNightMode(this, mode)
+                            if (viewModel.selectedTheme.value != mode) {
+                                ThemeSwitchCoverActivity.switchNightMode(this, mode) {
+                                    viewModel.setTheme(mode)
+                                }
+                            }
                         },
                         onColorSchemeChange = { name ->
                             val scheme = ColorScheme.entries.find { it.name == name }
                             if (scheme != null && viewModel.selectedColorScheme.value != scheme) {
-                                viewModel.setColorScheme(scheme)
-                                ThemeSwitchCoverActivity.recreateWithCover(this) { recreate() }
+                                ThemeSwitchCoverActivity.recreateWithCover(this) {
+                                    viewModel.setColorScheme(scheme)
+                                    recreate()
+                                }
                             }
                         },
                         onAmoledChange = { enabled ->
-                            viewModel.setAmoledTheme(enabled)
-                            ThemeSwitchCoverActivity.recreateWithCover(this) { recreate() }
+                            if (viewModel.isAmoledEnabled.value != enabled) {
+                                ThemeSwitchCoverActivity.recreateWithCover(this) {
+                                    viewModel.setAmoledTheme(enabled)
+                                    recreate()
+                                }
+                            }
                         },
                         onAmoledReset = { viewModel.setAmoledTheme(false) },
                         onSelectDestination = { router.showDirectorySelectDialog() },

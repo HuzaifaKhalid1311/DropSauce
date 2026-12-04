@@ -539,7 +539,7 @@
     <string name="tts_sleep_timer">Sleep timer</string>
     <string name="tts_sleep_timer_remaining">Sleep timer: %1$s</string>
     <string name="tts_sleep_timer_eoc">End of chapter</string>
-    <string name="app_icon_default">Blue</string>
+    <string name="app_icon_default">Adaptive</string>
     <string name="app_icon_mono">Mono</string>
     <string name="app_icon_static">Static</string>
     <string name="app_icon_themed">Themed</string>

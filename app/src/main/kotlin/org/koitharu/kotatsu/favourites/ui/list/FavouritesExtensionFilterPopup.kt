@@ -6,6 +6,7 @@ import android.view.View
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -116,14 +117,18 @@ private fun ExtensionFilterPopupOverlay(
 			modifier = Modifier
 				.fillMaxWidth()
 				.heightIn(max = maxListHeight)
-				.verticalScroll(rememberScrollState()),
+				.verticalScroll(rememberScrollState())
+				.padding(horizontal = 12.dp),
 		) {
-			liveFilter.options.forEach { option ->
+			val count = liveFilter.options.size
+			liveFilter.options.forEachIndexed { index, option ->
 				val name = option.mangaSource.name
 				val isChecked = name in selectedNames
 				val title = remember(context, option) { option.getPopupTitle(context) }
 				val fallback = painterResource(option.iconResId)
 				FilterPopupCheckboxRow(
+					index = index,
+					count = count,
 					title = title,
 					isChecked = isChecked,
 					onClick = {

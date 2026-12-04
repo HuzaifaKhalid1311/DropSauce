@@ -422,7 +422,7 @@ private fun QuickFilterChip(
 		modifier = Modifier
 			.height(chipHeight)
 			.then(
-				if (model.data is ExtensionFilter) {
+				if (isPopupChip) {
 					Modifier.onGloballyPositioned { coordsHolder[0] = it }
 				} else {
 					Modifier

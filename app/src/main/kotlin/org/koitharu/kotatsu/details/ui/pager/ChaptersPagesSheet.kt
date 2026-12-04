@@ -72,13 +72,7 @@ class ChaptersPagesSheet : BaseAdaptiveSheet<SheetChaptersPagesBinding>(),
 	}
 
 	override fun onCreateViewBinding(inflater: LayoutInflater, container: ViewGroup?): SheetChaptersPagesBinding {
-		// As a popup the sheet is a lighter surface, so its tab indicator and toolbar pill go a tone up.
-		val themedInflater = if (showsDialog) {
-			inflater.cloneInContext(ContextThemeWrapper(inflater.context, R.style.ThemeOverlay_Kotatsu_RaisedContainers))
-		} else {
-			inflater
-		}
-		return SheetChaptersPagesBinding.inflate(themedInflater, container, false)
+		return SheetChaptersPagesBinding.inflate(detailsSheetInflater(inflater), container, false)
 	}
 
 	override fun onViewBindingCreated(binding: SheetChaptersPagesBinding, savedInstanceState: Bundle?) {
@@ -301,11 +295,21 @@ class ChaptersPagesSheet : BaseAdaptiveSheet<SheetChaptersPagesBinding>(),
 
 	companion object {
 
-		/** The sheet's surface: a lighter container tone as a popup, the screen's own background as the tablet pane. */
+		/** As a popup the sheet sits on surfaceContainer, so pills and grid cards inside it step up one tone. */
+		fun Fragment.detailsSheetInflater(inflater: LayoutInflater): LayoutInflater {
+			val sheet = this as? ChaptersPagesSheet ?: parentFragment as? ChaptersPagesSheet
+			return if (sheet?.showsDialog == true) {
+				inflater.cloneInContext(ContextThemeWrapper(inflater.context, R.style.ThemeOverlay_Kotatsu_RaisedContainers))
+			} else {
+				inflater
+			}
+		}
+
+		/** The sheet's surface: surfaceContainer as a popup, the screen's own background as the tablet pane. */
 		fun Fragment.detailsSheetSurfaceColor(): Int {
 			val sheet = this as? ChaptersPagesSheet ?: parentFragment as? ChaptersPagesSheet
 			return requireActivity().getThemeColor(
-				if (sheet?.dialog != null) materialR.attr.colorSurfaceContainerLow else android.R.attr.colorBackground,
+				if (sheet?.dialog != null) materialR.attr.colorSurfaceContainer else android.R.attr.colorBackground,
 			)
 		}
 

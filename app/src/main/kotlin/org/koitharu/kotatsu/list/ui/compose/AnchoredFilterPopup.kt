@@ -9,10 +9,12 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -24,7 +26,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -41,7 +42,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -55,7 +55,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
@@ -75,6 +74,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.ui.dialog.expressiveGroupItemShape
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
 import org.koitharu.kotatsu.list.domain.ListFilterOption
@@ -83,7 +83,7 @@ import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import kotlin.math.roundToInt
 
 private val PopupMaxWidth = 320.dp
-private val PopupMinWidth = 188.dp
+private val PopupMinWidth = 216.dp
 private val PopupCorner = 24.dp
 private val PopupEdgeMargin = 12.dp
 private val PopupAnchorGap = 4.dp
@@ -167,47 +167,15 @@ fun AnchoredCheckboxFilterPopup(
 
 	val marginPx = with(density) { PopupEdgeMargin.toPx() }
 	val gapPx = with(density) { PopupAnchorGap.toPx() }
-	val originHolder = remember { arrayOf(Offset.Zero) }
-	var overlayW by remember { mutableIntStateOf(0) }
-	var overlayH by remember { mutableIntStateOf(0) }
+	var origin by remember { mutableStateOf(Offset.Zero) }
 	val cardRectHolder = remember { arrayOf(AndroidRect()) }
 
-	val safeLeft = safeArea.left + marginPx
-	val safeRight = (overlayW - safeArea.right - marginPx).coerceAtLeast(safeLeft + 1f)
-	val safeTop = safeArea.top + marginPx
-	val safeBottom = (overlayH - safeArea.bottom - marginPx).coerceAtLeast(safeTop + 1f)
-	val availWidthDp = if (overlayW > 0) {
-		with(density) { (safeRight - safeLeft).toDp() }.coerceAtMost(PopupMaxWidth).coerceAtLeast(PopupMinWidth)
-	} else {
-		PopupMaxWidth
-	}
-
-	val localAnchorTop = anchor.top - originHolder[0].y
-	val localAnchorBottom = anchor.bottom - originHolder[0].y
-	val spaceBelow = (safeBottom - (localAnchorBottom + gapPx)).coerceAtLeast(0f)
-	val spaceAbove = ((localAnchorTop - gapPx) - safeTop).coerceAtLeast(0f)
-	val openBelow = spaceBelow >= spaceAbove || spaceBelow >= with(density) { 200.dp.toPx() }
-	val maxListHeightDp = if (overlayH > 0) {
-		val verticalSpace = if (openBelow) spaceBelow else spaceAbove
-		val reservedPx = with(density) { 112.dp.toPx() }
-		with(density) { (verticalSpace - reservedPx).coerceAtLeast(96.dp.toPx()).toDp() }
-			.coerceAtMost(PopupListMaxHeight)
-	} else {
-		PopupListMaxHeight
-	}
-
-	val pivotX = if (isRtl) 0.9f else 0.1f
-	val pivotY = if (openBelow) 0f else 1f
-
-	Box(
+	BoxWithConstraints(
 		modifier = Modifier
 			.fillMaxSize()
-			.onSizeChanged {
-				overlayW = it.width
-				overlayH = it.height
-			}
 			.onGloballyPositioned { coords ->
-				originHolder[0] = coords.positionInWindow()
+				val pos = coords.positionInWindow()
+				if (origin != pos) origin = pos
 			}
 			.pointerInput(Unit) {
 				awaitEachGesture {
@@ -222,12 +190,40 @@ fun AnchoredCheckboxFilterPopup(
 				}
 			},
 	) {
+		val overlayW = constraints.maxWidth
+		val overlayH = constraints.maxHeight
+		val safeLeft = safeArea.left + marginPx
+		val safeRight = (overlayW - safeArea.right - marginPx).coerceAtLeast(safeLeft + 1f)
+		val safeTop = safeArea.top + marginPx
+		val safeBottom = (overlayH - safeArea.bottom - marginPx).coerceAtLeast(safeTop + 1f)
+		val availWidthDp = if (overlayW > 0) {
+			with(density) { (safeRight - safeLeft).toDp() }.coerceAtMost(PopupMaxWidth).coerceAtLeast(PopupMinWidth)
+		} else {
+			PopupMaxWidth
+		}
+
+		val localAnchorTop = anchor.top - origin.y
+		val localAnchorBottom = anchor.bottom - origin.y
+		val spaceBelow = (safeBottom - (localAnchorBottom + gapPx)).coerceAtLeast(0f)
+		val spaceAbove = ((localAnchorTop - gapPx) - safeTop).coerceAtLeast(0f)
+		val openBelow = spaceBelow >= spaceAbove || spaceBelow >= with(density) { 200.dp.toPx() }
+		val maxListHeightDp = if (overlayH > 0) {
+			val verticalSpace = if (openBelow) spaceBelow else spaceAbove
+			val reservedPx = with(density) { 120.dp.toPx() }
+			with(density) { (verticalSpace - reservedPx).coerceAtLeast(96.dp.toPx()).toDp() }
+				.coerceAtMost(PopupListMaxHeight)
+		} else {
+			PopupListMaxHeight
+		}
+
+		val pivotX = if (isRtl) 0.9f else 0.1f
+		val pivotY = if (openBelow) 0f else 1f
+
 		Box(
 			modifier = Modifier
 				.layout { measurable, constraints ->
 					val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
 					layout(placeable.width, placeable.height) {
-						val origin = originHolder[0]
 						val anchorStartX = if (isRtl) {
 							anchor.right - origin.x - placeable.width
 						} else {
@@ -268,7 +264,7 @@ fun AnchoredCheckboxFilterPopup(
 					modifier = Modifier
 						.width(IntrinsicSize.Max)
 						.widthIn(min = PopupMinWidth, max = availWidthDp)
-						.padding(top = 12.dp, bottom = 10.dp),
+						.padding(top = 12.dp, bottom = 12.dp),
 				) {
 					Text(
 						text = stringResource(titleResId),
@@ -280,6 +276,8 @@ fun AnchoredCheckboxFilterPopup(
 						overflow = TextOverflow.Ellipsis,
 						modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
 					)
+
+					Spacer(Modifier.height(6.dp))
 
 					if (isLoading) {
 						Box(
@@ -294,12 +292,13 @@ fun AnchoredCheckboxFilterPopup(
 						rows(maxListHeightDp)
 					}
 
-					Spacer(Modifier.height(6.dp))
+					Spacer(Modifier.height(10.dp))
 
 					FilledTonalButton(
 						onClick = {
 							haptic(HapticEffect.TOGGLE_OFF)
 							onResetClick()
+							dismiss()
 						},
 						enabled = resetEnabled,
 						shapes = ButtonDefaults.shapes(),
@@ -323,18 +322,22 @@ fun AnchoredCheckboxFilterPopup(
 
 @Composable
 fun FilterPopupCheckboxRow(
+	index: Int,
+	count: Int,
 	title: String,
 	isChecked: Boolean,
 	onClick: () -> Unit,
 	leading: (@Composable RowScope.() -> Unit)? = null,
 ) {
 	val colors = MaterialTheme.colorScheme
+	val shape = expressiveGroupItemShape(index, count)
 	Row(
 		modifier = Modifier
+			.padding(top = if (index > 0) 2.dp else 0.dp)
 			.fillMaxWidth()
-			.heightIn(min = 44.dp)
-			.padding(horizontal = 6.dp)
-			.clip(RoundedCornerShape(14.dp))
+			.heightIn(min = 48.dp)
+			.clip(shape)
+			.background(colors.background)
 			.clickable(
 				role = Role.Checkbox,
 				onClick = onClick,
@@ -342,12 +345,17 @@ fun FilterPopupCheckboxRow(
 			.semantics {
 				toggleableState = if (isChecked) ToggleableState.On else ToggleableState.Off
 			}
-			.padding(horizontal = 10.dp, vertical = 8.dp),
+			.padding(horizontal = 14.dp, vertical = 10.dp),
 		verticalAlignment = Alignment.CenterVertically,
 	) {
+		Checkbox(
+			checked = isChecked,
+			onCheckedChange = null,
+		)
+		Spacer(Modifier.width(12.dp))
 		if (leading != null) {
 			leading()
-			Spacer(Modifier.width(12.dp))
+			Spacer(Modifier.width(10.dp))
 		}
 		Text(
 			text = title,
@@ -358,12 +366,6 @@ fun FilterPopupCheckboxRow(
 			softWrap = false,
 			overflow = TextOverflow.Ellipsis,
 			modifier = Modifier.weight(1f),
-		)
-		Spacer(Modifier.width(12.dp))
-		Checkbox(
-			checked = isChecked,
-			onCheckedChange = null,
-			modifier = Modifier.size(20.dp),
 		)
 	}
 }
@@ -399,12 +401,16 @@ fun showCategoryFilterPopup(
 				modifier = Modifier
 					.fillMaxWidth()
 					.heightIn(max = maxListHeight)
-					.verticalScroll(rememberScrollState()),
+					.verticalScroll(rememberScrollState())
+					.padding(horizontal = 12.dp),
 			) {
-				filter.options.forEach { option ->
+				val count = filter.options.size
+				filter.options.forEachIndexed { index, option ->
 					val id = option.category.id
 					val isChecked = id in selectedIds
 					FilterPopupCheckboxRow(
+						index = index,
+						count = count,
 						title = option.category.title,
 						isChecked = isChecked,
 						onClick = {

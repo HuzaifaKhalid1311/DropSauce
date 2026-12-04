@@ -39,7 +39,7 @@ class UpdatesListQuickFilter @Inject constructor(
 			.filterTo(LinkedHashSet()) { it.category.id in selectedCategoryIds }
 		return listOf(
 			ChipsView.ChipModel(
-				icon = R.drawable.ic_feed_category_filter,
+				icon = R.drawable.ic_heart,
 				isChecked = selectedCategories.isNotEmpty(),
 				isCheckedIconVisible = false,
 				isIconOnly = true,
