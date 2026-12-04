@@ -7,7 +7,7 @@
 - Start over button in Link your library to cancel and reset a run
 
 ### Improved
-- Feed has one category popup and a manga/novel filter instead of extension chips
+- Feed has one category popup, a manga/novel filter and an on-device filter
 - Bottom bar blur fades out cleanly at the end of lists
 - Static app icon set as the default for everyone
 - Faster, smoother theme switching in settings and initial setup

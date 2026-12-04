@@ -4,6 +4,7 @@ import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
 import com.hannesdorfmann.adapterdelegates4.dsl.adapterDelegateViewBinding
 import org.koitharu.kotatsu.R
@@ -60,7 +61,7 @@ fun chapterListItemAD(
 				} else {
 					null
 				}
-				binding.textViewTitle.setTextColor(context.getThemeColorStateList(android.R.attr.textColorPrimary))
+				binding.textViewTitle.setTextColor(context.getThemeColor(materialR.attr.colorOnSurfaceVariant))
 				binding.textViewDescription.setTextColor(context.getThemeColorStateList(materialR.attr.colorOutline))
 				binding.textViewTitle.typeface = Typeface.DEFAULT
 				binding.textViewDescription.typeface = Typeface.DEFAULT
@@ -71,8 +72,12 @@ fun chapterListItemAD(
 				binding.viewCurrentIndicator.background = null
 				binding.viewCurrentIndicator.isVisible = false
 				binding.textViewTitle.drawableStart = null
-				binding.textViewTitle.setTextColor(context.getThemeColorStateList(android.R.attr.textColorHint))
-				binding.textViewDescription.setTextColor(context.getThemeColorStateList(android.R.attr.textColorHint))
+				val readColor = ColorUtils.setAlphaComponent(
+					context.getThemeColor(materialR.attr.colorOnSurfaceVariant),
+					120,
+				)
+				binding.textViewTitle.setTextColor(readColor)
+				binding.textViewDescription.setTextColor(readColor)
 				binding.textViewTitle.typeface = Typeface.DEFAULT
 				binding.textViewDescription.typeface = Typeface.DEFAULT
 				binding.textViewTitle.textSize = 16f

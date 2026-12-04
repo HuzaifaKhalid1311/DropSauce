@@ -14,7 +14,9 @@ class UpdatesListQuickFilter @Inject constructor(
 	settings: AppSettings,
 ) : MangaListQuickFilter(settings) {
 
-	override suspend fun getAvailableFilterOptions(): List<ListFilterOption> = emptyList()
+	override suspend fun getAvailableFilterOptions(): List<ListFilterOption> = listOf(
+		ListFilterOption.Downloaded,
+	)
 
 	override suspend fun getAdditionalChips(
 		selectedOptions: Set<ListFilterOption>,

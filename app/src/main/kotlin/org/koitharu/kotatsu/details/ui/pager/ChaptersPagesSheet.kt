@@ -7,7 +7,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import androidx.appcompat.view.ActionMode
-import androidx.appcompat.view.ContextThemeWrapper
 import androidx.fragment.app.Fragment
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnLayout
@@ -72,7 +71,7 @@ class ChaptersPagesSheet : BaseAdaptiveSheet<SheetChaptersPagesBinding>(),
 	}
 
 	override fun onCreateViewBinding(inflater: LayoutInflater, container: ViewGroup?): SheetChaptersPagesBinding {
-		return SheetChaptersPagesBinding.inflate(detailsSheetInflater(inflater), container, false)
+		return SheetChaptersPagesBinding.inflate(inflater, container, false)
 	}
 
 	override fun onViewBindingCreated(binding: SheetChaptersPagesBinding, savedInstanceState: Bundle?) {
@@ -295,22 +294,9 @@ class ChaptersPagesSheet : BaseAdaptiveSheet<SheetChaptersPagesBinding>(),
 
 	companion object {
 
-		/** As a popup the sheet sits on surfaceContainerLow, so pills and grid cards inside it step up one tone. */
-		fun Fragment.detailsSheetInflater(inflater: LayoutInflater): LayoutInflater {
-			val sheet = this as? ChaptersPagesSheet ?: parentFragment as? ChaptersPagesSheet
-			return if (sheet?.showsDialog == true) {
-				inflater.cloneInContext(ContextThemeWrapper(inflater.context, R.style.ThemeOverlay_Kotatsu_RaisedContainers))
-			} else {
-				inflater
-			}
-		}
-
-		/** The sheet's surface: surfaceContainerLow as a popup, the screen's own background as the tablet pane. */
+		/** The sheet's surface: colorSurface for both the modal popup and the embedded tablet pane. */
 		fun Fragment.detailsSheetSurfaceColor(): Int {
-			val sheet = this as? ChaptersPagesSheet ?: parentFragment as? ChaptersPagesSheet
-			return requireActivity().getThemeColor(
-				if (sheet?.dialog != null) materialR.attr.colorSurfaceContainerLow else android.R.attr.colorBackground,
-			)
+			return requireActivity().getThemeColor(materialR.attr.colorSurface)
 		}
 
 		const val TAB_CHAPTERS = 0

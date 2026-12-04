@@ -32,7 +32,6 @@ import coil3.transform.RoundedCornersTransformation
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipDrawable
 import com.google.android.material.chip.ChipGroup
-import com.google.android.material.shape.ShapeAppearanceModel
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.image.ChipIconTarget
@@ -151,7 +150,6 @@ class ChipsView @JvmOverloads constructor(
 
 		private val defaultStrokeColor: ColorStateList?
 		private val defaultTextColor: ColorStateList?
-		private val defaultShapeAppearance: ShapeAppearanceModel
 		private var defaultChipStartPadding = 0f
 		private var defaultChipEndPadding = 0f
 		private var defaultIconStartPadding = 0f
@@ -169,7 +167,6 @@ class ChipsView @JvmOverloads constructor(
 			val drawable = ChipDrawable.createFromAttributes(context, null, 0, chipStyle)
 			setChipDrawable(drawable)
 			defaultStrokeColor = chipStrokeColor
-			defaultShapeAppearance = shapeAppearanceModel
 			// ChipDrawable ignores android:textColor on the style (it only reads android:textAppearance),
 			// so resolve android:textColor from chipStyle directly to pick up filter text selectors.
 			val textColorAttrs = context.obtainStyledAttributes(chipStyle, intArrayOf(android.R.attr.textColor))
@@ -243,11 +240,9 @@ class ChipsView @JvmOverloads constructor(
 			if (model.isChecked) {
 				isCheckable = true
 				isChecked = true
-				shapeAppearanceModel = defaultShapeAppearance.withCornerSize(defaultChipMinHeight / 2f)
 			} else {
 				isChecked = false
 				isCheckable = false
-				shapeAppearanceModel = defaultShapeAppearance
 			}
 			if (model.tint == 0) {
 				chipStrokeColor = defaultStrokeColor

@@ -2,6 +2,7 @@ package org.koitharu.kotatsu.details.ui.adapter
 
 import android.content.res.ColorStateList
 import android.graphics.Typeface
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
 import com.hannesdorfmann.adapterdelegates4.dsl.adapterDelegateViewBinding
 import org.koitharu.kotatsu.core.ui.list.AdapterDelegateClickListenerAdapter
@@ -44,13 +45,15 @@ fun chapterGridItemAD(
 
 			item.isUnread -> {
 				binding.root.setCardBackgroundColor(context.getThemeColor(materialR.attr.colorSurfaceContainer))
-				binding.textViewTitle.setTextColor(context.getThemeColorStateList(android.R.attr.textColorPrimary))
+				binding.textViewTitle.setTextColor(context.getThemeColor(materialR.attr.colorOnSurfaceVariant))
 				binding.textViewTitle.typeface = Typeface.DEFAULT
 			}
 
 			else -> {
 				binding.root.setCardBackgroundColor(context.getThemeColor(materialR.attr.colorSurfaceContainer))
-				binding.textViewTitle.setTextColor(context.getThemeColorStateList(android.R.attr.textColorHint))
+				binding.textViewTitle.setTextColor(
+					ColorUtils.setAlphaComponent(context.getThemeColor(materialR.attr.colorOnSurfaceVariant), 120),
+				)
 				binding.textViewTitle.typeface = Typeface.DEFAULT
 			}
 		}

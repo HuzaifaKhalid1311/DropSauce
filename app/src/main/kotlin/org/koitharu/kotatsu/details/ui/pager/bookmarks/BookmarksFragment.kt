@@ -36,8 +36,6 @@ import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.core.util.ext.systemBarsInsets
 import org.koitharu.kotatsu.databinding.FragmentMangaBookmarksBinding
-import org.koitharu.kotatsu.details.ui.DetailsViewModel
-import org.koitharu.kotatsu.details.ui.pager.ChaptersPagesSheet.Companion.detailsSheetInflater
 import org.koitharu.kotatsu.details.ui.pager.ChaptersPagesSheet.Companion.detailsSheetSurfaceColor
 import org.koitharu.kotatsu.details.ui.pager.ChaptersPagesViewModel
 import org.koitharu.kotatsu.local.data.isEpub
@@ -83,7 +81,7 @@ class BookmarksFragment : BaseFragment<FragmentMangaBookmarksBinding>(),
 	}
 
 	override fun onCreateViewBinding(inflater: LayoutInflater, container: ViewGroup?): FragmentMangaBookmarksBinding {
-		return FragmentMangaBookmarksBinding.inflate(detailsSheetInflater(inflater), container, false)
+		return FragmentMangaBookmarksBinding.inflate(inflater, container, false)
 	}
 
 	override fun onViewBindingCreated(binding: FragmentMangaBookmarksBinding, savedInstanceState: Bundle?) {
@@ -123,7 +121,6 @@ class BookmarksFragment : BaseFragment<FragmentMangaBookmarksBinding>(),
 	}
 
 	private fun applyDetailsSheetBackground(binding: FragmentMangaBookmarksBinding) {
-		if (activityViewModel !is DetailsViewModel) return
 		binding.root.setBackgroundColor(detailsSheetSurfaceColor())
 	}
 
