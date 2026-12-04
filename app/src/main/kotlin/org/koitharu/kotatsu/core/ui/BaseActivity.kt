@@ -135,7 +135,7 @@ abstract class BaseActivity<B : ViewBinding> :
 	 * navigation and configuration changes (rotation) don't set the flag, so they're unaffected.
 	 */
 	private fun maybePlayRecreateFadeIn() {
-		if (!ActivityRecreationHandle.isAnimatedRecreateInProgress || ActivityRecreationHandle.isCoverRecreateInProgress) {
+		if (!ActivityRecreationHandle.isAnimatedRecreateInProgress) {
 			return
 		}
 		val decor = window.decorView

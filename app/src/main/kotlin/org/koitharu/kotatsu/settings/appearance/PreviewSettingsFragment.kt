@@ -77,7 +77,6 @@ import org.koitharu.kotatsu.details.ui.FavouriteButton
 import org.koitharu.kotatsu.details.ui.Pill
 import org.koitharu.kotatsu.details.ui.SCREEN_PADDING
 import org.koitharu.kotatsu.details.ui.SectionCard
-import org.koitharu.kotatsu.details.ui.dockGlow
 import org.koitharu.kotatsu.details.ui.luminanceIsLight
 import org.koitharu.kotatsu.parsers.model.MangaState
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
@@ -344,8 +343,7 @@ private fun PreviewScreen(centered: Boolean, backdrop: Boolean, blurAmount: Int)
 		Column(
 			modifier = Modifier
 				.align(Alignment.BottomEnd)
-				.padding(end = SCREEN_PADDING, bottom = NAV_BAR + 16.dp)
-				.dockGlow(scheme.surface),
+				.padding(end = SCREEN_PADDING, bottom = NAV_BAR + 16.dp),
 			horizontalAlignment = Alignment.End,
 			verticalArrangement = Arrangement.spacedBy(12.dp),
 		) {

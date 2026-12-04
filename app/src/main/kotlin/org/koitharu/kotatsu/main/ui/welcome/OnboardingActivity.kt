@@ -167,18 +167,14 @@ class OnboardingActivity : BaseActivity<ActivityOnboardingBinding>() {
                         onColorSchemeChange = { name ->
                             val scheme = ColorScheme.entries.find { it.name == name }
                             if (scheme != null && viewModel.selectedColorScheme.value != scheme) {
-                                ThemeSwitchCoverActivity.recreateWithCover(this) {
-                                    viewModel.setColorScheme(scheme)
-                                    recreate()
-                                }
+                                viewModel.setColorScheme(scheme)
+                                recreate()
                             }
                         },
                         onAmoledChange = { enabled ->
                             if (viewModel.isAmoledEnabled.value != enabled) {
-                                ThemeSwitchCoverActivity.recreateWithCover(this) {
-                                    viewModel.setAmoledTheme(enabled)
-                                    recreate()
-                                }
+                                viewModel.setAmoledTheme(enabled)
+                                recreate()
                             }
                         },
                         onAmoledReset = { viewModel.setAmoledTheme(false) },

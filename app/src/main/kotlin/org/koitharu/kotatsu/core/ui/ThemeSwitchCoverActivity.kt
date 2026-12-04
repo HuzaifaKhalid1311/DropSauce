@@ -30,8 +30,8 @@ import kotlin.math.hypot
 import kotlin.math.max
 
 /**
- * Covers the restart caused by a light/dark, color-scheme, or OLED switch and reveals the rebuilt
- * screen underneath with an expanding circular wave originating from the tapped control.
+ * Covers the restart caused by a light/dark theme switch and reveals the rebuilt screen underneath
+ * with an expanding circular wave originating from the tapped control.
  */
 class ThemeSwitchCoverActivity : Activity() {
 
@@ -243,11 +243,6 @@ class ThemeSwitchCoverActivity : Activity() {
 				onBeforeApply?.invoke()
 				appContext.applyNightMode(mode)
 			}
-		}
-
-		/** Runs [onRecreate] (e.g. color scheme or AMOLED change) behind a circular reveal cover. */
-		fun recreateWithCover(activity: Activity, onRecreate: () -> Unit) {
-			launchWithCover(activity, onRecreate)
 		}
 
 		private fun launchWithCover(activity: Activity, action: () -> Unit) {

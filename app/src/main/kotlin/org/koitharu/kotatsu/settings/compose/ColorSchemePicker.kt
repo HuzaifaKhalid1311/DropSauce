@@ -28,17 +28,13 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.core.prefs.ColorScheme
-import org.koitharu.kotatsu.core.ui.ThemeSwitchCoverActivity
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
 import com.google.android.material.R as materialR
@@ -121,25 +117,15 @@ private fun ColorSchemeCard(
 		label = "cardBorderColor",
 	)
 	val border = BorderStroke(if (selected) 2.dp else 1.dp, borderColor)
-	val centerHolder = remember { arrayOf(Offset.Unspecified) }
 
 	Column(
 		modifier = Modifier
 			.width(96.dp)
-			.onGloballyPositioned { coords ->
-				centerHolder[0] = coords.boundsInWindow().center
-			}
 			.clickable(
 				interactionSource = null,
 				indication = null,
 				enabled = enabled,
-				onClick = {
-					val c = centerHolder[0]
-					if (c != Offset.Unspecified) {
-						ThemeSwitchCoverActivity.recordRevealOrigin(c.x, c.y)
-					}
-					onClick()
-				},
+				onClick = onClick,
 			),
 		horizontalAlignment = Alignment.CenterHorizontally,
 	) {
