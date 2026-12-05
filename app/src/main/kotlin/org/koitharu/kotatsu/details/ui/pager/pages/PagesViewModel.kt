@@ -123,8 +123,9 @@ class PagesViewModel @Inject constructor(
 		try {
 			val currentState = state.firstNotNull()
 			val currentId = (if (isNext) chaptersLoader.last() else chaptersLoader.first()).chapterId
-			chaptersLoader.loadPrevNextChapter(currentState.details, currentId, isNext)
-			updateList(currentState.readerState)
+			if (chaptersLoader.loadPrevNextChapter(currentState.details, currentId, isNext)) {
+				updateList(currentState.readerState)
+			}
 		} finally {
 			indicator.value = false
 		}

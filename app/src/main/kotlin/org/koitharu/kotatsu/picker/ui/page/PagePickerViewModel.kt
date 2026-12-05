@@ -78,8 +78,9 @@ class PagePickerViewModel @Inject constructor(
 			isLoadingDown.value = true
 			try {
 				val currentId = chaptersLoader.last().chapterId
-				chaptersLoader.loadPrevNextChapter(manga.firstNotNull(), currentId, isNext = true)
-				updateList()
+				if (chaptersLoader.loadPrevNextChapter(manga.firstNotNull(), currentId, isNext = true)) {
+					updateList()
+				}
 			} finally {
 				isLoadingDown.value = false
 			}

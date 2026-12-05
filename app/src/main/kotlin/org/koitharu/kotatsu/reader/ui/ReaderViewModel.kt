@@ -652,8 +652,9 @@ class ReaderViewModel @Inject constructor(
         val prevJob = loadingJob
         loadingJob = launchLoadingJob(Dispatchers.Default) {
             prevJob?.join()
-            chaptersLoader.loadPrevNextChapter(mangaDetails.requireValue(), currentId, isNext)
-            content.value = ReaderContent(chaptersLoader.snapshot(), null)
+            if (chaptersLoader.loadPrevNextChapter(mangaDetails.requireValue(), currentId, isNext)) {
+                content.value = ReaderContent(chaptersLoader.snapshot(), null)
+            }
         }
     }
 

@@ -15,6 +15,7 @@
 - F-Droid build explains why Google Drive sync is GitHub-only
 
 ### Fixed
+- Reader and pages list getting stuck reloading on short chapters between long ones
 - Bulk tracking sometimes picking an unrelated title over exact matches
 - Tapping a distant category tab in favourites skipping the swipe animation
 - Filter chips in the chapters list using the wrong colors
