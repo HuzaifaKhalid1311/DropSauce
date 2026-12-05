@@ -295,8 +295,8 @@
     <string name="reset_filter">Reset filter</string>
     <string name="no_filters_available">This source has no filters</string>
     <string name="enter_name">Enter name</string>
-    <string name="pinned_sources_only">Pinned sources only</string>
-    <string name="local_library_only">Local library only</string>
+    <string name="pinned_sources_only">Pinned sources</string>
+    <string name="local_library_only">Local library</string>
     <string name="never">Never</string>
     <string name="only_using_wifi">Only on Wi-Fi</string>
     <string name="always">Always</string>
@@ -1475,4 +1475,12 @@
     <string name="moved_to_category">Moved to %s</string>
     <string name="added_to_category">Added to %s</string>
     <string name="already_in_category">Already in %s</string>
+    <string name="open_link">Open link</string>
+    <string name="search_matches">Matching titles</string>
+    <string name="search_progress">Searching %1$d/%2$d</string>
+    <string name="clear_filters">Clear filters</string>
+    <plurals name="search_results_total">
+        <item quantity="one">%d result</item>
+        <item quantity="other">%d results</item>
+    </plurals>
 </resources>

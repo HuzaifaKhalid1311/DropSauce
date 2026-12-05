@@ -137,6 +137,7 @@ import coil3.ImageLoader
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.exceptions.resolve.CaptchaHandler.Companion.suppressCaptchaErrors
@@ -1051,6 +1052,7 @@ internal fun PagerSwitcherPill(
 	onLongClick: (() -> Unit)? = null,
 ) {
 	val scope = rememberCoroutineScope()
+	val scrollJobHolder = remember { arrayOf<Job?>(null) }
 	val haptic = rememberHapticEffect()
 	val colors = MaterialTheme.colorScheme
 	val motion = MaterialTheme.motionScheme
@@ -1126,7 +1128,16 @@ internal fun PagerSwitcherPill(
 								onClick = {
 									if (pagerState.currentPage != index || pagerState.currentPageOffsetFraction != 0f) {
 										haptic(HapticEffect.LIGHT_CLICK)
-										scope.launch { pagerState.animateScrollToPage(index) }
+										scrollJobHolder[0]?.cancel()
+										scrollJobHolder[0] = scope.launch {
+											pagerState.animateScrollToPage(
+												page = index,
+												animationSpec = spring(
+													dampingRatio = Spring.DampingRatioNoBouncy,
+													stiffness = Spring.StiffnessMedium,
+												),
+											)
+										}
 									}
 								},
 							)

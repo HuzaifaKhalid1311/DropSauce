@@ -7,6 +7,7 @@
 - Start over button in Link your library to cancel and reset a run
 
 ### Improved
+- Redesigned search and search results, with live search progress and swipeable manga/novels
 - Feed has one category popup, a manga/novel filter and an on-device filter
 - Bottom bar blur fades out cleanly at the end of lists
 - Bolder, sharper header font on top bars, details, stats and hero screens

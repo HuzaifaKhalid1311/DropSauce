@@ -1,7 +1,6 @@
 package org.koitharu.kotatsu.search.ui.multi
 
 import androidx.collection.ArraySet
-import androidx.collection.LongSet
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -9,16 +8,18 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withTimeoutOrNull
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.LocalMangaSource
 import org.koitharu.kotatsu.core.model.UnknownMangaSource
@@ -26,18 +27,13 @@ import org.koitharu.kotatsu.core.model.isNovelSource
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.ListMode
+import org.koitharu.kotatsu.core.prefs.observeAsStateFlow
 import org.koitharu.kotatsu.core.ui.BaseViewModel
-import org.koitharu.kotatsu.core.util.ext.append
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.explore.data.MangaSourcesRepository
 import org.koitharu.kotatsu.favourites.domain.FavouritesRepository
 import org.koitharu.kotatsu.history.data.HistoryRepository
 import org.koitharu.kotatsu.list.domain.MangaListMapper
-import org.koitharu.kotatsu.list.ui.model.EmptyState
-import org.koitharu.kotatsu.list.ui.model.ListHeader
-import org.koitharu.kotatsu.list.ui.model.ListModel
-import org.koitharu.kotatsu.list.ui.model.LoadingFooter
-import org.koitharu.kotatsu.list.ui.model.LoadingState
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
@@ -46,10 +42,27 @@ import org.koitharu.kotatsu.search.domain.SearchV2Helper
 import javax.inject.Inject
 
 private const val MAX_PARALLELISM = 4
+private const val SOURCE_SEARCH_TIMEOUT_MS = 15_000L
+
+data class SearchScopeState(
+	val exactSections: List<SearchResultsListModel> = emptyList(),
+	val fallbackSections: List<SearchResultsListModel> = emptyList(),
+	val isSearching: Boolean = false,
+	val hasSearched: Boolean = false,
+	val completedSources: Int = 0,
+	val totalSources: Int = 0,
+) {
+
+	val isEmpty: Boolean
+		get() = exactSections.isEmpty() && fallbackSections.isEmpty()
+
+	val totalResultCount: Int
+		get() = exactSections.sumOf { it.list.size } + fallbackSections.sumOf { it.list.size }
+}
 
 @HiltViewModel
 class SearchViewModel @Inject constructor(
-	savedStateHandle: SavedStateHandle,
+	private val savedStateHandle: SavedStateHandle,
 	private val mangaListMapper: MangaListMapper,
 	private val searchHelperFactory: SearchV2Helper.Factory,
 	private val sourcesRepository: MangaSourcesRepository,
@@ -58,167 +71,300 @@ class SearchViewModel @Inject constructor(
 	private val settings: AppSettings,
 ) : BaseViewModel() {
 
-	val query = savedStateHandle.get<String>(AppRouter.KEY_QUERY).orEmpty()
-	val kind = savedStateHandle.get<SearchKind>(AppRouter.KEY_KIND) ?: SearchKind.SIMPLE
-	/** Manga vs novel sources. Picked from the chip row on this screen and remembered for next time. */
-	val novelScope = MutableStateFlow(settings.isGlobalSearchNovelScope)
-	private val isNovelScope: Boolean
-		get() = novelScope.value
+	val query: String = savedStateHandle.get<String>(AppRouter.KEY_QUERY).orEmpty()
 
-	private val pinnedOnly = MutableStateFlow(settings.isSearchPinnedOnly)
-	private val localOnly = MutableStateFlow(settings.isSearchLocalOnly)
-	private val results = MutableStateFlow<List<SearchResultsListModel>>(emptyList())
+	private val _kind = MutableStateFlow(savedStateHandle.get<SearchKind>(AppRouter.KEY_KIND) ?: SearchKind.SIMPLE)
+	val kind: StateFlow<SearchKind> = _kind.asStateFlow()
 
-	// Not `isLoading`: that StateFlow can flip true->false before this flow is even subscribed (a search
-	// with no sources finishes in microseconds), and the collector would then wait forever for a `true`
-	// that already happened, leaving the screen on its spinner.
-	private val isSearching = MutableStateFlow(true)
+	/** Manga vs novel sources. Picked from the gliding switcher pill and remembered for next time. */
+	private val _novelScope = MutableStateFlow(settings.isGlobalSearchNovelScope)
+	val novelScope: StateFlow<Boolean> = _novelScope.asStateFlow()
 
-	private var searchJob: Job? = null
+	private val _pinnedOnly = MutableStateFlow(settings.isSearchPinnedOnly)
+	val pinnedOnly: StateFlow<Boolean> = _pinnedOnly.asStateFlow()
 
-	/** Bumped per search so a cancelled run's cleanup cannot clear the flag of the run replacing it. */
-	private var searchGeneration = 0
+	private val _localOnly = MutableStateFlow(settings.isSearchLocalOnly)
+	val localOnly: StateFlow<Boolean> = _localOnly.asStateFlow()
 
-	/** Whether any search filter is on, for the toolbar badge. */
-	val hasActiveFilters: StateFlow<Boolean> = combine(pinnedOnly, localOnly) { pinned, local ->
-		pinned || local
-	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, false)
+	val gridScale: StateFlow<Float> = settings.observeAsStateFlow(
+		scope = viewModelScope + Dispatchers.Default,
+		key = AppSettings.KEY_GRID_SIZE,
+		valueProducer = { gridSize / 100f },
+	)
 
-	val list: StateFlow<List<ListModel>> = combine(
-		results,
-		isSearching,
-	) { list, loading ->
-		// Sources with no results are always hidden. In a genre search, extensions that really filtered by
-		// the genre come first; the ones that could only search its name as text go under a header.
-		val (exact, fallback) = list.filter { it.list.isNotEmpty() }.partition { !it.isGenreFallback }
-		val filteredList: List<ListModel> = if (fallback.isEmpty()) {
-			exact
-		} else {
-			exact + ListHeader(R.string.genre_text_search_results) + fallback
-		}
-		when {
-			filteredList.isEmpty() -> listOf(
-				when {
-					loading -> LoadingState
-					else -> EmptyState(
-						icon = R.drawable.ic_empty_common,
-						textPrimary = R.string.nothing_found,
-						textSecondary = R.string.text_search_holder_secondary,
-						actionStringRes = 0,
-					)
-				},
-			)
+	val isTitleTapToReadEnabled: StateFlow<Boolean> = settings.observeAsStateFlow(
+		scope = viewModelScope + Dispatchers.Default,
+		key = AppSettings.KEY_TITLE_TAP_TO_READ,
+		valueProducer = { isTitleTapToReadEnabled },
+	)
 
-			loading -> filteredList + LoadingFooter()
-			else -> filteredList
-		}
-	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, listOf(LoadingState))
+	private val _mangaState = MutableStateFlow(SearchScopeState())
+	val mangaState: StateFlow<SearchScopeState> = _mangaState.asStateFlow()
+
+	private val _novelState = MutableStateFlow(SearchScopeState())
+	val novelState: StateFlow<SearchScopeState> = _novelState.asStateFlow()
+
+	private var mangaJob: Job? = null
+	private var novelJob: Job? = null
+	@Volatile
+	private var mangaGeneration = 0
+	@Volatile
+	private var novelGeneration = 0
 
 	init {
-		doSearch()
+		startSearchForScope(isNovel = _novelScope.value)
 	}
 
-	fun getItems(ids: LongSet): Set<Manga> {
-		val snapshot = results.value
+	fun getItems(ids: Set<Long>): Set<Manga> {
 		val result = ArraySet<Manga>(ids.size)
-		snapshot.forEach { x ->
-			for (item in x.list) {
-				if (item.id in ids) {
-					result.add(item.manga)
+		fun collectFrom(sections: List<SearchResultsListModel>) {
+			for (section in sections) {
+				for (item in section.list) {
+					if (item.id in ids) {
+						result.add(item.manga)
+					}
 				}
 			}
 		}
+		collectFrom(_mangaState.value.exactSections)
+		collectFrom(_mangaState.value.fallbackSections)
+		collectFrom(_novelState.value.exactSections)
+		collectFrom(_novelState.value.fallbackSections)
 		return result
 	}
 
-	fun retry() {
-		searchJob?.cancel()
-		results.value = emptyList()
-		doSearch()
-	}
-
-	val isPinnedOnly: Boolean
-		get() = pinnedOnly.value
-
-	val isLocalOnly: Boolean
-		get() = localOnly.value
-
-	fun setPinnedOnly(value: Boolean) {
-		if (pinnedOnly.value != value) {
-			settings.isSearchPinnedOnly = value
-			pinnedOnly.value = value
-			retry()
+	fun setSearchKind(newKind: SearchKind) {
+		if (_kind.value != newKind) {
+			_kind.value = newKind
+			savedStateHandle[AppRouter.KEY_KIND] = newKind
+			restartAllScopes()
 		}
 	}
 
-	fun setNovelScope(value: Boolean) {
-		if (novelScope.value != value) {
-			settings.isGlobalSearchNovelScope = value
-			novelScope.value = value
-			retry()
+	fun setNovelScope(isNovel: Boolean) {
+		if (_novelScope.value != isNovel) {
+			settings.isGlobalSearchNovelScope = isNovel
+			_novelScope.value = isNovel
+		}
+		val targetState = scopeStateFlow(isNovel).value
+		if (!targetState.hasSearched && !targetState.isSearching) {
+			startSearchForScope(isNovel)
+		}
+	}
+
+	fun setPinnedOnly(value: Boolean) {
+		if (_pinnedOnly.value != value) {
+			settings.isSearchPinnedOnly = value
+			_pinnedOnly.value = value
+			restartAllScopes()
 		}
 	}
 
 	fun setLocalOnly(value: Boolean) {
-		if (localOnly.value != value) {
+		if (_localOnly.value != value) {
 			settings.isSearchLocalOnly = value
-			localOnly.value = value
-			retry()
+			_localOnly.value = value
+			restartAllScopes()
 		}
 	}
 
-	private fun doSearch() {
-		val prevJob = searchJob
-		val generation = ++searchGeneration
-		isSearching.value = true
-		searchJob = launchLoadingJob(Dispatchers.Default) {
+	fun clearFilters() {
+		var changed = false
+		if (_pinnedOnly.value) {
+			settings.isSearchPinnedOnly = false
+			_pinnedOnly.value = false
+			changed = true
+		}
+		if (_localOnly.value) {
+			settings.isSearchLocalOnly = false
+			_localOnly.value = false
+			changed = true
+		}
+		if (changed) {
+			restartAllScopes()
+		}
+	}
+
+	fun retryActiveScope() {
+		startSearchForScope(isNovel = _novelScope.value)
+	}
+
+	private fun restartAllScopes() {
+		mangaJob?.cancel()
+		novelJob?.cancel()
+		mangaGeneration++
+		novelGeneration++
+		_mangaState.value = SearchScopeState()
+		_novelState.value = SearchScopeState()
+		startSearchForScope(isNovel = _novelScope.value)
+	}
+
+	private fun scopeStateFlow(isNovel: Boolean): MutableStateFlow<SearchScopeState> =
+		if (isNovel) _novelState else _mangaState
+
+	private fun startSearchForScope(isNovel: Boolean) {
+		val currentQuery = query
+		val currentKind = _kind.value
+		val isPinned = _pinnedOnly.value
+		val isLocal = _localOnly.value
+		val stateFlow = scopeStateFlow(isNovel)
+
+		val prevJob: Job?
+		val generation: Int
+		if (isNovel) {
+			prevJob = novelJob
+			generation = ++novelGeneration
+		} else {
+			prevJob = mangaJob
+			generation = ++mangaGeneration
+		}
+
+		fun isCurrentGeneration(): Boolean =
+			if (isNovel) generation == novelGeneration else generation == mangaGeneration
+
+		stateFlow.value = SearchScopeState(
+			isSearching = true,
+			hasSearched = true,
+		)
+
+		val job = launchLoadingJob(Dispatchers.Default) {
 			prevJob?.cancelAndJoin()
 			try {
 				// Source requests start right away instead of after the local phase (a full storage
 				// scan with many downloads); their results still land below the local sections.
 				val localDone = CompletableDeferred<Unit>()
-				val remoteJobs = if (localOnly.value) {
+				val remoteSources = if (isLocal) {
 					emptyList()
 				} else {
-					val sources = if (pinnedOnly.value) {
+					val sources = if (isPinned) {
 						sourcesRepository.getPinnedSources().toList()
 					} else {
 						sourcesRepository.getEnabledSources()
-					}.filter { it.isNovelSource == isNovelScope }
+					}
+					sources.filter { it.isNovelSource == isNovel }
+				}
+
+				if (isCurrentGeneration()) {
+					stateFlow.update { it.copy(totalSources = remoteSources.size, completedSources = 0) }
+				}
+
+				val remoteJobs = if (remoteSources.isEmpty()) {
+					emptyList()
+				} else {
 					val semaphore = Semaphore(MAX_PARALLELISM)
-					sources.map { source ->
+					remoteSources.map { source ->
 						launch {
-							val result = semaphore.withPermit { searchSource(source) }
-							localDone.await()
-							appendResult(result)
+							var result: SearchResultsListModel? = null
+							try {
+								result = semaphore.withPermit {
+									searchSourceWithTimeout(source, currentQuery, currentKind)
+								}
+							} finally {
+								if (currentCoroutineContext().isActive && isCurrentGeneration()) {
+									localDone.await()
+									if (isCurrentGeneration()) {
+										appendResult(stateFlow, result, incrementCompleted = true)
+									}
+								}
+							}
 						}
 					}
 				}
-				appendResult(searchFavorites())
-				appendResult(searchHistory())
-				appendResult(searchLocal())
+
+				val favorites = searchFavorites(currentQuery, currentKind, isNovel)
+				if (isCurrentGeneration()) appendResult(stateFlow, favorites)
+				val history = searchHistory(currentQuery, currentKind, isNovel)
+				if (isCurrentGeneration()) appendResult(stateFlow, history)
+				val local = searchLocal(currentQuery, currentKind, isNovel)
+				if (isCurrentGeneration()) appendResult(stateFlow, local)
 				localDone.complete(Unit)
 				remoteJobs.joinAll()
 			} finally {
-				if (generation == searchGeneration) {
-					isSearching.value = false
+				if (isCurrentGeneration()) {
+					stateFlow.update { it.copy(isSearching = false, hasSearched = true) }
 				}
+			}
+		}
+
+		if (isNovel) {
+			novelJob = job
+		} else {
+			mangaJob = job
+		}
+	}
+
+	private fun appendResult(
+		stateFlow: MutableStateFlow<SearchScopeState>,
+		item: SearchResultsListModel?,
+		incrementCompleted: Boolean = false,
+	) {
+		stateFlow.update { current ->
+			val nextCompleted = if (incrementCompleted) {
+				(current.completedSources + 1).coerceAtMost(current.totalSources.coerceAtLeast(current.completedSources + 1))
+			} else {
+				current.completedSources
+			}
+			if (item == null || item.list.isEmpty()) {
+				if (nextCompleted == current.completedSources) current
+				else current.copy(completedSources = nextCompleted)
+			} else if (item.isGenreFallback) {
+				current.copy(
+					fallbackSections = current.fallbackSections + item,
+					completedSources = nextCompleted,
+				)
+			} else {
+				current.copy(
+					exactSections = current.exactSections + item,
+					completedSources = nextCompleted,
+				)
 			}
 		}
 	}
 
-	// impl
+	/**
+	 * Runs a single source search with a hard [SOURCE_SEARCH_TIMEOUT_MS] cap that doesn't wait on
+	 * uninterruptible blocking OkHttp/WebView calls inside extensions, so an unavailable or slow
+	 * extension is skipped cleanly instead of leaving global search stuck at `n-1 / n`.
+	 */
+	private suspend fun searchSourceWithTimeout(
+		source: MangaSource,
+		query: String,
+		kind: SearchKind,
+	): SearchResultsListModel? {
+		val resultDeferred = CompletableDeferred<SearchResultsListModel?>()
+		val worker = viewModelScope.launch(Dispatchers.IO) {
+			try {
+				resultDeferred.complete(searchSource(source, query, kind))
+			} catch (_: Throwable) {
+				resultDeferred.complete(null)
+			}
+		}
+		return try {
+			withTimeoutOrNull(SOURCE_SEARCH_TIMEOUT_MS) {
+				resultDeferred.await()
+			}
+		} finally {
+			if (!resultDeferred.isCompleted) {
+				worker.cancel()
+			}
+		}
+	}
 
-	private suspend fun searchSource(source: MangaSource): SearchResultsListModel? = runCatchingCancellable {
+	private suspend fun searchSource(
+		source: MangaSource,
+		query: String,
+		kind: SearchKind,
+	): SearchResultsListModel? = runCatchingCancellable {
 		val searchHelper = searchHelperFactory.create(source)
 		searchHelper(query, kind)
 	}.fold(
 		onSuccess = { result ->
-			if (result == null || result.manga.isEmpty()) {
+			val uniqueManga = result?.manga?.distinctBy { it.id }.orEmpty()
+			if (result == null || uniqueManga.isEmpty()) {
 				null
 			} else {
 				val list = mangaListMapper.toListModelList(
-					manga = result.manga,
+					manga = uniqueManga,
 					mode = ListMode.GRID,
 				)
 				SearchResultsListModel(
@@ -238,9 +384,14 @@ class SearchViewModel @Inject constructor(
 		},
 	)
 
-	private suspend fun searchHistory(): SearchResultsListModel? = runCatchingCancellable {
+	private suspend fun searchHistory(
+		query: String,
+		kind: SearchKind,
+		isNovelScope: Boolean,
+	): SearchResultsListModel? = runCatchingCancellable {
 		historyRepository.search(query, kind, Int.MAX_VALUE)
 			.filter { it.source.isNovelSource == isNovelScope }
+			.distinctBy { it.id }
 	}.fold(
 		onSuccess = { result ->
 			if (result.isNotEmpty()) {
@@ -268,9 +419,14 @@ class SearchViewModel @Inject constructor(
 		},
 	)
 
-	private suspend fun searchFavorites(): SearchResultsListModel? = runCatchingCancellable {
+	private suspend fun searchFavorites(
+		query: String,
+		kind: SearchKind,
+		isNovelScope: Boolean,
+	): SearchResultsListModel? = runCatchingCancellable {
 		favouritesRepository.search(query, kind, Int.MAX_VALUE)
 			.filter { it.source.isNovelSource == isNovelScope }
+			.distinctBy { it.id }
 	}.fold(
 		onSuccess = { result ->
 			if (result.isNotEmpty()) {
@@ -302,18 +458,23 @@ class SearchViewModel @Inject constructor(
 		},
 	)
 
-	private suspend fun searchLocal(): SearchResultsListModel? = if (isNovelScope) {
+	private suspend fun searchLocal(
+		query: String,
+		kind: SearchKind,
+		isNovelScope: Boolean,
+	): SearchResultsListModel? = if (isNovelScope) {
 		null
 	} else runCatchingCancellable {
 		searchHelperFactory.create(LocalMangaSource).invoke(query, kind)
 	}.fold(
 		onSuccess = { result ->
-			if (!result?.manga.isNullOrEmpty()) {
+			val uniqueManga = result?.manga?.distinctBy { it.id }.orEmpty()
+			if (result != null && uniqueManga.isNotEmpty()) {
 				SearchResultsListModel(
 					titleResId = 0,
 					source = LocalMangaSource,
 					list = mangaListMapper.toListModelList(
-						manga = result.manga,
+						manga = uniqueManga,
 						mode = ListMode.GRID,
 						flags = MangaListMapper.NO_SAVED,
 					),
@@ -336,11 +497,4 @@ class SearchViewModel @Inject constructor(
 			)
 		},
 	)
-
-	private fun appendResult(item: SearchResultsListModel?) {
-		if (item != null) {
-			results.append(item)
-		}
-	}
-
 }

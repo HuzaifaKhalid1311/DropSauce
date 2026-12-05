@@ -124,9 +124,6 @@
 		<item name="preferenceTheme">@style/PreferenceThemeOverlay.Kotatsu</item>
 		<!-- Fix crash in A15 -->
 		<item name="actionButtonStyle">@style/Widget.AppCompat.ActionButton</item>
-		<item name="materialSearchBarStyle">@style/Widget.Kotatsu.SearchBar</item>
-		<item name="materialSearchViewStyle">@style/Widget.Kotatsu.SearchView</item>
-		<item name="materialSearchViewToolbarHeight">@dimen/search_bar_min_height</item>
 
 		<!-- Material 3 Expressive component styles (applied to every color scheme) -->
 		<item name="floatingActionButtonStyle">@style/Widget.Material3Expressive.FloatingActionButton</item>
@@ -210,10 +207,6 @@
 		     name no longer lines up with the filter/sort button. Use the default collapsing
 		     toolbar (which keeps them aligned) on every theme. -->
 
-		<item name="materialSearchBarStyle">@style/Widget.Kotatsu.SearchBar</item>
-		<item name="materialSearchViewStyle">@style/Widget.Kotatsu.SearchView</item>
-		<item name="materialSearchViewToolbarHeight">@dimen/search_bar_min_height</item>
-
 		<item name="toolbarStyle">@style/Widget.Kotatsu.Toolbar</item>
 		<item name="toolbarSurfaceStyle">@style/Widget.Material3Expressive.Toolbar.Surface</item>
 
@@ -231,10 +224,6 @@
 
 	<!-- Changes only for night -->
 	<style name="ThemeOverlay.Kotatsu.Amoled" parent="" />
-
-	<style name="ThemeOverlay.Kotatsu.AppBarWithSearch" parent="ThemeOverlay.Material3Expressive.AppBarWithSearch">
-		<item name="materialSearchViewToolbarHeight">@dimen/search_bar_min_height</item>
-	</style>
 
 	<!-- App Widgets -->
 
