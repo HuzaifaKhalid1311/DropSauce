@@ -139,6 +139,14 @@ class ReaderViewModel @Inject constructor(
     private var stateChangeJob: Job? = null
     private var autoSaveJob: Job? = null
 
+    // Explicit EPUB navigation is distinct from details/content refreshes.
+    // The request is published atomically so a live HTML renderer can reject
+    // older chapter emissions and late progress from the previous document.
+    @Volatile
+    private var epubNavigationRequest: Pair<Long, ReaderState>? = null
+    internal val epubNavigationVersion: Long get() = epubNavigationRequest?.first ?: 0L
+    internal val epubNavigationTarget: ReaderState? get() = epubNavigationRequest?.second
+
     // Chapter of the last history write, so an autosave knows whether trackers must hear about it
     @Volatile
     private var savedChapterId = 0L
@@ -386,8 +394,14 @@ class ReaderViewModel @Inject constructor(
             }
             val pages = chaptersLoader.snapshot()
             preloadState(pages, newState)
-            content.value = ReaderContent(pages, newState)
-            saveCurrentState(newState)
+            if (mangaDetails.value?.toManga()?.isEpub == true) {
+                epubNavigationRequest = (epubNavigationVersion + 1) to newState
+                saveCurrentState(newState)
+                content.value = ReaderContent(pages, newState)
+            } else {
+                content.value = ReaderContent(pages, newState)
+                saveCurrentState(newState)
+            }
         }
     }
 
@@ -418,8 +432,14 @@ class ReaderViewModel @Inject constructor(
             )
             val pages = chaptersLoader.snapshot()
             preloadState(pages, newState)
-            content.value = ReaderContent(pages, newState)
-            saveCurrentState(newState)
+            if (mangaDetails.value?.toManga()?.isEpub == true) {
+                epubNavigationRequest = (epubNavigationVersion + 1) to newState
+                saveCurrentState(newState)
+                content.value = ReaderContent(pages, newState)
+            } else {
+                content.value = ReaderContent(pages, newState)
+                saveCurrentState(newState)
+            }
         }
     }
 
@@ -563,7 +583,9 @@ class ReaderViewModel @Inject constructor(
                         chaptersLoader.init(details)
                         val manga = details.toManga()
                         // obtain state
-                        if (readingState.value == null) {
+                        val initializingState = readingState.value == null
+                        val fastHtmlOpen = manga.isEpub && settings.isEpubHtmlRendererEnabled
+                        if (initializingState) {
                             isChapterEmpty = false // only the latest attempt's outcome counts
                             val newState = getStateFromIntent(manga, details.isLoaded)?.inPdfChapter(details)
                             if (newState == null) {
@@ -595,15 +617,19 @@ class ReaderViewModel @Inject constructor(
                         preloadState(pages, readingState.value)
 
                         // save state
-                        if (!isIncognitoMode.firstNotNull() && !isPeekMode.value) {
+                        if ((initializingState || !manga.isEpub) && !isIncognitoMode.firstNotNull() && !isPeekMode.value) {
                             readingState.value?.let {
                                 val percent = computePercent(it)
-                                historyUpdateUseCase(manga, it, percent)
+                                // HTML5 must not wait for a full history/feed rewrite or tracker work
+                                // before the first document can load. Queue the save in the existing
+                                // per-book commit order, preserving incognito and resume semantics.
+                                if (fastHtmlOpen) historyUpdateUseCase.invokeAsync(manga, it, percent)
+                                else historyUpdateUseCase(manga, it, percent)
                                 savedChapterId = it.chapterId
                             }
                         }
                         notifyStateChanged()
-                        content.value = ReaderContent(pages, readingState.value)
+                        content.value = ReaderContent(pages, readingState.value.takeIf { initializingState || !manga.isEpub })
                     }
             } catch (e: CancellationException) {
                 throw e
@@ -641,6 +667,7 @@ class ReaderViewModel @Inject constructor(
      */
     private suspend fun isStoredCopyEnough(manga: Manga): Boolean {
         val chapterId = savedStateHandle.get<ReaderState>(ReaderIntent.EXTRA_STATE)?.chapterId
+            ?: (if (manga.isEpub && settings.isEpubHtmlRendererEnabled) historyUpdateUseCase.pendingState(manga.id)?.chapterId else null)
             ?: historyRepository.getOne(manga)?.chapterId
             ?: return false
         val chapter = manga.findChapterById(chapterId) ?: return false
@@ -688,18 +715,22 @@ class ReaderViewModel @Inject constructor(
         chapterPm: Int,
         page: Int = 0,
         pageCount: Int = 0,
+        exactOffset: Boolean = true,
+        navigationVersion: Long? = null,
     ) {
+        if (navigationVersion != null && navigationVersion != epubNavigationVersion) return
         // Chapter buttons update readingState before the EPUB surface reports its position. The
         // toolbar is UI state, so compare against that instead of the already-updated reader state.
         val chapterChanged = uiState.value?.chapter?.id != chapterId
         val prevState = readingState.value
         readingState.update {
-            it?.copy(
+            if (navigationVersion != null && navigationVersion != epubNavigationVersion) it else it?.copy(
                 chapterId = chapterId,
                 page = if (pageCount > 0) page.coerceIn(0, pageCount - 1) else 0,
-                scroll = ReaderState.encodeEpubOffset(charOffset),
+                scroll = if (exactOffset) ReaderState.encodeEpubOffset(charOffset) else chapterPm.coerceIn(0, EPUB_SLIDER_MAX),
             )
         }
+        if (navigationVersion != null && navigationVersion != epubNavigationVersion) return
         if (readingState.value != prevState) {
             scheduleAutoSave()
         }
@@ -737,6 +768,7 @@ class ReaderViewModel @Inject constructor(
                 return@launchJob
             }
             val manga = getMangaOrNull() ?: return@launchJob
+            historyUpdateUseCase.awaitPendingSave(manga.id)
             val state = readingState.value ?: return@launchJob
             runCatchingCancellable {
                 if (isNewChapter) {
@@ -939,6 +971,20 @@ class ReaderViewModel @Inject constructor(
         }
 
         val requestedBranch: String? = savedStateHandle[ReaderIntent.EXTRA_BRANCH]
+        // A quick close/reopen must not read history ahead of the previous
+        // reader's final save. The process-scope queue contains DB writes only.
+        // The previous reader's final native ReaderState is available immediately
+        // while its transaction is queued. Resume from that exact state instead of
+        // blocking the renderer on a write that has not reached disk yet.
+        if (manga.isEpub && settings.isEpubHtmlRendererEnabled) {
+            val queued = historyUpdateUseCase.pendingState(manga.id)
+            val queuedChapter = queued?.let { manga.findChapterById(it.chapterId) }
+            if (queued != null && queuedChapter != null &&
+                (ReaderIntent.EXTRA_BRANCH !in savedStateHandle || queuedChapter.branch == requestedBranch)) {
+                return queued.logChosen(manga, isLoaded, "pending native history")
+            }
+        }
+        historyUpdateUseCase.awaitPendingSave(manga.id)
         // continue reading
         val history = historyRepository.getOne(manga)
         if (history != null) {
