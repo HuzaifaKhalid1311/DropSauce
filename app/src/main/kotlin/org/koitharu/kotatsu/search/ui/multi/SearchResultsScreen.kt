@@ -5,12 +5,12 @@ import android.view.View
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
@@ -38,18 +38,21 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -59,7 +62,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -77,9 +79,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.ImageLoader
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.distinctUntilChanged
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.LocalMangaSource
 import org.koitharu.kotatsu.core.model.UnknownMangaSource
@@ -91,7 +90,6 @@ import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.adjustPopupMenuIcons
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
 import org.koitharu.kotatsu.core.util.ext.setOptionalIconsVisibleCompat
-import org.koitharu.kotatsu.explore.ui.PagerSwitcherPill
 import org.koitharu.kotatsu.list.ui.compose.ExpressiveEmptyState
 import org.koitharu.kotatsu.list.ui.compose.MangaGridCard
 import org.koitharu.kotatsu.list.ui.compose.MangaItemActions
@@ -106,7 +104,6 @@ import org.koitharu.kotatsu.search.ui.TonalActionItem
 import org.koitharu.kotatsu.search.ui.TonalCircleIconButton
 import org.koitharu.kotatsu.search.ui.TonalConnectedActionGroup
 import org.koitharu.kotatsu.settings.compose.asHero
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private val LongSetSaver = Saver<Set<Long>, LongArray>(
@@ -134,7 +131,7 @@ interface SearchResultsActions {
 /**
  * Global multi-source search results screen in Compose:
  * - Familiar DropSauce tonal top bar: Back button + Query title + "Search results" subtitle + 3-dot filter menu
- * - Gliding Manga / Novels switcher pill paired with the live `Searching n/n` status pill
+ * - M3 Expressive connected Manga / Novels button group paired with the live `Searching n/n` status pill
  * - Source sections reusing DropSauce's shared Compose [MangaGridCard] cover view
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -177,41 +174,9 @@ fun SearchResultsScreen(
 		selectedIds = emptySet()
 	}
 
-	val pagerState = rememberPagerState(
-		initialPage = if (isNovelScope) 1 else 0,
-		pageCount = { 2 },
-	)
-
-	// Sync settled tab -> ViewModel scope without recomposing mid-swipe.
-	LaunchedEffect(pagerState) {
-		snapshotFlow { pagerState.settledPage }
-			.distinctUntilChanged()
-			.collect { page ->
-				actions.onNovelScopeChanged(page == 1)
-			}
-	}
-
-	// Safeguard: nested horizontal cover rows can release a drag at a fractional pager offset without
-	// triggering a snap fling. Whenever scrolling rests at any non-zero offset, settle to the nearest page.
-	LaunchedEffect(pagerState) {
-		snapshotFlow {
-			Triple(pagerState.isScrollInProgress, pagerState.currentPage, pagerState.currentPageOffsetFraction)
-		}.collectLatest { (scrolling, page, offset) ->
-			if (!scrolling && abs(offset) > 0.001f) {
-				delay(60)
-				val target = (page + offset).roundToInt().coerceIn(0, 1)
-				pagerState.animateScrollToPage(
-					page = target,
-					animationSpec = spring(
-						dampingRatio = Spring.DampingRatioNoBouncy,
-						stiffness = Spring.StiffnessMedium,
-					),
-				)
-			}
-		}
-	}
-
-	val activeState = if (pagerState.currentPage == 1) novelState else mangaState
+	val mangaListState = rememberLazyListState()
+	val novelListState = rememberLazyListState()
+	val activeState = if (isNovelScope) novelState else mangaState
 	val hasActiveFilters = pinnedOnly || localOnly || kind != SearchKind.SIMPLE
 
 	val safeInsets = WindowInsets.systemBars
@@ -301,7 +266,7 @@ fun SearchResultsScreen(
 			}
 		}
 
-		// 2. Scope switcher (Manga / Novels) + live "Searching n/n" / result count pill.
+		// 2. Scope switcher (Manga / Novels connected button group) + live "Searching n/n" / result count pill.
 		Row(
 			modifier = Modifier
 				.fillMaxWidth()
@@ -309,20 +274,17 @@ fun SearchResultsScreen(
 			verticalAlignment = Alignment.CenterVertically,
 			horizontalArrangement = Arrangement.SpaceBetween,
 		) {
-			PagerSwitcherPill(
-				titles = listOf(
-					stringResource(R.string.store_kind_manga),
-					stringResource(R.string.store_kind_novel),
-				),
-				counts = listOf(0, 0),
-				pagerState = pagerState,
+			SearchScopeButtonGroup(
+				isNovelScope = isNovelScope,
 				enabled = !isSelecting,
+				onScopeSelected = actions::onNovelScopeChanged,
+				modifier = Modifier.weight(1f, fill = false),
 			)
 			Spacer(Modifier.width(8.dp))
 			SearchStatusPill(state = activeState)
 		}
 
-		// 3. Swipable 2-page results pager (Manga / Novels).
+		// 3. Results list (Manga or Novels — switched cleanly via button group, no swipe gesture).
 		BoxWithConstraints(
 			modifier = Modifier
 				.weight(1f)
@@ -363,16 +325,19 @@ fun SearchResultsScreen(
 				}
 			}
 
-			HorizontalPager(
-				state = pagerState,
-				beyondViewportPageCount = 1,
-				userScrollEnabled = !isSelecting,
+			AnimatedContent(
+				targetState = isNovelScope,
+				transitionSpec = {
+					fadeIn(motion.fastEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec())
+				},
+				label = "searchScopeContent",
 				modifier = Modifier
 					.fillMaxSize()
 					.clip(RoundedTopShape(radius = 24.dp, inset = 0.dp)),
-			) { page ->
-				val pageState = if (page == 1) novelState else mangaState
+			) { novel ->
+				val pageState = if (novel) novelState else mangaState
 				SearchResultsPage(
+					listState = if (novel) novelListState else mangaListState,
 					state = pageState,
 					hasActiveFilters = pinnedOnly || localOnly,
 					cardWidth = cardWidth,
@@ -582,6 +547,77 @@ private fun showSearchFilterMenu(
 	popup.show()
 }
 
+/**
+ * Single-select M3 Expressive connected button group matching Settings > Extensions > Default browse order.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun SearchScopeButtonGroup(
+	isNovelScope: Boolean,
+	enabled: Boolean,
+	onScopeSelected: (Boolean) -> Unit,
+	modifier: Modifier = Modifier,
+) {
+	val haptic = rememberHapticEffect()
+	val labels = listOf(
+		stringResource(R.string.store_kind_manga),
+		stringResource(R.string.store_kind_novel),
+	)
+	val selectedIndex = if (isNovelScope) 1 else 0
+
+	Row(
+		modifier = modifier,
+		horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+		verticalAlignment = Alignment.CenterVertically,
+	) {
+		labels.forEachIndexed { index, label ->
+			val isSelected = index == selectedIndex
+			ToggleButton(
+				checked = isSelected,
+				onCheckedChange = {
+					if (!isSelected) {
+						haptic(HapticEffect.TOGGLE_ON)
+						onScopeSelected(index == 1)
+					}
+				},
+				enabled = enabled,
+				modifier = Modifier.height(40.dp),
+				shapes = if (index == 0) {
+					ButtonGroupDefaults.connectedLeadingButtonShapes()
+				} else {
+					ButtonGroupDefaults.connectedTrailingButtonShapes()
+				},
+				colors = ToggleButtonDefaults.colors(
+					containerColor = MaterialTheme.colorScheme.surfaceVariant,
+					contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+				),
+				contentPadding = PaddingValues(horizontal = 14.dp),
+			) {
+				androidx.compose.animation.AnimatedVisibility(
+					visible = isSelected,
+					enter = fadeIn() + expandHorizontally(),
+					exit = fadeOut() + shrinkHorizontally(),
+				) {
+					Icon(
+						painter = painterResource(R.drawable.ic_check),
+						contentDescription = null,
+						modifier = Modifier
+							.padding(end = 6.dp)
+							.size(ToggleButtonDefaults.IconSize),
+					)
+				}
+				Text(
+					text = label,
+					style = MaterialTheme.typography.labelLarge,
+					fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+					maxLines = 1,
+					overflow = TextOverflow.Ellipsis,
+				)
+			}
+		}
+	}
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SearchStatusPill(
@@ -648,6 +684,7 @@ private fun SearchStatusPill(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SearchResultsPage(
+	listState: LazyListState,
 	state: SearchScopeState,
 	hasActiveFilters: Boolean,
 	cardWidth: Dp,
@@ -714,6 +751,7 @@ private fun SearchResultsPage(
 
 		else -> {
 			LazyColumn(
+				state = listState,
 				modifier = Modifier.fillMaxSize(),
 				contentPadding = PaddingValues(top = 4.dp, bottom = bottomInset + 20.dp),
 				verticalArrangement = Arrangement.spacedBy(10.dp),

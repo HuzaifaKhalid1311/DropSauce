@@ -106,7 +106,7 @@
 		android:id="@+id/search_overlay"
 		android:layout_width="match_parent"
 		android:layout_height="match_parent"
-		android:elevation="6dp"
+		android:elevation="12dp"
 		android:visibility="gone" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

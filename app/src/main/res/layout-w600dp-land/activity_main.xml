@@ -1,104 +1,109 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
+<FrameLayout
 	xmlns:android="http://schemas.android.com/apk/res/android"
 	xmlns:app="http://schemas.android.com/apk/res-auto"
 	xmlns:tools="http://schemas.android.com/tools"
 	android:layout_width="match_parent"
 	android:layout_height="match_parent"
-	android:baselineAligned="false"
-	android:orientation="horizontal"
 	tools:context=".main.ui.MainActivity">
 
-	<com.google.android.material.navigationrail.NavigationRailView
-		android:id="@+id/navRail"
-		android:layout_width="wrap_content"
+	<LinearLayout
+		android:layout_width="match_parent"
 		android:layout_height="match_parent"
-		android:clipToPadding="false"
-		android:fitsSystemWindows="false"
-		app:elevation="1dp"
-		app:headerLayout="@layout/navigation_rail_fab"
-		app:labelVisibilityMode="labeled"
-		app:layout_constraintStart_toStartOf="parent"
-		app:paddingBottomSystemWindowInsets="false"
-		app:paddingStartSystemWindowInsets="false"
-		app:paddingTopSystemWindowInsets="false"
-		app:scrollingEnabled="true" />
+		android:baselineAligned="false"
+		android:orientation="horizontal">
 
-	<androidx.coordinatorlayout.widget.CoordinatorLayout
-		android:layout_width="0dp"
-		android:layout_height="match_parent"
-		android:layout_weight="1">
-
-		<androidx.fragment.app.FragmentContainerView
-			android:id="@id/container"
-			android:layout_width="match_parent"
-			android:layout_height="match_parent"
-			app:layout_behavior="com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior"
-			tools:layout="@layout/fragment_list" />
-
-		<com.google.android.material.appbar.AppBarLayout
-			android:id="@+id/appbar"
-			android:layout_width="match_parent"
-			android:layout_height="wrap_content"
-			android:background="@null"
-			android:clipChildren="false"
-			android:clipToPadding="false"
-			android:elevation="0dp"
-			android:fitsSystemWindows="false"
-			android:stateListAnimator="@null"
-			app:elevation="0dp"
-			app:liftOnScroll="false"
-			app:liftOnScrollColor="@null">
-
-			<org.koitharu.kotatsu.core.ui.widgets.WindowInsetHolder
-				android:id="@+id/insetsHolder"
-				android:layout_width="match_parent"
-				android:layout_height="wrap_content"
-				android:layout_gravity="top"
-				android:fitsSystemWindows="true"
-				app:layout_scrollFlags="scroll|enterAlways|snap" />
-
-			<androidx.compose.ui.platform.ComposeView
-				android:id="@+id/layout_search"
-				android:layout_width="match_parent"
-				android:layout_height="wrap_content"
-				android:clipChildren="false"
-				android:clipToPadding="false"
-				app:layout_scrollFlags="scroll|enterAlways|snap" />
-
-			<androidx.compose.ui.platform.ComposeView
-				android:id="@+id/top_banners"
-				android:layout_width="match_parent"
-				android:layout_height="wrap_content"
-				android:clipChildren="false"
-				android:clipToPadding="false"
-				app:layout_scrollFlags="scroll|enterAlways|snap" />
-
-		</com.google.android.material.appbar.AppBarLayout>
-
-		<!-- Status bar protection: a soft surface-to-transparent fade, sized in MainActivity from the top inset. -->
-		<View
-			android:id="@+id/statusBarScrim"
-			android:layout_width="match_parent"
-			android:layout_height="0dp"
-			android:layout_gravity="top"
-			android:importantForAccessibility="no" />
-
-		<org.koitharu.kotatsu.core.ui.list.ListCheckpointView
-			android:id="@+id/buttonCheckpoint"
+		<com.google.android.material.navigationrail.NavigationRailView
+			android:id="@+id/navRail"
 			android:layout_width="wrap_content"
-			android:layout_height="wrap_content"
-			android:layout_gravity="bottom|center_horizontal"
-			android:visibility="gone"
-			tools:visibility="visible" />
-
-		<androidx.compose.ui.platform.ComposeView
-			android:id="@+id/search_overlay"
-			android:layout_width="match_parent"
 			android:layout_height="match_parent"
-			android:elevation="6dp"
-			android:visibility="gone" />
+			android:clipToPadding="false"
+			android:fitsSystemWindows="false"
+			app:elevation="1dp"
+			app:headerLayout="@layout/navigation_rail_fab"
+			app:labelVisibilityMode="labeled"
+			app:paddingBottomSystemWindowInsets="false"
+			app:paddingStartSystemWindowInsets="false"
+			app:paddingTopSystemWindowInsets="false"
+			app:scrollingEnabled="true" />
 
-	</androidx.coordinatorlayout.widget.CoordinatorLayout>
+		<androidx.coordinatorlayout.widget.CoordinatorLayout
+			android:layout_width="0dp"
+			android:layout_height="match_parent"
+			android:layout_weight="1">
 
-</LinearLayout>
+			<androidx.fragment.app.FragmentContainerView
+				android:id="@id/container"
+				android:layout_width="match_parent"
+				android:layout_height="match_parent"
+				app:layout_behavior="com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior"
+				tools:layout="@layout/fragment_list" />
+
+			<com.google.android.material.appbar.AppBarLayout
+				android:id="@+id/appbar"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:background="@null"
+				android:clipChildren="false"
+				android:clipToPadding="false"
+				android:elevation="0dp"
+				android:fitsSystemWindows="false"
+				android:stateListAnimator="@null"
+				app:elevation="0dp"
+				app:liftOnScroll="false"
+				app:liftOnScrollColor="@null">
+
+				<org.koitharu.kotatsu.core.ui.widgets.WindowInsetHolder
+					android:id="@+id/insetsHolder"
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content"
+					android:layout_gravity="top"
+					android:fitsSystemWindows="true"
+					app:layout_scrollFlags="scroll|enterAlways|snap" />
+
+				<androidx.compose.ui.platform.ComposeView
+					android:id="@+id/layout_search"
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content"
+					android:clipChildren="false"
+					android:clipToPadding="false"
+					app:layout_scrollFlags="scroll|enterAlways|snap" />
+
+				<androidx.compose.ui.platform.ComposeView
+					android:id="@+id/top_banners"
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content"
+					android:clipChildren="false"
+					android:clipToPadding="false"
+					app:layout_scrollFlags="scroll|enterAlways|snap" />
+
+			</com.google.android.material.appbar.AppBarLayout>
+
+			<!-- Status bar protection: a soft surface-to-transparent fade, sized in MainActivity from the top inset. -->
+			<View
+				android:id="@+id/statusBarScrim"
+				android:layout_width="match_parent"
+				android:layout_height="0dp"
+				android:layout_gravity="top"
+				android:importantForAccessibility="no" />
+
+			<org.koitharu.kotatsu.core.ui.list.ListCheckpointView
+				android:id="@+id/buttonCheckpoint"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:layout_gravity="bottom|center_horizontal"
+				android:visibility="gone"
+				tools:visibility="visible" />
+
+		</androidx.coordinatorlayout.widget.CoordinatorLayout>
+
+	</LinearLayout>
+
+	<androidx.compose.ui.platform.ComposeView
+		android:id="@+id/search_overlay"
+		android:layout_width="match_parent"
+		android:layout_height="match_parent"
+		android:elevation="12dp"
+		android:visibility="gone" />
+
+</FrameLayout>

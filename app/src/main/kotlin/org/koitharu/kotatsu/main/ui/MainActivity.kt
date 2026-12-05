@@ -131,6 +131,8 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 
 	private val topBarLeftInsetPx = mutableIntStateOf(0)
 	private val topBarRightInsetPx = mutableIntStateOf(0)
+	private val overlayLeftInsetPx = mutableIntStateOf(0)
+	private val overlayRightInsetPx = mutableIntStateOf(0)
 	private val currentTabTitle = mutableStateOf("")
 	private val hasAppUpdate = mutableStateOf(false)
 	private val showUpdatePrompt = mutableStateOf(false)
@@ -449,6 +451,12 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 				searchSuggestionViewModel.hideSourceSuggestion(source)
 			}
 
+			override fun onOpenFinished() {
+				if (isSearchOpen.value) {
+					adjustSearchUI(isOpened = true)
+				}
+			}
+
 			override fun onCloseRequest() {
 				closeSearch()
 			}
@@ -457,7 +465,9 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 				if (!isSearchOpen.value) {
 					isSearchOverlayActive.value = false
 					viewBinding.searchOverlay.isVisible = false
+					searchSuggestionViewModel.onQueryChanged("")
 					searchSuggestionViewModel.clearTags()
+					adjustSearchUI(isOpened = false)
 				}
 			}
 		}
@@ -465,8 +475,8 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		viewBinding.searchOverlay.setContent {
 			val density = LocalDensity.current
 			val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-			val leftDp = with(density) { topBarLeftInsetPx.intValue.toDp() }
-			val rightDp = with(density) { topBarRightInsetPx.intValue.toDp() }
+			val leftDp = with(density) { overlayLeftInsetPx.intValue.toDp() }
+			val rightDp = with(density) { overlayRightInsetPx.intValue.toDp() }
 			val startDp = if (isRtl) rightDp else leftDp
 			val endDp = if (isRtl) leftDp else rightDp
 
@@ -504,17 +514,20 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 	private fun openSearch(pillBounds: Rect? = null) {
 		val bounds = pillBounds?.takeUnless { it.isEmpty } ?: latestSearchPillBounds
 		openSearchAnchorBounds.value = Rect(bounds)
+		val wasClosing = !isSearchOpen.value && viewBinding.searchOverlay.isVisible
+		if (wasClosing) {
+			searchSuggestionViewModel.onQueryChanged("")
+			searchSuggestionViewModel.clearTags()
+		}
 		viewBinding.searchOverlay.isVisible = true
 		if (!isSearchOpen.value) {
 			isSearchOpen.value = true
-			adjustSearchUI(isOpened = true)
 		}
 	}
 
 	private fun closeSearch() {
 		if (!isSearchOpen.value) return
 		isSearchOpen.value = false
-		adjustSearchUI(isOpened = false)
 	}
 
 	private fun addMainOverflowMenuProvider(
@@ -564,6 +577,8 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		val isRtl = v.layoutDirection == View.LAYOUT_DIRECTION_RTL
 		val rawLeft = maxOf(barsInsets.left, cutoutInsets.left)
 		val rawRight = maxOf(barsInsets.right, cutoutInsets.right)
+		overlayLeftInsetPx.intValue = rawLeft
+		overlayRightInsetPx.intValue = rawRight
 		topBarLeftInsetPx.intValue = if (hasRail && !isRtl) 0 else rawLeft
 		topBarRightInsetPx.intValue = if (hasRail && isRtl) 0 else rawRight
 
