@@ -116,6 +116,7 @@ class ReaderActionsView @JvmOverloads constructor(
 		}
 
 	var listener: OnInteractionListener? = null
+	internal var beforeChapterSheet: (() -> Unit)? = null
 
 	// EPUB: the slider is a smooth in-chapter scrollbar - no tick stops, no label, live seeking
 	var isSliderSmooth: Boolean = false
@@ -196,7 +197,10 @@ class ReaderActionsView @JvmOverloads constructor(
 			R.id.button_save -> listener?.onSavePageClick()
 			// The dock button is a toggle: tap starts/stops autoscroll, long-press opens the panel.
 			R.id.button_timer -> listener?.onScrollTimerClick(isLongClick = true)
-			R.id.button_pages_thumbs -> AppRouter.from(this)?.showChapterPagesSheet()
+			R.id.button_pages_thumbs -> {
+				beforeChapterSheet?.invoke()
+				AppRouter.from(this)?.showChapterPagesSheet()
+			}
 			R.id.button_screen_rotation -> listener?.toggleScreenOrientation()
 			R.id.button_options -> listener?.openMenu()
 			R.id.button_bookmark -> listener?.onBookmarkClick()
@@ -204,8 +208,10 @@ class ReaderActionsView @JvmOverloads constructor(
 	}
 
 	override fun onLongClick(v: View): Boolean = when (v.id) {
-		R.id.button_bookmark -> AppRouter.from(this)
-			?.showChapterPagesSheet(ChaptersPagesSheet.TAB_BOOKMARKS)
+		R.id.button_bookmark -> {
+			beforeChapterSheet?.invoke()
+			AppRouter.from(this)?.showChapterPagesSheet(ChaptersPagesSheet.TAB_BOOKMARKS)
+		}
 
 		R.id.button_timer -> listener?.onScrollTimerClick(isLongClick = false)
 		R.id.button_options -> AppRouter.from(this)?.openReaderSettings()

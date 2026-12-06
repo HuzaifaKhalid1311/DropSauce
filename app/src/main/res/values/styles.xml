@@ -710,6 +710,14 @@
 		<item name="android:textSelectHandleWindowStyle">@style/Widget.Kotatsu.EpubTextSelectHandle</item>
 	</style>
 
+	<!-- Chromium resolves text handle resources from its WebView context. Keep
+	     the native reader's transparent popup and small circular handles. -->
+	<style name="ThemeOverlay.Kotatsu.EpubHtmlSelectableText" parent="ThemeOverlay.Kotatsu.EpubSelectableText">
+		<item name="android:textSelectHandle">@drawable/epub_html_selection_handle</item>
+		<item name="android:textSelectHandleLeft">@drawable/epub_html_selection_handle</item>
+		<item name="android:textSelectHandleRight">@drawable/epub_html_selection_handle</item>
+	</style>
+
 	<style name="ThemeOverlay.Kotatsu.SearchText" parent="">
 		<item name="android:textSelectHandleWindowStyle">@style/Widget.Kotatsu.EpubTextSelectHandle</item>
 	</style>

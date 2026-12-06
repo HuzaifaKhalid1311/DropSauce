@@ -194,6 +194,7 @@ class ReaderActivity :
         controlDelegate = ReaderControlDelegate(resources, settings, tapGridSettings, this)
         viewBinding.zoomControl.listener = this
         viewBinding.actionsView.listener = this
+        viewBinding.actionsView.beforeChapterSheet = { stopEpubMomentum("chapter sheet") }
         viewBinding.buttonTimerFab?.setOnClickListener(this)
         viewBinding.spreadControl.root.setOnClickListener { readerManager.currentReader?.toggleWholeSpread() }
         viewBinding.spreadControl.root.magnifyWhilePressed()
@@ -384,6 +385,7 @@ class ReaderActivity :
     }
 
     override fun onPause() {
+        stopEpubMomentum("activity pause")
         super.onPause()
         viewModel.onPause()
     }
@@ -543,9 +545,36 @@ class ReaderActivity :
         }
     }
 
+    private var htmlZoomTouchSequence = false
+
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         if (viewModel.isEyeReminderVisible.value) return super.dispatchTouchEvent(ev)
+        val htmlDrag = if (::readerManager.isInitialized) {
+            (readerManager.currentReader as? EpubReaderFragment)?.dispatchHtmlSelectionDrag(ev) == true
+        } else false
+        // As for PDF, finish delivering CANCEL to content for the original
+        // long-press stream, but intercept subsequent handle gestures early.
+        if (htmlDrag && !isTouchCancelled) return true
         if (dispatchPdfHandleDrag(ev)) return true
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) htmlZoomTouchSequence = false
+        val htmlZoom = if (::readerManager.isInitialized) {
+            (readerManager.currentReader as? EpubReaderFragment)?.isHtmlZoomTouch(
+                ev.rawX,ev.rawY,ev.pointerCount > 1) == true
+        } else false
+        if (htmlZoom && !htmlZoomTouchSequence && !isTouchCancelled) {
+            htmlZoomTouchSequence = true
+            val cancel = MotionEvent.obtain(ev)
+            cancel.action = MotionEvent.ACTION_CANCEL
+            touchHelper.dispatchTouchEvent(cancel)
+            scrollTimer.onTouchEvent(cancel)
+            cancel.recycle()
+        }
+        if (htmlZoomTouchSequence) {
+            if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) {
+                htmlZoomTouchSequence = false
+            }
+            return super.dispatchTouchEvent(ev)
+        }
         touchHelper.dispatchTouchEvent(ev)
         if (!viewBinding.timerControl.hasGlobalPoint(ev.rawX.toInt(), ev.rawY.toInt())) {
             scrollTimer.onTouchEvent(ev)
@@ -584,6 +613,17 @@ class ReaderActivity :
     }
 
     override fun onContentTap(rawX: Float, rawY: Float): Boolean {
+        val epub = readerManager.currentReader as? EpubReaderFragment
+        if (epub != null && isReaderResumed() && epub.onHtmlContentTap(rawX, rawY) {
+                // EPUB tap zones only use the horizontal fraction. A delayed miss must
+                // still go through the same action, rather than swallowing normal taps.
+                if (readerManager.currentReader === epub && isReaderResumed()) {
+                    val origin = IntArray(2)
+                    viewBinding.root.getLocationOnScreen(origin)
+                    val fraction = ((rawX - origin[0]) / viewBinding.root.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                    onGridTouch(TapGridArea.CENTER, fraction)
+                }
+            }) return true
         pdfSelection?.let {
             it.clearSelection()
             return true
@@ -597,6 +637,11 @@ class ReaderActivity :
 
     override fun onContentLongPress(rawX: Float, rawY: Float): Boolean {
         if (!isReaderResumed()) return false
+        val epub = readerManager.currentReader as? EpubReaderFragment
+        if (epub?.onHtmlContentLongPress(rawX,rawY) == true) {
+            isTouchCancelled = true
+            return true
+        }
         val layer = pdfLayerAt(rawX, rawY) ?: return false
         if (!layer.onLongPress(rawX, rawY)) return false
         // the finger is still down: moving it stretches the selection once it arrives, and never scrolls the page
@@ -743,6 +788,7 @@ class ReaderActivity :
      * ask the user. [isPeekPreferred] (bookmarks) resolves ambiguous jumps to a silent peek.
      */
     private fun jumpToChapter(chapterId: Long, page: Int, scroll: Int, isPeekPreferred: Boolean) {
+        stopEpubMomentum("chapter jump requested")
         lifecycleScope.launch {
             when (viewModel.getChapterOpenMode(chapterId)) {
                 ChaptersPagesViewModel.ChapterOpenMode.NORMAL -> {
@@ -890,7 +936,12 @@ class ReaderActivity :
         readerManager.currentReader?.switchPageBy(delta)
     }
 
+    private fun stopEpubMomentum(reason: String) {
+        if (::readerManager.isInitialized) (readerManager.currentReader as? EpubReaderFragment)?.stopReadingMomentum(reason)
+    }
+
     override fun switchChapterBy(delta: Int) {
+        stopEpubMomentum("chapter step")
         viewModel.switchChapterBy(delta)
     }
 

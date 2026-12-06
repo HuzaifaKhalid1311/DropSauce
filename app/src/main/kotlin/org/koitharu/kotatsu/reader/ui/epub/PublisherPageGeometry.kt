@@ -26,8 +26,29 @@ internal object PublisherPageGeometry {
 internal const val PUBLISHER_PAGE_END_SCRIPT = """
 (function(paged,nativeWidth,nativeHeight){
  const root=document.documentElement;
+ root.style.setProperty('--dropsauce-native-pixel',(1/window.devicePixelRatio)+'px');
  document.getElementById('__dropsauce_page_end')?.remove();
  let viewport=document.querySelector('meta[name="viewport" i]');
+ if(!root.hasAttribute('data-dropsauce-page-links')){
+   root.setAttribute('data-dropsauce-page-links','');
+   document.addEventListener('click',event=>{
+     const link=event.target.closest?.('a[href]');
+     if(!link)return;
+     const url=new URL(link.getAttribute('href'),document.baseURI);
+     if(!url.hash||url.href.split('#')[0]!==location.href.split('#')[0])return;
+     let id;
+     try{id=decodeURIComponent(url.hash.slice(1));}catch(e){return;}
+     const rect=document.getElementById(id)?.getClientRects()[0];
+     if(!rect)return;
+     event.preventDefault();
+     if(!root.style.getPropertyValue('--dropsauce-page-width')){
+       window.scrollBy(0,rect.top-(window.innerHeight-Math.min(rect.height,window.innerHeight))/2);
+       return;
+     }
+     const w=root.clientWidth;
+     if(w>0)window.scrollTo(Math.floor((rect.left+window.scrollX+1)/w)*w,0);
+   });
+ }
  if(!paged){
    root.style.removeProperty('--dropsauce-page-height');
    root.style.removeProperty('--dropsauce-page-width');
@@ -49,7 +70,7 @@ internal const val PUBLISHER_PAGE_END_SCRIPT = """
  }else if(!viewport.hasAttribute('data-dropsauce-viewport-created')&&!viewport.hasAttribute('data-dropsauce-original-viewport')){
    viewport.setAttribute('data-dropsauce-original-viewport',viewport.getAttribute('content')||'');
  }
- const content='width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no';
+ const content='width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=2.5,user-scalable=yes';
  if(viewport.getAttribute('content')!==content)viewport.setAttribute('content',content);
  const width=root.clientWidth;
  if(width<=0)return 0;

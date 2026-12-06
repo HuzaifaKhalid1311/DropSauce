@@ -42,3 +42,6 @@ CLAUDE.md
 /AGENTS.md
 
 /docs/superpowers/
+
+# Python test caches
+__pycache__/

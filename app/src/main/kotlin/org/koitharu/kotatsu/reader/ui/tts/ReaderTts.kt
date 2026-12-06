@@ -41,6 +41,7 @@ class ReaderTts @Inject constructor(
 
 	/** A sentence of the current chapter: [start] until [end] are offsets into the chapter text. */
 	data class Position(val chapter: Int, val index: Int, val start: Int, val end: Int)
+	data class SpokenPosition(val chapter: Int, val index: Int, val offset: Int)
 
 	sealed interface SleepTimer {
 		data object Off : SleepTimer
@@ -63,6 +64,19 @@ class ReaderTts @Inject constructor(
 
 	/** Characters dropped from the front of the current utterance, which engine offsets exclude. */
 	private var spokenPrefix = 0
+	private var generation = 0L
+	private var nextQueued = 0
+	private var firstQueued = -1
+	private var firstPrefix = 0
+	private val queued = HashMap<Int, SpokenText>()
+	private val _spokenPosition = MutableStateFlow<SpokenPosition?>(null)
+	val spokenPosition: StateFlow<SpokenPosition?> = _spokenPosition.asStateFlow()
+
+	private fun invalidateQueue() {
+		generation++
+		queued.clear()
+		_spokenPosition.value = null
+	}
 
 	private val _isPlaying = MutableStateFlow(false)
 	private val _position = MutableStateFlow<Position?>(null)
@@ -185,6 +199,8 @@ class ReaderTts @Inject constructor(
 		if (chapter == index && text == chapterText) {
 			return
 		}
+		invalidateQueue()
+		tts?.stop()
 		chapter = index
 		text = chapterText
 		chunks = splitSentences(chapterText)
@@ -203,6 +219,8 @@ class ReaderTts @Inject constructor(
 	}
 
 	fun pause() {
+		invalidateQueue()
+		pendingPlayFrom = null
 		tts?.stop()
 		_isPlaying.value = false
 	}
@@ -219,6 +237,7 @@ class ReaderTts @Inject constructor(
 			return
 		}
 		_position.value = positionAt(target)
+		_spokenPosition.value = positionAt(target)?.let { SpokenPosition(it.chapter, it.index, it.start) }
 		if (_isPlaying.value || !isInitialized) {
 			play(chunks[target].start)
 		}
@@ -226,6 +245,7 @@ class ReaderTts @Inject constructor(
 
 	fun stop() {
 		cancelSleepTimer()
+		invalidateQueue()
 		tts?.stop()
 		tts?.shutdown()
 		tts = null
@@ -340,25 +360,47 @@ class ReaderTts @Inject constructor(
 	 */
 	private fun speakFrom(startIndex: Int, skipChars: Int = 0) {
 		val engine = tts ?: return
-		if (chunks.isEmpty()) {
-			return
-		}
+		if (chunks.isEmpty()) return
+		invalidateQueue()
 		applySettings()
 		engine.stop()
 		_isPlaying.value = true
-		spokenPrefix = skipChars
-		spokenOffset = skipChars
-		for (i in startIndex..chunks.lastIndex) {
-			val queueMode = if (i == startIndex) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
-			val sentence = spokenText(i).let { if (i == startIndex) it.drop(skipChars) else it }
-			engine.speak(sentence, queueMode, null, i.toString())
+		firstQueued = startIndex.coerceIn(chunks.indices)
+		firstPrefix = skipChars.coerceAtLeast(0)
+		nextQueued = firstQueued
+		spokenPrefix = firstPrefix
+		spokenOffset = firstPrefix
+		_position.value = positionAt(firstQueued)
+		_spokenPosition.value = positionAt(firstQueued)?.let { SpokenPosition(it.chapter, it.index, it.start) }
+		fillQueue()
+	}
+
+	// A bounded queue keeps audio ahead without issuing hundreds of synchronous
+	// engine Binder calls whenever the user skips a sentence.
+	private fun fillQueue() {
+		val engine = tts ?: return
+		while (queued.size < 3 && nextQueued < chunks.size && _isPlaying.value) {
+			val i = nextQueued++
+			val chunk = chunks[i]
+			val mapped = SpokenText.from(text, chunk.start, chunk.end)
+			val prefix = if (i == firstQueued) firstPrefix.coerceIn(0, (mapped.text.length - 1).coerceAtLeast(0)) else 0
+			queued[i] = mapped
+			val mode = if (i == firstQueued) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
+			if (engine.speak(mapped.text.drop(prefix), mode, null, "$generation:$i") == TextToSpeech.ERROR) {
+				invalidateQueue()
+				_isPlaying.value = false
+				break
+			}
 		}
 	}
 
-	/** Line wrapping inside a sentence makes engines pause mid-phrase; feed them a clean single line. */
-	private fun spokenText(index: Int): String = WHITESPACE
-		.replace(text.substring(chunks[index].start, chunks[index].end), " ")
-		.trim()
+	private fun spokenText(index: Int): String = chunks[index].let { SpokenText.from(text, it.start, it.end).text }
+
+	private fun activeIndex(id: String?): Int? {
+		val parts = id?.split(':', limit = 2) ?: return null
+		if (parts.size != 2 || parts[0].toLongOrNull() != generation) return null
+		return parts[1].toIntOrNull()?.takeIf { it in queued }
+	}
 
 	private fun positionAt(index: Int): Position? = chunks.getOrNull(index)?.let {
 		Position(chapter, index, it.start, it.end)
@@ -378,39 +420,52 @@ class ReaderTts @Inject constructor(
 		}
 
 		override fun onStart(utteranceId: String?) {
-			val index = utteranceId?.toIntOrNull() ?: return
-			// Only the utterance a re-queue started mid-sentence carries a prefix; every one after
-			// it is spoken whole.
-			if (_position.value?.index != index) {
-				spokenPrefix = 0
+			timerScope.launch {
+				val index = activeIndex(utteranceId) ?: return@launch
+				spokenPrefix = if (index == firstQueued) firstPrefix.coerceIn(0, (queued[index]!!.text.length - 1).coerceAtLeast(0)) else 0
+				spokenOffset = spokenPrefix
+				_position.value = positionAt(index)
+				_spokenPosition.value = SpokenPosition(chapter, index, queued[index]!!.sourceOffset(spokenOffset))
 			}
-			spokenOffset = spokenPrefix
-			_position.value = positionAt(index)
 		}
 
 		override fun onRangeStart(utteranceId: String?, start: Int, end: Int, frame: Int) {
-			spokenOffset = spokenPrefix + start
+			timerScope.launch {
+				val index = activeIndex(utteranceId) ?: return@launch
+				if (_position.value?.index != index) return@launch
+				spokenOffset = spokenPrefix + start
+				val mapped = queued[index] ?: return@launch
+				_spokenPosition.value = SpokenPosition(chapter, index, mapped.sourceOffset(spokenOffset))
+			}
 		}
 
 		override fun onDone(utteranceId: String?) {
 			if (onPreviewEnded(utteranceId)) return
-			val index = utteranceId?.toIntOrNull() ?: return
-			if (index >= chunks.lastIndex) {
-				_isPlaying.value = false
-				if (_sleepTimer.value is SleepTimer.EndOfChapter) {
-					_sleepTimer.value = SleepTimer.Off
-				} else {
-					_chapterFinished.tryEmit(chapter)
-				}
+			timerScope.launch {
+				val index = activeIndex(utteranceId) ?: return@launch
+				queued.remove(index)
+				if (index >= chunks.lastIndex) {
+					_isPlaying.value = false
+					if (_sleepTimer.value is SleepTimer.EndOfChapter) {
+						_sleepTimer.value = SleepTimer.Off
+					} else {
+						_chapterFinished.tryEmit(chapter)
+					}
+				} else fillQueue()
 			}
 		}
 
 		@Deprecated("Deprecated in Java", ReplaceWith("onError(utteranceId, errorCode)"))
-		override fun onError(utteranceId: String?) = Unit
+		override fun onError(utteranceId: String?) = onError(utteranceId, TextToSpeech.ERROR)
 
 		override fun onError(utteranceId: String?, errorCode: Int) {
 			if (onPreviewEnded(utteranceId)) return
-			_isPlaying.value = false
+			timerScope.launch {
+				if (activeIndex(utteranceId) == null) return@launch
+				invalidateQueue()
+				tts?.stop()
+				_isPlaying.value = false
+			}
 		}
 	}
 }
@@ -419,7 +474,6 @@ internal const val VOICE_SLOTS = 4
 private const val SAMPLE_LENGTH = 120
 private const val PREVIEW_UTTERANCE_PREFIX = "preview:"
 private const val LEGACY_LANGUAGE_VOICE = "legacySetLanguageVoice"
-private val WHITESPACE = Regex("""\s+""")
 
 private fun Voice.isInstallRequired(): Boolean =
 	features?.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) == true

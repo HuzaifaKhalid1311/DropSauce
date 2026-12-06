@@ -10,7 +10,8 @@ internal data class PublisherTextAnchor(val index: Int, val quote: String = "")
  * Built once per cached chapter; no HTML parsing or scanning on a page turn.
  */
 internal class PublisherNativeTextMap(text: CharSequence) {
-	val length = text.length
+	val sourceText = text.toString()
+	val length = sourceText.length
 	private val offsets: IntArray
 	private val normalized: String
 
@@ -58,5 +59,27 @@ internal class PublisherNativeTextMap(text: CharSequence) {
 		}
 		// No reliable textual match: let history retain the page/fraction fallback.
 		return null
+	}
+
+	/** Inclusive meaningful characters at both ends of a native half-open range. */
+	fun rangeAt(start: Int, end: Int): Pair<PublisherTextAnchor, PublisherTextAnchor>? {
+		if (start < 0 || end > length || start >= end || offsets.isEmpty()) return null
+		val a = offsets.binarySearch(start).let { if (it >= 0) it else -it - 1 }
+		val b = offsets.binarySearch(end - 1).let { if (it >= 0) it else -it - 2 }
+		if (a !in offsets.indices || b !in offsets.indices || a > b) return null
+		return anchorAt(offsets[a]) to anchorAt(offsets[b])
+	}
+
+	/** Never persist a guessed range: check the complete selected text, not only its endpoints. */
+	fun nativeRange(start: PublisherTextAnchor, end: PublisherTextAnchor, selected: String): IntRange? {
+		val first = nativeOffset(start) ?: return null
+		val last = nativeOffset(end) ?: return null
+		if (first > last) return null
+		val a = offsets.binarySearch(first)
+		val b = offsets.binarySearch(last)
+		if (a < 0 || b < a) return null
+		val expected = selected.filterNot { it.isWhitespace() || it in "\u200b\u2060\ufeff\u00ad\ufffc" }
+		if (expected.isEmpty() || normalized.substring(a, b + 1) != expected) return null
+		return first..last
 	}
 }

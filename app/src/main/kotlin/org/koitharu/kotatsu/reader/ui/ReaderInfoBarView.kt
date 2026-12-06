@@ -77,6 +77,15 @@ class ReaderInfoBarView @JvmOverloads constructor(
 	private var text: String = ""
 	private var prevTextHeight: Int = 0
 
+	// Reserve the reading-mode height even while system UI is covering the bar.
+	// The chapter label can still be empty when a restored WebView is attached.
+	internal fun fullscreenReadingClearance(): Int {
+		val sample = context.getString(R.string.reader_info_pattern, 1, 1, 1, 100) + " 100% " + timeText
+		val bounds = Rect()
+		paint.getTextBounds(sample, 0, sample.length, bounds)
+		return maxOf(bounds.height(), suggestedMinimumHeight) + paddingBottom + insetTopFallback
+	}
+
 	private val innerHeight
 		get() = height - paddingTop - paddingBottom - insetTop
 

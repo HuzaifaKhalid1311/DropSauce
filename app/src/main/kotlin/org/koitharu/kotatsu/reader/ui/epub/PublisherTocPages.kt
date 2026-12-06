@@ -9,6 +9,8 @@ import java.util.zip.ZipFile
 internal object PublisherTocPages {
 	private const val MAX_METADATA_BYTES = 4L * 1024 * 1024
 
+	private val navToken = Regex("""(?:^|\s)nav(?:\s|\z)""")
+
 	fun entries(zip: ZipFile): Set<String> = runCatching {
 		val container = readXml(zip, "META-INF/container.xml") ?: return emptySet()
 		val opfPath = container.getElementsByTag("rootfile").firstOrNull()
@@ -18,7 +20,10 @@ internal object PublisherTocPages {
 			.filter { it.attr("type").equals("toc", ignoreCase = true) }
 			.map { it.attr("href") } +
 			opf.getElementsByTag("item")
-				.filter { "nav" in it.attr("properties").split(Regex("\\s+")) }
+				.filter { item ->
+					val properties = item.attr("properties")
+					properties.isNotEmpty() && navToken.containsMatchIn(properties)
+				}
 				.map { it.attr("href") }
 		hrefs.mapNotNull { resolve(opfPath, it) }.toSet()
 	}.getOrDefault(emptySet())

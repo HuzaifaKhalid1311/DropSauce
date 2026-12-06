@@ -5,6 +5,11 @@ import android.graphics.Typeface
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.StyleSpan
+import android.view.WindowManager
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import org.koitharu.kotatsu.core.util.ext.findActivity
 import android.view.LayoutInflater
 import androidx.core.view.isVisible
 import com.google.android.material.bottomsheet.BottomSheetDialog
@@ -44,7 +49,23 @@ object DictionarySheet {
 		binding.textViewWord.text = word
 		binding.buttonClose.setOnClickListener { dialog.dismiss() }
 		dialog.setContentView(binding.root)
+		// A focusable dialog with visible system bars resizes the chapter underneath it.
+		val reader = context.findActivity()?.window?.decorView
+		val insets = reader?.let(ViewCompat::getRootWindowInsets)
+		val window = dialog.window
+		val status = WindowInsetsCompat.Type.statusBars()
+		val navigation = WindowInsetsCompat.Type.navigationBars()
+		val hidden = (if (insets?.isVisible(status) == false) status else 0) or
+			(if (insets?.isVisible(navigation) == false) navigation else 0)
+		if (hidden != 0 && window != null) {
+			window.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
+			WindowInsetsControllerCompat(window, window.decorView).apply {
+				systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+				hide(hidden)
+			}
+		}
 		dialog.show()
+		if (hidden != 0) window?.clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
 		scope.launch {
 			val result = runCatching {
 				withContext(Dispatchers.IO) { load(httpClient, word) }

@@ -41,4 +41,41 @@ class PublisherNativeTextMapTest {
 		assertEquals(-1, image.anchorAt(0).index)
 		assertNull(image.nativeOffset(PublisherTextAnchor(0, "")))
 	}
+
+	@Test
+	fun rangeRoundTripPreservesNativeParagraphSpacing() {
+		val text = "Before Alpha\n\nBeta\u00a0\uFFFC  Gamma after"
+		val map = PublisherNativeTextMap(text)
+		val start = text.indexOf("Alpha")
+		val end = text.indexOf("Gamma") + 5
+		val (a, b) = requireNotNull(map.rangeAt(start, end))
+		assertEquals(start until end, map.nativeRange(a, b, "Alpha Beta Gamma"))
+	}
+
+	@Test
+	fun selectionMustMatchAllTextBeforePersistingHighlight() {
+		val map = PublisherNativeTextMap("Alpha middle Omega")
+		val (a, b) = requireNotNull(map.rangeAt(0, map.length))
+		assertNull(map.nativeRange(a, b, "Alpha missing Omega"))
+		assertEquals(0 until map.length, map.nativeRange(a, b, "Alpha middle Omega"))
+	}
+
+	@Test
+	fun rangesRejectWhitespaceOnlyAndInvalidOffsets() {
+		val map = PublisherNativeTextMap("A \n B")
+		assertNull(map.rangeAt(1, 4))
+		assertNull(map.rangeAt(-1, 1))
+		assertNull(map.rangeAt(0, 6))
+		assertNull(map.rangeAt(2, 2))
+	}
+
+	@Test
+	fun rangesRetainSurrogatePairsAndRepeatedText() {
+		val text = "First 😀 repeat. Second 😀 repeat."
+		val map = PublisherNativeTextMap(text)
+		val start = text.lastIndexOf("😀")
+		val end = text.length
+		val (a, b) = requireNotNull(map.rangeAt(start, end))
+		assertEquals(start until end, map.nativeRange(a, b, "😀 repeat."))
+	}
 }

@@ -1464,4 +1464,6 @@
     <string name="moved_to_category">Moved to %s</string>
     <string name="added_to_category">Added to %s</string>
     <string name="already_in_category">Already in %s</string>
+    <string name="epub_restore_retry">Could not restore this reading position.</string>
+    <string name="epub_read_chapter_start">Read from chapter start</string>
 </resources>

@@ -331,6 +331,10 @@ class ReaderViewModel @Inject constructor(
         }
         val readerState = state ?: readingState.value ?: return
         savedChapterId = readerState.chapterId
+        if (getMangaOrNull()?.isEpub == true) breadcrumb("HtmlReader") {
+            "queue final history chapterId=${readerState.chapterId} page=${readerState.page} scroll=${readerState.scroll} " +
+                "exactOffset=${ReaderState.decodeEpubOffset(readerState.scroll)} viewStateSupplied=${state != null}"
+        }
         historyUpdateUseCase.invokeAsync(
             manga = getMangaOrNull() ?: return,
             readerState = readerState,
@@ -584,7 +588,6 @@ class ReaderViewModel @Inject constructor(
                         val manga = details.toManga()
                         // obtain state
                         val initializingState = readingState.value == null
-                        val fastHtmlOpen = manga.isEpub && settings.isEpubHtmlRendererEnabled
                         if (initializingState) {
                             isChapterEmpty = false // only the latest attempt's outcome counts
                             val newState = getStateFromIntent(manga, details.isLoaded)?.inPdfChapter(details)
@@ -623,7 +626,7 @@ class ReaderViewModel @Inject constructor(
                                 // HTML5 must not wait for a full history/feed rewrite or tracker work
                                 // before the first document can load. Queue the save in the existing
                                 // per-book commit order, preserving incognito and resume semantics.
-                                if (fastHtmlOpen) historyUpdateUseCase.invokeAsync(manga, it, percent)
+                                if (manga.isEpub) historyUpdateUseCase.invokeAsync(manga, it, percent)
                                 else historyUpdateUseCase(manga, it, percent)
                                 savedChapterId = it.chapterId
                             }
@@ -667,7 +670,7 @@ class ReaderViewModel @Inject constructor(
      */
     private suspend fun isStoredCopyEnough(manga: Manga): Boolean {
         val chapterId = savedStateHandle.get<ReaderState>(ReaderIntent.EXTRA_STATE)?.chapterId
-            ?: (if (manga.isEpub && settings.isEpubHtmlRendererEnabled) historyUpdateUseCase.pendingState(manga.id)?.chapterId else null)
+            ?: (if (manga.isEpub) historyUpdateUseCase.pendingState(manga.id)?.chapterId else null)
             ?: historyRepository.getOne(manga)?.chapterId
             ?: return false
         val chapter = manga.findChapterById(chapterId) ?: return false
@@ -774,6 +777,9 @@ class ReaderViewModel @Inject constructor(
                     historyUpdateUseCase(manga, state, computePercent(state))
                 } else {
                     historyRepository.updatePosition(manga, state.chapterId, state.page, state.scroll, computePercent(state))
+                }
+                if (manga.isEpub) breadcrumb("HtmlReader") {
+                    "autosave completed chapterId=${state.chapterId} page=${state.page} scroll=${state.scroll} newChapter=$isNewChapter"
                 }
             }.onFailure {
                 it.printStackTraceDebug()
@@ -975,7 +981,7 @@ class ReaderViewModel @Inject constructor(
         // The previous reader's final native ReaderState is available immediately
         // while its transaction is queued. Resume from that exact state instead of
         // blocking the renderer on a write that has not reached disk yet.
-        if (manga.isEpub && settings.isEpubHtmlRendererEnabled) {
+        if (manga.isEpub) {
             val queued = historyUpdateUseCase.pendingState(manga.id)
             val queuedChapter = queued?.let { manga.findChapterById(it.chapterId) }
             if (queued != null && queuedChapter != null &&
@@ -1010,7 +1016,7 @@ class ReaderViewModel @Inject constructor(
         breadcrumb("Reader") {
             val chapter = manga.findChapterById(chapterId)
             "open \"${manga.title}\" ${manga.source.name} id=${manga.id} url=${manga.url}: chapter id=$chapterId " +
-                "url=${chapter?.url} number=${chapter?.number} page=$page, from $origin " +
+                "url=${chapter?.url} number=${chapter?.number} page=$page, scroll=$scroll, from $origin " +
                 "(details: ${if (isLoaded) "loaded" else "stored snapshot"})"
         }
     }

@@ -10,6 +10,8 @@ import kotlinx.coroutines.withContext
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.core.util.ext.processLifecycleScope
 import org.koitharu.kotatsu.history.data.HistoryRepository
+import org.koitharu.kotatsu.core.logs.breadcrumb
+import org.koitharu.kotatsu.local.data.isEpub
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import org.koitharu.kotatsu.reader.ui.ReaderState
@@ -74,7 +76,12 @@ class HistoryUpdateUseCase @Inject constructor(
 							scroll = readerState.scroll,
 							percent = percent,
 							force = false,
-							onCommitted = { committed.complete(Unit) },
+							onCommitted = {
+									committed.complete(Unit)
+									if (manga.isEpub) breadcrumb("HtmlReader") {
+										"history transaction committed chapterId=${readerState.chapterId} page=${readerState.page} scroll=${readerState.scroll}"
+									}
+								},
 						)
 					}
 				}.onFailure { it.printStackTraceDebug() }

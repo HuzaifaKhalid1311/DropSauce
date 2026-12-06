@@ -60,9 +60,13 @@ class CheckNewChaptersUseCase @Inject constructor(
 
 	suspend operator fun invoke(manga: Manga, currentChapterId: Long) = mutex.withLock(manga.id) {
 		runCatchingCancellable {
+			// Imported local EPUBs/archives have no online source to check. Keep
+			// tracking downloaded titles that do have a remote counterpart.
+			val remote = if (manga.isLocal) localMangaRepository.getRemoteManga(manga) ?: return@withLock else null
 			repository.updateTracks()
-			val details = getFullManga(manga).withMergedBranches(mangaDataRepository.getScanlatorMerge(manga.id))
 			var track = repository.getTrackOrNull(manga) ?: return@withLock
+			val details = (if (remote != null) fetchDetails(remote) else getFullManga(manga))
+				.withMergedBranches(mangaDataRepository.getScanlatorMerge(manga.id))
 			val branch = checkNotNull(details.chapters?.findById(currentChapterId)).branch
 			val chapters = details.getChapters(branch)
 			if (!track.isEmpty()) {

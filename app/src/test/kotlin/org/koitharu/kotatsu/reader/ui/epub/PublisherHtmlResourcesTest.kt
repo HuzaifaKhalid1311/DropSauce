@@ -6,6 +6,17 @@ import org.junit.Test
 
 class PublisherHtmlResourcesTest {
 	@Test
+	fun mixedRemoteChapterPathsAreNamespacedAndRoundTrip() {
+		val path = PublisherHtmlResources.mixedRemotePath("chapters/69.html")
+		assertEquals("__dropsauce_remote_chapter__/chapters/69.html", path)
+		assertEquals("chapters/69.html", PublisherHtmlResources.mixedRemoteEntry(path))
+		assertNull(PublisherHtmlResources.mixedRemoteEntry("OEBPS/00070.xhtml"))
+		assertNull(PublisherHtmlResources.mixedRemoteEntry("__dropsauce_remote_asset__/abc"))
+		assertNull(PublisherHtmlResources.mixedRemoteEntry("__dropsauce_remote_chapter__/../secret"))
+		assertNull(PublisherHtmlResources.mixedRemoteEntry("__dropsauce_remote_chapter__/"))
+	}
+
+	@Test
 	fun resourceNamesPreserveDecodedSpacesPlusAndPercent() {
 		assertEquals("OPS/art/a+b %20.png", PublisherHtmlResources.safeEntry("/OPS/art/a+b %20.png"))
 	}
