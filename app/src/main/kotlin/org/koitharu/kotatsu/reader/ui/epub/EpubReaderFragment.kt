@@ -1819,6 +1819,10 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		}
 		verticalView?.let { recycler ->
 			val manager = recycler.layoutManager as? LinearLayoutManager ?: return lastLocator
+			if (isAtVerticalBottom(recycler, manager)) {
+				val lastIndex = chapters.lastIndex
+				return Locator(lastIndex, (chapters[lastIndex].text.length - 1).coerceAtLeast(0))
+			}
 			val index = manager.findFirstVisibleItemPosition().takeIf { it >= 0 } ?: return lastLocator
 			val child = manager.findViewByPosition(index) ?: return Locator(index, 0)
 			// A failed chapter's error card has no text to point into: its start is where we are
@@ -1829,6 +1833,32 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 			return Locator(index, charOffset).clamped()
 		}
 		return lastLocator.clamped()
+	}
+
+	private fun isAtVerticalBottom(recycler: RecyclerView, manager: LinearLayoutManager): Boolean {
+		if (chapters.isEmpty()) return false
+		val lastIndex = chapters.lastIndex
+		if (chapters[lastIndex].content == null) return false
+		val lastView = manager.findViewByPosition(lastIndex) ?: return false
+		val bottomLimit = recycler.height - recycler.paddingBottom
+		return !recycler.canScrollVertically(1) || lastView.bottom - lastView.paddingBottom <= bottomLimit
+	}
+
+	private fun verticalChapterPermille(recycler: RecyclerView, locator: Locator): Int {
+		val chapter = chapters[locator.chapter]
+		val manager = recycler.layoutManager as? LinearLayoutManager
+		if (locator.chapter == chapters.lastIndex && manager != null && chapter.content != null) {
+			if (isAtVerticalBottom(recycler, manager)) return 1000
+			val child = manager.findViewByPosition(locator.chapter)
+			if (child != null) {
+				val viewportHeight = (recycler.height - recycler.paddingTop - recycler.paddingBottom).coerceAtLeast(1)
+				val maxScroll = (child.height - child.paddingBottom - viewportHeight).coerceAtLeast(0)
+				if (maxScroll == 0) return 1000
+				val scrolled = (recycler.paddingTop - child.top).coerceIn(0, maxScroll)
+				return (scrolled.toLong() * 1000 / maxScroll).toInt()
+			}
+		}
+		return (locator.offset.toLong() * 1000 / chapter.text.length.coerceAtLeast(1)).toInt()
 	}
 
 	private fun scheduleProgress() {
@@ -1848,7 +1878,8 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		// A network error page has no text to anchor. Keep the saved position until text loads.
 		if (pendingUnloadedPosition?.chapterId == chapter.id) return
 		pendingUnloadedPosition = null
-		val chapterPm = (locator.offset.toLong() * 1000 / chapter.text.length.coerceAtLeast(1)).toInt()
+		val chapterPm = verticalView?.let { verticalChapterPermille(it, locator) }
+			?: (locator.offset.toLong() * 1000 / chapter.text.length.coerceAtLeast(1)).toInt()
 		val globalPage = pagerView?.currentItem ?: 0
 		val firstChapterPage = if (pagerView != null) pages.indexOfFirst { it.chapter == locator.chapter }.coerceAtLeast(0) else 0
 		val page = globalPage - firstChapterPage
@@ -1887,6 +1918,19 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 			return
 		}
 		val chapter = currentLocator().chapter
+		val recycler = verticalView
+		val manager = recycler?.layoutManager as? LinearLayoutManager
+		if (chapter == chapters.lastIndex && recycler != null && manager != null) {
+			val child = manager.findViewByPosition(chapter)
+			if (child != null) {
+				val viewportHeight = (recycler.height - recycler.paddingTop - recycler.paddingBottom).coerceAtLeast(1)
+				val maxScroll = (child.height - child.paddingBottom - viewportHeight).coerceAtLeast(0)
+				val targetScroll = (maxScroll.toLong() * position.coerceIn(0, 1000) / 1000).toInt()
+				manager.scrollToPositionWithOffset(chapter, -targetScroll)
+				recycler.post(::notifyProgress)
+				return
+			}
+		}
 		val offset = (chapters[chapter].text.length.toLong() * position.coerceIn(0, 1000) / 1000).toInt()
 		goTo(Locator(chapter, offset), smooth)
 	}

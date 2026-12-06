@@ -793,13 +793,18 @@ class ReaderViewModel @Inject constructor(
     }
 
     private fun updateEpubProgressUi(chapterPm: Int, page: Int, pageCount: Int) {
-        uiState.update {
-            it?.copy(
-                // The EPUB slider always represents the active chapter.
-                currentPage = if (pageCount > 0) page.coerceIn(0, pageCount - 1) else chapterPm.coerceIn(0, EPUB_SLIDER_MAX),
-                totalPages = if (pageCount > 0) pageCount else EPUB_SLIDER_MAX + 1,
-                isEpubPaged = pageCount > 0,
-            )
+        uiState.update { state ->
+            state?.let {
+                val current = if (pageCount > 0) page.coerceIn(0, pageCount - 1) else chapterPm.coerceIn(0, EPUB_SLIDER_MAX)
+                val total = if (pageCount > 0) pageCount else EPUB_SLIDER_MAX + 1
+                it.copy(
+                    // The EPUB slider always represents the active chapter.
+                    currentPage = current,
+                    totalPages = total,
+                    percent = if (it.chaptersTotal == 1) ReadingProgress.calculatePercent(0, 1, current, total) else it.percent,
+                    isEpubPaged = pageCount > 0,
+                )
+            }
         }
     }
 
