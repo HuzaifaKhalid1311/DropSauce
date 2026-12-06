@@ -35,7 +35,7 @@ internal class PublisherWarmPool(
 			request = null
 			if (active() !== web || web.chapter != currentChapter || !web.canPrepareNeighbours || animator != null) return@Runnable
 			val keep = targets.map { it.first }.toSet()
-			for (index in views.keys.toList()) if (index !in keep) views.remove(index)?.dispose(clearRemote = false)
+			for (index in views.keys.toList()) if (index !in keep) views.remove(index)?.dispose()
 			for ((index, fraction) in targets) {
 				val existing = views[index]
 				if (existing != null) {
@@ -44,7 +44,7 @@ internal class PublisherWarmPool(
 						existing.seek(fraction)
 						continue
 					}
-					views.remove(index)?.dispose(clearRemote = false)
+					views.remove(index)?.dispose()
 				}
 				val standby = create()
 				standby.warmStandby = true
@@ -93,10 +93,10 @@ internal class PublisherWarmPool(
 			old.translationX = 0f
 			old.translationZ = -1f
 			if (!clearing && active() === next) {
-				views.put(old.chapter, old)?.takeIf { it !== old }?.dispose(clearRemote = false)
+				views.put(old.chapter, old)?.takeIf { it !== old }?.dispose()
 				old.seek(if (old.chapter < index) 1.0 else 0.0)
 				schedule(next)
-			} else old.dispose(clearRemote = false)
+			} else old.dispose()
 			breadcrumb("HtmlReader") { "warm chapter settled index=$index elapsedMs=${android.os.SystemClock.uptimeMillis()-started}" }
 		}
 		breadcrumb("HtmlReader") { "warm chapter hit index=$index page=${next.pageIndex}" }
@@ -146,12 +146,12 @@ internal class PublisherWarmPool(
 		request = null
 		animator?.cancel()
 		animator = null
-		outgoing?.dispose(clearRemote = false)
+		outgoing?.dispose()
 		outgoing = null
 		incoming?.translationX = 0f
 		incoming?.translationZ = 0f
 		incoming = null
-		views.values.toList().forEach { it.dispose(clearRemote = false) }
+		views.values.toList().forEach { it.dispose() }
 		views.clear()
 		clearing = false
 	}

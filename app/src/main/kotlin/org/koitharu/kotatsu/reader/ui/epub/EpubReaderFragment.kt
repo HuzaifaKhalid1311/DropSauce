@@ -5,11 +5,7 @@ import org.koitharu.kotatsu.core.logs.breadcrumb
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
-import android.text.SpannableString
-import android.text.Spanned
-import android.text.SpannedString
 import android.text.TextPaint
-import android.text.TextUtils
 import android.util.TypedValue
 import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
@@ -99,6 +95,7 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 	lateinit var tts: ReaderTts
 
 	private var chapters: List<ReaderChapter> = emptyList()
+	private var htmlBook: PublisherHtmlBook? = null
 	private var publisherHtmlView: PublisherHtmlView? = null
 	private var chapterErrorView: View? = null
 	private var htmlFollowedPosition: ReaderTts.Position? = null
@@ -381,12 +378,8 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 					"textLength=${locatorLength(chapter)} mapReady=${htmlTextMaps.get(chapter) != null} " +
 					"navigationVersion=$navigationVersion paged=$isPagedMode"
 			}
-			renderMode(
-				Locator(chapter, offset),
-				htmlPosition = htmlRestorePosition(Locator(chapter, offset),
-					state.page.takeIf { isPagedMode && it >= 0 }, ReaderState.decodeEpubOffset(state.scroll) != null)
-					.let { position -> if (state.scroll >= 0) position.copy(fraction = state.scroll.coerceIn(0, 1000) / 1000.0) else position },
-			)
+			val locator = Locator(chapter, offset)
+			renderMode(locator, historyPosition(locator, state))
 		} finally {
 			if (publisherHtmlView?.hasStablePosition != false) setChapterLoading(false)
 		}
@@ -467,7 +460,7 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		return chapter.htmlTextLength ?: EMPTY_CHAPTER_TEXT.length
 	}
 
-	private fun parseChapter(raw: String): Spanned {
+	private fun parseChapter(raw: String): String {
 		val document = Jsoup.parse(raw)
 		document.select("script,style,noscript").remove()
 		document.select("svg").forEach { svg ->
@@ -480,28 +473,8 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 			HtmlCompat.FROM_HTML_MODE_LEGACY,
 			null,
 			null,
-		).trimmed().withPlainSpaces()
-		return SpannedString(parsed).takeIf { it.isNotEmpty() } ?: EMPTY_CHAPTER_TEXT
-	}
-
-	/**
-	 * Justified text overflowed its line whenever the line held a no-break space (`&nbsp;`, all over
-	 * web novels): Android's justifier budgets the extra width for plain spaces only, but the text
-	 * engine then widens no-break spaces too, pushing the last letters past the edge. Same length, so
-	 * offsets (highlights, progress, TTS) are untouched.
-	 */
-	private fun CharSequence.withPlainSpaces(): Spanned {
-		val plain = SpannableString(toString().replace(' ', ' '))
-		if (this is Spanned) TextUtils.copySpansFrom(this, 0, length, null, plain, 0)
-		return plain
-	}
-
-	private fun Spanned.trimmed(): CharSequence {
-		var start = 0
-		var end = length
-		while (start < end && this[start].isWhitespace()) start++
-		while (end > start && this[end - 1].isWhitespace()) end--
-		return subSequence(start, end)
+		).toString().trim().replace('\u00a0', ' ')
+		return parsed.ifEmpty { EMPTY_CHAPTER_TEXT }
 	}
 
 	private fun renderMode(locator: Locator, htmlPosition: PublisherReadingPosition? = null) {
@@ -745,10 +718,13 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		publisherHtmlView?.let { web ->
 			val index = web.chapter.takeIf { it in chapters.indices } ?: return lastLocator.clamped()
 			if (!web.hasStablePosition || htmlNavigationPending) return lastLocator.clamped()
-			return Locator(index, htmlOffset(web) ?: ((locatorLength(index) - 1).coerceAtLeast(0) * web.fraction).roundToInt()).clamped()
+			return Locator(index, htmlOffset(web) ?: offsetAtFraction(index, web.fraction)).clamped()
 		}
 		return lastLocator.clamped()
 	}
+
+	private fun offsetAtFraction(index: Int, fraction: Double) =
+		((locatorLength(index) - 1).coerceAtLeast(0) * fraction).roundToInt()
 
 	private fun scheduleProgress() {
 		if (progressScheduled) return
@@ -789,11 +765,9 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		val web = publisherHtmlView ?: return
 		if (!web.hasStablePosition || htmlNavigationVersion != viewModel.epubNavigationVersion || htmlNavigationPending) return
 		val state = htmlReaderState(web) ?: return
-		val offset = ReaderState.decodeEpubOffset(state.scroll)
-		val locator = currentLocator().clamped()
-		lastLocator = locator
-		viewModel.onEpubProgressChanged(state.chapterId, offset ?: locator.offset,
-			(web.fraction * 1000).roundToInt(), web.pageIndex, web.pageCount, exactOffset = offset != null, navigationVersion = htmlNavigationVersion)
+		val offset = ReaderState.decodeEpubOffset(state.scroll) ?: offsetAtFraction(web.chapter, web.fraction)
+		lastLocator = Locator(web.chapter, offset).clamped()
+		viewModel.onEpubProgressChanged(state, (web.fraction * 1000).roundToInt(), web.pageCount, htmlNavigationVersion)
 	}
 
 	override fun getCurrentState(): ReaderState? {
@@ -871,6 +845,13 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 			anchor?.index ?: -1, 0.0, htmlFraction(locator), anchor?.quote.orEmpty())
 	}
 
+	private fun historyPosition(locator: Locator, state: ReaderState): PublisherReadingPosition {
+		val page = state.page.takeIf { isPagedMode && it >= 0 }
+		val exact = ReaderState.decodeEpubOffset(state.scroll) != null
+		val position = htmlRestorePosition(locator, page, exact)
+		return if (exact) position else position.copy(fraction = state.scroll.coerceIn(0, 1000) / 1000.0)
+	}
+
 	private fun renderHtml(container: FrameLayout, locator: Locator, saved: PublisherReadingPosition? = null) {
 		if (publisherHtmlView == null && saved == null && htmlTextMaps.get(locator.chapter) == null) {
 			if (htmlSwitchJob?.isActive == true) return
@@ -914,14 +895,15 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 			}
 			container.removeAllViews()
 			viewBinding?.readerContainer?.isVerticalReadingMode = true
+			val book = PublisherHtmlBook(documents, chapters.indices.filter { chapters[it].isTableOfContents }.toSet(),
+				File(requireContext().filesDir, AppSettings.EPUB_CUSTOM_FONT_FILE), remote, downloaded)
+			htmlBook = book
 			val create = {
 				lateinit var renderer: PublisherHtmlView
-				renderer = PublisherHtmlView(requireContext(), documents,
-					File(requireContext().filesDir, AppSettings.EPUB_CUSTOM_FONT_FILE), {
-						if (publisherHtmlView === renderer) onHtmlProgress()
-						else if (renderer.warmStandby && renderer.hasStablePosition) publisherHtmlView?.let { htmlWarmPool?.schedule(it) }
-					}, chapters.indices.filter { chapters[it].isTableOfContents }.toSet(),
-					animatePages = { isAnimationEnabled() }, remote = remote, downloaded = downloaded)
+				renderer = PublisherHtmlView(requireContext(), book, {
+					if (publisherHtmlView === renderer) onHtmlProgress()
+					else if (renderer.warmStandby && renderer.hasStablePosition) publisherHtmlView?.let { htmlWarmPool?.schedule(it) }
+				}, animatePages = { isAnimationEnabled() })
 				renderer.onTextAction = { action, selection -> onHtmlTextAction(renderer, action, selection) }
 				renderer.availableTextActions = ::availableHtmlTextActions
 				renderer.onPreparedBoundary = { index, fraction, animate -> htmlWarmPool?.swap(renderer, index, fraction, animate) == true }
@@ -1027,9 +1009,7 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 					chapterErrorView !== binding.root) return@launch
 				destroyHtmlView()
 				setChapterLoading(true)
-				val position = htmlRestorePosition(target, state?.page?.takeIf { isPagedMode && it >= 0 })
-				renderHtml(container, target, if (state != null && state.scroll >= 0)
-					position.copy(fraction = state.scroll.coerceIn(0, 1000) / 1000.0) else position)
+				renderHtml(container, target, state?.let { historyPosition(target, it) } ?: htmlRestorePosition(target))
 			}
 		}
 		if (web.scrollRestoreFailed && !web.chapterLoadFailed) {
@@ -1068,6 +1048,8 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		val web = publisherHtmlView
 		publisherHtmlView = null
 		web?.dispose()
+		htmlBook?.close()
+		htmlBook = null
 	}
 
 	private fun updateHtmlStyle(debounce: Boolean = false) {
@@ -1415,6 +1397,6 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		/** The highlight colour of the default themes, also used on PDF pages. */
 		const val DEFAULT_HIGHLIGHT_COLOR = 0x66FFD54F
 
-		private val EMPTY_CHAPTER_TEXT = SpannedString("\u2014")
+		private const val EMPTY_CHAPTER_TEXT = "\u2014"
 	}
 }

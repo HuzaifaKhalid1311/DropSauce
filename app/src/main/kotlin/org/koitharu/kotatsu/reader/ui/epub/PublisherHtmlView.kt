@@ -25,34 +25,19 @@ import org.json.JSONArray
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.logs.AppLogger
 import org.koitharu.kotatsu.core.logs.breadcrumb
-import java.io.File
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** One local-only Chromium surface, reused for the lifetime of the reader. */
 internal data class PublisherHtmlTextSelection(val chapter: Int, val start: PublisherTextAnchor, val end: PublisherTextAnchor, val text: String)
 internal data class PublisherHtmlTextPoint(val chapter: Int, val anchor: PublisherTextAnchor)
 
+/** One rendering surface. The book and its resources are shared with adjacent paged surfaces. */
 internal class PublisherHtmlView(
 	context: Context,
-	chapters: List<PublisherHtmlChapter>,
-	customFont: File,
+	private val book: PublisherHtmlBook,
 	private val onProgress: () -> Unit,
-	hiddenChapterIndices: Set<Int> = emptySet(),
-	private val animatePages: () -> Boolean = { true },
-	private val remote: PublisherRemoteContent? = null,
-	downloaded: Set<Pair<File, String>> = emptySet(),
+	private val animatePages: () -> Boolean,
 ) : WebView(ContextThemeWrapper(context, R.style.ThemeOverlay_Kotatsu_EpubHtmlSelectableText)) {
-	private val epubResources = PublisherHtmlResources(chapters.mapNotNull { it.archive }.distinct(), customFont, remote, downloaded)
-	private val originalChapterCount = chapters.size
-	private val originalIndices = PublisherTocPages.visibleIndices(chapters.size, hiddenChapterIndices)
-	private val urls = originalIndices.map { index -> chapters[index].let { epubResources.urlFor(it.archive, it.entry) } }
-	private val positions = urls.mapIndexed { index, uri -> key(uri) to index }.toMap()
-	private val scrollUrl = chapters.firstOrNull()?.let { epubResources.urlFor(it.archive, PublisherHtmlResources.SCROLL_DOCUMENT_PATH) }
-	private val singleArchive = chapters.map { it.archive }.distinct().size == 1
-	private val scrollUrls = JSONArray(urls.map { it.toString() }).toString()
-	private val chapterTitles = originalIndices.map { chapters[it].title }
-	private val scrollTitles = JSONArray(chapterTitles).toString()
 	private var scrollHostLoaded = false
 	private var scrollHostOpening = false
 	private var scrollHostInitializing = false
@@ -87,17 +72,17 @@ internal class PublisherHtmlView(
 	private var scrollSeekStartedAt = 0L
 	private var snapshotRetries = 0
 	private var lastDiagnosticSample = 0L
-	private val continuous get() = !paged && epubResources.supportsContinuous && scrollUrl != null && !continuousDisabled
+	private val continuous get() = !paged && book.resources.supportsContinuous && book.scrollUrl != null && !continuousDisabled
 	private var visibleChapter: Int = -1
-	val chapter: Int get() = originalIndices.getOrNull(visibleChapter) ?: -1
+	val chapter: Int get() = book.originalIndices.getOrNull(visibleChapter) ?: -1
 	private val failedChapterRequests = java.util.concurrent.ConcurrentHashMap.newKeySet<Int>()
-	val chapterError: Throwable? get() = urls.getOrNull(visibleChapter)?.let(epubResources::remoteChapterEntry)?.let { remote?.failure(it) }
+	val chapterError: Throwable? get() = book.urls.getOrNull(visibleChapter)?.let(book.resources::remoteChapterEntry)?.let { book.remote?.failure(it) }
 	val chapterLoadFailed: Boolean get() = visibleChapter in failedChapterRequests ||
-		urls.getOrNull(visibleChapter)?.let(epubResources::remoteChapterEntry)?.let { remote?.failed(it) } == true
+		book.urls.getOrNull(visibleChapter)?.let(book.resources::remoteChapterEntry)?.let { book.remote?.failed(it) } == true
 	var scrollRestoreFailed = false
 		private set
 	val hasStablePosition: Boolean get() = ready && !disposed && nativeZoom == null && zoomRecoveryPosition == null && zoomAction == null && !previewActive && !sliderJumpPending &&
-		(!paged || completedPagedLayout == layoutKey()) && visibleChapter in urls.indices && !chapterLoadFailed
+		(!paged || completedPagedLayout == layoutKey()) && visibleChapter in book.urls.indices && !chapterLoadFailed
 	private var ready = false
 	private var documentReady = false
 	private var disposed = false
@@ -426,7 +411,7 @@ internal class PublisherHtmlView(
 			scrollHostOpening = false
 			scrollHostInitializing = false
 			openContinuous(state.chapter,state.position.fraction,state.position)
-		} else loadUrl(urls[visibleChapter].toString())
+		} else loadUrl(book.urls[visibleChapter].toString())
 	}
 
 	private fun leaveNativeZoom(action: () -> Unit): Boolean {
@@ -534,7 +519,7 @@ internal class PublisherHtmlView(
 	var warmStandby = false
 	var onPreparedBoundary: ((Int, Double, Boolean) -> Boolean)? = null
 	val canPrepareNeighbours get() = paged && hasStablePosition && !hasTextSelection && !warmStandby && scaleX == 1f && scaleY == 1f
-	fun adjacentChapter(delta: Int): Int? = originalIndices.getOrNull(visibleChapter + delta)
+	fun adjacentChapter(delta: Int): Int? = book.originalIndices.getOrNull(visibleChapter + delta)
 	fun parkForBoundary() {
 		cancelChapterTransition()
 		cancelPageAnimation()
@@ -782,8 +767,8 @@ internal class PublisherHtmlView(
 		}
 		webViewClient = object : WebViewClient() {
 			override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse {
-				val response = epubResources.response(request.url, request.method)
-				positions[key(request.url)]?.let { index ->
+				val response = book.resources.response(request.url, request.method)
+				book.positionOf(request.url)?.let { index ->
 					if (response.statusCode >= 400) failedChapterRequests.add(index) else failedChapterRequests.remove(index)
 					post { if (!disposed && visibleChapter == index && chapterLoadFailed) onProgress() }
 				}
@@ -791,10 +776,10 @@ internal class PublisherHtmlView(
 			}
 
 			override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-				if (!epubResources.isLocal(request.url)) return true
-				if (continuous) return request.isForMainFrame || positions[key(request.url)] == null
+				if (!book.resources.isLocal(request.url)) return true
+				if (continuous) return request.isForMainFrame || book.positionOf(request.url) == null
 				if (!request.isForMainFrame) return true
-				val target = positions[key(request.url)] ?: return true
+				val target = book.positionOf(request.url) ?: return true
 				if (isHtmlZoomActive) {
 					leaveNativeZoom { openVisible(target,0.0) }
 					return true
@@ -827,10 +812,10 @@ internal class PublisherHtmlView(
 					if (!disposed) supportsTextDecorations = supported == "true"
 				}
 				if (continuous) {
-					if (key(Uri.parse(url)) == scrollUrl?.let(::key) && !scrollHostLoaded) initializeScrollHost()
+					if (book.isScrollHost(Uri.parse(url)) && !scrollHostLoaded) initializeScrollHost()
 					return
 				}
-				if (positions[key(Uri.parse(url))] != visibleChapter || documentReady) return
+				if (book.positionOf(Uri.parse(url)) != visibleChapter || documentReady) return
 				documentReady = true
 				applyStyle(pending)
 			}
@@ -951,7 +936,7 @@ internal class PublisherHtmlView(
 	}
 
 	fun managedSelectionValue(value: JSONObject): PublisherHtmlTextSelection? {
-		val index = originalIndices.getOrNull(value.optInt("chapter",-1)) ?: return null
+		val index = book.originalIndices.getOrNull(value.optInt("chapter",-1)) ?: return null
 		val start = value.optJSONObject("start")?.anchorValue() ?: return null
 		val end = value.optJSONObject("end")?.anchorValue() ?: return null
 		val text = value.optString("text")
@@ -1031,7 +1016,7 @@ internal class PublisherHtmlView(
 		val script = if (continuous) "window.dsReader?.selectedRange()" else
 			"(function(){const s=window.__dsTextPosition?.selection(document);return s?Object.assign(s,{chapter:$visibleChapter}):null;})()"
 		queryText(script) { value ->
-			val index = originalIndices.getOrNull(value?.optInt("chapter", -1) ?: -1)
+			val index = book.originalIndices.getOrNull(value?.optInt("chapter", -1) ?: -1)
 			val start = value?.optJSONObject("start")?.anchorValue()
 			val end = value?.optJSONObject("end")?.anchorValue()
 			val selected = value?.optString("text").orEmpty()
@@ -1045,7 +1030,7 @@ internal class PublisherHtmlView(
 		val script = if (continuous) "window.dsReader?.pointAt($x*innerWidth/$w,$y*innerWidth/$w)" else
 			"(function(){const a=window.__dsTextPosition?.point(document,$x*innerWidth/$w,$y*innerWidth/$w);return a?Object.assign(a,{chapter:$visibleChapter}):null;})()"
 		queryText(script) { value ->
-			val index = originalIndices.getOrNull(value?.optInt("chapter", -1) ?: -1)
+			val index = book.originalIndices.getOrNull(value?.optInt("chapter", -1) ?: -1)
 			val anchor = value?.anchorValue()
 			callback(if (index != null && anchor != null && anchor.index >= 0) PublisherHtmlTextPoint(index, anchor) else null)
 		}
@@ -1054,12 +1039,12 @@ internal class PublisherHtmlView(
 	fun setTextDecorations(bookmarks: Map<Int, JSONArray>, spoken: Pair<Int, JSONObject>?) {
 		bookmarkDecorations = JSONObject().apply {
 			for ((index, ranges) in bookmarks) {
-				val visible = originalIndices.indexOf(index)
+				val visible = book.originalIndices.indexOf(index)
 				if (visible >= 0) put(visible.toString(), ranges)
 			}
 		}
 		spokenDecoration = spoken?.let { (index, range) ->
-			val visible = originalIndices.indexOf(index)
+			val visible = book.originalIndices.indexOf(index)
 			if (visible < 0) null else JSONObject().put("chapter", visible).put("range", range)
 		}
 		paintTextDecorations()
@@ -1163,8 +1148,6 @@ internal class PublisherHtmlView(
 			"liveCoordinate=${continuousCoordinate()} capturedChapter=$capturedChapter " +
 			"capturedCoordinate=${capturedPosition?.coordinate} anchor=${capturedPosition?.anchor}"
 
-	private fun key(uri: Uri) = uri.host.orEmpty() + uri.path.orEmpty()
-	private fun extent() = if (paged) width else height
 	private fun maxScroll() = if (paged) {
 		(computeHorizontalScrollRange() - width).coerceAtLeast(0)
 	} else {
@@ -1190,14 +1173,14 @@ internal class PublisherHtmlView(
 	val pageIndex: Int get() = if (pageCount > 0) settledPage.coerceIn(0, pageCount - 1) else 0
 
 	fun open(index: Int, position: Double, saved: PublisherReadingPosition? = null, animateBoundary: Boolean = false) {
-		if (index < 0 || index > (originalChapterCount - 1)) return
-		val target = PublisherTocPages.targetIndex(originalIndices, index, chapter)
-		openVisible(target, if (originalIndices.getOrNull(target) == index) position else 0.0,
-			animateBoundary = animateBoundary, saved = saved.takeIf { originalIndices.getOrNull(target) == index })
+		if (index < 0 || index > (book.originalChapterCount - 1)) return
+		val target = PublisherTocPages.targetIndex(book.originalIndices, index, chapter)
+		openVisible(target, if (book.originalIndices.getOrNull(target) == index) position else 0.0,
+			animateBoundary = animateBoundary, saved = saved.takeIf { book.originalIndices.getOrNull(target) == index })
 	}
 
 	private fun openVisible(index: Int, position: Double, animateBoundary: Boolean = false, saved: PublisherReadingPosition? = null) {
-		if (disposed || index !in urls.indices) return
+		if (disposed || index !in book.urls.indices) return
 		if (leaveNativeZoom { openVisible(index, position, animateBoundary, saved) }) return
 		managedSelection?.clear()
 		styleRequest?.let { removeCallbacks(it); it.run() }
@@ -1208,13 +1191,13 @@ internal class PublisherHtmlView(
 		val target = position.coerceIn(0.0, 1.0)
 		if (canPrepareNeighbours && abs(index - visibleChapter) == 1 &&
 			(target == 0.0 || target == 1.0) && (saved == null || saved.anchor < 0) &&
-			onPreparedBoundary?.invoke(originalIndices[index], target, animateBoundary) == true) return
+			onPreparedBoundary?.invoke(book.originalIndices[index], target, animateBoundary) == true) return
 		chapterOpenedAt = now()
 		breadcrumb("HtmlReader") {
-			"open mode=$diagnosticMode chapter=${originalIndices.getOrNull(index)} visible=$index " +
+			"open mode=$diagnosticMode chapter=${book.originalIndices.getOrNull(index)} visible=$index " +
 				"fraction=$target anchor=${saved?.anchor} coordinate=${saved?.coordinate} " +
-				"singleArchive=$singleArchive scrollHostAvailable=${scrollUrl != null} " +
-				"continuousDisabled=$continuousDisabled remoteChapters=${remote?.hasChapters == true}"
+				"scrollHostAvailable=${book.scrollUrl != null} " +
+				"continuousDisabled=$continuousDisabled remoteChapters=${book.remote?.hasChapters == true}"
 		}
 		scrollRestoreFailed = false
 		restorePosition = saved
@@ -1253,7 +1236,7 @@ internal class PublisherHtmlView(
 		capturedPosition = null
 		pageAnchors = emptyList()
 		pending = target
-		loadUrl(urls[index].toString())
+		loadUrl(book.urls[index].toString())
 	}
 
 	// Coalesce typography requests like the native reader. Keep the existing
@@ -1393,7 +1376,7 @@ internal class PublisherHtmlView(
 
 	/** One worker and a small byte budget; never block a foreground page turn. */
 	private fun schedulePagedPrefetch() {
-		if (warmStandby || !paged || remote == null || disposed || !ready || visibleChapter == lastPrefetchChapter) return
+		if (warmStandby || !paged || book.remote == null || disposed || !ready || visibleChapter == lastPrefetchChapter) return
 		prefetchRequest?.let(::removeCallbacks)
 		val index = visibleChapter
 		val task = Runnable {
@@ -1402,14 +1385,14 @@ internal class PublisherHtmlView(
 			lastPrefetchChapter = index
 			val ticket = ++prefetchGeneration
 			prefetchTask?.cancel(true)
-			val targets = listOf(index + 1, index - 1).filter { it in urls.indices }
+			val targets = listOf(index + 1, index - 1).filter { it in book.urls.indices }
 			prefetchTask = prefetchExecutor.submit {
 				for (neighbour in targets) {
 					val active = { ticket == prefetchGeneration && !Thread.currentThread().isInterrupted }
 					if (!active()) break
 					val started = now()
-					val assets = runCatching { epubResources.prefetch(urls[neighbour], active) }.getOrDefault(0)
-					breadcrumb("HtmlReader") { "paged prefetch index=$neighbour assets=$assets cacheBytes=${remote.preparedBytes()} elapsedMs=${now()-started}" }
+					val assets = runCatching { book.resources.prefetch(book.urls[neighbour], active) }.getOrDefault(0)
+					breadcrumb("HtmlReader") { "paged prefetch index=$neighbour assets=$assets cacheBytes=${book.remote.preparedBytes()} elapsedMs=${now()-started}" }
 				}
 			}
 		}
@@ -1487,7 +1470,7 @@ internal class PublisherHtmlView(
 		} else if (!scrollHostOpening) {
 			scrollHostOpening = true
 			revision++
-			loadUrl(scrollUrl.toString())
+			loadUrl(book.scrollUrl.toString())
 			val ticket = revision
 			postDelayed({
 				if (!disposed && continuous && revision == ticket && !scrollHostLoaded) fallbackToSingleChapter("host load timeout")
@@ -1535,8 +1518,8 @@ internal class PublisherHtmlView(
 		val initialStyle = css
 		val initialBackground = scrollBackground
 		val initialBionic = bionic
-		val script = PUBLISHER_SCROLL_SCRIPT + "\nwindow.dsReader.init(" + scrollUrls + "," + scrollTitles + "," + visibleChapter + "," +
-			scrollFraction + "," + JSONObject.quote(css) + "," + JSONObject.quote(colorCss(scrollBackground)) + "," + bionic + "," + restoreJson(restorePosition, false) + "," + (remote?.hasChapters == true) + "); true;"
+		val script = PUBLISHER_SCROLL_SCRIPT + "\nwindow.dsReader.init(" + book.scrollUrls + "," + book.scrollTitles + "," + visibleChapter + "," +
+			scrollFraction + "," + JSONObject.quote(css) + "," + JSONObject.quote(colorCss(scrollBackground)) + "," + bionic + "," + restoreJson(restorePosition, false) + "," + (book.remote?.hasChapters == true) + "); true;"
 		evaluateJavascript(script) { result ->
 			if (disposed || ticket != revision || !continuous) return@evaluateJavascript
 			scrollHostInitializing = false
@@ -1607,7 +1590,7 @@ internal class PublisherHtmlView(
 						if (pixels <= maxScroll() + 2 && abs(scrollY - pixels) > 2) scrollTo(0, pixels.coerceAtMost(maxScroll()))
 					}
 				}
-				if (index in urls.indices && result != null && result.optBoolean("ready")) {
+				if (index in book.urls.indices && result != null && result.optBoolean("ready")) {
 					if (!scrollSeekPending || index == visibleChapter) {
 						val chapterChanged = visibleChapter != index
 						val wasSeeking = scrollSeekPending
@@ -1674,7 +1657,7 @@ internal class PublisherHtmlView(
 				val repeat = snapshotAgain || scrollSeekPending || !ready || result?.optBoolean("ready") != true
 				snapshotAgain = false
 				if (repeat) {
-					if (snapshotRetries++ < (if (remote?.hasChapters == true) 460 else if (initialRestore) 45 else 120)) queueSnapshot()
+					if (snapshotRetries++ < (if (book.remote?.hasChapters == true) 460 else if (initialRestore) 45 else 120)) queueSnapshot()
 					else if (scrollSeekPending && !ready) fallbackToSingleChapter("restore snapshot timeout")
 				}
 			}
@@ -1684,7 +1667,7 @@ internal class PublisherHtmlView(
 	// A failed sandbox/renderer initialization must not leave a book blank. Older WebViews
 	// retain the previous single-visibleChapter renderer for this reader session.
 	private fun fallbackToSingleChapter(reason: String) {
-		if (!continuous || disposed || visibleChapter !in urls.indices) return
+		if (!continuous || disposed || visibleChapter !in book.urls.indices) return
 		if (zoomRecoveryPosition != null) {
 			zoomAction = null
 			scrollRestoreFailed = true
@@ -1715,7 +1698,7 @@ internal class PublisherHtmlView(
 		zoomRecoveryPosition?.let { return it }
 		if (previewActive) return previewAnchor ?: restorePosition
 		if (!ready || disposed) return restorePosition
-		if (visibleChapter !in urls.indices) return null
+		if (visibleChapter !in book.urls.indices) return null
 		val cached = capturedPosition?.takeIf { capturedChapter == visibleChapter && it.layout == layoutKey() && it.paged == paged }
 		if (paged) {
 			val anchor = pageAnchors.getOrNull(pageIndex)
@@ -1777,7 +1760,7 @@ internal class PublisherHtmlView(
 		val ticket = ++revision
 		val layoutStarted = now()
 		val styleText = JSONObject.quote(css)
-		val titleText = JSONObject.quote(chapterTitles.getOrNull(visibleChapter).orEmpty())
+		val titleText = JSONObject.quote(book.chapterTitles.getOrNull(visibleChapter).orEmpty())
 		val pageEndScript = PUBLISHER_PAGE_END_SCRIPT
 		val savedPosition = restorePosition
 		val savedJson = restoreJson(savedPosition, paged)
@@ -1967,7 +1950,7 @@ internal class PublisherHtmlView(
 	 */
 	private fun restoreSingleScroll(ticket: Int, saved: PublisherReadingPosition?, savedJson: String) {
 		val started = android.os.SystemClock.uptimeMillis()
-		val timeout = if (remote?.hasChapters == true) 30000L else 8000L
+		val timeout = if (book.remote?.hasChapters == true) 30000L else 8000L
 		var previousRange = -1
 		var previousTarget = -1
 		var previousCssWidth = 0.0
@@ -2128,7 +2111,7 @@ internal class PublisherHtmlView(
 
 	/** A slider jump is not a restore. Do not restart or repeatedly pin a fling. */
 	private fun jumpContinuousSlider(position: Double) {
-		if (!ready || disposed || scrollSeekPending || visibleChapter !in urls.indices) return
+		if (!ready || disposed || scrollSeekPending || visibleChapter !in book.urls.indices) return
 		val ticket = ++scrollSeekGeneration
 		val layout = revision
 		val index = visibleChapter
@@ -2169,7 +2152,7 @@ internal class PublisherHtmlView(
 		if (paged) {
 			val target = pageIndex + delta
 			when {
-				target >= pageCount && visibleChapter < urls.lastIndex -> openVisible(visibleChapter + 1, 0.0, animateBoundary = true)
+				target >= pageCount && visibleChapter < book.urls.lastIndex -> openVisible(visibleChapter + 1, 0.0, animateBoundary = true)
 				target < 0 && visibleChapter > 0 -> openVisible(visibleChapter - 1, 1.0, animateBoundary = true)
 				else -> settlePage(target, true)
 			}
@@ -2194,7 +2177,7 @@ internal class PublisherHtmlView(
 		}
 		if (!canScrollVertically(if (delta > 0) 1 else -1)) {
 			val target = visibleChapter + if (delta > 0) 1 else -1
-			if (target !in urls.indices) return false
+			if (target !in book.urls.indices) return false
 			openVisible(target, if (delta > 0) 0.0 else 1.0)
 			return true
 		}
@@ -2378,7 +2361,7 @@ internal class PublisherHtmlView(
 					breadcrumb("HtmlReader") { "page swipe chapter=$chapter base=$gesturePage dx=$dx velocity=$vx delta=$delta x=$scrollX count=$pageCount" }
 					interruptedPage = null
 					when {
-						target >= pageCount && visibleChapter < urls.lastIndex -> openVisible(visibleChapter + 1, 0.0, animateBoundary = true)
+						target >= pageCount && visibleChapter < book.urls.lastIndex -> openVisible(visibleChapter + 1, 0.0, animateBoundary = true)
 						target < 0 && visibleChapter > 0 -> openVisible(visibleChapter - 1, 1.0, animateBoundary = true)
 						else -> settlePage(target, true, vx)
 					}
@@ -2422,7 +2405,7 @@ internal class PublisherHtmlView(
 		return super.onTouchEvent(event)
 	}
 
-	fun dispose(clearRemote: Boolean = true) {
+	fun dispose() {
 		managedSelection?.clear()
 		managedSelection = null
 		stopScrollMomentum("dispose")
@@ -2443,7 +2426,6 @@ internal class PublisherHtmlView(
 		prefetchExecutor.shutdownNow()
 		velocityTracker?.recycle()
 		velocityTracker = null
-		if (clearRemote) remote?.clearPrepared()
 		onPreparedBoundary = null
 		selectionMode?.finish()
 		selectionMode = null
@@ -2460,7 +2442,6 @@ internal class PublisherHtmlView(
 		(parent as? android.view.ViewGroup)?.removeView(this)
 		destroy()
 		pageAnchorCache.evictAll()
-		epubResources.close()
 	}
 
 	companion object {

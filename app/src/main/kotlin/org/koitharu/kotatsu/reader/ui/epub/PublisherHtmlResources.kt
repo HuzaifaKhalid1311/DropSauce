@@ -8,8 +8,6 @@ import java.io.File
 import java.util.Locale
 import java.util.zip.ZipFile
 
-internal data class PublisherHtmlChapter(val archive: File?, val entry: String, val title: String)
-
 /**
  * Each archive has its own synthetic HTTPS origin. For a downloaded novel backed by one
  * archive, remote chapters share that origin under a reserved path so the sandboxed continuous
