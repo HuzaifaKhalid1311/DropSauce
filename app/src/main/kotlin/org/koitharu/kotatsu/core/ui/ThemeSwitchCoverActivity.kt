@@ -285,8 +285,18 @@ class ThemeSwitchCoverActivity : Activity() {
 			launchWithCover(activity, timeoutMs) {
 				onBeforeApply?.invoke()
 				appContext.applyNightMode(mode)
-				if (!modeChangesPalette && needsRecreate) {
-					onRecreate?.invoke()
+				if (needsRecreate) {
+					if (!modeChangesPalette) {
+						onRecreate?.invoke()
+					} else if (targetDark == null) {
+						// Under Auto/Custom night schedule we can't tell ahead of time if applyNightMode
+						// changed the dark/light state; if the host wasn't recreated, force OLED recreate.
+						mainHandler.postDelayed({
+							if (!activity.isDestroyed && !activity.isChangingConfigurations) {
+								onRecreate?.invoke()
+							}
+						}, 160L)
+					}
 				}
 			}
 		}

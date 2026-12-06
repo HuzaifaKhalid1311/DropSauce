@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import androidx.core.app.ActivityCompat
 import org.koitharu.kotatsu.core.ui.DefaultActivityLifecycleCallbacks
+import org.koitharu.kotatsu.core.ui.ThemeSwitchCoverActivity
 import java.util.WeakHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -38,12 +39,16 @@ class ActivityRecreationHandle @Inject constructor() : DefaultActivityLifecycleC
 		pendingRecreate.remove(activity)
 	}
 
-	fun recreateAll() {
-		beginAnimatedRecreate()
+	fun recreateAll(
+		immediateTarget: Activity? = null,
+		fadeIn: Boolean = true,
+	) {
+		beginRecreate(fadeIn = fadeIn)
 		val currentResumed = resumedActivities.keys.toList()
 		val allActivities = activities.keys.toList()
 		for (activity in allActivities) {
-			if (currentResumed.contains(activity)) {
+			if (activity is ThemeSwitchCoverActivity) continue
+			if (activity === immediateTarget || currentResumed.contains(activity)) {
 				ActivityCompat.recreate(activity)
 			} else {
 				pendingRecreate[activity] = Unit
@@ -53,7 +58,7 @@ class ActivityRecreationHandle @Inject constructor() : DefaultActivityLifecycleC
 
 	fun recreate(cls: Class<out Activity>) {
 		val activity = activities.keys.find { x -> x.javaClass == cls } ?: return
-		beginAnimatedRecreate()
+		beginRecreate(fadeIn = true)
 		if (resumedActivities.containsKey(activity)) {
 			ActivityCompat.recreate(activity)
 		} else {
@@ -67,17 +72,20 @@ class ActivityRecreationHandle @Inject constructor() : DefaultActivityLifecycleC
 	 * background-detection that would wrongly trigger the lock screen.
 	 */
 	val isRecreating: Boolean
-		get() = isAnimatedRecreateInProgress
+		get() = isRecreateInProgress
 
 	/**
 	 * Flag the next few activity (re)creations as theme-driven so they fade their content in
-	 * instead of popping. An in-place [ActivityCompat.recreate] has no enter transition, so the
-	 * fresh toolbar otherwise visibly settles (back button + title reflow); the fade masks it.
+	 * instead of popping (unless [fadeIn] is false because [ThemeSwitchCoverActivity] is already
+	 * masking the transition with a circular reveal).
 	 */
-	private fun beginAnimatedRecreate() {
-		isAnimatedRecreateInProgress = true
-		mainHandler.removeCallbacks(clearAnimatedRecreate)
-		mainHandler.postDelayed(clearAnimatedRecreate, ANIMATED_RECREATE_WINDOW_MS)
+	private fun beginRecreate(fadeIn: Boolean) {
+		isRecreateInProgress = true
+		if (fadeIn) {
+			isAnimatedRecreateInProgress = true
+		}
+		mainHandler.removeCallbacks(clearRecreateFlags)
+		mainHandler.postDelayed(clearRecreateFlags, ANIMATED_RECREATE_WINDOW_MS)
 	}
 
 	companion object {
@@ -86,7 +94,13 @@ class ActivityRecreationHandle @Inject constructor() : DefaultActivityLifecycleC
 		// onActivityStarted callbacks fired by the recreated activity are still covered.
 		private const val ANIMATED_RECREATE_WINDOW_MS = 1_500L
 		private val mainHandler = Handler(Looper.getMainLooper())
-		private val clearAnimatedRecreate = Runnable { isAnimatedRecreateInProgress = false }
+		private val clearRecreateFlags = Runnable {
+			isRecreateInProgress = false
+			isAnimatedRecreateInProgress = false
+		}
+
+		@Volatile
+		private var isRecreateInProgress = false
 
 		/** True while activities recreated here should fade their content in (theme/colour change). */
 		@JvmStatic
