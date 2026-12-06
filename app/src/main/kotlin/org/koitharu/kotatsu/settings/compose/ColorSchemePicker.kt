@@ -1,6 +1,7 @@
 package org.koitharu.kotatsu.settings.compose
 
 import android.content.Context
+import android.content.res.Configuration
 import android.content.res.TypedArray
 import androidx.appcompat.R as appcompatR
 import androidx.appcompat.view.ContextThemeWrapper
@@ -30,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -60,10 +62,12 @@ fun ColorSchemePickerRow(
 	enabled: Boolean = true,
 ) {
 	val context = LocalContext.current
+	val isDark = (LocalConfiguration.current.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+		Configuration.UI_MODE_NIGHT_YES
 	val haptic = rememberHapticEffect()
 	val schemes = remember { ColorScheme.getAvailableList() }
-	val previews = remember(schemes) {
-		schemes.map { it to resolveSchemeColors(context, it.styleResId) }
+	val previews = remember(schemes, isDark) {
+		schemes.map { it to resolveSchemeColorsCached(context, it, isDark) }
 	}
 	val listState = rememberLazyListState()
 
@@ -121,7 +125,12 @@ private fun ColorSchemeCard(
 	Column(
 		modifier = Modifier
 			.width(96.dp)
-			.clickable(interactionSource = null, indication = null, enabled = enabled, onClick = onClick),
+			.clickable(
+				interactionSource = null,
+				indication = null,
+				enabled = enabled,
+				onClick = onClick,
+			),
 		horizontalAlignment = Alignment.CenterHorizontally,
 	) {
 		Surface(
@@ -181,6 +190,22 @@ private data class SchemePreviewColors(
 	val surface: Color,
 	val onSurface: Color,
 )
+
+private val schemePreviewCache = HashMap<Long, SchemePreviewColors>()
+
+private fun resolveSchemeColorsCached(
+	context: Context,
+	scheme: ColorScheme,
+	isDark: Boolean,
+): SchemePreviewColors {
+	if (scheme == ColorScheme.DEFAULT || scheme == ColorScheme.EXPRESSIVE) {
+		return resolveSchemeColors(context, scheme.styleResId)
+	}
+	val key = (scheme.styleResId.toLong() shl 1) or if (isDark) 1L else 0L
+	return schemePreviewCache.getOrPut(key) {
+		resolveSchemeColors(context, scheme.styleResId)
+	}
+}
 
 /** Resolve a ColorScheme's primary/secondary/surface colors by inflating its theme overlay. */
 @android.annotation.SuppressLint("ResourceType")

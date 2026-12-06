@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.runtime.getValue
 import org.koitharu.kotatsu.core.prefs.AppSettings
+import org.koitharu.kotatsu.settings.compose.asDisplayTitle
 import org.koitharu.kotatsu.settings.compose.rememberBooleanPref
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
@@ -304,10 +305,10 @@ internal fun HeroTexts(
 	actions: DetailsExpressiveActions,
 ) {
 	val align = if (centered) TextAlign.Center else TextAlign.Start
+	val titleStyle = if (centered) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall
 	Text(
 		text = manga.title,
-		style = if (centered) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall,
-		fontWeight = FontWeight.Bold,
+		style = titleStyle.asDisplayTitle(),
 		color = MaterialTheme.colorScheme.onSurface,
 		textAlign = align,
 		maxLines = 4,
@@ -415,7 +416,7 @@ internal fun SourcePill(
 ) {
 	Surface(
 		shape = RoundedCornerShape(50),
-		color = MaterialTheme.colorScheme.surfaceContainerHigh,
+		color = MaterialTheme.colorScheme.surfaceContainer,
 		modifier = modifier.clickable(onClick = onClick),
 	) {
 		Row(

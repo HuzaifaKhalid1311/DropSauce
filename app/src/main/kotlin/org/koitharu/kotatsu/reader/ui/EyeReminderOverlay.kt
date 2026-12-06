@@ -63,6 +63,7 @@ import androidx.graphics.shapes.Morph
 import kotlinx.coroutines.delay
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.util.ext.playReminderHaptic
+import org.koitharu.kotatsu.settings.compose.asHero
 
 fun eyeReminderDuration(resources: Resources, seconds: Int): String =
 	resources.getQuantityString(R.plurals.minutes, seconds / 60, seconds / 60)
@@ -147,7 +148,7 @@ fun EyeReminderOverlay(
 				Spacer(Modifier.height(40.dp))
 				Text(
 					text = stringResource(R.string.eye_reminder_title),
-					style = MaterialTheme.typography.headlineMedium,
+					style = MaterialTheme.typography.headlineMedium.asHero(),
 					color = colors.onSurface,
 					textAlign = TextAlign.Center,
 					modifier = Modifier.graphicsLayer {

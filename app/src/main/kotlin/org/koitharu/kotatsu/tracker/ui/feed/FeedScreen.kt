@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.tracker.ui.feed
 
+import android.graphics.Rect as AndroidRect
 import android.content.Context
 import android.content.res.Configuration
 import android.text.format.DateUtils
@@ -130,6 +131,7 @@ import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
 import org.koitharu.kotatsu.core.util.ext.stableMangaCoverKey
 import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.list.ui.compose.ExpressiveQuickFilterRow
+import org.koitharu.kotatsu.list.ui.model.CategoryFilter
 import org.koitharu.kotatsu.list.ui.model.EmptyState
 import org.koitharu.kotatsu.list.ui.model.ErrorFooter
 import org.koitharu.kotatsu.list.ui.model.ErrorState
@@ -149,6 +151,7 @@ import androidx.appcompat.R as appcompatR
 interface FeedActions {
 	fun onRefresh()
 	fun onFilterOptionClick(option: ListFilterOption)
+	fun onCategoryFilterClick(filter: CategoryFilter, anchorBounds: AndroidRect)
 	fun onClearFiltersClick()
 	fun onTipDismiss()
 	fun onItemClick(item: FeedItem)
@@ -312,6 +315,7 @@ fun FeedScreen(
 								chips = model.items,
 								imageLoader = imageLoader,
 								onFilterOptionClick = actions::onFilterOptionClick,
+								onCategoryFilterClick = actions::onCategoryFilterClick,
 								startPadding = startPad + gridSpacingOuter,
 								endPadding = endPad + gridSpacingOuter,
 								topPadding = 2.dp,

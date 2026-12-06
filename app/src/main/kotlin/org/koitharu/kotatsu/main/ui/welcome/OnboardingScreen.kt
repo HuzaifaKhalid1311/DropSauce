@@ -63,9 +63,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.settings.compose.SegmentedRow
 import org.koitharu.kotatsu.core.prefs.ColorScheme
+import org.koitharu.kotatsu.settings.compose.SegmentedRow
 import org.koitharu.kotatsu.settings.compose.ColorSchemePickerRow
+import org.koitharu.kotatsu.settings.compose.asHero
 
 private const val PAGE_COUNT = 4
 private const val SYNC_PAGE = 2
@@ -209,7 +210,7 @@ fun OnboardingScreen(
                 Spacer(Modifier.height(20.dp))
                 Text(
                     text = stringResource(titleRes),
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = MaterialTheme.typography.headlineMedium.asHero(),
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurface,
                 )

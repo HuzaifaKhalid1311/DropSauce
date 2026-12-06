@@ -21,14 +21,19 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.ui.ThemeSwitchCoverActivity
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
 
@@ -88,16 +93,24 @@ internal fun SegmentedRow(
 	) {
 		labels.forEachIndexed { index, label ->
 			val isSelected = index == selectedIndex
+			val centerHolder = remember { arrayOf(Offset.Unspecified) }
 			ToggleButton(
 				checked = isSelected,
 				onCheckedChange = {
 					haptic(HapticEffect.TOGGLE_ON)
+					val c = centerHolder[0]
+					if (c != Offset.Unspecified) {
+						ThemeSwitchCoverActivity.recordRevealOrigin(c.x, c.y)
+					}
 					onSelected(index)
 				},
 				enabled = enabled,
 				modifier = Modifier
 					.weight(1f)
-					.heightIn(min = 48.dp),
+					.heightIn(min = 48.dp)
+					.onGloballyPositioned { coords ->
+						centerHolder[0] = coords.boundsInWindow().center
+					},
 				shapes = when (index) {
 					0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
 					labels.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()

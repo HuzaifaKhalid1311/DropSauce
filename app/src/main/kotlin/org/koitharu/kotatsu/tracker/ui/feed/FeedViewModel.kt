@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.plus
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.model.isNovelSource
 import org.koitharu.kotatsu.core.model.toChipModel
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.observeAsFlow
@@ -34,6 +35,7 @@ import org.koitharu.kotatsu.history.data.HistoryRepository
 import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.list.domain.MangaListMapper
 import org.koitharu.kotatsu.list.domain.QuickFilterListener
+import org.koitharu.kotatsu.list.ui.model.CategoryFilter
 import org.koitharu.kotatsu.list.ui.model.EmptyState
 import org.koitharu.kotatsu.list.ui.model.ListModel
 import org.koitharu.kotatsu.list.ui.model.LoadingState
@@ -118,7 +120,8 @@ class FeedViewModel @Inject constructor(
 	private val baseSlice: Flow<FeedBaseSlice> = combine(
 		combine(limit, quickFilter.appliedOptions.combineWithSettings(), ::Pair)
 			.flatMapLatest { (currentLimit, queryFilters) ->
-				repository.observeTrackingLog(currentLimit, queryFilters).map { rows ->
+				val sqlFilters = queryFilters.filterNotTo(HashSet()) { it is ListFilterOption.ContentKind }
+				repository.observeTrackingLog(currentLimit, sqlFilters).map { rows ->
 					currentLimit to rows
 				}
 			},
@@ -131,9 +134,13 @@ class FeedViewModel @Inject constructor(
 	) { (currentLimit, rawList), isTipVisible, _, _ ->
 		val filters = quickFilter.appliedOptions.value
 		val isUnreadOnly = ListFilterOption.Unread in filters
+		val contentKind = filters.filterIsInstance<ListFilterOption.ContentKind>().firstOrNull()?.kind
 		val mapped = rawList
 			.map { it.createdAt to mangaListMapper.toFeedItem(it) }
-			.filter { !isUnreadOnly || it.second.isNew }
+			.filter { (_, item) ->
+				(!isUnreadOnly || item.isNew) &&
+					(contentKind == null || item.manga.source.isNovelSource == (contentKind == ListFilterOption.ContentKind.Kind.NOVEL))
+			}
 		val hasMore = rawList.size >= currentLimit
 		hasMoreItems = hasMore
 		latestMappedItems = mapped.map { it.second }
@@ -202,6 +209,12 @@ class FeedViewModel @Inject constructor(
 	fun clearFilters() {
 		val active = quickFilter.appliedOptions.value
 		for (option in active) {
+			quickFilter.setFilterOption(option, false)
+		}
+	}
+
+	fun clearFilterOptions(options: Collection<ListFilterOption>) {
+		for (option in options) {
 			quickFilter.setFilterOption(option, false)
 		}
 	}
@@ -329,7 +342,8 @@ class FeedViewModel @Inject constructor(
 		val unreadChip = ListFilterOption.Unread
 			.toChipModel(isChecked = ListFilterOption.Unread in slice.filters)
 			.copy(counter = unread)
-		result += QuickFilter(listOf(unreadChip) + slice.quickFilterChips)
+		val (categoryChips, otherChips) = slice.quickFilterChips.partition { it.data is CategoryFilter }
+		result += QuickFilter(categoryChips + unreadChip + otherChips)
 		result += FeedUpdatedBar
 
 		if (visibleItems.isEmpty()) {

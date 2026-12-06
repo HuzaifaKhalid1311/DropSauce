@@ -30,6 +30,14 @@ abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
 	/** SELECT **/
 
 	@Transaction
+	@Query(
+		"SELECT * FROM favourites WHERE deleted_at = 0 AND " +
+			"(SELECT show_in_lib FROM favourite_categories WHERE favourite_categories.category_id = favourites.category_id AND favourite_categories.deleted_at = 0) = 1 " +
+			"GROUP BY manga_id ORDER BY created_at DESC",
+	)
+	abstract suspend fun findAllForLibrary(): List<FavouriteManga>
+
+	@Transaction
 	@Query("SELECT * FROM favourites WHERE deleted_at = 0 GROUP BY manga_id ORDER BY created_at DESC")
 	abstract suspend fun findAll(): List<FavouriteManga>
 

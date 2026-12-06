@@ -62,6 +62,7 @@
     <string name="sort_order">Sorting order</string>
     <string name="filter">Filter</string>
     <string name="extension_filters">Extension Filter</string>
+    <string name="category_filter">Category Filter</string>
     <string name="theme">Theme</string>
     <string name="light">Light</string>
     <string name="dark">Dark</string>
@@ -206,7 +207,7 @@
     <string name="zoom_mode_keep_start">Keep at start</string>
     <string name="black_dark_theme">Black</string>
     <string name="black_dark_theme_summary">Uses less power on AMOLED screens</string>
-    <string name="backup_restore">Backup and restore</string>
+    <string name="backup_restore">Backup &amp; restore</string>
     <string name="create_backup">Create data backup</string>
     <string name="restore_backup">Restore backup</string>
     <string name="create_backup_summary">Save your library, history and settings to a file</string>
@@ -252,7 +253,10 @@
     <string name="cookies_cleared">All cookies were removed</string>
     <string name="clear_feed">Clear feed</string>
     <string name="text_clear_updates_feed_prompt">Clear all update history permanently?</string>
-    <string name="check_for_new_chapters">Check for new chapters</string>
+    <string name="check_for_new_chapters">Chapter updates</string>
+    <string name="checking_for_updates">Checking for new chapters</string>
+    <string name="checking_category_updates">Checking \"%1$s\" for new chapters</string>
+    <string name="updates_already_checking">Already checking for new chapters</string>
     <string name="reverse_list">Reverse List</string>
     <string name="chapters_grid_view">Grid view</string>
     <string name="sign_in">Sign in</string>
@@ -291,8 +295,8 @@
     <string name="reset_filter">Reset filter</string>
     <string name="no_filters_available">This source has no filters</string>
     <string name="enter_name">Enter name</string>
-    <string name="pinned_sources_only">Pinned sources only</string>
-    <string name="local_library_only">Local library only</string>
+    <string name="pinned_sources_only">Pinned sources</string>
+    <string name="local_library_only">Local library</string>
     <string name="never">Never</string>
     <string name="only_using_wifi">Only on Wi-Fi</string>
     <string name="always">Always</string>
@@ -498,7 +502,7 @@
     <string name="history_shortcuts_summary">Make recent manga available by long pressing on application icon</string>
     <string name="reader_control_ltr_summary">Do not adjust the page switching direction to the reader mode, e. g. pressing the right key always switches to the next page. This option affects only hardware input devices</string>
     <string name="reader_control_ltr">Ergonomic reader control</string>
-    <string name="color_correction">Color correction</string>
+    <string name="color_correction">Color filter</string>
     <string name="brightness">Brightness</string>
     <string name="contrast">Contrast</string>
     <string name="reset">Reset</string>
@@ -517,8 +521,8 @@
     <string name="no_extensions_installed">No extensions installed</string>
     <string name="theme_name_expressive">Dynamic</string>
     <string name="app_icon">App icon</string>
-    <string name="app_icon_summary">The app will close to change the icon</string>
-    <string name="app_icon_follows_theme">Icons follow light and dark mode. Themed also matches your app color, Static never changes</string>
+    <string name="app_icon_summary">The app will close when changing the icon, and when changing theme or color unless using Static</string>
+    <string name="app_icon_follows_theme">Static never changes. The other icons follow light and dark mode, and Themed also matches your app color</string>
     <string name="retry_failed">Retry failed</string>
     <string name="add_quick_genre">Add a genre</string>
     <string name="dont_suggest">Don\'t suggest</string>
@@ -535,7 +539,7 @@
     <string name="tts_sleep_timer">Sleep timer</string>
     <string name="tts_sleep_timer_remaining">Sleep timer: %1$s</string>
     <string name="tts_sleep_timer_eoc">End of chapter</string>
-    <string name="app_icon_default">Default</string>
+    <string name="app_icon_default">Adaptive</string>
     <string name="app_icon_mono">Mono</string>
     <string name="app_icon_static">Static</string>
     <string name="app_icon_themed">Themed</string>
@@ -728,7 +732,7 @@
     <string name="extensions_default_sort">Default browse order</string>
     <string name="extensions_default_sort_summary">Applies to every installed extension</string>
     <string name="directories">Directories</string>
-    <string name="main_screen_sections">Main screen sections</string>
+    <string name="main_screen_sections">Navigation bar</string>
     <string name="items_limit_exceeded">No more items can be added</string>
 	<string name="nav_items_many_title">More than 4 sections</string>
 	<string name="nav_items_many_text">Depending on your screen size, the navigation bar may look cramped or cut off some sections</string>
@@ -974,7 +978,7 @@
     <string name="minutes_seconds_short">%1$d m %2$d s</string>
     <string name="fix">Fix</string>
     <string name="migration_in_progress">Migrating…</string>
-    <string name="migrate_extensions">Migrate extensions</string>
+    <string name="migrate_extensions">Migration</string>
     <string name="migrate_extensions_summary">Move favorites and history from one extension to others</string>
     <string name="migrate_extensions_description">First pick the extensions to move away from, then the ones to search in. Drag those into the order you prefer: every manga moves to the first one that has it and works.\n\nWith review on, you can check and change every match before anything is migrated. Otherwise the migration runs in the background.\n\nRecommended extensions are no longer available or installed through the extension store and are the most likely to need migration.</string>
     <string name="migrate_search_in">Search in</string>
@@ -1040,7 +1044,7 @@
     <string name="failed_checks_notification">Failed check notifications</string>
     <string name="failed_checks_notification_summary">Notify when new chapters could not be fetched for some manga</string>
     <string name="debug_logs">Debug logs</string>
-    <string name="tracker_debug_info">Checking for new chapters log</string>
+    <string name="tracker_debug_info">Update log</string>
     <string name="tracker_debug_info_summary">Debug information about background checks for new chapters</string>
     <string name="tap_to_review_affected_manga">Tap to review affected manga.</string>
     <!-- In plural, used for filter -->
@@ -1220,7 +1224,7 @@
 	<string name="no_highlights_summary">Hold and select any text while reading to highlight it</string>
 	<string name="highlights_removed">Highlights removed</string>
     <string name="restoring_backup">Restoring backup</string>
-    <string name="reader_controls_in_bottom_bar">Reader controls in bottom bar</string>
+    <string name="reader_controls_in_bottom_bar">Reader bar</string>
     <string name="reader_controls_in_bottom_bar_summary">Choose the buttons and their order</string>
     <string name="customize">Customize</string>
     <string name="chapters_and_pages">Chapters and pages</string>
@@ -1296,7 +1300,7 @@
     <string name="details_backdrop_blur_none">None</string>
     <string name="details_backdrop_blur_light">Light</string>
     <string name="details_backdrop_blur_default">Default</string>
-    <string name="details_appearance">Details screen appearance</string>
+    <string name="details_appearance">Details screen</string>
     <string name="details_appearance_summary">Screen style, backdrop image and blur effect</string>
     <string name="creating_backup">Creating backup</string>
     <string name="reader_multitask">Open reader in a separate task</string>
@@ -1328,7 +1332,7 @@
     <string name="chapters_load_failed">Failed to load chapter list</string>
     <string name="chapter_no_content">This chapter has no content. The source returned nothing</string>
     <string name="chapter_no_pages">This chapter has no pages. It may be locked, or the source returned nothing</string>
-    <string name="storage_and_network">Storage and network</string>
+    <string name="storage_and_network">Storage &amp; network</string>
     <string name="data_removal">Data removal</string>
     <string name="privacy">Privacy</string>
     <string name="source_sort_broken_warning">This sorting order is broken. Reverted to the default sorting order</string>
@@ -1338,7 +1342,7 @@
     <string name="manage_extensions">Manage extensions</string>
     <string name="manage_extensions_summary">Add, remove or update extensions</string>
     <string name="nsfw_filter">NSFW filter</string>
-	<string name="developer_testing_tools">Developer testing tools</string>
+	<string name="developer_testing_tools">Developer tools</string>
 	<string name="developer_testing_tools_summary">Test installed extensions</string>
 	<string name="test_all_extensions">Test all extensions</string>
 	<string name="cancel_tests">Cancel tests</string>
@@ -1406,9 +1410,16 @@
 	<string name="deselect_all">Deselect all</string>
 	<string name="expand_all">Expand all</string>
 	<string name="collapse_all">Collapse all</string>
-    <string name="bulk_track">Link your library</string>
+    <string name="bulk_track">Link library</string>
     <string name="bulk_track_summary">Link all your titles to your trackers in one go</string>
     <string name="bulk_track_information">How it works</string>
+    <string name="bulk_track_reset">Start over</string>
+    <string name="bulk_track_reset_title">Cancel setup?</string>
+    <string name="bulk_track_reset_message">This stops the current run and starts over from the beginning. Anything already linked will stay linked.</string>
+    <string name="sync_fdroid_summary">Available in the GitHub release</string>
+    <string name="sync_fdroid_title">Google Drive sync isn\'t available in the F-Droid build</string>
+    <string name="sync_fdroid_message">Google Drive sign-in relies on Google Play Services, which F-Droid\'s policy doesn\'t allow. Download the GitHub release instead if you want cloud sync.</string>
+    <string name="sync_fdroid_action">Get GitHub release</string>
     <string name="bulk_track_info">Pick a tracker and the categories to link, then scan. The scan only searches the tracker, so nothing changes on your list yet. Titles with the exact same name are ticked for you; everything else waits in Needs you, where you can tap a title to pick the right entry. When you\'re happy, link the ticked titles. Both steps keep going in the background, at the pace the tracker allows. You can link another tracker afterwards</string>
     <string name="bulk_track_no_trackers">Sign in to a tracker in the tracking settings first</string>
     <string name="bulk_track_all_linked">Everything is linked</string>
@@ -1466,4 +1477,12 @@
     <string name="already_in_category">Already in %s</string>
     <string name="epub_restore_retry">Could not restore this reading position.</string>
     <string name="epub_read_chapter_start">Read from chapter start</string>
+    <string name="open_link">Open link</string>
+    <string name="search_matches">Matching titles</string>
+    <string name="search_progress">Searching %1$d/%2$d</string>
+    <string name="clear_filters">Clear filters</string>
+    <plurals name="search_results_total">
+        <item quantity="one">%d result</item>
+        <item quantity="other">%d results</item>
+    </plurals>
 </resources>

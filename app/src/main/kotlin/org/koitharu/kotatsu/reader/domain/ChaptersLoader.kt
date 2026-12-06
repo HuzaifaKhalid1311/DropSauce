@@ -42,25 +42,29 @@ class ChaptersLoader @Inject constructor(
 
 	suspend fun loadPrevNextChapter(manga: MangaDetails, currentId: Long, isNext: Boolean): Boolean {
 		val newChapter = findAdjacentChapter(manga, currentId, isNext) ?: return false
+		if (hasPages(newChapter.id)) {
+			return false
+		}
 		val newPages = loadChapter(newChapter.id)
-		mutex.withLock {
-			if (chapterPages.chaptersSize > 1) {
-				// trim pages
-				if (chapterPages.size > PAGES_TRIM_THRESHOLD) {
-					if (isNext) {
-						chapterPages.removeFirst()
-					} else {
-						chapterPages.removeLast()
-					}
+		if (newPages.isEmpty()) {
+			return false
+		}
+		return mutex.withLock {
+			synchronized(chapterPages) {
+				if (newChapter.id in chapterPages) {
+					return@withLock false
+				}
+				// Keep at least PAGES_TRIM_THRESHOLD pages on the opposite side before dropping old
+				// chapters, so a short chapter between two long ones doesn't evict the neighbour just
+				// loaded and ping-pong forever between them.
+				chapterPages.trim(fromStart = isNext, minRemainingPages = PAGES_TRIM_THRESHOLD)
+				if (isNext) {
+					chapterPages.addLast(newChapter.id, newPages)
+				} else {
+					chapterPages.addFirst(newChapter.id, newPages)
 				}
 			}
-			if (isNext) {
-				chapterPages.addLast(newChapter.id, newPages)
-			} else {
-				chapterPages.addFirst(newChapter.id, newPages)
-			}
 		}
-		return true
 	}
 
 	/** Online pages of the chapter after [currentId] for preloading, without adding it to the reader. */

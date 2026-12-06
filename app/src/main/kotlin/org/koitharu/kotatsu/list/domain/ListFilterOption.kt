@@ -125,6 +125,40 @@ sealed interface ListFilterOption {
 		}
 	}
 
+	/**
+	 * Cycles through Off → Novel → Manga → Off as a single chip (like [State]).
+	 * [kind] is null only for the neutral inactive chip and never reaches SQL.
+	 */
+	data class ContentKind(
+		val kind: Kind?,
+	) : ListFilterOption {
+
+		enum class Kind(
+			@StringRes val titleResId: Int,
+			@DrawableRes val iconResId: Int,
+		) {
+			NOVEL(R.string.content_type_novel, R.drawable.ic_feed_novel),
+			MANGA(R.string.content_type_manga, R.drawable.ic_feed_manga),
+		}
+
+		override val titleResId: Int
+			get() = kind?.titleResId ?: R.string.type
+
+		override val iconResId: Int
+			get() = kind?.iconResId ?: R.drawable.ic_feed_type
+
+		override val titleText: CharSequence?
+			get() = null
+
+		override val groupKey: String
+			get() = "_content_kind"
+
+		companion object {
+
+			val CYCLE = listOf(Kind.NOVEL, Kind.MANGA)
+		}
+	}
+
 	data class Tag(
 		val tag: MangaTag
 	) : ListFilterOption {

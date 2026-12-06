@@ -5,6 +5,7 @@ import android.content.Intent
 import androidx.fragment.app.Fragment
 import androidx.work.WorkManager
 import org.koitharu.kotatsu.settings.work.PeriodicWorkScheduler
+import org.koitharu.kotatsu.sync.ui.SyncSettingsFragment
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -41,8 +42,8 @@ class SyncFeature @Inject constructor(
 
 		const val IS_AVAILABLE = false
 
-		val settingsFragmentClass: Class<out Fragment>? = null
+		val settingsFragmentClass: Class<out Fragment>? = SyncSettingsFragment::class.java
 
-		fun createSettingsFragment(): Fragment? = null
+		fun createSettingsFragment(): Fragment? = SyncSettingsFragment()
 	}
 }

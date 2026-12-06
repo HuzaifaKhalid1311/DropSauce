@@ -258,18 +258,19 @@ class MALRepository @Inject constructor(
 		val node = json.getJSONObject("node")
 		val title = node.getString("title")
 		val alt = node.optJSONObject("alternative_titles")
-		val titles = listOfNotNull(title, alt?.getStringOrNull("en"), alt?.getStringOrNull("ja")) +
-			alt?.optJSONArray("synonyms")?.toStringSet().orEmpty()
+		val primaryTitles = listOfNotNull(title, alt?.getStringOrNull("en"), alt?.getStringOrNull("ja"))
+		val titles = primaryTitles + alt?.optJSONArray("synonyms")?.toStringSet().orEmpty()
 		return ScrobblerManga(
 			id = node.getLong("id"),
 			name = title,
 			altName = null,
 			cover = node.optJSONObject("main_picture")?.getStringOrNull("large"),
 			url = "$BASE_WEB_URL/manga/${node.getLong("id")}",
-			isBestMatch = isTitleMatch(sourceTitle, titles),
+			isBestMatch = isTitleMatch(sourceTitle, primaryTitles),
 			kind = node.getStringOrNull("media_type"),
 			year = node.getStringOrNull("start_date")?.take(4)?.toIntOrNull(),
 			chapters = node.optInt("num_chapters").takeIf { it > 0 },
+			primaryTitles = primaryTitles,
 			titles = titles,
 		)
 	}

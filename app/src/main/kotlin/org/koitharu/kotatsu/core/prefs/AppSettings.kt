@@ -99,6 +99,13 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 				putBoolean(KEY_SEARCH_SUGGESTIONS_RESET, true)
 			}
 		}
+		// One-time: make Static the default app icon for all users (including existing ones).
+		if (!prefs.getBoolean(KEY_APP_ICON_STATIC_RESET, false)) {
+			prefs.edit {
+				putEnumValue(KEY_APP_ICON, AppIcon.STATIC)
+				putBoolean(KEY_APP_ICON_STATIC_RESET, true)
+			}
+		}
 	}
 	private val onboardingInstallId by lazy {
 		runCatching {
@@ -135,7 +142,7 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 	}
 
 	var appIcon: AppIcon
-		get() = prefs.getEnumValue(KEY_APP_ICON, AppIcon.DEFAULT)
+		get() = prefs.getEnumValue(KEY_APP_ICON, AppIcon.STATIC)
 		set(value) = prefs.edit { putEnumValue(KEY_APP_ICON, value) }
 
 	val isAmoledTheme: Boolean
@@ -1422,6 +1429,7 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		const val KEY_THEME = "theme"
 		const val KEY_COLOR_THEME = "color_theme"
 		const val KEY_APP_ICON = "app_icon"
+		const val KEY_APP_ICON_STATIC_RESET = "app_icon_static_reset"
 		const val KEY_THEME_AMOLED = "amoled_theme"
 		const val KEY_HAPTIC_FEEDBACK = "haptic_feedback"
 		const val KEY_HIDE_STATUS_BAR = "hide_status_bar"
@@ -1697,6 +1705,7 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 			KEY_NAV_PINNED_RESET,
 			KEY_SEARCH_SUGGESTIONS_RESET,
 			KEY_FAVOURITES_QUICK_ADD_RESET,
+			KEY_APP_ICON_STATIC_RESET,
 			KEY_LOCAL_STORAGE,
 			KEY_LOCAL_MANGA_DIRS,
 			KEY_PAGES_SAVE_DIR,

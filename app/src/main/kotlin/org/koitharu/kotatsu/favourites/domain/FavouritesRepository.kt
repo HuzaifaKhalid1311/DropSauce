@@ -458,8 +458,8 @@ class FavouritesRepository @Inject constructor(
 			.distinctUntilChanged()
 	}
 
-	suspend fun getMostUpdatedCategories(limit: Int): List<FavouriteCategory> {
-		return db.getFavouriteCategoriesDao().getMostUpdatedCategories(limit).map {
+	suspend fun getCategories(): List<FavouriteCategory> {
+		return db.getFavouriteCategoriesDao().findAll(settings.favouriteCategoriesOrder).map {
 			it.toFavouriteCategory()
 		}
 	}

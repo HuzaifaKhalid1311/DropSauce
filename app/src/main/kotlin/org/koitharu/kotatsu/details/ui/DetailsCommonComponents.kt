@@ -42,12 +42,24 @@ internal fun SectionCard(
 		.fillMaxWidth()
 		.padding(horizontal = SCREEN_PADDING, vertical = 8.dp)
 		.then(modifier)
-	Surface(
-		shape = RoundedCornerShape(CARD_CORNER),
-		color = MaterialTheme.colorScheme.surfaceContainerHigh,
-		modifier = if (onClick != null) base.clickable(onClick = onClick) else base,
-	) {
-		Column(modifier = Modifier.padding(20.dp), content = content)
+	val shape = RoundedCornerShape(CARD_CORNER)
+	if (onClick != null) {
+		Surface(
+			onClick = onClick,
+			shape = shape,
+			color = MaterialTheme.colorScheme.surfaceContainer,
+			modifier = base,
+		) {
+			Column(modifier = Modifier.padding(20.dp), content = content)
+		}
+	} else {
+		Surface(
+			shape = shape,
+			color = MaterialTheme.colorScheme.surfaceContainer,
+			modifier = base,
+		) {
+			Column(modifier = Modifier.padding(20.dp), content = content)
+		}
 	}
 }
 
@@ -92,7 +104,7 @@ internal fun Pill(
 	onClick: (() -> Unit)? = null,
 	leading: (@Composable () -> Unit)? = null,
 ) {
-	val container = if (highlighted) accent.copy(alpha = 0.20f) else MaterialTheme.colorScheme.surfaceContainerHigh
+	val container = if (highlighted) accent.copy(alpha = 0.20f) else MaterialTheme.colorScheme.surfaceContainer
 	val content = if (highlighted) accent else MaterialTheme.colorScheme.onSurfaceVariant
 	Surface(
 		shape = RoundedCornerShape(50),

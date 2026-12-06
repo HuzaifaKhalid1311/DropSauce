@@ -101,13 +101,18 @@ class TrackWorker @AssistedInject constructor(
 	}
 
 	private suspend fun doWorkImpl(): Result {
-		if (!settings.isTrackerEnabled) {
-			return Result.success()
-		}
+		val categoryId = inputData.getLong(DATA_CATEGORY_ID, NO_CATEGORY_ID)
 		migrateLegacyDownloadStrategy()
-		// Like Mihon, every run checks every title, so the chosen interval is how often notifications can come.
-		// If a run is cut short, the next one starts with the titles checked longest ago.
-		val tracks = getTracksUseCase(Int.MAX_VALUE)
+		val tracks = if (categoryId != NO_CATEGORY_ID) {
+			getTracksUseCase.forCategory(categoryId)
+		} else {
+			if (!settings.isTrackerEnabled) {
+				return Result.success()
+			}
+			// Like Mihon, every run checks every title, so the chosen interval is how often notifications can come.
+			// If a run is cut short, the next one starts with the titles checked longest ago.
+			getTracksUseCase(Int.MAX_VALUE)
+		}
 		if (tracks.isEmpty()) {
 			return Result.success()
 		}
@@ -328,12 +333,31 @@ class TrackWorker @AssistedInject constructor(
 		}
 
 		fun startNow() {
+			enqueueOneShot(workData = null)
+		}
+
+		fun startForCategory(categoryId: Long) {
+			enqueueOneShot(workData = workDataOf(DATA_CATEGORY_ID to categoryId))
+		}
+
+		suspend fun isOneShotRunning(): Boolean {
+			return workManager
+				.awaitUniqueWorkInfoByName(TAG_ONESHOT)
+				.any { !it.state.isFinished }
+		}
+
+		private fun enqueueOneShot(workData: androidx.work.Data?) {
 			val constraints = Constraints.Builder()
 				.setRequiredNetworkType(NetworkType.CONNECTED)
 				.build()
 			val request = OneTimeWorkRequestBuilder<TrackWorker>()
 				.setConstraints(constraints)
 				.addTag(TAG_ONESHOT)
+				.apply {
+					if (workData != null) {
+						setInputData(workData)
+					}
+				}
 				.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
 				.build()
 			// Unique + KEEP so a double tap (or swipe-refresh + menu) cannot run two full checks at once
@@ -388,6 +412,8 @@ class TrackWorker @AssistedInject constructor(
 		const val SETTINGS_ACTION_CODE = 5
 		const val DATA_PROGRESS = "progress"
 		const val DATA_MAX = "max"
+		const val DATA_CATEGORY_ID = "category_id"
+		const val NO_CATEGORY_ID = -1L
 	}
 }
 

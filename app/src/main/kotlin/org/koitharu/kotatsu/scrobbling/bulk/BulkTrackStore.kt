@@ -135,4 +135,5 @@ data class BulkTrackCandidate(
 	val kind: String? = null,
 	val year: Int? = null,
 	val chapters: Int? = null,
+	val isBestMatch: Boolean = false,
 )

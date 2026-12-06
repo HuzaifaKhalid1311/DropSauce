@@ -56,7 +56,6 @@ class TypedListSpacingDecoration(
 			ListItemType.STATE_LOADING,
 			ListItemType.STATE_ERROR,
 			ListItemType.STATE_EMPTY,
-			ListItemType.MANGA_NESTED_GROUP,
 			ListItemType.CATEGORY_LARGE,
 			ListItemType.CATEGORY_SORT,
 			ListItemType.NAV_ITEM,
@@ -81,8 +80,7 @@ class TypedListSpacingDecoration(
 
 	private fun Rect.set(spacing: Int) = set(spacing, spacing, spacing, spacing)
 
-	private fun ListItemType?.isEdgeToEdge() = this == ListItemType.MANGA_NESTED_GROUP
-		|| this == ListItemType.FILTER_SORT
+	private fun ListItemType?.isEdgeToEdge() = this == ListItemType.FILTER_SORT
 		|| this == ListItemType.FILTER_TAG
 		|| this == ListItemType.CHAPTER_LIST
 		|| this == ListItemType.CHAPTER_GRID

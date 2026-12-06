@@ -95,11 +95,8 @@ class RootSettingsFragment : BaseComposeSettingsFragment(R.string.settings) {
 	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
 		super.onViewCreated(view, savedInstanceState)
 		// The search icon lives on the activity toolbar and is only present while the
-		// root settings screen is shown (tied to this fragment's view lifecycle).
-		requireActivity().addMenuProvider(
-			SettingsSearchMenuProvider(searchViewModel),
-			viewLifecycleOwner,
-		)
+		// root settings screen is active (immediate swap so it doesn't linger during exit).
+		addToolbarMenuProvider(SettingsSearchMenuProvider(searchViewModel))
 	}
 
 	private fun openGithub() {
@@ -121,7 +118,11 @@ private enum class SettingsSection(
 ) {
 	SYNC(
 		R.string.google_drive_sync, R.drawable.ic_gdrive, "sync",
-		intArrayOf(R.string.sync_sign_in, R.string.sync_frequency),
+		if (SyncFeature.IS_AVAILABLE) {
+			intArrayOf(R.string.sync_sign_in, R.string.sync_frequency)
+		} else {
+			intArrayOf(R.string.sync_fdroid_summary)
+		},
 		SyncFeature.settingsFragmentClass,
 	),
 	APPEARANCE(

@@ -125,7 +125,7 @@ internal fun DescriptionCard(
 		description?.toAnnotatedString(linkColor, linksClickable = expanded) ?: AnnotatedString("")
 	}
 	val text = rich.text
-	val cardColor = MaterialTheme.colorScheme.surfaceContainerHigh
+	val cardColor = MaterialTheme.colorScheme.surfaceContainer
 	val context = LocalContext.current
 	val haptic = LocalHapticFeedback.current
 	val fadeAlpha by animateFloatAsState(
@@ -414,7 +414,7 @@ internal fun ScrobblingSection(
 		items.forEachIndexed { index, info ->
 			Surface(
 				shape = RoundedCornerShape(20.dp),
-				color = MaterialTheme.colorScheme.surfaceContainerHigh,
+				color = MaterialTheme.colorScheme.surfaceContainer,
 				onClick = { onCardClick(index) },
 				modifier = Modifier.fillMaxWidth(),
 			) {

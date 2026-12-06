@@ -24,6 +24,7 @@ import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.ui.BaseFragment
 import org.koitharu.kotatsu.core.ui.list.ListSelectionController
 import org.koitharu.kotatsu.core.ui.list.OnListItemClickListener
+import org.koitharu.kotatsu.core.ui.util.RecyclerViewOwner
 import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
 import org.koitharu.kotatsu.core.util.ext.consumeAllSystemBarsInsets
 import org.koitharu.kotatsu.core.util.ext.findAppCompatDelegate
@@ -47,7 +48,11 @@ class AllBookmarksFragment :
 	ListStateHolderListener,
 	OnListItemClickListener<Bookmark>,
 	ListSelectionController.Callback,
-	ListHeaderClickListener {
+	ListHeaderClickListener,
+	RecyclerViewOwner {
+
+	override val recyclerView
+		get() = viewBinding?.recyclerView
 
 	@Inject
 	lateinit var settings: AppSettings

@@ -19,14 +19,14 @@
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
 		android:background="@null"
+		android:clipChildren="false"
 		android:clipToPadding="false"
 		android:elevation="0dp"
 		android:fitsSystemWindows="false"
 		android:stateListAnimator="@null"
 		app:elevation="0dp"
 		app:liftOnScroll="false"
-		app:liftOnScrollColor="@null"
-		app:materialThemeOverlay="@style/ThemeOverlay.Kotatsu.AppBarWithSearch">
+		app:liftOnScrollColor="@null">
 
 		<org.koitharu.kotatsu.core.ui.widgets.WindowInsetHolder
 			android:id="@+id/insetsHolder"
@@ -36,231 +36,21 @@
 			android:fitsSystemWindows="true"
 			app:layout_scrollFlags="scroll|enterAlways|snap" />
 
-		<LinearLayout
+		<androidx.compose.ui.platform.ComposeView
 			android:id="@+id/layout_search"
 			android:layout_width="match_parent"
 			android:layout_height="wrap_content"
-			android:orientation="horizontal"
-			android:gravity="center_vertical"
+			android:clipChildren="false"
 			android:clipToPadding="false"
-			android:paddingHorizontal="4dp"
-			android:paddingBottom="12dp"
-			app:layout_scrollFlags="scroll|enterAlways|snap">
+			app:layout_scrollFlags="scroll|enterAlways|snap" />
 
-			<FrameLayout
-				android:layout_width="48dp"
-				android:layout_height="48dp"
-				android:layout_marginEnd="8dp"
-				android:clipChildren="false"
-				android:clipToPadding="false">
-
-				<com.google.android.material.button.MaterialButton
-					android:id="@+id/button_settings"
-					style="?materialIconButtonStyle"
-					android:layout_width="48dp"
-					android:layout_height="48dp"
-					android:padding="0dp"
-					android:insetTop="0dp"
-					android:insetBottom="0dp"
-					android:insetLeft="0dp"
-					android:insetRight="0dp"
-					app:icon="@drawable/ic_settings"
-					app:iconSize="24dp"
-					app:iconPadding="0dp"
-					app:iconGravity="textStart"
-					app:iconTint="?attr/colorTopBarIcon"
-					android:contentDescription="@string/settings" />
-
-				<View
-					android:id="@+id/badge_settings_update"
-					android:layout_width="9dp"
-					android:layout_height="9dp"
-					android:layout_gravity="top|end"
-					android:layout_marginTop="12dp"
-					android:layout_marginEnd="11dp"
-					android:background="@drawable/bg_update_dot"
-					android:backgroundTint="?attr/colorError"
-					android:visibility="gone"
-					tools:visibility="visible"
-					android:contentDescription="@string/app_update_available" />
-
-			</FrameLayout>
-
-			<com.google.android.material.search.SearchBar
-				android:id="@+id/search_bar"
-				android:layout_width="0dp"
-				android:layout_height="wrap_content"
-				android:layout_weight="1"
-				android:layout_marginEnd="8dp"
-				android:hint="@string/search_manga"
-				app:adaptiveMaxWidthEnabled="false"
-				app:hideNavigationIcon="true" />
-
-			<FrameLayout
-				android:layout_width="48dp"
-				android:layout_height="48dp"
-				android:clipChildren="false"
-				android:clipToPadding="false">
-
-				<com.google.android.material.button.MaterialButton
-					android:id="@+id/button_overflow"
-					style="?materialIconButtonStyle"
-					android:layout_width="48dp"
-					android:layout_height="48dp"
-					android:padding="0dp"
-					android:insetTop="0dp"
-					android:insetBottom="0dp"
-					android:insetLeft="0dp"
-					android:insetRight="0dp"
-					app:icon="@drawable/ic_more_horiz"
-					app:iconSize="24dp"
-					app:iconPadding="0dp"
-					app:iconGravity="textStart"
-					app:iconTint="?attr/colorTopBarIcon"
-					android:contentDescription="@string/more" />
-
-			</FrameLayout>
-
-		</LinearLayout>
-
-		<!-- Update prompt: a chat-style bubble whose tail points up at the settings button. -->
-		<LinearLayout
-			android:id="@+id/layout_update_prompt"
+		<androidx.compose.ui.platform.ComposeView
+			android:id="@+id/top_banners"
 			android:layout_width="match_parent"
 			android:layout_height="wrap_content"
-			android:orientation="vertical"
-			android:paddingHorizontal="8dp"
-			android:paddingBottom="12dp"
-			android:visibility="gone"
-			tools:visibility="visible"
-			app:layout_scrollFlags="scroll|enterAlways|snap">
-
-			<ImageView
-				android:layout_width="16dp"
-				android:layout_height="8dp"
-				android:layout_marginStart="20dp"
-				android:src="@drawable/bg_update_bubble_tail"
-				android:importantForAccessibility="no" />
-
-			<com.google.android.material.card.MaterialCardView
-				android:layout_width="match_parent"
-				android:layout_height="wrap_content"
-				app:cardBackgroundColor="?attr/colorPrimaryContainer"
-				app:cardCornerRadius="20dp"
-				app:cardElevation="0dp"
-				app:strokeWidth="0dp">
-
-				<LinearLayout
-					android:layout_width="match_parent"
-					android:layout_height="wrap_content"
-					android:minHeight="56dp"
-					android:gravity="center_vertical"
-					android:orientation="horizontal"
-					android:paddingStart="16dp"
-					android:paddingEnd="4dp">
-
-					<TextView
-						android:layout_width="0dp"
-						android:layout_height="wrap_content"
-						android:layout_weight="1"
-						android:text="@string/app_update_available"
-						android:textAppearance="?attr/textAppearanceBodyMedium"
-						android:textColor="?attr/colorOnPrimaryContainer" />
-
-					<com.google.android.material.button.MaterialButton
-						android:id="@+id/button_update"
-						style="?materialButtonStyle"
-						android:layout_width="wrap_content"
-						android:layout_height="wrap_content"
-						android:text="@string/update"
-						android:textColor="?attr/colorOnPrimary"
-						app:backgroundTint="?attr/colorPrimary" />
-
-					<com.google.android.material.button.MaterialButton
-						android:id="@+id/button_update_dismiss"
-						style="?attr/materialIconButtonStyle"
-						android:layout_width="40dp"
-						android:layout_height="40dp"
-						android:contentDescription="@string/close"
-						android:insetTop="0dp"
-						android:insetBottom="0dp"
-						android:insetLeft="0dp"
-						android:insetRight="0dp"
-						android:padding="0dp"
-						app:icon="@drawable/ic_close"
-						app:iconGravity="textStart"
-						app:iconPadding="0dp"
-						app:iconSize="20dp"
-						app:iconTint="?attr/colorOnPrimaryContainer" />
-
-				</LinearLayout>
-
-			</com.google.android.material.card.MaterialCardView>
-
-		</LinearLayout>
-
-		<!-- Incognito notice, in the same accent-line style History used to show it in-list. Sits under
-		     the update prompt when both are up, so neither hides the other. -->
-		<androidx.constraintlayout.widget.ConstraintLayout
-			android:id="@+id/layout_incognito"
-			android:layout_width="match_parent"
-			android:layout_height="wrap_content"
-			android:paddingStart="8dp"
-			android:paddingEnd="4dp"
-			android:paddingBottom="6dp"
-			android:visibility="gone"
-			app:layout_scrollFlags="scroll|enterAlways|snap">
-
-			<View
-				android:id="@+id/view_incognito_line"
-				android:layout_width="4dp"
-				android:layout_height="0dp"
-				android:layout_marginVertical="2dp"
-				android:background="@drawable/bg_chip"
-				android:backgroundTint="?colorPrimary"
-				app:layout_constraintBottom_toBottomOf="@id/textView_incognito_body"
-				app:layout_constraintStart_toStartOf="parent"
-				app:layout_constraintTop_toTopOf="@id/textView_incognito_title" />
-
-			<TextView
-				android:id="@+id/textView_incognito_title"
-				android:layout_width="0dp"
-				android:layout_height="wrap_content"
-				android:layout_marginStart="12dp"
-				android:drawablePadding="10dp"
-				android:drawableTint="?attr/colorOnSurface"
-				android:ellipsize="end"
-				android:gravity="center_vertical"
-				android:maxLines="1"
-				android:text="@string/incognito_mode"
-				android:textAppearance="?attr/textAppearanceTitleMedium"
-				app:drawableStartCompat="@drawable/ic_incognito"
-				app:layout_constraintEnd_toStartOf="@id/button_incognito_disable"
-				app:layout_constraintStart_toEndOf="@id/view_incognito_line"
-				app:layout_constraintTop_toTopOf="parent" />
-
-			<TextView
-				android:id="@+id/textView_incognito_body"
-				android:layout_width="0dp"
-				android:layout_height="wrap_content"
-				android:layout_marginTop="2dp"
-				android:text="@string/incognito_mode_hint"
-				android:textAppearance="?attr/textAppearanceBodyMedium"
-				app:layout_constraintEnd_toEndOf="@id/textView_incognito_title"
-				app:layout_constraintStart_toStartOf="@id/textView_incognito_title"
-				app:layout_constraintTop_toBottomOf="@id/textView_incognito_title" />
-
-			<com.google.android.material.button.MaterialButton
-				android:id="@+id/button_incognito_disable"
-				style="@style/Widget.Material3Expressive.Button.OutlinedButton"
-				android:layout_width="wrap_content"
-				android:layout_height="wrap_content"
-				android:text="@string/disable"
-				app:layout_constraintBottom_toBottomOf="parent"
-				app:layout_constraintEnd_toEndOf="parent"
-				app:layout_constraintTop_toTopOf="parent" />
-
-		</androidx.constraintlayout.widget.ConstraintLayout>
+			android:clipChildren="false"
+			android:clipToPadding="false"
+			app:layout_scrollFlags="scroll|enterAlways|snap" />
 
 	</com.google.android.material.appbar.AppBarLayout>
 
@@ -271,25 +61,6 @@
 		android:layout_height="0dp"
 		android:layout_gravity="top"
 		android:importantForAccessibility="no" />
-
-	<com.google.android.material.search.SearchView
-		android:id="@+id/search_view"
-		android:layout_width="match_parent"
-		android:layout_height="match_parent"
-		android:hint="@string/search_hint"
-		android:theme="@style/ThemeOverlay.Kotatsu.SearchText"
-		app:hideNavigationIcon="false"
-		app:layout_anchor="@id/search_bar">
-
-		<org.koitharu.kotatsu.core.ui.list.fastscroll.FastScrollRecyclerView
-			android:id="@+id/recyclerView_search"
-			android:layout_width="match_parent"
-			android:layout_height="match_parent"
-			android:clipToPadding="false"
-			android:orientation="vertical"
-			app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
-
-	</com.google.android.material.search.SearchView>
 
 	<com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
 		android:id="@+id/fab"
@@ -330,5 +101,12 @@
 		android:layout_gravity="bottom"
 		android:background="@android:color/transparent"
 		android:fitsSystemWindows="false" />
+
+	<androidx.compose.ui.platform.ComposeView
+		android:id="@+id/search_overlay"
+		android:layout_width="match_parent"
+		android:layout_height="match_parent"
+		android:elevation="6dp"
+		android:visibility="gone" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

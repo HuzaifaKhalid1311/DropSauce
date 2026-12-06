@@ -77,14 +77,6 @@ class ChipsView @JvmOverloads constructor(
 
 	var onChipLongClickListener: OnChipLongClickListener? = null
 
-	// Cover accent shared from the details page; recolors the checked chip to match the rest of the UI.
-	var chipAccentColor: Int? = null
-		set(value) {
-			if (field == value) return
-			field = value
-			children.forEach { (it as? DataChip)?.applyAccent() }
-		}
-
 	init {
 		val ta = context.obtainStyledAttributes(attrs, R.styleable.ChipsView, defStyleAttr, 0)
 		chipStyle = ta.getResourceId(R.styleable.ChipsView_chipStyle, R.style.Widget_Kotatsu_Chip)
@@ -156,10 +148,8 @@ class ChipsView @JvmOverloads constructor(
 		private var model: ChipModel? = null
 		private var imageRequest: Disposable? = null
 
-		private val defaultStrokeColor = chipStrokeColor
-		private val defaultTextColor = textColors
-		private val defaultBackgroundColor = chipBackgroundColor
-		private val defaultCheckedIconTint = checkedIconTint
+		private val defaultStrokeColor: ColorStateList?
+		private val defaultTextColor: ColorStateList?
 		private var defaultChipStartPadding = 0f
 		private var defaultChipEndPadding = 0f
 		private var defaultIconStartPadding = 0f
@@ -176,6 +166,19 @@ class ChipsView @JvmOverloads constructor(
 		init {
 			val drawable = ChipDrawable.createFromAttributes(context, null, 0, chipStyle)
 			setChipDrawable(drawable)
+			defaultStrokeColor = chipStrokeColor
+			// ChipDrawable ignores android:textColor on the style (it only reads android:textAppearance),
+			// so resolve android:textColor from chipStyle directly to pick up filter text selectors.
+			val textColorAttrs = context.obtainStyledAttributes(chipStyle, intArrayOf(android.R.attr.textColor))
+			val styledTextColor = try {
+				textColorAttrs.getColorStateList(0)
+			} finally {
+				textColorAttrs.recycle()
+			} ?: drawable.textAppearance?.textColor ?: textColors
+			defaultTextColor = styledTextColor
+			if (styledTextColor != null) {
+				setTextColor(styledTextColor)
+			}
 			defaultChipStartPadding = chipStartPadding
 			defaultChipEndPadding = chipEndPadding
 			defaultIconStartPadding = iconStartPadding
@@ -213,10 +216,14 @@ class ChipsView @JvmOverloads constructor(
 					append(' ')
 					inSpans(
 						ForegroundColorSpan(
-							context.getThemeColor(
-								android.R.attr.textColorSecondary,
-								Color.LTGRAY,
-							),
+							if (model.isChecked) {
+								ColorUtils.setAlphaComponent(
+									context.getThemeColor(materialR.attr.colorOnSecondaryContainer, Color.LTGRAY),
+									184,
+								)
+							} else {
+								context.getThemeColor(materialR.attr.colorOnSurfaceVariant, Color.LTGRAY)
+							},
 						),
 						RelativeSizeSpan(0.74f),
 					) {
@@ -239,7 +246,7 @@ class ChipsView @JvmOverloads constructor(
 			}
 			if (model.tint == 0) {
 				chipStrokeColor = defaultStrokeColor
-				setTextColor(defaultTextColor)
+				defaultTextColor?.let(::setTextColor)
 			} else {
 				val tint = ContextCompat.getColorStateList(context, model.tint)
 				chipStrokeColor = tint
@@ -256,28 +263,6 @@ class ChipsView @JvmOverloads constructor(
 				false
 			}
 			tag = model.data
-			applyAccent()
-		}
-
-		// When an accent is set, the checked chip fills with a TONED-DOWN tint of it (a subtle tonal
-		// container rather than the full vibrant accent, which had visibility issues); otherwise the
-		// style/model defaults are restored.
-		fun applyAccent() {
-			val accent = chipAccentColor
-			if (accent != null && isChecked) {
-				val container = context.getThemeColor(materialR.attr.colorSurfaceContainerHighest, Color.GRAY)
-				val muted = ColorUtils.blendARGB(container, accent, CHIP_ACCENT_BLEND)
-				val onMuted = context.getThemeColor(materialR.attr.colorOnSurface, Color.BLACK)
-				chipBackgroundColor = ColorStateList.valueOf(muted)
-				setTextColor(onMuted)
-				checkedIconTint = ColorStateList.valueOf(onMuted)
-			} else {
-				chipBackgroundColor = defaultBackgroundColor
-				checkedIconTint = defaultCheckedIconTint
-				if (model?.tint == 0) {
-					setTextColor(defaultTextColor)
-				}
-			}
 		}
 
 		private fun applyIconOnlyStyle(isIconOnly: Boolean) {
@@ -406,12 +391,5 @@ class ChipsView @JvmOverloads constructor(
 	fun interface OnChipLongClickListener {
 
 		fun onChipLongClick(chip: Chip, data: Any?): Boolean
-	}
-
-	private companion object {
-
-		// How far the checked chip's background is blended from the surface toward the accent.
-		// Low so the chip stays a subtle tonal container (legible) rather than a vivid fill.
-		const val CHIP_ACCENT_BLEND = 0.30f
 	}
 }

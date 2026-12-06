@@ -55,6 +55,8 @@ import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.list.ui.model.ListModel
 import org.koitharu.kotatsu.list.ui.model.LoadingState
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
+import org.koitharu.kotatsu.main.ui.BottomBlurFactorProvider
+import org.koitharu.kotatsu.main.ui.bottomBlurFactor
 import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
 import org.koitharu.kotatsu.main.ui.owners.ListCheckpointOwner
 import org.koitharu.kotatsu.parsers.model.Manga
@@ -71,7 +73,8 @@ class HistoryHostBinding(
 class HistoryListFragment :
 	BaseFragment<HistoryHostBinding>(),
 	HistoryPageActions,
-	ListSelectionController.Callback {
+	ListSelectionController.Callback,
+	BottomBlurFactorProvider {
 
 	@Inject
 	lateinit var coil: ImageLoader
@@ -110,6 +113,13 @@ class HistoryListFragment :
 		inflater: LayoutInflater,
 		container: ViewGroup?,
 	): HistoryHostBinding = HistoryHostBinding(MovingContainerComposeHost(inflater.context))
+
+	override fun getBottomBlurFactor(screenBottomInContainer: Float, barOverlap: Float): Float {
+		val items = viewModel.content.value
+		if (items.none { it is MangaListModel || it is HistorySection }) return 0f
+		if (viewModel.canLoadMore.value) return 1f
+		return lazyGridState?.bottomBlurFactor(screenBottomInContainer, barOverlap) ?: 0f
+	}
 
 	override fun onViewBindingCreated(binding: HistoryHostBinding, savedInstanceState: Bundle?) {
 		super.onViewBindingCreated(binding, savedInstanceState)

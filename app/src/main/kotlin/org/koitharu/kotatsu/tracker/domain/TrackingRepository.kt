@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.onStart
 import org.koitharu.kotatsu.core.db.MangaDatabase
 import org.koitharu.kotatsu.core.db.entity.toManga
 import org.koitharu.kotatsu.core.db.entity.toMangaTags
-import org.koitharu.kotatsu.core.model.toMangaSources
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.ui.util.ReversibleHandle
 import org.koitharu.kotatsu.core.util.ext.mapItems
@@ -17,7 +16,6 @@ import org.koitharu.kotatsu.core.util.ext.toInstantOrNull
 import org.koitharu.kotatsu.details.domain.ProgressUpdateUseCase
 import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.parsers.model.Manga
-import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.util.ifZero
 import org.koitharu.kotatsu.tracker.data.TrackEntity
 import org.koitharu.kotatsu.tracker.data.TrackLogEntity
@@ -70,10 +68,6 @@ class TrackingRepository @Inject constructor(
 		return db.getTracksDao().observeLastCheckTime().distinctUntilChanged()
 	}
 
-	suspend fun getPopularFeedSources(limit: Int): List<MangaSource> {
-		return db.getTrackLogsDao().findPopularSources(limit).toMangaSources()
-	}
-
 	fun observeUpdatedManga(limit: Int, filterOptions: Set<ListFilterOption>): Flow<List<MangaTracking>> {
 		return db.getTracksDao().observeUpdatedManga(limit, filterOptions)
 			.mapItems {
@@ -107,6 +101,26 @@ class TrackingRepository @Inject constructor(
 				newChapters = it.track.newChapters,
 			)
 		}
+	}
+
+	suspend fun getTracksForCategory(categoryId: Long): List<MangaTracking> {
+		val entries = if (categoryId == 0L) {
+			db.getFavouritesDao().findAllForLibrary()
+		} else {
+			db.getFavouritesDao().findAll(categoryId)
+		}
+		val tracksDao = db.getTracksDao()
+		return entries.map { entry ->
+			val manga = entry.manga.toManga(emptySet(), null)
+			val track = tracksDao.find(manga.id)
+			MangaTracking(
+				manga = manga,
+				lastChapterId = track?.lastChapterId ?: 0L,
+				lastCheck = track?.lastCheckTime?.toInstantOrNull(),
+				lastChapterDate = track?.lastChapterDate?.toInstantOrNull(),
+				newChapters = track?.newChapters ?: 0,
+			)
+		}.sortedBy { it.lastCheck?.toEpochMilli() ?: 0L }
 	}
 
 	suspend fun getTrackOrNull(manga: Manga): MangaTracking? {

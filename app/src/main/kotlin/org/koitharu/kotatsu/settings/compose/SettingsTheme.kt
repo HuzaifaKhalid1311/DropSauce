@@ -23,6 +23,7 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.main.ui.nav.composeColorSchemeFromTheme
 
 private const val ROND_ROUNDED = 100f
+private const val ROND_DISPLAY_TITLE = 25f
 
 /**
  * Variable-font family that mirrors the project's `gflex_variable.ttf` with the rounded
@@ -30,24 +31,68 @@ private const val ROND_ROUNDED = 100f
  * match the project-wide font bump.
  */
 @OptIn(ExperimentalTextApi::class)
-private val GoogleSansRounded: FontFamily
-	@Composable
-	get() = remember {
-		FontFamily(
-			Font(R.font.gflex_variable, weight = FontWeight.Normal, variationSettings = roundVariation(500)),
-			Font(R.font.gflex_variable, weight = FontWeight.Medium, variationSettings = roundVariation(600)),
-			Font(R.font.gflex_variable, weight = FontWeight.SemiBold, variationSettings = roundVariation(700)),
-			Font(R.font.gflex_variable, weight = FontWeight.Bold, variationSettings = roundVariation(800)),
-		)
-	}
+private val GoogleSansRounded: FontFamily = FontFamily(
+	Font(R.font.gflex_variable, weight = FontWeight.Normal, variationSettings = roundVariation(500)),
+	Font(R.font.gflex_variable, weight = FontWeight.Medium, variationSettings = roundVariation(600)),
+	Font(R.font.gflex_variable, weight = FontWeight.SemiBold, variationSettings = roundVariation(700)),
+	Font(R.font.gflex_variable, weight = FontWeight.Bold, variationSettings = roundVariation(800)),
+)
+
+/**
+ * Sharper, wider, extra-heavy Google Sans Flex static instance (`wght` 900, `wdth` 112.5,
+ * `ROND` 35) shared with XML's `@font/gflex_topbar`. Reserved for standalone hero titles
+ * (About, Onboarding, App Lock, Eye Reminder) and hero KPI numbers in Stats so contrast
+ * stays intentional.
+ */
+val DropSauceHeroFont: FontFamily = FontFamily(
+	Font(R.font.gflex_topbar, weight = FontWeight.Black),
+)
+
+/**
+ * Medium-sharp Google Sans Flex preset (`wght` 800, `ROND` 25) built on the existing
+ * variable font (0 KB added, full script coverage). Gives multi-line showcase titles
+ * (Details page) the same crisp edge as [DropSauceHeroFont] without extra width.
+ */
+@OptIn(ExperimentalTextApi::class)
+val DropSauceDisplayTitleFont: FontFamily = FontFamily(
+	Font(
+		R.font.gflex_variable,
+		weight = FontWeight.ExtraBold,
+		variationSettings = FontVariation.Settings(
+			FontVariation.weight(800),
+			FontVariation.Setting("ROND", ROND_DISPLAY_TITLE),
+		),
+	),
+)
+
+/**
+ * Applies the sharper, wider, extra-heavy [DropSauceHeroFont] while preserving the style's
+ * exact size and spacing. Pass [tabularNumbers] = true for live-updating KPI figures so
+ * widths stay steady.
+ */
+fun TextStyle.asHero(tabularNumbers: Boolean = false): TextStyle = copy(
+	fontFamily = DropSauceHeroFont,
+	fontWeight = FontWeight.Black,
+	fontFeatureSettings = if (tabularNumbers) "tnum" else fontFeatureSettings,
+)
+
+/**
+ * Applies [DropSauceDisplayTitleFont] (`wght` 800, `ROND` 25) while keeping the style's
+ * exact size and spacing.
+ */
+fun TextStyle.asDisplayTitle(tabularNumbers: Boolean = false): TextStyle = copy(
+	fontFamily = DropSauceDisplayTitleFont,
+	fontWeight = FontWeight.ExtraBold,
+	fontFeatureSettings = if (tabularNumbers) "tnum" else fontFeatureSettings,
+)
 
 private fun roundVariation(weight: Int) = FontVariation.Settings(
 	FontVariation.weight(weight),
 	FontVariation.Setting("ROND", ROND_ROUNDED),
 )
 
-@Composable
-private fun bumpedTypography(family: FontFamily): Typography = remember(family) {
+private val BumpedTypography: Typography = run {
+	val family = GoogleSansRounded
 	val noPadding = PlatformTextStyle(includeFontPadding = false)
 	Typography(
 		displayLarge = TextStyle(
@@ -160,13 +205,11 @@ fun DropSauceTheme(content: @Composable () -> Unit) {
 	val isDark = (LocalConfiguration.current.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
 		Configuration.UI_MODE_NIGHT_YES
 	val scheme = remember(ctx, isDark) { composeColorSchemeFromTheme(ctx, isDark) }
-	val family = GoogleSansRounded
-	val typography = bumpedTypography(family)
 	MaterialExpressiveTheme(
 		colorScheme = scheme,
 		motionScheme = MotionScheme.expressive(),
 		shapes = DropSauceShapes,
-		typography = typography,
+		typography = BumpedTypography,
 		content = content,
 	)
 }

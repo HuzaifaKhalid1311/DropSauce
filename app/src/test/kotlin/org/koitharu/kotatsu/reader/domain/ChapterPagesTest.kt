@@ -1,6 +1,7 @@
 package org.koitharu.kotatsu.reader.domain
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.koitharu.kotatsu.core.model.UnknownMangaSource
@@ -89,6 +90,76 @@ class ChapterPagesTest {
 		assertEquals(2L, subList.last().chapterId)
 		assertTrue(subList.all { it.chapterId == 2L })
 		assertEquals(subList.size, pages.size(2L))
+	}
+
+	@Test
+	fun trim_keepsNeighbourOfShortChapterBetweenLongChapters() {
+		val pages = ChapterPages()
+		// Long previous chapter (138) + 1-page current chapter: loading next must not drop prev.
+		pages.addLast(45L, List(138) { page(45L) })
+		pages.addLast(46L, List(1) { page(46L) })
+		pages.trim(fromStart = true, minRemainingPages = 120)
+		assertTrue(45L in pages)
+		assertTrue(46L in pages)
+
+		pages.addLast(47L, List(138) { page(47L) })
+		assertEquals(3, pages.chaptersSize)
+		assertEquals(277, pages.size)
+
+		// Symmetrically, starting with [46 (1), 47 (138)] and loading prev must not drop next.
+		val reversed = ChapterPages()
+		reversed.addLast(46L, List(1) { page(46L) })
+		reversed.addLast(47L, List(138) { page(47L) })
+		reversed.trim(fromStart = false, minRemainingPages = 120)
+		assertTrue(46L in reversed)
+		assertTrue(47L in reversed)
+	}
+
+	@Test
+	fun trim_dropsOldChaptersOnceEnoughPagesRemain() {
+		val pages = ChapterPages()
+		pages.addLast(45L, List(138) { page(45L) })
+		pages.addLast(46L, List(1) { page(46L) })
+		pages.addLast(47L, List(138) { page(47L) })
+
+		// Moving past chapter 47 drops 45 and 46 while keeping 47 (138 >= 120).
+		pages.trim(fromStart = true, minRemainingPages = 120)
+		assertFalse(45L in pages)
+		assertFalse(46L in pages)
+		assertTrue(47L in pages)
+		assertEquals(1, pages.chaptersSize)
+		assertEquals(138, pages.size)
+	}
+
+	@Test
+	fun trim_doesNotDropMultipleConsecutiveShortChaptersPrematurely() {
+		val pages = ChapterPages()
+		pages.addLast(1L, List(138) { page(1L) })
+		pages.addLast(2L, List(1) { page(2L) })
+		pages.addLast(3L, List(1) { page(3L) })
+
+		pages.trim(fromStart = true, minRemainingPages = 120)
+		assertTrue(1L in pages)
+		assertTrue(2L in pages)
+		assertTrue(3L in pages)
+	}
+
+	@Test
+	fun emptyChapter_isRejectedAndDoesNotCorruptTrim() {
+		val pages = ChapterPages()
+		pages.addLast(1L, List(138) { page(1L) })
+		pages.addLast(2L, List(138) { page(2L) })
+		assertFalse(pages.addLast(3L, emptyList()))
+		assertFalse(pages.addFirst(0L, emptyList()))
+		assertFalse(3L in pages)
+		assertFalse(0L in pages)
+		assertEquals(2, pages.chaptersSize)
+
+		pages.trim(fromStart = false, minRemainingPages = 120)
+		assertTrue(1L in pages)
+		assertFalse(2L in pages)
+		assertEquals(1, pages.chaptersSize)
+		assertEquals(138, pages.size)
 	}
 
 	private fun page(chapterId: Long) = ReaderPage(

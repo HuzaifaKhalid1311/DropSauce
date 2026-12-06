@@ -40,12 +40,6 @@
 		<item name="bottomSheetStyle">@style/Widget.Kotatsu.BottomSheet.Details</item>
 	</style>
 
-	<!-- The details chapters popup sits on colorSurfaceContainerLow, so its tonal pills/tab indicator
-	     (colorSurfaceContainer elsewhere) go one step up to keep their contrast. -->
-	<style name="ThemeOverlay.Kotatsu.RaisedContainers" parent="">
-		<item name="colorSurfaceContainer">?attr/colorSurfaceContainerHigh</item>
-	</style>
-
 	<style name="ThemeOverlay.Kotatsu.SideSheetDialog" parent="ThemeOverlay.Material3.SideSheetDialog">
 		<item name="sideSheetModalStyle">@style/Widget.Kotatsu.SideSheet.Modal</item>
 	</style>
@@ -85,7 +79,7 @@
 	     overlay tint so the band stays identical to the content. -->
 	<style name="Widget.Kotatsu.BottomSheet.Details" parent="Widget.Material3.BottomSheet.Modal">
 		<item name="shapeAppearanceOverlay">@style/ShapeAppearanceOverlay.Kotatsu.DetailsSheet</item>
-		<item name="backgroundTint">?attr/colorSurfaceContainerLow</item>
+		<item name="backgroundTint">?attr/colorSurface</item>
 		<item name="android:elevation">0dp</item>
 		<item name="paddingBottomSystemWindowInsets">false</item>
 	</style>
@@ -194,42 +188,6 @@
 
 	<!-- Widget styles -->
 
-	<style name="Widget.Kotatsu.SearchBar" parent="Widget.Material3Expressive.SearchBar.AppBarWithSearch">
-		<item name="android:minHeight">@dimen/search_bar_min_height</item>
-		<item name="android:fontFamily">@font/gflex_medium</item>
-		<item name="fontFamily">@font/gflex_medium</item>
-		<!-- Keep the search bar in the same container tone as the floating bottom navigation, with
-		     a soft shadow and crisp outline so it still reads as a floating M3E pill. -->
-		<item name="backgroundTint">?attr/colorSurfaceContainer</item>
-		<item name="elevation">3dp</item>
-		<item name="strokeColor">?attr/colorOutlineVariant</item>
-		<item name="strokeWidth">1dp</item>
-	</style>
-
-	<!-- The expanded search view fills the whole screen, so it has to paint exactly what the screen
-	     behind it paints: android:colorBackground, the same attr windowBackground and every top bar
-	     in the app use. Material's default is colorSurfaceContainerLow, a raised grey.
-
-	     Setting the colour is only half of it: SearchView composites an elevation overlay (a
-	     primary-tinted lightening pass) over its background whenever that colour equals colorSurface
-	     - and it takes the elevation from the search *bar*, which is 3dp. On the AMOLED theme
-	     colorSurface and colorBackground are both pure black, so the overlay always kicked in and no
-	     choice of colour attribute could have matched the home screen. elevationOverlayEnabled=false
-	     on the search view's own overlay is what actually makes the two flat and identical. -->
-	<style name="Widget.Kotatsu.SearchView" parent="Widget.Material3Expressive.SearchView.AppBarWithSearch">
-		<item name="backgroundTint">?android:attr/colorBackground</item>
-		<item name="materialThemeOverlay">@style/ThemeOverlay.Kotatsu.SearchView</item>
-	</style>
-
-	<style name="ThemeOverlay.Kotatsu.SearchView" parent="ThemeOverlay.Material3Expressive.SearchView.AppBarWithSearch">
-		<item name="elevationOverlayEnabled">false</item>
-		<item name="materialSearchViewToolbarStyle">@style/Widget.Kotatsu.SearchView.Toolbar</item>
-	</style>
-
-	<style name="Widget.Kotatsu.SearchView.Toolbar" parent="Widget.Material3Expressive.SearchView.Toolbar.AppBarWithSearch">
-		<item name="android:background">@drawable/bg_search_view_field</item>
-	</style>
-
 	<style name="Widget.Kotatsu.CircularProgressIndicator" parent="Widget.Material3Expressive.CircularProgressIndicator">
 		<item name="trackCornerRadius">@dimen/mtrl_progress_indicator_full_rounded_corner_radius</item>
 	</style>
@@ -246,7 +204,15 @@
 
 	<style name="Widget.Kotatsu.Chip" parent="Widget.Material3.Chip.Suggestion" />
 
-	<style name="Widget.Kotatsu.Chip.Filter" parent="Widget.Material3.Chip.Filter" />
+	<style name="Widget.Kotatsu.Chip.Filter" parent="Widget.Material3.Chip.Filter">
+		<item name="chipSurfaceColor">@android:color/transparent</item>
+		<item name="chipBackgroundColor">@color/selector_chip_filter_background</item>
+		<item name="chipStrokeColor">@color/selector_chip_filter_stroke</item>
+		<item name="android:textColor">@color/selector_chip_filter_text</item>
+		<item name="chipIconTint">@color/selector_chip_filter_text</item>
+		<item name="closeIconTint">@color/selector_chip_filter_text</item>
+		<item name="checkedIconTint">?attr/colorOnSecondaryContainer</item>
+	</style>
 
 	<style name="Widget.Kotatsu.Chip.Assist" parent="Widget.Material3.Chip.Assist" />
 
@@ -267,6 +233,7 @@
 		<item name="contentScrim">?android:attr/colorBackground</item>
 		<item name="statusBarScrim">?android:attr/colorBackground</item>
 		<item name="titleCollapseMode">scale</item>
+		<item name="expandedTitleTextAppearance">@style/TextAppearance.Kotatsu.ExpandedTitle</item>
 		<item name="collapsedTitleTextAppearance">@style/TextAppearance.Kotatsu.CollapsedTitle</item>
 	</style>
 
@@ -274,6 +241,7 @@
 		<item name="contentScrim">?android:attr/colorBackground</item>
 		<item name="statusBarScrim">?android:attr/colorBackground</item>
 		<item name="titleCollapseMode">scale</item>
+		<item name="expandedTitleTextAppearance">@style/TextAppearance.Kotatsu.ExpandedTitle</item>
 		<item name="collapsedTitleTextAppearance">@style/TextAppearance.Kotatsu.CollapsedTitle</item>
 	</style>
 
@@ -281,15 +249,30 @@
 		<item name="contentScrim">?android:attr/colorBackground</item>
 		<item name="statusBarScrim">?android:attr/colorBackground</item>
 		<item name="titleCollapseMode">scale</item>
+		<item name="expandedTitleTextAppearance">@style/TextAppearance.Kotatsu.ExpandedTitle.Large</item>
 		<item name="collapsedTitleTextAppearance">@style/TextAppearance.Kotatsu.CollapsedTitle</item>
 	</style>
 
-	<!-- Collapsed state of the collapsing header title. Matches the expanded title's
-	     heading font/weight so the scale transition doesn't snap typefaces mid-flight. -->
+	<!-- Top-bar header styles (expanded & collapsed). Both use the same baked static
+	     Google Sans Flex heading font (`wght` 900, `wdth` 112.5, `ROND` 35) so the scale
+	     transition doesn't snap typefaces mid-flight, while keeping the exact same sizes
+	     and leaving body/in-page headings untouched. -->
+	<style name="TextAppearance.Kotatsu.ExpandedTitle" parent="TextAppearance.Kotatsu.HeadlineSmall">
+		<item name="android:fontFamily">@font/gflex_topbar</item>
+		<item name="fontFamily">@font/gflex_topbar</item>
+		<item name="android:textFontWeight" tools:targetApi="p">900</item>
+	</style>
+
+	<style name="TextAppearance.Kotatsu.ExpandedTitle.Large" parent="TextAppearance.Kotatsu.HeadlineMedium">
+		<item name="android:fontFamily">@font/gflex_topbar</item>
+		<item name="fontFamily">@font/gflex_topbar</item>
+		<item name="android:textFontWeight" tools:targetApi="p">900</item>
+	</style>
+
 	<style name="TextAppearance.Kotatsu.CollapsedTitle" parent="TextAppearance.Kotatsu.TitleLarge">
-		<item name="android:fontFamily">@font/gflex_heading</item>
-		<item name="fontFamily">@font/gflex_heading</item>
-		<item name="android:textFontWeight" tools:targetApi="p">700</item>
+		<item name="android:fontFamily">@font/gflex_topbar</item>
+		<item name="fontFamily">@font/gflex_topbar</item>
+		<item name="android:textFontWeight" tools:targetApi="p">900</item>
 	</style>
 
 	<style name="Widget.Kotatsu.Button.More" parent="Widget.Material3Expressive.Button.TextButton">
@@ -716,10 +699,6 @@
 		<item name="android:textSelectHandle">@drawable/epub_html_selection_handle</item>
 		<item name="android:textSelectHandleLeft">@drawable/epub_html_selection_handle</item>
 		<item name="android:textSelectHandleRight">@drawable/epub_html_selection_handle</item>
-	</style>
-
-	<style name="ThemeOverlay.Kotatsu.SearchText" parent="">
-		<item name="android:textSelectHandleWindowStyle">@style/Widget.Kotatsu.EpubTextSelectHandle</item>
 	</style>
 
 	<style name="Widget.Kotatsu.EpubTextSelectHandle" parent="">

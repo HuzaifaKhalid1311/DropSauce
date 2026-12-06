@@ -32,6 +32,7 @@ import org.koitharu.kotatsu.favourites.ui.list.FavouritesListFragment.Companion.
 import org.koitharu.kotatsu.favourites.ui.list.FavouritesPageController
 import org.koitharu.kotatsu.list.domain.ListSortOrder
 import org.koitharu.kotatsu.parsers.model.Manga
+import org.koitharu.kotatsu.tracker.work.TrackWorker
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 
@@ -40,6 +41,7 @@ class FavouritesContainerViewModel @Inject constructor(
 	private val settings: AppSettings,
 	private val favouritesRepository: FavouritesRepository,
 	private val pageControllerFactory: FavouritesPageController.Factory,
+	private val trackScheduler: TrackWorker.Scheduler,
 ) : BaseViewModel() {
 
 	val onActionDone = MutableEventFlow<ReversibleAction>()
@@ -163,6 +165,22 @@ class FavouritesContainerViewModel @Inject constructor(
 	fun setActiveSortOrder(value: ListSortOrder) {
 		val id = _activeCategoryId.value ?: return
 		pageController(id).setSortOrder(value)
+	}
+
+	fun updateCategory(categoryId: Long) {
+		launchJob(Dispatchers.Default) {
+			if (trackScheduler.isOneShotRunning()) {
+				onActionDone.call(ReversibleAction(R.string.updates_already_checking, null))
+				return@launchJob
+			}
+			trackScheduler.startForCategory(categoryId)
+			val tabTitle = categories.value.firstOrNull { it.id == categoryId }?.title
+			if (tabTitle != null) {
+				onActionDone.call(ReversibleAction(R.string.checking_category_updates, listOf(tabTitle), null))
+			} else {
+				onActionDone.call(ReversibleAction(R.string.checking_for_updates, null))
+			}
+		}
 	}
 
 	fun hide(categoryId: Long) {

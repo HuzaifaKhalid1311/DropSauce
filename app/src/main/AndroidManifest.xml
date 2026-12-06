@@ -84,7 +84,8 @@
 		<activity
 			android:name="org.koitharu.kotatsu.main.ui.MainActivity"
 			android:exported="true"
-			android:theme="@style/Theme.Kotatsu.Splash">
+			android:theme="@style/Theme.Kotatsu.Splash"
+			android:windowSoftInputMode="adjustResize">
 			<intent-filter>
 				<action android:name="android.intent.action.MAIN" />
 				<category android:name="android.intent.category.LEANBACK_LAUNCHER" />
@@ -789,7 +790,7 @@
 			android:windowSoftInputMode="adjustResize" />
 		<activity
 			android:name="org.koitharu.kotatsu.favourites.ui.categories.FavouriteCategoriesActivity"
-			android:label="@string/manage_categories" />
+			android:label="@string/categories" />
 
 		<activity
 			android:name="org.koitharu.kotatsu.search.ui.multi.SearchActivity"

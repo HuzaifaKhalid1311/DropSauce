@@ -42,7 +42,6 @@ import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.core.util.ext.setTextAndVisible
 import org.koitharu.kotatsu.core.util.ext.showOrHide
 import org.koitharu.kotatsu.databinding.FragmentPagesBinding
-import org.koitharu.kotatsu.details.ui.DetailsViewModel
 import org.koitharu.kotatsu.details.ui.pager.ChaptersPagesSheet.Companion.detailsSheetSurfaceColor
 import org.koitharu.kotatsu.details.ui.pager.ChaptersPagesViewModel
 import org.koitharu.kotatsu.details.ui.pager.EmptyMangaReason
@@ -150,7 +149,6 @@ class PagesFragment :
 	}
 
 	private fun applyDetailsSheetBackground(binding: FragmentPagesBinding) {
-		if (parentViewModel !is DetailsViewModel) return
 		val color = detailsSheetSurfaceColor()
 		binding.root.setBackgroundColor(color)
 		binding.recyclerView.setBackgroundColor(color)

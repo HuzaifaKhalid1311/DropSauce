@@ -139,6 +139,12 @@ class BulkTrackViewModel @Inject constructor(
 		store.update { it.copy(phase = Phase.REVIEW) }
 	}
 
+	/** Stops any running work and resets the whole session back to Setup so the user can start over. */
+	fun reset() = launchSafe {
+		BulkTrackWorker.cancel(workManager)
+		store.update { BulkTrackState() }
+	}
+
 	/** Ends the session. Leftover rows are dropped; a later scan finds anything still unlinked. */
 	fun finish() = launchSafe {
 		store.update { BulkTrackState() }

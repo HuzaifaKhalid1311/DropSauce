@@ -28,7 +28,7 @@ import org.koitharu.kotatsu.backup.local.ui.restore.RestoreDialogFragment
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.prefs.ColorScheme
 import org.koitharu.kotatsu.core.ui.BaseActivity
-import org.koitharu.kotatsu.core.util.ext.applyNightMode
+import org.koitharu.kotatsu.core.ui.ThemeSwitchCoverActivity
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.databinding.ActivityOnboardingBinding
@@ -158,8 +158,11 @@ class OnboardingActivity : BaseActivity<ActivityOnboardingBinding>() {
                     syncStepDone = syncStepDone,
                     actions = OnboardingActions(
                         onThemeChange = { mode ->
-                            viewModel.setTheme(mode)
-                            applyNightMode(mode)
+                            if (viewModel.selectedTheme.value != mode) {
+                                ThemeSwitchCoverActivity.switchNightMode(this, mode) {
+                                    viewModel.setTheme(mode)
+                                }
+                            }
                         },
                         onColorSchemeChange = { name ->
                             val scheme = ColorScheme.entries.find { it.name == name }
@@ -169,8 +172,10 @@ class OnboardingActivity : BaseActivity<ActivityOnboardingBinding>() {
                             }
                         },
                         onAmoledChange = { enabled ->
-                            viewModel.setAmoledTheme(enabled)
-                            recreate()
+                            if (viewModel.isAmoledEnabled.value != enabled) {
+                                viewModel.setAmoledTheme(enabled)
+                                recreate()
+                            }
                         },
                         onAmoledReset = { viewModel.setAmoledTheme(false) },
                         onSelectDestination = { router.showDirectorySelectDialog() },

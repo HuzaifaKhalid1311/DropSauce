@@ -39,7 +39,7 @@ class ChapterPages private constructor(private val pages: ArrayDeque<ReaderPage>
 
 	@Synchronized
 	fun addLast(id: Long, newPages: List<ReaderPage>): Boolean {
-		if (id in indices) {
+		if (newPages.isEmpty() || id in indices) {
 			return false
 		}
 		indices.put(id, pages.size until (pages.size + newPages.size))
@@ -49,7 +49,7 @@ class ChapterPages private constructor(private val pages: ArrayDeque<ReaderPage>
 
 	@Synchronized
 	fun addFirst(id: Long, newPages: List<ReaderPage>): Boolean {
-		if (id in indices) {
+		if (newPages.isEmpty() || id in indices) {
 			return false
 		}
 		shiftIndices(newPages.size)
@@ -67,6 +67,21 @@ class ChapterPages private constructor(private val pages: ArrayDeque<ReaderPage>
 	fun size(id: Long) = indices[id]?.run {
 		endInclusive - start + 1
 	} ?: 0
+
+	@Synchronized
+	fun trim(fromStart: Boolean, minRemainingPages: Int) {
+		while (chaptersSize > 1) {
+			val edgeId = (if (fromStart) pages.firstOrNull() else pages.lastOrNull())?.chapterId ?: break
+			if (pages.size - size(edgeId) < minRemainingPages) {
+				break
+			}
+			if (fromStart) {
+				removeFirst()
+			} else {
+				removeLast()
+			}
+		}
+	}
 
 	fun subList(id: Long): List<ReaderPage> {
 		val range = indices[id] ?: return emptyList()
