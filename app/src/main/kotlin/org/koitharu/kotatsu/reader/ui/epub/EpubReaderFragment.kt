@@ -3,11 +3,14 @@ package org.koitharu.kotatsu.reader.ui.epub
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.Rect
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.ColorDrawable
@@ -15,7 +18,6 @@ import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
-import android.text.Html
 import android.text.Layout
 import android.text.NoCopySpan
 import android.text.Spannable
@@ -25,19 +27,18 @@ import android.text.SpannedString
 import android.text.StaticLayout
 import android.text.TextDirectionHeuristics
 import android.text.TextPaint
-import android.text.TextUtils
-import android.text.style.AbsoluteSizeSpan
-import android.text.style.AlignmentSpan
 import android.text.style.BackgroundColorSpan
 import android.text.style.CharacterStyle
 import android.text.style.ForegroundColorSpan
+import android.text.style.LeadingMarginSpan
 import android.text.style.LineBackgroundSpan
 import android.text.style.LineHeightSpan
-import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
-import android.text.style.TypefaceSpan
+import android.text.style.SuperscriptSpan
+import android.text.style.TabStopSpan
 import android.text.style.UpdateAppearance
 import android.text.style.URLSpan
+import android.util.Base64
 import android.util.TypedValue
 import android.view.ActionMode
 import android.view.ContextThemeWrapper
@@ -57,9 +58,7 @@ import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.withClip
 import androidx.core.graphics.withTranslation
 import androidx.core.net.toUri
-import androidx.core.text.HtmlCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.doOnNextLayout
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import androidx.lifecycle.lifecycleScope
@@ -68,6 +67,11 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import coil3.ImageLoader
 import coil3.request.ImageRequest
+import coil3.request.allowHardware
+import coil3.size.Precision
+import coil3.size.Scale
+import coil3.svg.SvgDecoder
+import coil3.svg.css
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -76,7 +80,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
-import org.jsoup.Jsoup
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.bookmarks.domain.Bookmark
 import org.koitharu.kotatsu.bookmarks.domain.BookmarksRepository
@@ -123,9 +126,13 @@ import java.net.URI
 import java.text.BreakIterator
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.ZipFile
 import javax.inject.Inject
+import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.hypot
+import kotlin.math.roundToInt
 import com.google.android.material.R as materialR
 
 /**
@@ -183,14 +190,21 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 	private var colorAnimator: ValueAnimator? = null
 	private var scrollTopClipPx = 0
 	private var pagedTopBarClearancePx = 0
+	@Volatile
+	private var lastContainerWidthPx = 0
+	@Volatile
 	private var highlights: List<Bookmark> = emptyList()
+	@Volatile
+	private var highlightsRevision = 0
 	private var highlightsJob: Job? = null
 	private var highlightMangaId = 0L
+	private var appContext: Context? = null
 	private var cachedCustomTypeface: Typeface? = null
 	private var cachedCustomTypefaceStamp = Long.MIN_VALUE
 	private var ttsHighlightHost: TextView? = null
 	private var isTtsPickMode = false
 	private val ttsHighlightSpan = HighlightColorSpan(0)
+	private var pendingVerticalLayoutListener: View.OnLayoutChangeListener? = null
 
 	private val rebuildRunnable = Runnable {
 		val locator = reflowLocator
@@ -203,6 +217,7 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 
 	override fun onViewBindingCreated(binding: FragmentReaderEpubBinding, savedInstanceState: Bundle?) {
 		super.onViewBindingCreated(binding, savedInstanceState)
+		appContext = requireContext().applicationContext
 		binding.root.post(::updateTopClearances)
 		settings.observeAsFlow(AppSettings.KEY_EPUB_THEME) { epubTheme }
 			.observe(viewLifecycleOwner) {
@@ -249,6 +264,7 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		settings.observeAsFlow(AppSettings.KEY_EPUB_CHAPTER_DIVIDER) { isEpubChapterDividerEnabled }
 			.observe(viewLifecycleOwner) { verticalView?.invalidate() }
 		tts.position.observe(viewLifecycleOwner) { onTtsPositionChanged(it) }
+		tts.spokenPosition.observe(viewLifecycleOwner) { onTtsSpokenPositionChanged(it) }
 		tts.chapterFinished.observe(viewLifecycleOwner) { onTtsChapterFinished(it) }
 	}
 
@@ -265,14 +281,15 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 
 	private fun startTtsAt(chapter: Int, offset: Int) {
 		loadChapterForTts(chapter) { text ->
+			preloadAround(chapter)
 			tts.setChapter(chapter, text)
 			tts.play(paragraphStart(text, offset))
 		}
 	}
 
-	private fun startTtsAtTap(textView: TextView, event: MotionEvent) {
+	private fun startTtsAtTap(textView: TextView, localX: Float, localY: Float) {
 		val location = textView.tag as? TextLocation ?: return
-		val offset = offsetAt(textView, event) ?: return
+		val offset = offsetAt(textView, localX, localY) ?: return
 		startTtsAt(location.chapter, location.baseOffset + offset)
 	}
 
@@ -282,6 +299,7 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 			return
 		}
 		loadChapterForTts(next) { text ->
+			preloadAround(next)
 			goTo(Locator(next, 0), smooth = true)
 			tts.setChapter(next, text)
 			tts.play(0)
@@ -293,7 +311,7 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 			return
 		}
 		viewLifecycleOwner.lifecycleScope.launch {
-			val text = withContext(Dispatchers.Default) {
+			val text = withContext(Dispatchers.IO) {
 				ensureChapterLoaded(index)
 				chapters.getOrNull(index)?.content?.toString()
 			}
@@ -307,26 +325,47 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		if (position == null) {
 			return
 		}
-		if (bringTtsPositionIntoView(position)) {
-			applyTtsHighlight(position)
+		if (bringTtsOffsetIntoView(position.chapter, position.start)) {
+			applyTtsHighlight(position, position.start)
 		} else {
 			// The page it lives on still has to be bound and laid out before it can be painted on.
-			viewBinding?.root?.post { applyTtsHighlight(position) }
+			viewBinding?.root?.post { applyTtsHighlight(position, position.start) }
 		}
 	}
 
+	/** Follows the live spoken word so long sentences turn pages mid-sentence and scroll smoothly. */
+	private fun onTtsSpokenPositionChanged(spoken: ReaderTts.SpokenPosition?) {
+		if (spoken == null) return
+		val position = tts.position.value ?: return
+		if (position.chapter != spoken.chapter || position.index != spoken.index) return
+		if (pagerView != null) {
+			if (!bringTtsOffsetIntoView(spoken.chapter, spoken.start)) {
+				(ttsHighlightHost?.text as? Spannable)?.removeSpan(ttsHighlightSpan)
+				ttsHighlightHost = null
+				viewBinding?.root?.post { applyTtsHighlight(position, spoken.start) }
+			} else if (ttsHighlightHost == null) {
+				applyTtsHighlight(position, spoken.start)
+			}
+			return
+		}
+		val host = textViewAt(spoken.chapter, spoken.start) ?: return
+		val location = host.tag as? TextLocation ?: return
+		val localOffset = (spoken.start - location.baseOffset).coerceIn(0, (host.text.length - 1).coerceAtLeast(0))
+		followTtsLine(host, localOffset)
+	}
+
 	/**
-	 * Puts the spoken sentence on screen. Returns false when that needed a page turn or a jump, so
-	 * the caller knows the target view does not exist yet.
+	 * Puts [offset] in [chapter] on screen. Returns false when that needed a page turn or a jump,
+	 * so the caller knows the target view does not exist yet.
 	 */
-	private fun bringTtsPositionIntoView(position: ReaderTts.Position): Boolean {
+	private fun bringTtsOffsetIntoView(chapter: Int, offset: Int): Boolean {
 		val pager = pagerView ?: return true
 		val target = pages.indexOfFirst {
-			it.chapter == position.chapter && position.start in it.start until it.end
+			it.chapter == chapter && offset in it.start until it.end
 		}
 		if (target < 0) {
 			// Outside the loaded page window - the locator jump rebuilds it around the sentence.
-			goTo(Locator(position.chapter, position.start), smooth = true)
+			goTo(Locator(chapter, offset), smooth = true)
 			return false
 		}
 		if (target == pager.currentItem) {
@@ -336,9 +375,9 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		return false
 	}
 
-	private fun applyTtsHighlight(position: ReaderTts.Position) {
+	private fun applyTtsHighlight(position: ReaderTts.Position, anchorOffset: Int) {
 		ttsHighlightSpan.color = highlightColor
-		val host = textViewAt(position.chapter, position.start) ?: return
+		val host = textViewAt(position.chapter, anchorOffset) ?: return
 		val location = host.tag as? TextLocation ?: return
 		val spannable = host.text as? Spannable ?: return
 		val start = (position.start - location.baseOffset).coerceIn(0, spannable.length)
@@ -347,7 +386,8 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 			spannable.setSpan(ttsHighlightSpan, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
 			ttsHighlightHost = host
 		}
-		followTtsLine(host, start)
+		val followOffset = (anchorOffset - location.baseOffset).coerceIn(0, (spannable.length - 1).coerceAtLeast(0))
+		followTtsLine(host, followOffset)
 	}
 
 	/**
@@ -371,6 +411,7 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 	/** Keeps the spoken line on screen in scroll mode without scrolling on every single sentence. */
 	private fun followTtsLine(host: TextView, offsetInView: Int) {
 		val recycler = verticalView ?: return
+		if (recycler.scrollState != RecyclerView.SCROLL_STATE_IDLE) return
 		val layout = host.layout ?: return
 		val line = layout.getLineForOffset(offsetInView)
 		val top = host.top + host.paddingTop + layout.getLineTop(line)
@@ -391,6 +432,8 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 
 	override fun onDestroyView() {
 		ttsHighlightHost = null
+		pendingVerticalLayoutListener?.let { verticalView?.removeOnLayoutChangeListener(it) }
+		pendingVerticalLayoutListener = null
 		viewBinding?.root?.removeCallbacks(rebuildRunnable)
 		highlightsJob?.cancel()
 		highlightsJob = null
@@ -456,6 +499,8 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 	}
 
 	override suspend fun onPagesChanged(pages: List<ReaderPage>, pendingState: ReaderState?) {
+		// Ignore transient empty clears emitted mid-chapter-switch before the new chapter arrives.
+		if (pages.isEmpty() && pendingState == null) return
 		val manga = viewModel.getMangaOrNull() ?: return
 		val state = pendingState ?: viewModel.getCurrentState() ?: return
 		observeHighlights(manga)
@@ -502,6 +547,7 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		highlightsJob = viewLifecycleOwner.lifecycleScope.launch {
 			bookmarksRepository.observeBookmarks(manga).collect { bookmarks ->
 				highlights = bookmarks.filter { it.epubHighlight != null }
+				highlightsRevision++
 				verticalView?.adapter?.notifyDataSetChanged()
 				pagerView?.adapter?.notifyDataSetChanged()
 			}
@@ -553,72 +599,190 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 				chapter.failedAttempts++
 				return
 			}
+			val compiled = parseChapter(chapter, raw)
 			chapter.error = null
-			chapter.content = parseChapter(chapter, raw)
+			chapter.anchors = compiled.anchors
+			chapter.footnotes = compiled.footnotes
+			chapter.styledCache = null
+			chapter.content = compiled.text
 		}
 	}
 
-	private fun parseChapter(chapter: NativeChapter, raw: String): Spanned {
-		val document = Jsoup.parse(raw)
-		document.select("script,style,noscript").remove()
-		document.select("svg").forEach { svg ->
-			val image = svg.selectFirst("image") ?: return@forEach
-			val source = image.attr("href").ifBlank { image.attr("xlink:href") }
-			if (source.isNotBlank()) svg.replaceWith(image.clone().tagName("img").attr("src", source))
-		}
-		val parsed = HtmlCompat.fromHtml(
-			document.body().html(),
-			HtmlCompat.FROM_HTML_MODE_LEGACY,
-			Html.ImageGetter { source -> loadEpubImage(chapter, source) },
-			null,
-		).trimmed().withPlainSpaces()
-		return SpannedString(parsed).takeIf { it.isNotEmpty() } ?: EMPTY_CHAPTER_TEXT
+	private fun parseChapter(chapter: NativeChapter, raw: String): CompiledEpubChapter {
+		val ctx = appContext ?: context?.applicationContext ?: return CompiledEpubChapter(
+			EMPTY_CHAPTER_TEXT,
+			emptyMap(),
+			emptyMap(),
+		)
+		val metrics = ctx.resources.displayMetrics
+		val baseTextPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 16f, metrics)
+		return EpubHtmlCompiler(
+			density = metrics.density,
+			baseTextPx = baseTextPx,
+			loadCss = { href -> chapterContent?.loadCss(chapter.url, href) },
+			loadImage = { src, inlineSvgXml, widthHintPx ->
+				loadEpubImage(ctx, chapter, src, inlineSvgXml, widthHintPx)
+			},
+		).compile(raw, EMPTY_CHAPTER_TEXT)
 	}
 
-	/**
-	 * Justified text overflowed its line whenever the line held a no-break space (`&nbsp;`, all over
-	 * web novels): Android's justifier budgets the extra width for plain spaces only, but the text
-	 * engine then widens no-break spaces too, pushing the last letters past the edge. Same length, so
-	 * offsets (highlights, progress, TTS) are untouched.
-	 */
-	private fun CharSequence.withPlainSpaces(): Spanned {
-		val plain = SpannableString(toString().replace(' ', ' '))
-		if (this is Spanned) TextUtils.copySpansFrom(this, 0, length, null, plain, 0)
-		return plain
-	}
+	private fun loadEpubImage(
+		ctx: Context,
+		chapter: NativeChapter,
+		source: String?,
+		inlineSvgXml: String?,
+		widthHintPx: Int?,
+	): LoadedEpubImage? = runCatching {
+		val metrics = ctx.resources.displayMetrics
+		val viewportWidth = lastContainerWidthPx.takeIf { it > 0 } ?: metrics.widthPixels
+		val maxWidth = (viewportWidth - 2 * effectiveHorizontalPadding * metrics.density).toInt().coerceAtLeast(1)
+		val maxHeight = (metrics.heightPixels * MAX_IMAGE_HEIGHT_FRACTION).toInt().coerceAtLeast(1)
+		val targetW = widthHintPx?.coerceIn(1, maxWidth) ?: maxWidth
 
-	private fun loadEpubImage(chapter: NativeChapter, source: String): Drawable? = runCatching {
-		// ByteArray for an embedded epub resource, absolute url for a remote one - coil takes either.
-		val data = chapterContent?.imageData(chapter.url, source) ?: return null
-		val drawable = (data as? ByteArray)
-			?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
-			?.let { BitmapDrawable(resources, it) }
-			?: runBlocking {
-				// Tag the request with the source so it goes out with that source's headers/client:
-				// illustrations on Referer-checking hosts 403 on a bare request.
-				imageLoader.execute(
-					ImageRequest.Builder(requireContext())
-						.data(data)
-						.mangaSourceExtra(viewModel.getMangaOrNull()?.source)
-						.build(),
-				).getDrawableOrThrow()
+		val isSvg: Boolean
+		val data: Any = when {
+			inlineSvgXml != null -> {
+				isSvg = true
+				inlineSvgXml.toByteArray(Charsets.UTF_8)
 			}
+			source != null && source.startsWith("data:image/svg+xml", ignoreCase = true) -> {
+				isSvg = true
+				decodeSvgDataUri(source) ?: return null
+			}
+			source != null -> {
+				val raw = chapterContent?.imageData(chapter.url, source) ?: return null
+				isSvg = source.substringBefore('?').substringBefore('#').endsWith(".svg", ignoreCase = true) ||
+					(raw is ByteArray && looksLikeSvg(raw))
+				raw
+			}
+			else -> return null
+		}
+		val normalizedData = if (isSvg && data is ByteArray) trimSvgPrefix(data) else data
+
+		val drawable = if (!isSvg && normalizedData is ByteArray) {
+			decodeSampledBitmap(normalizedData, targetW, maxHeight)?.let { BitmapDrawable(ctx.resources, it) }
+				?: decodeWithCoil(ctx, normalizedData, isSvg = false, targetW = targetW, maxHeight = maxHeight)
+		} else {
+			decodeWithCoil(ctx, normalizedData, isSvg = isSvg, targetW = targetW, maxHeight = maxHeight)
+		}
+
 		val width = drawable.intrinsicWidth.takeIf { it > 0 } ?: return null
 		val height = drawable.intrinsicHeight.takeIf { it > 0 } ?: return null
-		val metrics = resources.displayMetrics
-		val maxWidth = (metrics.widthPixels - 2 * effectiveHorizontalPadding * metrics.density).toInt().coerceAtLeast(1)
-		val maxHeight = (metrics.heightPixels * MAX_IMAGE_HEIGHT_FRACTION).toInt().coerceAtLeast(1)
-		val scale = minOf(1f, maxWidth / width.toFloat(), maxHeight / height.toFloat())
-		drawable.setBounds(0, 0, (width * scale).toInt().coerceAtLeast(1), (height * scale).toInt().coerceAtLeast(1))
-		drawable
+		val widthLimit = widthHintPx?.coerceIn(1, maxWidth) ?: maxWidth
+		val scale = minOf(1f, widthLimit / width.toFloat(), maxHeight / height.toFloat())
+		drawable.setBounds(
+			0,
+			0,
+			(width * scale).roundToInt().coerceAtLeast(1),
+			(height * scale).roundToInt().coerceAtLeast(1),
+		)
+		val tint = isSvg && (drawable as? BitmapDrawable)?.bitmap?.let(::isMonochromeDark) == true
+		LoadedEpubImage(drawable, tintWithTextColor = tint)
 	}.getOrNull()
 
-	private fun Spanned.trimmed(): CharSequence {
+	private fun decodeSampledBitmap(bytes: ByteArray, reqWidth: Int, reqHeight: Int): Bitmap? {
+		val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+		BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+		val srcW = bounds.outWidth
+		val srcH = bounds.outHeight
+		if (srcW <= 0 || srcH <= 0) return null
+		var sampleSize = 1
+		while ((srcW / (sampleSize * 2)) >= reqWidth && (srcH / (sampleSize * 2)) >= reqHeight) {
+			sampleSize *= 2
+		}
+		val opts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+		return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+	}
+
+	private fun trimSvgPrefix(bytes: ByteArray): ByteArray {
 		var start = 0
-		var end = length
-		while (start < end && this[start].isWhitespace()) start++
-		while (end > start && this[end - 1].isWhitespace()) end--
-		return subSequence(start, end)
+		if (bytes.size >= 3 &&
+			bytes[0] == 0xEF.toByte() &&
+			bytes[1] == 0xBB.toByte() &&
+			bytes[2] == 0xBF.toByte()
+		) {
+			start = 3
+		}
+		while (start < bytes.size) {
+			val b = bytes[start].toInt()
+			if (b == ' '.code || b == '\t'.code || b == '\r'.code || b == '\n'.code) start++ else break
+		}
+		return if (start == 0) bytes else bytes.copyOfRange(start, bytes.size)
+	}
+
+	private fun decodeWithCoil(
+		ctx: Context,
+		data: Any,
+		isSvg: Boolean,
+		targetW: Int,
+		maxHeight: Int,
+	): Drawable = runBlocking {
+		// Tag the request with the source so it goes out with that source's headers/client:
+		// illustrations on Referer-checking hosts 403 on a bare request.
+		imageLoader.execute(
+			ImageRequest.Builder(ctx)
+				.data(data)
+				.mangaSourceExtra(viewModel.getMangaOrNull()?.source)
+				.allowHardware(false)
+				.apply {
+					if (isSvg) {
+						decoderFactory(SvgDecoder.Factory())
+						size(targetW, maxHeight)
+						scale(Scale.FIT)
+						precision(Precision.INEXACT)
+						css("svg { color: #000000; }")
+					}
+				}
+				.build(),
+		).getDrawableOrThrow()
+	}
+
+	private fun decodeSvgDataUri(uri: String): ByteArray? {
+		val comma = uri.indexOf(',')
+		if (comma < 0) return null
+		val meta = uri.substring(0, comma)
+		val payload = uri.substring(comma + 1)
+		return if (";base64" in meta.lowercase()) {
+			runCatching { Base64.decode(payload, Base64.DEFAULT) }.getOrNull()
+		} else {
+			EpubHtmlCompiler.decodeUriPart(payload).toByteArray(Charsets.UTF_8)
+		}
+	}
+
+	private fun looksLikeSvg(bytes: ByteArray): Boolean {
+		val head = String(bytes, 0, minOf(bytes.size, 512), Charsets.UTF_8)
+			.trimStart('\uFEFF', ' ', '\t', '\r', '\n')
+			.lowercase()
+		return head.startsWith("<svg") || (head.startsWith("<?xml") && "<svg" in head)
+	}
+
+	private fun isMonochromeDark(bitmap: Bitmap): Boolean {
+		val w = bitmap.width
+		val h = bitmap.height
+		if (w <= 0 || h <= 0) return false
+		val stepX = (w / 20).coerceAtLeast(1)
+		val stepY = (h / 20).coerceAtLeast(1)
+		var opaque = 0
+		var nonDarkOrColorful = 0
+		var y = 0
+		while (y < h) {
+			var x = 0
+			while (x < w) {
+				val px = bitmap.getPixel(x, y)
+				if (Color.alpha(px) >= 48) {
+					opaque++
+					val r = Color.red(px)
+					val g = Color.green(px)
+					val b = Color.blue(px)
+					val sat = maxOf(r, g, b) - minOf(r, g, b)
+					val lum = (0.299f * r + 0.587f * g + 0.114f * b) / 255f
+					if (sat >= 36 || lum > 0.45f) nonDarkOrColorful++
+				}
+				x += stepX
+			}
+			y += stepY
+		}
+		return opaque > 0 && nonDarkOrColorful * 20 <= opaque
 	}
 
 	private fun Int.preloadRange(): IntRange =
@@ -709,6 +873,7 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 			?: ((pagerView?.getChildAt(0) as? RecyclerView)?.getChildAt(0) as? TextView)
 
 	private fun refreshHighlightColors() {
+		highlightsRevision++
 		fun recolor(recycler: RecyclerView?) {
 			if (recycler != null) for (index in 0 until recycler.childCount) {
 				val textView = recycler.getChildAt(index) as? TextView ?: continue
@@ -760,6 +925,7 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 			container.post { renderMode(locator, pageInChapter, centered) }
 			return
 		}
+		lastContainerWidthPx = container.width
 		val alreadyThere = currentLocator() == locator.clamped()
 		lastLocator = locator.clamped()
 		if (!isPagedMode && verticalView != null) {
@@ -792,6 +958,12 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		val recycler = RecyclerView(requireContext()).apply {
 			layoutParams = FrameLayout.LayoutParams(-1, -1)
 			layoutManager = object : LinearLayoutManager(context) {
+				// RecyclerView can retain focus on a detached chapter after a jump.
+				// Only let the layout manager anchor to a focused chapter it still lays out.
+				override fun getFocusedChild(): View? = super.getFocusedChild()?.takeIf {
+					findViewByPosition(getPosition(it)) === it
+				}
+
 				override fun onRequestChildFocus(
 					parent: RecyclerView,
 					state: RecyclerView.State,
@@ -845,11 +1017,12 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		}
 		val range = (locator.chapter - PAGE_LOOKAHEAD).coerceAtLeast(0)..
 			(locator.chapter + PAGE_LOOKAHEAD).coerceAtMost(chapters.lastIndex)
+		val spec = capturePaginateSpec(container.width, container.height)
 		viewLifecycleOwner.lifecycleScope.launch {
 			// Load on IO before laying out on Default: remote text sources fetch here, and a network
 			// call must never run on a CPU dispatcher.
 			withContext(Dispatchers.IO) { ensureChaptersLoaded(range) }
-			val newPages = withContext(Dispatchers.Default) { paginate(container.width, container.height, range) }
+			val newPages = withContext(Dispatchers.Default) { paginate(spec, range) }
 			if (generation != renderGeneration || !isPagedMode || viewBinding?.readerContainer !== container) return@launch
 			pages = newPages
 			paginationKey = key
@@ -921,10 +1094,11 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		val target = if (prepend) range.first - 1 else range.last + 1
 		val pager = pagerView ?: return
 		val generation = renderGeneration
+		val spec = capturePaginateSpec(pager.width, pager.height)
 		extendingPages = true
 		viewLifecycleOwner.lifecycleScope.launch {
 			withContext(Dispatchers.IO) { ensureChaptersLoaded(target..target) }
-			val added = withContext(Dispatchers.Default) { paginate(pager.width, pager.height, target..target) }
+			val added = withContext(Dispatchers.Default) { paginate(spec, target..target) }
 			if (generation == renderGeneration && pagerView === pager) {
 				val adapter = pager.adapter ?: run { extendingPages = false; return@launch }
 				if (prepend) {
@@ -945,33 +1119,70 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		}
 	}
 
-	private fun paginate(viewWidth: Int, viewHeight: Int, range: IntRange): List<NativePage> {
-		// Callers load [range] on IO first - see renderPaged/extendPageWindow.
-		val density = resources.displayMetrics.density
+	private fun captureStyleSpec(availWidthPx: Int): StyleSpec = StyleSpec(
+		publisherStyle = settings.isEpubPublisherStyleEnabled,
+		lineHeight = effectiveLineHeight,
+		paragraphSpacing = effectiveParagraphSpacing,
+		bionicReading = settings.isEpubBionicReadingEnabled,
+		highlightColor = highlightColor,
+		highlightsRevision = highlightsRevision,
+		highlights = highlights,
+		density = resources.displayMetrics.density,
+		availWidthPx = availWidthPx.coerceAtLeast(0),
+	)
+
+	private fun capturePaginateSpec(viewWidth: Int, viewHeight: Int): PaginateSpec {
+		val metrics = resources.displayMetrics
+		val density = metrics.density
 		val horizontal = (effectiveHorizontalPadding * density).toInt().coerceAtLeast(1)
-		val verticalTop = verticalTopPaddingPx
-		val verticalBottom = verticalBottomPaddingPx
-		val width = (viewWidth - horizontal * 2).coerceAtLeast(1)
+		val availWidth = (viewWidth - horizontal * 2).coerceAtLeast(1)
+		return PaginateSpec(
+			viewHeight = viewHeight,
+			availWidth = availWidth,
+			scaledTextPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 16f, metrics) *
+				effectiveFontSize / 100f,
+			verticalTopPx = verticalTopPaddingPx,
+			verticalBottomPx = verticalBottomPaddingPx,
+			foregroundColor = foregroundColor,
+			typeface = readerTypeface,
+			lineHeight = effectiveLineHeight,
+			textAlignment = textAlignment,
+			effectiveTextAlign = effectiveTextAlign,
+			isRtl = isRtlPagedMode,
+			styleSpec = captureStyleSpec(availWidth),
+		)
+	}
+
+	private fun currentAvailableTextWidthPx(): Int {
+		val density = resources.displayMetrics.density
+		val viewport = (verticalView?.width?.takeIf { it > 0 }
+			?: pagerView?.width?.takeIf { it > 0 }
+			?: viewBinding?.readerContainer?.width?.takeIf { it > 0 }
+			?: resources.displayMetrics.widthPixels)
+		return (viewport - 2 * (effectiveHorizontalPadding * density).toInt()).coerceAtLeast(1)
+	}
+
+	private fun paginate(spec: PaginateSpec, range: IntRange): List<NativePage> {
+		// Callers load [range] on IO and snapshot [spec] on Main first - safe for Dispatchers.Default.
 		val paint = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply {
-			color = foregroundColor
-			textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 16f, resources.displayMetrics) *
-				effectiveFontSize / 100f
-			typeface = readerTypeface
+			color = spec.foregroundColor
+			textSize = spec.scaledTextPx
+			typeface = spec.typeface
 		}
 		// A page fragment gets its own font padding when rendered. Reserving one line prevents the
 		// final baseline from being clipped when the vertical margins leave a tight viewport.
-		val bottomSafety = ceil(paint.fontSpacing * effectiveLineHeight / 100f).toInt()
-		val height = (viewHeight - verticalTop - verticalBottom - bottomSafety).coerceAtLeast(1)
+		val bottomSafety = ceil(paint.fontSpacing * spec.lineHeight / 100f).toInt()
+		val height = (spec.viewHeight - spec.verticalTopPx - spec.verticalBottomPx - bottomSafety).coerceAtLeast(1)
 		val result = ArrayList<NativePage>()
 		range.forEach { chapterIndex ->
-			val chapterText = styledChapterText(chapterIndex)
-			val layout = StaticLayout.Builder.obtain(chapterText, 0, chapterText.length, paint, width)
-				.setAlignment(textAlignment)
-				.setTextDirection(if (isRtlPagedMode) TextDirectionHeuristics.RTL else TextDirectionHeuristics.FIRSTSTRONG_LTR)
+			val chapterText = styledChapterText(chapterIndex, spec.styleSpec)
+			val layout = StaticLayout.Builder.obtain(chapterText, 0, chapterText.length, paint, spec.availWidth)
+				.setAlignment(spec.textAlignment)
+				.setTextDirection(if (spec.isRtl) TextDirectionHeuristics.RTL else TextDirectionHeuristics.FIRSTSTRONG_LTR)
 				.setIncludePad(true)
-				.setLineSpacing(0f, effectiveLineHeight / 100f)
+				.setLineSpacing(0f, spec.lineHeight / 100f)
 				.apply {
-					if (effectiveTextAlign == "justify") {
+					if (spec.effectiveTextAlign == "justify") {
 						enableInterWordJustificationCompat()
 					}
 				}.build()
@@ -1003,31 +1214,67 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		setTextIsSelectable(true)
 		setTag(R.id.tag_epub_selectable_text, true)
 		customSelectionActionModeCallback = TextSelectionCallback(this)
-		installHighlightTapHandler(this)
 	}
 
-	private fun styledChapterText(chapterIndex: Int): Spanned {
+	private fun styledChapterText(
+		chapterIndex: Int,
+		spec: StyleSpec = captureStyleSpec(currentAvailableTextWidthPx()),
+	): Spanned {
 		val chapter = chapters[chapterIndex]
-		val text = SpannableString(chapter.text)
+		val content = chapter.content ?: return EMPTY_CHAPTER_TEXT
+		val hasTables = content.getSpans(0, content.length, TableTabStopsSpan::class.java).isNotEmpty()
+		val standaloneImages = content.getSpans(0, content.length, ThemedImageSpan::class.java)
+			.filter { it.standalone }
+		val widthKey = if (hasTables) spec.availWidthPx else 0
+		val lineHeightKey = if (standaloneImages.isNotEmpty()) spec.lineHeight else 0
+		val key = "${spec.publisherStyle}:${spec.paragraphSpacing}:" +
+			"${spec.bionicReading}:${spec.highlightColor}:${spec.highlightsRevision}:$widthKey:$lineHeightKey"
+		chapter.styledCache?.takeIf { it.source === content && it.key == key }?.let { return it.text }
+		val text = SpannableString(content)
 		text.getSpans(0, text.length, ForegroundColorSpan::class.java).forEach(text::removeSpan)
 		text.getSpans(0, text.length, BackgroundColorSpan::class.java).forEach(text::removeSpan)
-		if (!settings.isEpubPublisherStyleEnabled) {
-			text.getSpans(0, text.length, AlignmentSpan::class.java).forEach(text::removeSpan)
-			text.getSpans(0, text.length, AbsoluteSizeSpan::class.java).forEach(text::removeSpan)
-			text.getSpans(0, text.length, RelativeSizeSpan::class.java).forEach(text::removeSpan)
-			text.getSpans(0, text.length, TypefaceSpan::class.java).forEach(text::removeSpan)
+		if (!spec.publisherStyle) {
+			text.getSpans(0, text.length, PublisherAlignmentSpan::class.java).forEach(text::removeSpan)
+			text.getSpans(0, text.length, PublisherSizeSpan::class.java).forEach(text::removeSpan)
+			text.getSpans(0, text.length, PublisherIndentSpan::class.java).forEach(text::removeSpan)
 		}
-		applyParagraphSpacing(text)
-		if (settings.isEpubBionicReadingEnabled) applyBionicReading(text)
-		highlights.forEach { bookmark ->
+		if (hasTables && spec.availWidthPx > 0) {
+			for (tabSpan in text.getSpans(0, text.length, TableTabStopsSpan::class.java)) {
+				val s = text.getSpanStart(tabSpan)
+				val e = text.getSpanEnd(tabSpan)
+				if (s < 0 || e <= s) continue
+				for (fraction in tabSpan.fractions) {
+					val stop = (spec.availWidthPx * fraction).roundToInt().coerceAtLeast(1)
+					text.setSpan(TabStopSpan.Standard(stop), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+				}
+			}
+		}
+		if (standaloneImages.isNotEmpty()) {
+			val lineSpacingMult = spec.lineHeight / 100f
+			for (img in standaloneImages) {
+				val s = text.getSpanStart(img)
+				val e = text.getSpanEnd(img)
+				val h = img.drawable.bounds.height()
+				if (s >= 0 && e > s && h > 0) {
+					text.setSpan(
+						ImageLineHeightSpan(h, lineSpacingMult),
+						s,
+						e,
+						Spanned.SPAN_EXCLUSIVE_EXCLUSIVE or Spanned.SPAN_PRIORITY,
+					)
+				}
+			}
+		}
+		applyParagraphSpacing(text, spec.paragraphSpacing, spec.density)
+		if (spec.bionicReading) applyBionicReading(text)
+		spec.highlights.forEach { bookmark ->
 			if (bookmark.chapterId != chapter.id) return@forEach
 			val highlight = bookmark.epubHighlight ?: return@forEach
-			val start = highlight.start.coerceIn(0, text.length)
-			val end = highlight.end.coerceIn(start, text.length)
-			if (start == end) return@forEach
-			text.setSpan(HighlightColorSpan(highlightColor), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-			text.setSpan(HighlightMarker(bookmark.pageId), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+			val range = resolveHighlightRange(text, highlight.start, highlight.end, highlight.text) ?: return@forEach
+			text.setSpan(HighlightColorSpan(spec.highlightColor), range.first, range.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+			text.setSpan(HighlightMarker(bookmark.pageId), range.first, range.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
 		}
+		chapter.styledCache = StyledCache(content, key, text)
 		return text
 	}
 
@@ -1037,8 +1284,6 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 	 * fixation point, so the result matches other readers rather than a guessed percentage.
 	 */
 	private fun applyBionicReading(text: Spannable) {
-		// ponytail: re-derived on every bind, like the paragraph-spacing scan above. Cache the spanned
-		// copy on NativeChapter if long chapters ever stutter while scrolling.
 		BIONIC_WORD.findAll(text).forEach { match ->
 			val word = match.value
 			// Scripts without word spacing have no leading letters to fix on - the whole run reads as
@@ -1051,8 +1296,8 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		}
 	}
 
-	private fun applyParagraphSpacing(text: Spannable) {
-		val extra = (effectiveParagraphSpacing * resources.displayMetrics.density).toInt()
+	private fun applyParagraphSpacing(text: Spannable, paragraphSpacing: Int, density: Float) {
+		val extra = (paragraphSpacing * density).toInt()
 		if (extra == 0) return
 		var index = text.indexOf('\n')
 		while (index >= 0) {
@@ -1203,9 +1448,9 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 	}
 
 	/** Highlight pick mode (armed from the reader dock): the tapped sentence becomes a highlight. */
-	private fun highlightSentenceAt(textView: TextView, event: MotionEvent) {
+	private fun highlightSentenceAt(textView: TextView, localX: Float, localY: Float) {
 		val location = textView.tag as? TextLocation ?: return
-		val offset = offsetAt(textView, event) ?: return
+		val offset = offsetAt(textView, localX, localY) ?: return
 		val text = chapters.getOrNull(location.chapter)?.text?.toString() ?: return
 		val at = (location.baseOffset + offset).coerceIn(0, text.lastIndex)
 		// Sentences never cross a paragraph, so break within the tapped paragraph only.
@@ -1242,82 +1487,211 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		}
 	}
 
-	private fun installHighlightTapHandler(textView: TextView) {
-		var pressedLink: URLSpan? = null
-		val detector = GestureDetector(textView.context, object : GestureDetector.SimpleOnGestureListener() {
-			override fun onDown(e: MotionEvent): Boolean = true
-
-			override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
-				val marker = findHighlightAt(textView, e) ?: return false
-				showRemoveHighlight(marker.bookmarkId)
-				return true
-			}
-		})
-		textView.setOnTouchListener { _, event ->
-			if (isTtsPickMode) {
-				// Swallow the tap so it doesn't also turn the page or toggle the UI; RecyclerView
-				// still intercepts drags, so scrolling to find a paragraph keeps working.
-				if (event.actionMasked == MotionEvent.ACTION_UP) startTtsAtTap(textView, event)
-				return@setOnTouchListener true
-			}
-			if (viewModel.isHighlightPicking.value) {
-				if (event.actionMasked == MotionEvent.ACTION_UP) highlightSentenceAt(textView, event)
-				return@setOnTouchListener true
-			}
-			when (event.actionMasked) {
-				MotionEvent.ACTION_DOWN -> {
-					pressedLink = findSpanAt(textView, event, URLSpan::class.java)
-					if (pressedLink != null) {
-						textView.parent?.requestDisallowInterceptTouchEvent(true)
-						return@setOnTouchListener true
-					}
-				}
-				MotionEvent.ACTION_UP -> pressedLink?.let { link ->
-					pressedLink = null
-					textView.parent?.requestDisallowInterceptTouchEvent(false)
-					openLink(textView, link.url)
-					return@setOnTouchListener true
-				}
-				MotionEvent.ACTION_CANCEL -> {
-					pressedLink = null
-					textView.parent?.requestDisallowInterceptTouchEvent(false)
-				}
-			}
-			detector.onTouchEvent(event)
-			pressedLink != null
+	/**
+	 * Handles a single tap routed from [ReaderActivity.onContentTap] before tap zones fire, so links,
+	 * footnotes, highlights, and pick modes never double-trigger toolbars or page turns.
+	 */
+	fun onContentTap(rawX: Float, rawY: Float): Boolean {
+		val hit = textViewAtScreenPoint(rawX, rawY)
+		if (isTtsPickMode) {
+			if (hit != null) startTtsAtTap(hit.first, hit.second, hit.third)
+			return true
 		}
+		if (viewModel.isHighlightPicking.value) {
+			if (hit != null) highlightSentenceAt(hit.first, hit.second, hit.third)
+			return true
+		}
+		val (textView, localX, localY) = hit ?: return false
+		if (textView.hasSelection()) return false
+		findLinkAt(textView, localX, localY)?.let { link ->
+			openLink(textView, link.span.url, link.label)
+			return true
+		}
+		findHighlightAt(textView, localX, localY)?.let { marker ->
+			showRemoveHighlight(marker.bookmarkId)
+			return true
+		}
+		return false
 	}
 
-	private fun openLink(textView: TextView, href: String) {
+	private fun textViewAtScreenPoint(rawX: Float, rawY: Float): Triple<TextView, Float, Float>? {
+		val recycler = verticalView ?: (pagerView?.getChildAt(0) as? RecyclerView) ?: return null
+		val visiblePage = pagerView?.currentItem
+		val zoomChild = viewBinding?.readerContainer?.getChildAt(0)
+		val scaleX = (zoomChild?.scaleX ?: 1f).coerceAtLeast(0.01f)
+		val scaleY = (zoomChild?.scaleY ?: 1f).coerceAtLeast(0.01f)
+		val loc = IntArray(2)
+		for (index in 0 until recycler.childCount) {
+			val child = recycler.getChildAt(index) as? TextView ?: continue
+			if (!child.isShown) continue
+			if (visiblePage != null && recycler.getChildAdapterPosition(child) != visiblePage) continue
+			child.getLocationOnScreen(loc)
+			val localX = (rawX - loc[0]) / scaleX
+			val localY = (rawY - loc[1]) / scaleY
+			if (localX >= 0f && localX <= child.width && localY >= 0f && localY <= child.height) {
+				return Triple(child, localX, localY)
+			}
+		}
+		return null
+	}
+
+	private data class LinkHit(val span: URLSpan, val label: String)
+
+	private fun findLinkAt(textView: TextView, localX: Float, localY: Float): LinkHit? {
+		val text = textView.text as? Spanned ?: return null
+		if (text.isEmpty()) return null
+		val selectable = textView as? EpubSelectableTextView
+		val layout = selectable?.activeLayout() ?: textView.layout ?: return null
+		val density = textView.resources.displayMetrics.density
+		val maxSlop = LINK_THUMB_SLOP_DP * density
+		val normalSlop = LINK_NORMAL_SLOP_DP * density
+		val lx = localX - textView.totalPaddingLeft + textView.scrollX
+		val ly = localY - textView.totalPaddingTop + textView.scrollY
+		if (ly < -maxSlop || ly > layout.height + maxSlop) return null
+
+		val centerLine = layout.getLineForVertical(ly.toInt().coerceIn(0, (layout.height - 1).coerceAtLeast(0)))
+		val firstLine = (centerLine - 1).coerceAtLeast(0)
+		val lastLine = (centerLine + 1).coerceAtMost(layout.lineCount - 1)
+		val scanStart = layout.getLineStart(firstLine)
+		val scanEnd = layout.getLineEnd(lastLine)
+		val links = text.getSpans(scanStart, scanEnd, URLSpan::class.java)
+		if (links.isEmpty()) return null
+
+		var best: URLSpan? = null
+		var bestDist = Float.MAX_VALUE
+		var bestLabel = ""
+		for (span in links) {
+			val s = text.getSpanStart(span).coerceIn(0, text.length)
+			val e = text.getSpanEnd(span).coerceIn(s, text.length)
+			if (s >= e) continue
+			val isCompactLink = (e - s) <= 14 || text.getSpans(s, e, SuperscriptSpan::class.java).isNotEmpty()
+			val allowedSlop = if (isCompactLink) maxSlop else normalSlop
+			val spanStartLine = layout.getLineForOffset(s).coerceAtLeast(firstLine)
+			val spanEndLine = layout.getLineForOffset((e - 1).coerceAtLeast(s)).coerceAtMost(lastLine)
+			for (line in spanStartLine..spanEndLine) {
+				val segStart = maxOf(s, layout.getLineStart(line))
+				val segEnd = minOf(e, layout.getLineEnd(line))
+				if (segStart >= segEnd) continue
+				val x1 = selectable?.correctedHorizontal(segStart, line) ?: layout.getPrimaryHorizontal(segStart)
+				val x2 = if (segEnd < layout.getLineEnd(line)) {
+					selectable?.correctedHorizontal(segEnd, line) ?: layout.getPrimaryHorizontal(segEnd)
+				} else if (layout.getParagraphDirection(line) == Layout.DIR_RIGHT_TO_LEFT) {
+					layout.getLineLeft(line)
+				} else {
+					layout.getLineRight(line)
+				}
+				val left = minOf(x1, x2)
+				val right = maxOf(x1, x2)
+				val top = layout.getLineTop(line).toFloat()
+				val bottom = layout.getLineBottom(line).toFloat()
+				val dx = when {
+					lx < left -> left - lx
+					lx > right -> lx - right
+					else -> 0f
+				}
+				val dy = when {
+					ly < top -> top - ly
+					ly > bottom -> ly - bottom
+					else -> 0f
+				}
+				val dist = hypot(dx, dy)
+				if (dist <= allowedSlop && dist < bestDist) {
+					bestDist = dist
+					best = span
+					bestLabel = text.subSequence(s, e).toString().trim()
+				}
+			}
+		}
+		return best?.let { LinkHit(it, bestLabel) }
+	}
+
+	private fun openLink(textView: TextView, href: String, label: String) {
 		val location = textView.tag as? TextLocation ?: return
 		val current = chapters.getOrNull(location.chapter) ?: return
-		val target = resolveChapterLink(current.url, href, chapters.map { it.url })
-		if (target != null) {
+		val trimmedHref = href.trim()
+		if (trimmedHref == "#") return
+		val target = resolveChapterLink(current.url, trimmedHref, chapters.map { it.url })
+		if (target == null) {
+			chapterContent?.resolveExternalLink(current.url, trimmedHref)?.let(router::openExternalBrowser)
+			return
+		}
+		val rawFragment = trimmedHref.substringAfter('#', "").takeIf { it.isNotEmpty() }
+		val fragment = rawFragment?.let(EpubHtmlCompiler::decodeUriPart)
+		viewLifecycleOwner.lifecycleScope.launch {
+			val wasUnloaded = chapters.getOrNull(target)?.content == null
+			if (wasUnloaded) {
+				withContext(Dispatchers.IO) { ensureChapterLoaded(target) }
+				if (chapters.getOrNull(target)?.content != null) {
+					paginationKey = null
+				}
+			}
+			val targetChapter = chapters.getOrNull(target) ?: return@launch
+			if (fragment != null) {
+				val footnote = if (!EpubHtmlCompiler.isBacklinkText(label)) targetChapter.footnotes[fragment] else null
+				val anchorOffset = targetChapter.anchors[fragment]
+				if (footnote != null) {
+					showFootnoteDialog(target, footnote, anchorOffset, label)
+					return@launch
+				}
+				if (anchorOffset != null) {
+					goTo(Locator(target, anchorOffset), smooth = true, centered = true)
+					return@launch
+				}
+				// Missing anchor within the same chapter: stay put rather than jumping to the top.
+				if (target == location.chapter) return@launch
+			}
 			goTo(Locator(target, 0), smooth = true)
-		} else {
-			chapterContent?.resolveExternalLink(current.url, href)?.let(router::openExternalBrowser)
 		}
 	}
 
-	private fun findHighlightAt(textView: TextView, event: MotionEvent): HighlightMarker? =
-		findSpanAt(textView, event, HighlightMarker::class.java)
+	private fun showFootnoteDialog(
+		targetChapter: Int,
+		footnote: EpubFootnote,
+		anchorOffset: Int?,
+		label: String,
+	) {
+		val digits = NOTE_NUMBER_REGEX.find(label)?.value
+		val title = if (digits != null) {
+			"${getString(R.string.epub_footnote)} $digits"
+		} else {
+			getString(R.string.epub_footnote)
+		}
+		showConfirmDialog(
+			context = requireContext(),
+			icon = R.drawable.ic_info_outline,
+			title = title,
+			message = footnote.text,
+			confirmLabel = getString(R.string.close),
+			secondaryLabel = if (anchorOffset != null) getString(R.string.epub_go_to_note) else null,
+			onSecondary = anchorOffset?.let { offset ->
+				{ goTo(Locator(targetChapter, offset), smooth = true, centered = true) }
+			},
+			onConfirm = {},
+		)
+	}
 
-	private fun <T> findSpanAt(textView: TextView, event: MotionEvent, type: Class<T>): T? {
+	private fun findHighlightAt(textView: TextView, localX: Float, localY: Float): HighlightMarker? {
 		val text = textView.text as? Spanned ?: return null
-		val offset = offsetAt(textView, event) ?: return null
-		return text.getSpans(offset, offset + 1, type).firstOrNull()
+		val offset = offsetAt(textView, localX, localY, strictLineBounds = true) ?: return null
+		return text.getSpans(offset, offset + 1, HighlightMarker::class.java).firstOrNull()
 	}
 
 	/** Character offset under the touch, in the text of [textView] itself. */
-	private fun offsetAt(textView: TextView, event: MotionEvent): Int? {
+	private fun offsetAt(
+		textView: TextView,
+		localX: Float,
+		localY: Float,
+		strictLineBounds: Boolean = false,
+	): Int? {
 		val text = textView.text
 		if (text.isNullOrEmpty()) return null
-		val layout = textView.layout ?: return null
-		val x = (event.x - textView.totalPaddingLeft + textView.scrollX).toInt()
-		val y = (event.y - textView.totalPaddingTop + textView.scrollY).toInt()
-		if (x !in 0..layout.width || y !in 0..layout.height) return null
+		val layout = (textView as? EpubSelectableTextView)?.activeLayout() ?: textView.layout ?: return null
+		val x = localX - textView.totalPaddingLeft + textView.scrollX
+		val y = (localY - textView.totalPaddingTop + textView.scrollY).toInt()
+		if (x < 0f || x > layout.width || y < 0 || y > layout.height) return null
 		val line = layout.getLineForVertical(y)
-		return layout.getOffsetForHorizontal(line, x.toFloat()).coerceIn(0, text.length - 1)
+		if (strictLineBounds && (x < layout.getLineLeft(line) || x > layout.getLineRight(line))) return null
+		return layout.getOffsetForHorizontal(line, x).coerceIn(0, text.length - 1)
 	}
 
 	private fun showRemoveHighlight(bookmarkId: Long) {
@@ -1425,7 +1799,7 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 			if (page >= 0) {
 				pagerView?.setCurrentItem(page, smooth && isAnimationEnabled())
 			} else {
-				renderMode(lastLocator)
+				renderMode(lastLocator, centered = centered)
 			}
 		} else {
 			positionVertical(lastLocator, centered)
@@ -1438,32 +1812,52 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		val manager = recycler.layoutManager as LinearLayoutManager
 		lastLocator = target
 		restoring = true
-		recycler.doOnNextLayout {
-			val textView = manager.findViewByPosition(target.chapter) as? TextView
-			val layout = textView?.layout
-			if (layout != null) {
-				val length = textView.text.length
-				val offset = target.offset.coerceIn(0, length)
-				val top = layout.getLineTop(layout.getLineForOffset(offset))
-				if (centered) {
-					// Centre the whole highlight starting here; a highlight taller than the screen keeps its
-					// start at the top. Not loaded yet (fresh open race) → centres just its first line.
-					val chapterId = chapters.getOrNull(target.chapter)?.id
-					val end = highlights.firstNotNullOfOrNull { bookmark ->
-						bookmark.epubHighlight?.takeIf { bookmark.chapterId == chapterId && it.start == offset }?.end
-					} ?: (offset + 1)
-					val bottom = layout.getLineBottom(layout.getLineForOffset((end - 1).coerceIn(offset, length)))
-					val viewport = recycler.height - recycler.paddingTop
-					val margin = ((viewport - (bottom - top)) / 2).coerceAtLeast(0)
-					recycler.scrollBy(0, textView.totalPaddingTop + top - margin)
-				} else {
-					recycler.scrollBy(0, top)
+		pendingVerticalLayoutListener?.let(recycler::removeOnLayoutChangeListener)
+		val listener = object : View.OnLayoutChangeListener {
+			override fun onLayoutChange(
+				v: View,
+				left: Int,
+				topBound: Int,
+				right: Int,
+				bottomBound: Int,
+				oldLeft: Int,
+				oldTop: Int,
+				oldRight: Int,
+				oldBottom: Int,
+			) {
+				v.removeOnLayoutChangeListener(this)
+				if (pendingVerticalLayoutListener === this) pendingVerticalLayoutListener = null
+				val textView = manager.findViewByPosition(target.chapter) as? TextView
+				val layout = textView?.layout
+				if (layout != null) {
+					val length = textView.text.length
+					val offset = target.offset.coerceIn(0, length)
+					val top = layout.getLineTop(layout.getLineForOffset(offset))
+					if (centered) {
+						// Centre the whole highlight starting here; a highlight taller than the screen keeps its
+						// start at the top. Not loaded yet (fresh open race) or a footnote/anchor → centres its line.
+						val chapterId = chapters.getOrNull(target.chapter)?.id
+						val end = highlights.firstNotNullOfOrNull { bookmark ->
+							bookmark.epubHighlight?.takeIf { bookmark.chapterId == chapterId && it.start == offset }?.end
+						} ?: (offset + 1)
+						val bottom = layout.getLineBottom(layout.getLineForOffset((end - 1).coerceIn(offset, length)))
+						val viewport = recycler.height - recycler.paddingTop
+						val margin = ((viewport - (bottom - top)) / 2).coerceAtLeast(0)
+						val rawDelta = textView.totalPaddingTop + top - margin
+						val delta = if (target.chapter > 0) rawDelta.coerceAtLeast(0) else rawDelta
+						recycler.scrollBy(0, delta)
+					} else {
+						recycler.scrollBy(0, top)
+					}
 				}
+				restoring = false
+				notifyProgress()
 			}
-			restoring = false
-			notifyProgress()
 		}
+		pendingVerticalLayoutListener = listener
+		recycler.addOnLayoutChangeListener(listener)
 		manager.scrollToPositionWithOffset(target.chapter, 0)
+		recycler.requestLayout()
 	}
 
 	override fun onZoomIn() {
@@ -1635,7 +2029,7 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 			val visibleStart = (page.start until page.end).firstOrNull { !chapterText[it].isWhitespace() } ?: page.end
 			applyTextStyle(holder.text, true)
 			holder.text.tag = TextLocation(page.chapter, visibleStart)
-			holder.text.text = chapterText.subSequence(visibleStart, page.end)
+			holder.text.text = sliceForPage(chapterText, visibleStart, page.end)
 		}
 	}
 
@@ -1709,6 +2103,10 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		private var suppressDoubleTap = false
 		private var justifiedSource: Layout? = null
 		private var justifiedLayout: Layout? = null
+		private val boxFillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+		private val boxStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+		private val boxRect = RectF()
+		private val boxPath = Path()
 		private val doubleTapDetector = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
 			override fun onDown(e: MotionEvent): Boolean = true
 
@@ -1731,8 +2129,18 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 			}
 		}
 
+		fun activeLayout(): Layout? = compatJustifiedLayout() ?: layout
+
 		override fun onDraw(canvas: Canvas) {
-			val justified = compatJustifiedLayout() ?: return super.onDraw(canvas)
+			val justified = compatJustifiedLayout()
+			val activeLayout = justified ?: layout
+			if (activeLayout != null) {
+				drawBoxes(canvas, this, activeLayout, boxFillPaint, boxStrokePaint, boxRect, boxPath)
+			}
+			if (justified == null) {
+				super.onDraw(canvas)
+				return
+			}
 			// What TextView.onDraw does for this view (top gravity, no drawables, never scrolled), minus
 			// drawing its own unjustified layout. Selection is our LineBackgroundSpan, so it draws too.
 			paint.color = currentTextColor
@@ -1823,9 +2231,24 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 			while (visibleEnd > lineStart && text[visibleEnd - 1].isWhitespace()) visibleEnd--
 			val spaces = (lineStart until visibleEnd).count { text[it] == ' ' }
 			if (spaces == 0) return horizontal
-			val extraPerSpace = (textLayout.width - paint.measureText(text, lineStart, visibleEnd)) / spaces
+			val availableWidth = (textLayout.width - lineLeadingMargin(textLayout, line)).coerceAtLeast(0)
+			val extraPerSpace = (availableWidth - paint.measureText(text, lineStart, visibleEnd)) / spaces
 			val spacesBefore = (lineStart until offset.coerceAtMost(visibleEnd)).count { text[it] == ' ' }
 			return horizontal + textLayout.getParagraphDirection(line) * extraPerSpace * spacesBefore
+		}
+
+		private fun lineLeadingMargin(textLayout: Layout, line: Int): Int {
+			val spanned = text as? Spanned ?: return 0
+			val lineStart = textLayout.getLineStart(line)
+			if (lineStart >= spanned.length) return 0
+			val first = lineStart == 0 || spanned[lineStart - 1] == '\n'
+			var total = 0
+			for (span in spanned.getSpans(lineStart, lineStart + 1, LeadingMarginSpan::class.java)) {
+				if (spanned.getSpanStart(span) <= lineStart && spanned.getSpanEnd(span) > lineStart) {
+					total += span.getLeadingMargin(first)
+				}
+			}
+			return total
 		}
 
 		fun selectionEndHorizontal(offset: Int, line: Int): Float {
@@ -1897,6 +2320,33 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 			fm.bottom += delta
 		}
 	}
+	private data class StyledCache(val source: Spanned, val key: String, val text: Spanned)
+	private data class StyleSpec(
+		val publisherStyle: Boolean,
+		val lineHeight: Int,
+		val paragraphSpacing: Int,
+		val bionicReading: Boolean,
+		val highlightColor: Int,
+		val highlightsRevision: Int,
+		val highlights: List<Bookmark>,
+		val density: Float,
+		val availWidthPx: Int,
+	)
+	private data class PaginateSpec(
+		val viewHeight: Int,
+		val availWidth: Int,
+		val scaledTextPx: Float,
+		val verticalTopPx: Int,
+		val verticalBottomPx: Int,
+		val foregroundColor: Int,
+		val typeface: Typeface,
+		val lineHeight: Int,
+		val textAlignment: Layout.Alignment,
+		val effectiveTextAlign: String,
+		val isRtl: Boolean,
+		val styleSpec: StyleSpec,
+	)
+
 	private class NativeChapter(
 		val id: Long,
 		val title: String,
@@ -1906,6 +2356,15 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		@Volatile
 		var content: Spanned? = null
 		val text: Spanned get() = content ?: EMPTY_CHAPTER_TEXT
+
+		@Volatile
+		var anchors: Map<String, Int> = emptyMap()
+
+		@Volatile
+		var footnotes: Map<String, EpubFootnote> = emptyMap()
+
+		@Volatile
+		var styledCache: StyledCache? = null
 
 		/** Why the last load failed; null with [failedAttempts] > 0 means the source sent no text. */
 		@Volatile
@@ -1918,13 +2377,16 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 	}
 
 	/**
-	 * Where a chapter's raw HTML and its inline images come from. Local EPUBs read them out of a zip;
-	 * remote text sources fetch them. Everything else in this reader — pagination, locators, highlights,
-	 * search, progress — only ever touches [NativeChapter.text], so it stays content-agnostic.
+	 * Where a chapter's raw HTML, local CSS, and inline images come from. Local EPUBs read them out
+	 * of a zip; remote text sources fetch them. Everything else in this reader — pagination, locators,
+	 * highlights, search, progress — only ever touches [NativeChapter.text], so it stays content-agnostic.
 	 */
 	private interface ChapterContent : Closeable {
 		/** Blocking. Throws on failure; a failed load must not be cached. */
 		fun loadHtml(url: String): String
+
+		/** Local EPUB stylesheet text, or null when missing / remote. */
+		fun loadCss(chapterUrl: String, href: String): String?
 
 		/** [ByteArray] for an embedded resource, absolute-url [String] for a remote one, or null. */
 		fun imageData(chapterUrl: String, source: String): Any?
@@ -1940,13 +2402,17 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 
 		val hasRemote: Boolean get() = repository != null
 		private val lock = Any()
+		@Volatile
+		private var closed = false
 		private val byUrl = chapters.associateBy { it.url }
+		private val cssCache = ConcurrentHashMap<String, String>()
 
 		override fun loadHtml(url: String): String {
 			val uri = url.toUri()
 			if (uri.isZipUri()) {
 				val entryName = uri.fragment.orEmpty()
 				return synchronized(lock) {
+					check(!closed) { "Archive closed: $url" }
 					// Throw rather than return "" on a miss: an empty string reads as a legitimately
 					// empty chapter and gets cached, so one unreadable archive blanked the download for
 					// good. Failing lets the next bind retry.
@@ -1963,6 +2429,33 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 			}
 		}
 
+		override fun loadCss(chapterUrl: String, href: String): String? {
+			if (closed || href.startsWith("http://", true) || href.startsWith("https://", true) || href.startsWith("data:", true)) {
+				return null
+			}
+			val uri = chapterUrl.toUri()
+			if (!uri.isZipUri()) return null
+			val entryName = resolveEpubEntry(uri.fragment.orEmpty(), href)
+			val cacheKey = "${uri.schemeSpecificPart}#$entryName"
+			cssCache[cacheKey]?.let { return it.takeIf { s -> s.isNotEmpty() } }
+			val loaded = runCatching {
+				synchronized(lock) {
+					if (closed) return@synchronized ""
+					val archive = archives[File(uri.schemeSpecificPart)] ?: return@synchronized ""
+					val entry = archive.getEntry(entryName)
+						?: archive.getEntry(entryName.removePrefix("/"))
+						?: return@synchronized ""
+					if (entry.size > MAX_CSS_BYTES) return@synchronized ""
+					archive.getInputStream(entry).use { input ->
+						val bytes = input.readNBytesCompat(MAX_CSS_BYTES)
+						if (bytes.size >= MAX_CSS_BYTES) "" else bytes.toString(Charsets.UTF_8)
+					}
+				}
+			}.getOrDefault("")
+			if (!closed) cssCache[cacheKey] = loaded
+			return loaded.takeIf { it.isNotEmpty() }
+		}
+
 		override fun imageData(chapterUrl: String, source: String): Any? {
 			// A downloaded novel keeps its illustrations as absolute urls; let coil fetch those. Inline
 			// data: images too - resolving one against the site turned it into a 404.
@@ -1974,13 +2467,16 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 			val uri = chapterUrl.toUri()
 			if (uri.isZipUri()) {
 				val entryName = resolveEpubEntry(uri.fragment.orEmpty(), source)
-				return synchronized(lock) {
-					val archive = archives[File(uri.schemeSpecificPart)] ?: return null
-					val entry = archive.getEntry(entryName)
-						?: archive.getEntry(entryName.removePrefix("/"))
-						?: return null
-					archive.getInputStream(entry).use { it.readBytes() }
-				}
+				return runCatching {
+					synchronized(lock) {
+						if (closed) return@synchronized null
+						val archive = archives[File(uri.schemeSpecificPart)] ?: return@synchronized null
+						val entry = archive.getEntry(entryName)
+							?: archive.getEntry(entryName.removePrefix("/"))
+							?: return@synchronized null
+						archive.getInputStream(entry).use { it.readBytes() }
+					}
+				}.getOrNull()
 			}
 			if (repository == null) return null
 			return when (val novelSource = repository.source.unwrap()) {
@@ -2006,7 +2502,10 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		}
 
 		override fun close() {
-			synchronized(lock) { archives.values.forEach(ZipFile::close) }
+			synchronized(lock) {
+				closed = true
+				archives.values.forEach { runCatching { it.close() } }
+			}
 		}
 
 		private fun resolveAgainst(baseUrl: String, value: String): String = when {
@@ -2016,8 +2515,20 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		}
 
 		private fun resolveEpubEntry(chapterEntry: String, source: String): String {
-			val cleanSource = source.substringBefore('#').substringBefore('?').replace(" ", "%20")
-			return URI("/${chapterEntry.replace('\\', '/')}").resolve(cleanSource).normalize().path.removePrefix("/")
+			val cleanSource = source.substringBefore('#').substringBefore('?')
+			val baseDir = chapterEntry.replace('\\', '/').substringBeforeLast('/', "")
+			return EpubParser.resolveHref(baseDir, cleanSource)
+		}
+
+		private fun java.io.InputStream.readNBytesCompat(limit: Int): ByteArray {
+			val buffer = java.io.ByteArrayOutputStream()
+			val chunk = ByteArray(4096)
+			while (buffer.size() < limit) {
+				val read = read(chunk, 0, minOf(chunk.size, limit - buffer.size()))
+				if (read < 0) break
+				buffer.write(chunk, 0, read)
+			}
+			return buffer.toByteArray()
 		}
 	}
 
@@ -2053,10 +2564,14 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		private const val PUBLISHER_HORIZONTAL_PADDING_DP = 20
 		private const val MAX_BOTTOM_MARGIN_DP = 96
 		private const val MAX_IMAGE_HEIGHT_FRACTION = 0.75f
+		private const val MAX_CSS_BYTES = 512 * 1024
+		private const val LINK_THUMB_SLOP_DP = 16f
+		private const val LINK_NORMAL_SLOP_DP = 6f
 		private const val ACTION_DICTIONARY = 0x455001
 		private const val ACTION_HIGHLIGHT = 0x455002
 		private const val ACTION_REMOVE_HIGHLIGHT = 0x455003
 		private const val HIGHLIGHT_ALPHA = 0x66
+		private val NOTE_NUMBER_REGEX = Regex("\\d+")
 		/** The highlight colour of the default themes, also used on PDF pages. */
 		const val DEFAULT_HIGHLIGHT_COLOR = 0x66FFD54F
 
@@ -2071,6 +2586,44 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 
 		private val EMPTY_CHAPTER_TEXT = SpannedString("\u2014")
 	}
+}
+
+/**
+ * Resolves a saved highlight range against [text]. When chapter compilation shifts offsets slightly
+ * (e.g. upgraded HTML compilation), re-anchors to the nearest occurrence of [snippet] around [start].
+ */
+internal fun resolveHighlightRange(
+	text: CharSequence,
+	start: Int,
+	end: Int,
+	snippet: String,
+): IntRange? {
+	if (text.isEmpty()) return null
+	val clampedStart = start.coerceIn(0, text.length)
+	val clampedEnd = end.coerceIn(clampedStart, text.length)
+	if (snippet.isNotEmpty() && clampedEnd - clampedStart == snippet.length &&
+		text.subSequence(clampedStart, clampedEnd).toString() == snippet
+	) {
+		return clampedStart until clampedEnd
+	}
+	if (snippet.isNotEmpty()) {
+		val plain = text.toString()
+		var bestPos = -1
+		var bestDist = Int.MAX_VALUE
+		var searchFrom = 0
+		while (searchFrom <= plain.length - snippet.length) {
+			val found = plain.indexOf(snippet, searchFrom)
+			if (found < 0) break
+			val dist = abs(found - clampedStart)
+			if (dist < bestDist) {
+				bestDist = dist
+				bestPos = found
+			}
+			searchFrom = found + 1
+		}
+		if (bestPos >= 0) return bestPos until (bestPos + snippet.length)
+	}
+	return if (clampedStart < clampedEnd) clampedStart until clampedEnd else null
 }
 
 /**
@@ -2113,4 +2666,4 @@ internal fun resolveChapterLink(currentUrl: String, href: String, chapterUrls: L
 }
 
 private fun normalizeEpubEntry(value: String): String =
-	java.net.URLDecoder.decode(value.trimStart('/'), Charsets.UTF_8).replace('\\', '/')
+	EpubHtmlCompiler.decodeUriPart(value.trimStart('/')).replace('\\', '/')

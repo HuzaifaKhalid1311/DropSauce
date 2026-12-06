@@ -21,4 +21,10 @@ class EpubParserTest {
 
 		assertEquals(xml, EpubParser.normalizeXmlInput(xml))
 	}
+
+	@Test
+	fun `resolveHref preserves literal plus signs in entry paths`() {
+		assertEquals("OEBPS/part1+2.xhtml", EpubParser.resolveHref("OEBPS", "part1+2.xhtml"))
+		assertEquals("OEBPS/ch 1.xhtml", EpubParser.resolveHref("OEBPS", "ch%201.xhtml"))
+	}
 }

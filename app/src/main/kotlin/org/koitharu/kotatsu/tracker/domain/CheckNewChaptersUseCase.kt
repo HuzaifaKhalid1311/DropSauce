@@ -60,9 +60,14 @@ class CheckNewChaptersUseCase @Inject constructor(
 
 	suspend operator fun invoke(manga: Manga, currentChapterId: Long) = mutex.withLock(manga.id) {
 		runCatchingCancellable {
+			val remoteManga = if (manga.isLocal) {
+				localMangaRepository.getRemoteManga(manga) ?: return@withLock
+			} else {
+				null
+			}
 			repository.updateTracks()
-			val details = getFullManga(manga).withMergedBranches(mangaDataRepository.getScanlatorMerge(manga.id))
 			var track = repository.getTrackOrNull(manga) ?: return@withLock
+			val details = getFullManga(manga, remoteManga).withMergedBranches(mangaDataRepository.getScanlatorMerge(manga.id))
 			val branch = checkNotNull(details.chapters?.findById(currentChapterId)).branch
 			val chapters = details.getChapters(branch)
 			if (!track.isEmpty()) {
@@ -122,9 +127,9 @@ class CheckNewChaptersUseCase @Inject constructor(
 		return manga.getPreferredBranch(null)
 	}
 
-	private suspend fun getFullManga(manga: Manga): Manga = when {
+	private suspend fun getFullManga(manga: Manga, resolvedRemote: Manga? = null): Manga = when {
 		manga.isLocal -> fetchDetails(
-			requireNotNull(localMangaRepository.getRemoteManga(manga)) {
+			requireNotNull(resolvedRemote ?: localMangaRepository.getRemoteManga(manga)) {
 				"Local manga is not supported"
 			},
 		)

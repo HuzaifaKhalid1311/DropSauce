@@ -2,11 +2,20 @@ package org.koitharu.kotatsu.reader.ui
 
 import android.content.Context
 import android.graphics.Typeface
+import android.os.Build
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.StyleSpan
 import android.view.LayoutInflater
+import android.view.WindowManager
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +30,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.util.ext.findActivity
 import org.koitharu.kotatsu.databinding.SheetEpubDictionaryBinding
 
 /** The word lookup sheet of the novel and PDF readers. */
@@ -44,7 +54,66 @@ object DictionarySheet {
 		binding.textViewWord.text = word
 		binding.buttonClose.setOnClickListener { dialog.dismiss() }
 		dialog.setContentView(binding.root)
+
+		val baseLeft = binding.root.paddingLeft
+		val baseRight = binding.root.paddingRight
+		val baseBottom = binding.root.paddingBottom
+		fun applyInsets(insets: WindowInsetsCompat) {
+			val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+			val cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
+			binding.root.updatePadding(
+				left = baseLeft + cutout.left,
+				right = baseRight + cutout.right,
+				bottom = baseBottom + maxOf(bars.bottom, cutout.bottom),
+			)
+		}
+		ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
+			applyInsets(insets)
+			insets
+		}
+		val hostActivity = context.findActivity()
+		val hostInsets = hostActivity?.window?.decorView?.let(ViewCompat::getRootWindowInsets)
+		hostInsets?.let(::applyInsets)
+		if (hostActivity is LifecycleOwner) {
+			val observer = object : DefaultLifecycleObserver {
+				override fun onDestroy(owner: LifecycleOwner) {
+					if (dialog.isShowing) dialog.dismiss()
+				}
+			}
+			hostActivity.lifecycle.addObserver(observer)
+			dialog.setOnDismissListener { hostActivity.lifecycle.removeObserver(observer) }
+		}
+
+		val hideSystemBars = hostInsets?.isVisible(WindowInsetsCompat.Type.systemBars()) == false
+		val dialogWindow = dialog.window
+		if (dialogWindow != null) {
+			WindowCompat.setDecorFitsSystemWindows(dialogWindow, false)
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+				dialogWindow.attributes = dialogWindow.attributes.apply {
+					layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+				}
+			}
+			if (hideSystemBars) {
+				// Prevent the dialog window from briefly flashing hidden fullscreen system bars on open.
+				dialogWindow.setFlags(
+					WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+					WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+				)
+				WindowInsetsControllerCompat(dialogWindow, dialogWindow.decorView).apply {
+					systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+					hide(WindowInsetsCompat.Type.systemBars())
+				}
+			}
+		}
+
 		dialog.show()
+		if (hideSystemBars && dialogWindow != null) {
+			dialogWindow.decorView.post {
+				if (dialog.isShowing) {
+					dialogWindow.clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
+				}
+			}
+		}
 		scope.launch {
 			val result = runCatching {
 				withContext(Dispatchers.IO) { load(httpClient, word) }

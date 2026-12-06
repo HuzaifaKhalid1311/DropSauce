@@ -640,8 +640,12 @@ class ReaderViewModel @Inject constructor(
      * Resuming the newest known chapter still refreshes, since that may reveal the next one.
      */
     private suspend fun isStoredCopyEnough(manga: Manga): Boolean {
-        val chapterId = savedStateHandle.get<ReaderState>(ReaderIntent.EXTRA_STATE)?.chapterId
-            ?: historyRepository.getOne(manga)?.chapterId
+        val requestedChapterId = savedStateHandle.get<ReaderState>(ReaderIntent.EXTRA_STATE)?.chapterId
+        val chapterId = requestedChapterId
+            ?: run {
+                historyUpdateUseCase.awaitPending(manga.id)
+                historyRepository.getOne(manga)?.chapterId
+            }
             ?: return false
         val chapter = manga.findChapterById(chapterId) ?: return false
         return manga.getChapters(chapter.branch).lastOrNull()?.id != chapter.id
@@ -739,6 +743,7 @@ class ReaderViewModel @Inject constructor(
             val manga = getMangaOrNull() ?: return@launchJob
             val state = readingState.value ?: return@launchJob
             runCatchingCancellable {
+                historyUpdateUseCase.awaitPending(manga.id)
                 if (isNewChapter) {
                     historyUpdateUseCase(manga, state, computePercent(state))
                 } else {
@@ -940,6 +945,7 @@ class ReaderViewModel @Inject constructor(
 
         val requestedBranch: String? = savedStateHandle[ReaderIntent.EXTRA_BRANCH]
         // continue reading
+        historyUpdateUseCase.awaitPending(manga.id)
         val history = historyRepository.getOne(manga)
         if (history != null) {
             val chapter = manga.findChapterById(history.chapterId)

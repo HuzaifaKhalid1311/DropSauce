@@ -532,7 +532,9 @@ class ReaderActivity :
             x >= viewBinding.root.width - gestureInsets.right ||
             y >= viewBinding.root.height - gestureInsets.bottom ||
             viewBinding.appbarTop.hasGlobalPoint(rawX, rawY) ||
-            viewBinding.toolbarDocked?.hasGlobalPoint(rawX, rawY) == true
+            viewBinding.toolbarDocked?.hasGlobalPoint(rawX, rawY) == true ||
+            viewBinding.ttsControl.hasGlobalPoint(rawX, rawY) ||
+            viewBinding.timerControl.hasGlobalPoint(rawX, rawY)
         ) {
             false
         } else {
@@ -592,7 +594,11 @@ class ReaderActivity :
             viewModel.pdfSearchQuery.value = null // the first tap after a search clears its marks
             return true
         }
-        return isReaderResumed() && pdfLayerAt(rawX, rawY)?.onTap(rawX, rawY) == true
+        if (!isReaderResumed()) return false
+        if ((readerManager.currentReader as? EpubReaderFragment)?.onContentTap(rawX, rawY) == true) {
+            return true
+        }
+        return pdfLayerAt(rawX, rawY)?.onTap(rawX, rawY) == true
     }
 
     override fun onContentLongPress(rawX: Float, rawY: Float): Boolean {

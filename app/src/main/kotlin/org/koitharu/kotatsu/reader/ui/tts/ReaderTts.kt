@@ -23,7 +23,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.prefs.AppSettings
-import java.text.BreakIterator
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -42,6 +41,9 @@ class ReaderTts @Inject constructor(
 	/** A sentence of the current chapter: [start] until [end] are offsets into the chapter text. */
 	data class Position(val chapter: Int, val index: Int, val start: Int, val end: Int)
 
+	/** Current spoken word/cursor range in chapter text coordinates, updated from `onRangeStart`. */
+	data class SpokenPosition(val chapter: Int, val index: Int, val start: Int, val end: Int)
+
 	sealed interface SleepTimer {
 		data object Off : SleepTimer
 		data object EndOfChapter : SleepTimer
@@ -51,12 +53,17 @@ class ReaderTts @Inject constructor(
 	private val timerScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 	private var sleepTimerJob: Job? = null
 
+	private val lock = Any()
 	private var tts: TextToSpeech? = null
 	private var isInitialized = false
-	private var chunks: List<Sentence> = emptyList()
+	private var chunks: List<TtsChunk> = emptyList()
 	private var text: String = ""
+	@Volatile
 	private var chapter: Int = -1
 	private var pendingPlayFrom: Int? = null
+	private var generation: Long = 0L
+	private var nextToQueue: Int = 0
+	private var currentChunkIndex: Int = -1
 
 	/** How much of the current sentence the engine has already spoken, in characters. */
 	private var spokenOffset = 0
@@ -66,12 +73,14 @@ class ReaderTts @Inject constructor(
 
 	private val _isPlaying = MutableStateFlow(false)
 	private val _position = MutableStateFlow<Position?>(null)
+	private val _spokenPosition = MutableStateFlow<SpokenPosition?>(null)
 	private val _chapterFinished = MutableSharedFlow<Int>(extraBufferCapacity = 1)
 	private val _previewingVoice = MutableStateFlow<String?>(null)
 	private val _sleepTimer = MutableStateFlow<SleepTimer>(SleepTimer.Off)
 
 	val isPlaying: StateFlow<Boolean> = _isPlaying.asStateFlow()
 	val position: StateFlow<Position?> = _position.asStateFlow()
+	val spokenPosition: StateFlow<SpokenPosition?> = _spokenPosition.asStateFlow()
 	val sleepTimer: StateFlow<SleepTimer> = _sleepTimer.asStateFlow()
 
 	/** Emits the chapter index that just finished, so the reader can move on to the next one. */
@@ -122,7 +131,7 @@ class ReaderTts @Inject constructor(
 
 	/** Speaks a line of the book in [voice] so it can be heard before linking it. Pauses the reading. */
 	fun preview(voice: Voice) {
-		val engine = tts?.takeIf { isInitialized } ?: return
+		val engine = synchronized(lock) { tts?.takeIf { isInitialized } } ?: return
 		if (_isPlaying.value) {
 			pause()
 		}
@@ -136,25 +145,29 @@ class ReaderTts @Inject constructor(
 	fun stopPreview() {
 		_previewingVoice.value = null
 		if (!_isPlaying.value) {
-			tts?.stop()
+			synchronized(lock) { tts }?.stop()
 		}
 		applySettings()
 	}
 
 	/** Opens the engine's own screen for downloading voices. */
 	fun installVoicesIntent(): Intent = Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA)
-		.setPackage(tts?.defaultEngine)
+		.setPackage(synchronized(lock) { tts }?.defaultEngine)
 
 	/** Some engines throw or hand back null here instead of an empty set; either way there are no voices. */
-	private fun engineVoices(): Set<Voice>? = runCatching { tts?.takeIf { isInitialized }?.voices }.getOrNull()
+	private fun engineVoices(): Set<Voice>? {
+		val engine = synchronized(lock) { tts?.takeIf { isInitialized } } ?: return null
+		return runCatching { engine.voices }.getOrNull()
+	}
 
 	/** A line or two from where the reader is, so a voice is judged on the book itself. */
 	private fun sampleText(): String {
+		val snapshot = synchronized(lock) { chunks }
 		val from = _position.value?.index ?: 0
 		val sample = StringBuilder()
-		for (i in from..chunks.lastIndex) {
+		for (i in from..snapshot.lastIndex) {
 			if (sample.length >= SAMPLE_LENGTH) break
-			sample.append(spokenText(i)).append(' ')
+			sample.append(snapshot[i].spoken.text).append(' ')
 		}
 		return sample.trim().takeIf { it.isNotEmpty() }?.toString()
 			?: context.getString(R.string.tts_voice_sample)
@@ -175,36 +188,57 @@ class ReaderTts @Inject constructor(
 	 * Language of the text being read, guessed from its script so novels in other languages get
 	 * their own voices instead of an English one mangling them.
 	 */
-	private fun spokenLocale(): Locale = guessLocale(text) ?: Locale.getDefault()
+	private fun spokenLocale(): Locale {
+		val currentText = synchronized(lock) { text }
+		return guessLocale(currentText) ?: Locale.getDefault()
+	}
 
 	/**
 	 * Loads a chapter without starting playback. Re-loading the same chapter keeps the position so
 	 * a style change that re-renders the reader doesn't restart the speech.
 	 */
 	fun setChapter(index: Int, chapterText: String) {
-		if (chapter == index && text == chapterText) {
-			return
+		val newChunks = splitTtsChunks(chapterText)
+		val engineToStop = synchronized(lock) {
+			if (chapter == index && text == chapterText) {
+				return
+			}
+			generation++
+			chapter = index
+			text = chapterText
+			chunks = newChunks
+			currentChunkIndex = -1
+			nextToQueue = 0
+			spokenOffset = 0
+			spokenPrefix = 0
+			_position.value = null
+			_spokenPosition.value = null
+			tts
 		}
-		chapter = index
-		text = chapterText
-		chunks = splitSentences(chapterText)
-		_position.value = null
+		engineToStop?.stop()
 	}
 
 	/** Starts (or restarts) playback from the sentence containing [fromOffset] in the chapter text. */
 	fun play(fromOffset: Int = _position.value?.start ?: 0) {
-		val index = chunks.indexOfFirst { fromOffset < it.end }.coerceAtLeast(0)
-		if (!isInitialized) {
-			pendingPlayFrom = index
-			ensureEngine()
-			return
+		val dispatch = synchronized(lock) {
+			val index = chunks.indexOfFirst { fromOffset < it.end }.coerceAtLeast(0)
+			if (!isInitialized) {
+				pendingPlayFrom = index
+				ensureEngineLocked()
+				return
+			}
+			prepareSpeakLocked(index)
 		}
-		speakFrom(index)
+		executeDispatch(dispatch)
 	}
 
 	fun pause() {
-		tts?.stop()
-		_isPlaying.value = false
+		val engine = synchronized(lock) {
+			generation++
+			_isPlaying.value = false
+			tts
+		}
+		engine?.stop()
 	}
 
 	fun toggle() {
@@ -213,29 +247,49 @@ class ReaderTts @Inject constructor(
 
 	/** Moves [delta] sentences and keeps speaking. */
 	fun skip(delta: Int) {
-		val current = _position.value?.index ?: 0
-		val target = (current + delta).coerceIn(0, (chunks.size - 1).coerceAtLeast(0))
-		if (chunks.isEmpty()) {
-			return
+		val dispatch = synchronized(lock) {
+			if (chunks.isEmpty()) {
+				return
+			}
+			val current = _position.value?.index ?: 0
+			val target = (current + delta).coerceIn(0, (chunks.size - 1).coerceAtLeast(0))
+			_position.value = positionAtLocked(target)
+			_spokenPosition.value = null
+			if (!_isPlaying.value && isInitialized) {
+				return
+			}
+			if (!isInitialized) {
+				pendingPlayFrom = target
+				ensureEngineLocked()
+				return
+			}
+			prepareSpeakLocked(target)
 		}
-		_position.value = positionAt(target)
-		if (_isPlaying.value || !isInitialized) {
-			play(chunks[target].start)
-		}
+		executeDispatch(dispatch)
 	}
 
 	fun stop() {
 		cancelSleepTimer()
-		tts?.stop()
-		tts?.shutdown()
-		tts = null
-		isInitialized = false
-		pendingPlayFrom = null
-		chapter = -1
-		text = ""
-		chunks = emptyList()
-		_position.value = null
-		_isPlaying.value = false
+		val engine = synchronized(lock) {
+			generation++
+			val e = tts
+			tts = null
+			isInitialized = false
+			pendingPlayFrom = null
+			chapter = -1
+			text = ""
+			chunks = emptyList()
+			currentChunkIndex = -1
+			nextToQueue = 0
+			spokenOffset = 0
+			spokenPrefix = 0
+			_position.value = null
+			_spokenPosition.value = null
+			_isPlaying.value = false
+			e
+		}
+		engine?.stop()
+		engine?.shutdown()
 	}
 
 	fun setSleepTimerMinutes(minutes: Int) {
@@ -279,14 +333,20 @@ class ReaderTts @Inject constructor(
 	 */
 	fun applyTuning() {
 		applySettings()
-		if (_isPlaying.value) {
-			val index = _position.value?.index ?: return play()
-			speakFrom(index, skipChars = spokenOffset)
+		val dispatch = synchronized(lock) {
+			if (!_isPlaying.value) return
+			val index = currentChunkIndex.takeIf { it in chunks.indices } ?: _position.value?.index ?: 0
+			prepareSpeakLocked(index, skipChars = spokenOffset)
 		}
+		executeDispatch(dispatch)
 	}
 
 	fun applySettings() {
-		val engine = tts ?: return
+		val engine = synchronized(lock) { tts?.takeIf { isInitialized } } ?: return
+		applySettingsTo(engine)
+	}
+
+	private fun applySettingsTo(engine: TextToSpeech) {
 		engine.setSpeechRate(settings.epubTtsSpeed)
 		engine.setPitch(settings.epubTtsPitch)
 		val voice = slotVoice(selectedVoiceIndex())
@@ -306,62 +366,149 @@ class ReaderTts @Inject constructor(
 	}
 
 	override fun onInit(status: Int) {
-		if (status != TextToSpeech.SUCCESS) {
-			isInitialized = false
+		val (engine, dispatch) = synchronized(lock) {
+			if (status != TextToSpeech.SUCCESS) {
+				isInitialized = false
+				pendingPlayFrom = null
+				return
+			}
+			isInitialized = true
+			val e = tts ?: return
+			val pending = pendingPlayFrom
 			pendingPlayFrom = null
-			return
+			e to pending?.let { prepareSpeakLocked(it) }
 		}
-		isInitialized = true
 		// Speak on the media stream: on the default stream the engine is mixed at notification
 		// volume and ducked, which is most of why it sounds thin and quiet.
-		tts?.setAudioAttributes(
+		engine.setAudioAttributes(
 			AudioAttributes.Builder()
 				.setUsage(AudioAttributes.USAGE_MEDIA)
 				.setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
 				.build(),
 		)
-		tts?.setOnUtteranceProgressListener(ProgressListener())
-		applySettings()
-		pendingPlayFrom?.let {
-			pendingPlayFrom = null
-			speakFrom(it)
+		engine.setOnUtteranceProgressListener(ProgressListener())
+		applySettingsTo(engine)
+		if (dispatch != null) {
+			executeDispatch(dispatch, alreadyConfigured = true)
 		}
 	}
 
-	private fun ensureEngine() {
+	private fun ensureEngineLocked() {
 		if (tts == null) {
 			tts = TextToSpeech(context, this)
 		}
 	}
 
+	private data class QueuedUtterance(val text: String, val queueMode: Int, val id: String)
+	private data class SpeakDispatch(
+		val engine: TextToSpeech,
+		val gen: Long,
+		val stopOnly: Boolean = false,
+		val applySettings: Boolean = false,
+		val utterances: List<QueuedUtterance> = emptyList(),
+	)
+
 	/**
 	 * @param skipChars characters of the first sentence already spoken; they are dropped so a
 	 * re-queue continues mid-sentence rather than repeating it.
 	 */
-	private fun speakFrom(startIndex: Int, skipChars: Int = 0) {
-		val engine = tts ?: return
+	private fun prepareSpeakLocked(startIndex: Int, skipChars: Int = 0): SpeakDispatch? {
+		val engine = tts ?: return null
 		if (chunks.isEmpty()) {
+			val gen = ++generation
+			finishChapterLocked()
+			return SpeakDispatch(engine = engine, gen = gen, stopOnly = true)
+		}
+		var idx = startIndex.coerceIn(0, chunks.lastIndex)
+		var skip = skipChars.coerceAtLeast(0)
+		// If tuning changed right at the end of a sentence, move cleanly to the next sentence
+		// instead of feeding an empty string to the engine.
+		while (idx <= chunks.lastIndex && skip >= chunks[idx].spoken.length) {
+			idx++
+			skip = 0
+		}
+		if (idx > chunks.lastIndex) {
+			val gen = ++generation
+			finishChapterLocked()
+			return SpeakDispatch(engine = engine, gen = gen, stopOnly = true)
+		}
+		val gen = ++generation
+		_isPlaying.value = true
+		currentChunkIndex = idx
+		spokenPrefix = skip
+		spokenOffset = skip
+		nextToQueue = idx
+		val batch = collectQueueLocked(
+			gen = gen,
+			flushFirst = true,
+			firstSkip = skip,
+			targetLast = (idx + QUEUE_WINDOW - 1).coerceAtMost(chunks.lastIndex),
+		)
+		return SpeakDispatch(engine = engine, gen = gen, applySettings = true, utterances = batch)
+	}
+
+	private fun collectQueueLocked(
+		gen: Long,
+		flushFirst: Boolean,
+		firstSkip: Int = 0,
+		targetLast: Int,
+	): List<QueuedUtterance> {
+		val out = ArrayList<QueuedUtterance>(QUEUE_WINDOW)
+		var first = flushFirst
+		while (nextToQueue <= targetLast && nextToQueue <= chunks.lastIndex) {
+			val i = nextToQueue++
+			val raw = chunks[i].spoken.text
+			val utterance = if (first && firstSkip > 0) raw.drop(firstSkip) else raw
+			val queueMode = if (first) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
+			first = false
+			out.add(QueuedUtterance(utterance, queueMode, "$gen:$i"))
+		}
+		return out
+	}
+
+	private fun executeDispatch(dispatch: SpeakDispatch?, alreadyConfigured: Boolean = false) {
+		if (dispatch == null) return
+		if (dispatch.stopOnly) {
+			dispatch.engine.stop()
 			return
 		}
-		applySettings()
-		engine.stop()
-		_isPlaying.value = true
-		spokenPrefix = skipChars
-		spokenOffset = skipChars
-		for (i in startIndex..chunks.lastIndex) {
-			val queueMode = if (i == startIndex) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
-			val sentence = spokenText(i).let { if (i == startIndex) it.drop(skipChars) else it }
-			engine.speak(sentence, queueMode, null, i.toString())
+		if (dispatch.applySettings && !alreadyConfigured) {
+			if (synchronized(lock) { generation != dispatch.gen }) return
+			applySettingsTo(dispatch.engine)
+		}
+		for (item in dispatch.utterances) {
+			if (synchronized(lock) { generation != dispatch.gen }) return
+			dispatch.engine.speak(item.text, item.queueMode, null, item.id)
 		}
 	}
 
-	/** Line wrapping inside a sentence makes engines pause mid-phrase; feed them a clean single line. */
-	private fun spokenText(index: Int): String = WHITESPACE
-		.replace(text.substring(chunks[index].start, chunks[index].end), " ")
-		.trim()
+	private fun finishChapterLocked() {
+		_isPlaying.value = false
+		_spokenPosition.value = null
+		if (_sleepTimer.value is SleepTimer.EndOfChapter) {
+			_sleepTimer.value = SleepTimer.Off
+		} else if (chapter >= 0) {
+			_chapterFinished.tryEmit(chapter)
+		}
+	}
 
-	private fun positionAt(index: Int): Position? = chunks.getOrNull(index)?.let {
+	private fun positionAtLocked(index: Int): Position? = chunks.getOrNull(index)?.let {
 		Position(chapter, index, it.start, it.end)
+	}
+
+	private fun spokenPositionAtLocked(index: Int, spokenStart: Int, spokenEnd: Int): SpokenPosition? {
+		val chunk = chunks.getOrNull(index) ?: return null
+		val range = chunk.spoken.sourceRangeFor(spokenStart, spokenEnd)
+		return SpokenPosition(chapter, index, range.first, range.last)
+	}
+
+	private fun parseUtteranceId(utteranceId: String?): Pair<Long, Int>? {
+		if (utteranceId == null) return null
+		val sep = utteranceId.indexOf(':')
+		if (sep <= 0) return null
+		val gen = utteranceId.substring(0, sep).toLongOrNull() ?: return null
+		val index = utteranceId.substring(sep + 1).toIntOrNull() ?: return null
+		return gen to index
 	}
 
 	private inner class ProgressListener : UtteranceProgressListener() {
@@ -378,31 +525,45 @@ class ReaderTts @Inject constructor(
 		}
 
 		override fun onStart(utteranceId: String?) {
-			val index = utteranceId?.toIntOrNull() ?: return
-			// Only the utterance a re-queue started mid-sentence carries a prefix; every one after
-			// it is spoken whole.
-			if (_position.value?.index != index) {
-				spokenPrefix = 0
+			val (gen, index) = parseUtteranceId(utteranceId) ?: return
+			synchronized(lock) {
+				if (gen != generation) return
+				// Only the utterance a re-queue started mid-sentence carries a prefix; every one after
+				// it is spoken whole.
+				if (currentChunkIndex != index) {
+					currentChunkIndex = index
+					spokenPrefix = 0
+				}
+				spokenOffset = spokenPrefix
+				_position.value = positionAtLocked(index)
+				_spokenPosition.value = spokenPositionAtLocked(index, spokenOffset, spokenOffset)
 			}
-			spokenOffset = spokenPrefix
-			_position.value = positionAt(index)
 		}
 
 		override fun onRangeStart(utteranceId: String?, start: Int, end: Int, frame: Int) {
-			spokenOffset = spokenPrefix + start
+			val (gen, index) = parseUtteranceId(utteranceId) ?: return
+			synchronized(lock) {
+				if (gen != generation || index != currentChunkIndex) return
+				spokenOffset = spokenPrefix + start
+				_spokenPosition.value = spokenPositionAtLocked(index, spokenPrefix + start, spokenPrefix + end)
+			}
 		}
 
 		override fun onDone(utteranceId: String?) {
 			if (onPreviewEnded(utteranceId)) return
-			val index = utteranceId?.toIntOrNull() ?: return
-			if (index >= chunks.lastIndex) {
-				_isPlaying.value = false
-				if (_sleepTimer.value is SleepTimer.EndOfChapter) {
-					_sleepTimer.value = SleepTimer.Off
-				} else {
-					_chapterFinished.tryEmit(chapter)
+			val (gen, index) = parseUtteranceId(utteranceId) ?: return
+			val dispatch = synchronized(lock) {
+				if (gen != generation || !_isPlaying.value) return
+				if (index >= chunks.lastIndex) {
+					finishChapterLocked()
+					return
 				}
+				val engine = tts ?: return
+				val desiredLast = (index + QUEUE_WINDOW).coerceAtMost(chunks.lastIndex)
+				val batch = collectQueueLocked(gen, flushFirst = false, targetLast = desiredLast)
+				if (batch.isEmpty()) null else SpeakDispatch(engine = engine, gen = gen, utterances = batch)
 			}
+			executeDispatch(dispatch)
 		}
 
 		@Deprecated("Deprecated in Java", ReplaceWith("onError(utteranceId, errorCode)"))
@@ -410,16 +571,24 @@ class ReaderTts @Inject constructor(
 
 		override fun onError(utteranceId: String?, errorCode: Int) {
 			if (onPreviewEnded(utteranceId)) return
-			_isPlaying.value = false
+			val (gen, _) = parseUtteranceId(utteranceId) ?: return
+			val engine = synchronized(lock) {
+				if (gen != generation) return
+				generation++
+				_isPlaying.value = false
+				_spokenPosition.value = null
+				tts
+			}
+			engine?.stop()
 		}
 	}
 }
 
 internal const val VOICE_SLOTS = 4
+private const val QUEUE_WINDOW = 4
 private const val SAMPLE_LENGTH = 120
 private const val PREVIEW_UTTERANCE_PREFIX = "preview:"
 private const val LEGACY_LANGUAGE_VOICE = "legacySetLanguageVoice"
-private val WHITESPACE = Regex("""\s+""")
 
 private fun Voice.isInstallRequired(): Boolean =
 	features?.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) == true
@@ -492,32 +661,4 @@ private fun guessLocale(text: String): Locale? {
 		arabic > sample.length / 4 -> Locale.forLanguageTag("ar")
 		else -> null
 	}
-}
-
-private class Sentence(val start: Int, val end: Int)
-
-/** Sentence ranges, using the platform breaker so it works for every language the engine speaks. */
-private fun splitSentences(text: String): List<Sentence> {
-	if (text.isBlank()) {
-		return emptyList()
-	}
-	val iterator = BreakIterator.getSentenceInstance()
-	iterator.setText(text)
-	val result = ArrayList<Sentence>()
-	var start = iterator.first()
-	var end = iterator.next()
-	while (end != BreakIterator.DONE) {
-		// Trim the whitespace at the edges: a range that starts on a line break points at the tail
-		// of the previous page, which is the wrong page to highlight and turn to.
-		var from = start
-		var to = end
-		while (from < to && text[from].isWhitespace()) from++
-		while (to > from && text[to - 1].isWhitespace()) to--
-		if (from < to) {
-			result.add(Sentence(from, to))
-		}
-		start = end
-		end = iterator.next()
-	}
-	return result
 }

@@ -150,13 +150,42 @@ class HistoryRepository @Inject constructor(
 		/** Keeps an existing entry's place and date in History, for edits that aren't reading. */
 		keepDate: Boolean = false,
 	) {
+		val isChapterChanged = addOrUpdateDbOnly(
+			manga = manga,
+			chapterId = chapterId,
+			page = page,
+			scroll = scroll,
+			percent = percent,
+			force = force,
+			keepDate = keepDate,
+		) ?: return
+		if (notify) {
+			// trackers only store the chapter, so re-sending an unchanged one is a wasted network round trip
+			onHistoryChanged(manga, chapterId, updateScrobblers = isChapterChanged)
+		}
+	}
+
+	/**
+	 * Persists history to SQLite only, returning whether the chapter changed or `null` when skipped.
+	 * Call [notifyHistoryChangedAsync] afterwards when trackers/scrobblers should be notified without
+	 * blocking subsequent DB writes.
+	 */
+	suspend fun addOrUpdateDbOnly(
+		manga: Manga,
+		chapterId: Long,
+		page: Int,
+		scroll: Int,
+		percent: Float,
+		force: Boolean,
+		keepDate: Boolean = false,
+	): Boolean? {
 		if (!force && shouldSkip(manga)) {
-			return
+			return null
 		}
 		assert(manga.chapters != null)
 		// One write at a time, in the order they were asked for: a reader autosave landing after the
 		// pause save that replaced it would roll the position back. Trackers run outside the lock.
-		val isChapterChanged = writeMutex.withLock {
+		return writeMutex.withLock {
 			// cancelled while waiting = superseded by a newer save of the same position
 			currentCoroutineContext().ensureActive()
 			withContext(NonCancellable) {
@@ -168,9 +197,11 @@ class HistoryRepository @Inject constructor(
 				}
 			}
 		}
-		if (notify) {
-			// trackers only store the chapter, so re-sending an unchanged one is a wasted network round trip
-			onHistoryChanged(manga, chapterId, updateScrobblers = isChapterChanged)
+	}
+
+	fun notifyHistoryChangedAsync(manga: Manga, chapterId: Long, updateScrobblers: Boolean) {
+		processLifecycleScope.launch(Dispatchers.Default) {
+			onHistoryChanged(manga, chapterId, updateScrobblers)
 		}
 	}
 

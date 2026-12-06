@@ -63,12 +63,13 @@ object EpubParser {
 			labels.putIfAbsent(item.href, item.title)
 		}
 
+		val resolvedNavHref = navHref?.let(resolve)
 		val spine = ArrayList<EpubBook.SpineItem>(opf.spine.size)
 		var untitledCount = 0
 		var lastTitle: String? = null
 		for (idref in opf.spine) {
 			val href = opf.manifest[idref]?.href?.let(resolve) ?: continue
-			if (href == navHref?.let(resolve)) {
+			if (href == resolvedNavHref) {
 				continue // don't show the nav document as a reading chapter
 			}
 			val label = labels[href]
@@ -298,7 +299,7 @@ object EpubParser {
 
 	/** Resolves a content href against [baseDir], yielding a zip entry path with no leading slash. */
 	internal fun resolveHref(baseDir: String, href: String): String {
-		val decoded = runCatching { java.net.URLDecoder.decode(href, "UTF-8") }.getOrDefault(href)
+		val decoded = runCatching { java.net.URLDecoder.decode(href.replace("+", "%2B"), "UTF-8") }.getOrDefault(href)
 		val segments = ArrayList<String>()
 		if (baseDir.isNotEmpty() && !decoded.startsWith('/')) {
 			segments.addAll(baseDir.split('/'))
