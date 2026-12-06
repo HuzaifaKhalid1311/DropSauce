@@ -240,9 +240,9 @@ class ReaderViewModel @Inject constructor(
         if (state == null || manga == null) {
             flowOf(false)
         } else {
-            bookmarksRepository.observeBookmark(manga, state.chapterId, state.page)
+            bookmarksRepository.observeBookmark(manga, state.chapterId, state.epubPage)
                 .map {
-                    it != null && it.chapterId == state.chapterId && it.page == state.page
+                    it != null && it.chapterId == state.chapterId && it.page == state.epubPage
                 }
         }
     }.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, false)
@@ -322,6 +322,7 @@ class ReaderViewModel @Inject constructor(
             return
         }
         val readerState = state ?: readingState.value ?: return
+        if (readerState.page == ReaderState.EPUB_PAGE_CENTERED) return
         savedChapterId = readerState.chapterId
         historyUpdateUseCase.invokeAsync(
             manga = getMangaOrNull() ?: return,
@@ -331,6 +332,8 @@ class ReaderViewModel @Inject constructor(
     }
 
     fun getCurrentState() = readingState.value
+
+    fun getRequestedEpubHighlightId(): Long? = savedStateHandle[ReaderIntent.EXTRA_EPUB_HIGHLIGHT_ID]
 
     fun getCurrentChapterPages(): List<MangaPage>? {
         val chapterId = readingState.value?.chapterId ?: return null
@@ -361,18 +364,18 @@ class ReaderViewModel @Inject constructor(
     private fun currentPageSaveTask() = PageSaveHelper.Task(
         manga = manga.requireValue(),
         chapterId = checkNotNull(getCurrentState()).chapterId,
-        pageNumber = checkNotNull(getCurrentState()).page + 1,
+        pageNumber = checkNotNull(getCurrentState()).epubPage + 1,
         page = checkNotNull(getCurrentPage()) { "Cannot find current page" },
     )
 
     fun getCurrentPage(): MangaPage? {
         val state = readingState.value ?: return null
         return content.value.pages.find {
-            it.chapterId == state.chapterId && it.index == state.page
+            it.chapterId == state.chapterId && it.index == state.epubPage
         }?.toMangaPage()
     }
 
-    fun switchChapter(id: Long, page: Int, scroll: Int = 0) {
+    fun switchChapter(id: Long, page: Int, scroll: Int = 0, epubHighlightId: Long? = null) {
         val prevJob = loadingJob
         loadingJob = launchLoadingJob(Dispatchers.Default) {
             prevJob?.cancelAndJoin()
@@ -385,9 +388,10 @@ class ReaderViewModel @Inject constructor(
                 return@launchLoadingJob
             }
             val pages = chaptersLoader.snapshot()
+            savedStateHandle[ReaderIntent.EXTRA_EPUB_HIGHLIGHT_ID] = epubHighlightId
             preloadState(pages, newState)
-            content.value = ReaderContent(pages, newState)
             saveCurrentState(newState)
+            content.value = ReaderContent(pages, newState)
         }
     }
 
@@ -478,7 +482,7 @@ class ReaderViewModel @Inject constructor(
             val state = checkNotNull(getCurrentState())
             if (isBookmarkAdded.value) {
                 val manga = requireManga()
-                bookmarksRepository.removeBookmark(manga.id, state.chapterId, state.page)
+                bookmarksRepository.removeBookmark(manga.id, state.chapterId, state.epubPage)
                 onShowToast.call(R.string.bookmark_removed)
             } else {
                 val page = checkNotNull(getCurrentPage()) { "Page not found" }
@@ -486,7 +490,7 @@ class ReaderViewModel @Inject constructor(
                     manga = requireManga(),
                     pageId = page.id,
                     chapterId = state.chapterId,
-                    page = state.page,
+                    page = state.epubPage,
                     scroll = state.scroll,
                     imageUrl = page.preview.ifNullOrEmpty { page.url },
                     createdAt = Instant.now(),
@@ -596,7 +600,7 @@ class ReaderViewModel @Inject constructor(
 
                         // save state
                         if (!isIncognitoMode.firstNotNull() && !isPeekMode.value) {
-                            readingState.value?.let {
+                            readingState.value?.takeUnless { it.page == ReaderState.EPUB_PAGE_CENTERED }?.let {
                                 val percent = computePercent(it)
                                 historyUpdateUseCase(manga, it, percent)
                                 savedChapterId = it.chapterId
@@ -664,7 +668,7 @@ class ReaderViewModel @Inject constructor(
 
     private fun preloadState(pages: List<ReaderPage>, state: ReaderState?) {
         if (state == null || mangaDetails.value?.toManga()?.isEpub == true) return
-        val page = pages.find { it.chapterId == state.chapterId && it.index == state.page } ?: return
+        val page = pages.find { it.chapterId == state.chapterId && it.index == state.epubPage } ?: return
         preloadPage(pages, page)
     }
 
@@ -700,7 +704,7 @@ class ReaderViewModel @Inject constructor(
         readingState.update {
             it?.copy(
                 chapterId = chapterId,
-                page = if (pageCount > 0) page.coerceIn(0, pageCount - 1) else 0,
+                page = ReaderState.encodeEpubPage(if (pageCount > 0) page.coerceIn(0, pageCount - 1) else 0),
                 scroll = ReaderState.encodeEpubOffset(charOffset),
             )
         }
@@ -825,7 +829,7 @@ class ReaderViewModel @Inject constructor(
             currentPage = when {
                 !isEpub -> state.page
                 isEpubPaged -> prevUi.currentPage.coerceIn(0, (totalPages - 1).coerceAtLeast(0))
-                // exact-offset states (negative) carry no permille; keep the last slider value
+                // Exact offsets carry no permille; keep the last slider value
                 // until the imminent progress report supplies the real one
                 ReaderState.decodeEpubOffset(state.scroll) != null ->
                     (prevUi?.currentPage ?: 0).coerceIn(0, EPUB_SLIDER_MAX)
@@ -839,7 +843,8 @@ class ReaderViewModel @Inject constructor(
         )
         uiState.value = newState
         if (isIncognitoMode.value == false) {
-            statsCollector.onStateChanged(m.id, state, totalPages)
+            val pageState = if (state.hasRichEpubOffset) state.copy(page = state.epubPage) else state
+            statsCollector.onStateChanged(m.id, pageState, totalPages)
             // Only http(s) covers work on Discord (URL override or source default); a local custom
             // image can't be reached by Discord's servers, so fall back to the source cover.
             val discordCover = m.toManga().coverUrl?.takeIf { it.isHttpUrl() } ?: m.sourceManga.coverUrl

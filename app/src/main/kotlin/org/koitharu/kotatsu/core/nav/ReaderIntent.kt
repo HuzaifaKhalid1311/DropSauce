@@ -46,24 +46,15 @@ value class ReaderIntent private constructor(
 			intent.putExtra(EXTRA_STATE, state)
 		}
 
-		fun bookmark(bookmark: Bookmark) = manga(
-			bookmark.manga,
-		).state(
+		fun bookmark(bookmark: Bookmark) = apply {
+			manga(bookmark.manga)
 			if (bookmark.epubHighlight != null) {
-				// epub highlights keep the exact character offset in `page`; scroll is only a coarse permille
-				ReaderState(
-					chapterId = bookmark.chapterId,
-					page = ReaderState.EPUB_PAGE_CENTERED,
-					scroll = ReaderState.encodeEpubOffset(bookmark.page),
-				)
+				intent.putExtra(EXTRA_EPUB_HIGHLIGHT_ID, bookmark.pageId)
+				state(ReaderState(bookmark.chapterId, ReaderState.EPUB_PAGE_CENTERED, ReaderState.encodeEpubOffset(bookmark.page)))
 			} else {
-				ReaderState(
-					chapterId = bookmark.chapterId,
-					page = bookmark.page,
-					scroll = bookmark.scroll,
-				)
-			},
-		)
+				state(ReaderState(bookmark.chapterId, bookmark.page, bookmark.scroll))
+			}
+		}
 
 		fun build() = ReaderIntent(intent)
 	}
@@ -71,6 +62,7 @@ value class ReaderIntent private constructor(
 	companion object {
 		const val ACTION_MANGA_READ = "${BuildConfig.APPLICATION_ID}.action.READ_MANGA"
 		const val EXTRA_STATE = "state"
+		const val EXTRA_EPUB_HIGHLIGHT_ID = "epub_highlight_id"
 		const val EXTRA_BRANCH = "branch"
 		const val EXTRA_INCOGNITO = "incognito"
 		const val EXTRA_PEEK = "peek"

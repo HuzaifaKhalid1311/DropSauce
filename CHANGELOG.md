@@ -9,7 +9,7 @@
 - Start over button in Link your library to cancel and reset a run
 
 ### Improved
-- Much better novel formatting: boxes, tables, quotes, dividers, footnotes and properly spaced illustrations
+- Better novel formatting, with fewer unwanted jumps and your saved positions and highlights preserved
 - Redesigned search and search results, with live search progress and instant source filtering
 - Redesigned theme switcher with Black built in, plus faster, smoother switching
 - Lighter, smoother scrolling and cover loading in favourites and history
@@ -21,7 +21,6 @@
 - F-Droid build explains why Google Drive sync is GitHub-only
 
 ### Fixed
-- Novel reader jumping back when switching chapters or reopening a book right after closing it
 - SFW only mode still showing titles from Mixed extensions
 - Reader and pages list getting stuck reloading on short chapters between long ones
 - Bulk tracking sometimes picking an unrelated title over exact matches

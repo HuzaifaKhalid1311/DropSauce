@@ -76,6 +76,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -129,7 +130,6 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.ZipFile
 import javax.inject.Inject
-import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.hypot
 import kotlin.math.roundToInt
@@ -205,6 +205,7 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 	private var isTtsPickMode = false
 	private val ttsHighlightSpan = HighlightColorSpan(0)
 	private var pendingVerticalLayoutListener: View.OnLayoutChangeListener? = null
+	private var pendingUnloadedPosition: ReaderState? = null
 
 	private val rebuildRunnable = Runnable {
 		val locator = reflowLocator
@@ -434,6 +435,7 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		ttsHighlightHost = null
 		pendingVerticalLayoutListener?.let { verticalView?.removeOnLayoutChangeListener(it) }
 		pendingVerticalLayoutListener = null
+		pendingUnloadedPosition = null
 		viewBinding?.root?.removeCallbacks(rebuildRunnable)
 		highlightsJob?.cancel()
 		highlightsJob = null
@@ -523,13 +525,38 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 			if (chapters.isEmpty()) return
 			val chapter = chapters.indexOfFirst { it.id == state.chapterId }
 				.takeIf { it >= 0 } ?: return
-			withContext(Dispatchers.IO) { ensureChaptersLoaded(chapter.preloadRange()) }
-			val offset = ReaderState.decodeEpubOffset(state.scroll)
-				?: (chapters[chapter].text.length.toLong() * state.scroll.coerceIn(0, 1000) / 1000).toInt()
+			val item = chapters[chapter]
+			val isHighlight = state.page == ReaderState.EPUB_PAGE_CENTERED
+			val savedOffset = ReaderState.decodeEpubOffset(state.scroll)
+			val legacyOffset = legacyOffset(state)
+			withContext(Dispatchers.IO) {
+				ensureChapterLoaded(chapter, needsLegacyText = !isHighlight && legacyOffset != null && legacyOffset > 0)
+				chapter.preloadRange().forEach { if (it != chapter) ensureChapterLoaded(it) }
+			}
+			pendingUnloadedPosition = state.takeIf { item.content == null && (it.scroll != 0 || isHighlight) }
+			val highlight = if (isHighlight && savedOffset != null && item.content != null) {
+				val bookmark = viewModel.getRequestedEpubHighlightId()?.let { bookmarksRepository.getBookmark(manga, it) }
+					?.takeIf { it.chapterId == item.id && it.page == savedOffset }
+					?: bookmarksRepository.observeBookmark(manga, item.id, savedOffset).first()
+				bookmark?.epubHighlight
+			} else {
+				null
+			}
+			val range = highlight?.let {
+				withContext(Dispatchers.Default) { resolveHighlightRange(item.text, it.start, it.end, it.text) }
+			}
+			val oldText = item.legacyText
+			val offset = range?.first ?: when {
+				legacyOffset != null && oldText != null -> withContext(Dispatchers.Default) {
+					resolveLegacyEpubOffset(oldText, item.text.toString(), legacyOffset)
+				}
+				savedOffset != null -> savedOffset
+				else -> (item.text.length.toLong() * state.scroll.coerceIn(0, 1000) / 1000).toInt()
+			}
 			renderMode(
 				Locator(chapter, offset),
-				state.page.takeIf { isPagedMode },
-				centered = state.page == ReaderState.EPUB_PAGE_CENTERED,
+				state.epubPage.takeIf { isPagedMode },
+				centerEnd = if (isHighlight) (range?.last ?: offset) + 1 else null,
 			)
 		} finally {
 			setChapterLoading(false)
@@ -539,6 +566,12 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 	private fun setChapterLoading(value: Boolean) {
 		viewBinding?.loadingIndicator?.isVisible = value
 	}
+
+	private fun legacyOffset(state: ReaderState): Int? = ReaderState.decodeEpubOffset(state.scroll)
+		.takeUnless { state.hasRichEpubOffset || state.page == ReaderState.EPUB_PAGE_CENTERED }
+
+	private fun needsLegacyTextOnRetry(chapter: NativeChapter): Boolean = pendingUnloadedPosition
+		?.takeIf { it.chapterId == chapter.id }?.let(::legacyOffset)?.let { it > 0 } == true
 
 	private fun observeHighlights(manga: Manga) {
 		if (highlightMangaId == manga.id) return
@@ -579,15 +612,16 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		return PreparedBook(items, HybridContentSource(archives, repository, source))
 	}
 
-	private fun ensureChaptersLoaded(range: IntRange) {
-		range.forEach(::ensureChapterLoaded)
+	private fun ensureChaptersLoaded(range: IntRange, legacyChapter: Int? = null) {
+		range.forEach { ensureChapterLoaded(it, needsLegacyText = it == legacyChapter) }
 	}
 
-	private fun ensureChapterLoaded(index: Int) {
+	private fun ensureChapterLoaded(index: Int, needsLegacyText: Boolean = false) {
 		val chapter = chapters.getOrNull(index) ?: return
-		if (chapter.content != null) return
+		if (chapter.content != null && (!needsLegacyText || chapter.legacyText != null)) return
 		synchronized(chapter) {
-			if (chapter.content != null) return
+			val isLoaded = chapter.content != null
+			if (isLoaded && (!needsLegacyText || chapter.legacyText != null)) return
 			// Leave content null on failure so the next bind retries. Caching a blank chapter would
 			// permanently blank it, for a remote source where one flaky request is expected and for a
 			// download whose archive was momentarily unreadable alike.
@@ -595,10 +629,13 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 			val result = runCatching { source.loadHtml(chapter.url) }
 			val raw = result.getOrNull()
 			if (raw.isNullOrBlank()) {
+				if (isLoaded) return
 				chapter.error = result.exceptionOrNull()
 				chapter.failedAttempts++
 				return
 			}
+			if (needsLegacyText) chapter.legacyText = legacyEpubText(raw)
+			if (isLoaded) return
 			val compiled = parseChapter(chapter, raw)
 			chapter.error = null
 			chapter.anchors = compiled.anchors
@@ -795,16 +832,17 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 			if (chapter.content != null || chapter.failedAttempts >= MAX_AUTO_RETRIES || !loadingChapters.add(index)) {
 				return@forEach
 			}
+			val needsLegacyText = needsLegacyTextOnRetry(chapter)
 			viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
 				try {
-					ensureChapterLoaded(index)
+					ensureChapterLoaded(index, needsLegacyText)
 					// A failed load stays blank and the rebind below retries it at once; pace that so a
 					// dead connection doesn't become a tight request loop.
 					if (chapters.getOrNull(index)?.content == null) delay(LOAD_RETRY_DELAY_MS)
 				} finally {
 					withContext(Dispatchers.Main) {
 						loadingChapters.remove(index)
-						verticalView?.adapter?.notifyItemChanged(index)
+						if (!restoreLoadedPosition(index)) verticalView?.adapter?.notifyItemChanged(index)
 					}
 				}
 			}
@@ -918,11 +956,11 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		}
 	}
 
-	/** [centered] only affects scroll mode: a page in paged mode is fixed, so it just lands on it. */
-	private fun renderMode(locator: Locator, pageInChapter: Int? = null, centered: Boolean = false) {
+	/** [centerEnd] is the exclusive end of a range to centre in scroll mode. */
+	private fun renderMode(locator: Locator, pageInChapter: Int? = null, centerEnd: Int? = null) {
 		val container = viewBinding?.readerContainer ?: return
 		if (container.width == 0 || container.height == 0) {
-			container.post { renderMode(locator, pageInChapter, centered) }
+			container.post { renderMode(locator, pageInChapter, centerEnd) }
 			return
 		}
 		lastContainerWidthPx = container.width
@@ -930,10 +968,10 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		lastLocator = locator.clamped()
 		if (!isPagedMode && verticalView != null) {
 			// re-emissions of the same state must not re-snap the scroll position
-			if (!alreadyThere) goTo(lastLocator, centered = centered)
+			if (!alreadyThere || centerEnd != null) goTo(lastLocator, centerEnd = centerEnd)
 			return
 		}
-		if (isPagedMode && pagerView != null && pages.any {
+		if (isPagedMode && pagerView != null && paginationKey != null && pages.any {
 				it.chapter == lastLocator.chapter && lastLocator.offset in it.start until it.end
 			}
 		) {
@@ -948,11 +986,11 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 			container.removeAllViews()
 			verticalView = null
 			pagerView = null
-			renderVertical(container, lastLocator, centered)
+			renderVertical(container, lastLocator, centerEnd)
 		}
 	}
 
-	private fun renderVertical(container: FrameLayout, locator: Locator, centered: Boolean) {
+	private fun renderVertical(container: FrameLayout, locator: Locator, centerEnd: Int?) {
 		viewBinding?.readerContainer?.isVerticalReadingMode = true
 		chapterDividerPaint.color = foregroundColor
 		val recycler = RecyclerView(requireContext()).apply {
@@ -1000,7 +1038,7 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		}
 		verticalView = recycler
 		container.addView(recycler)
-		positionVertical(locator, centered)
+		positionVertical(locator, centerEnd)
 	}
 
 	private fun renderPaged(container: FrameLayout, locator: Locator, pageInChapter: Int? = null) {
@@ -1018,10 +1056,13 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		val range = (locator.chapter - PAGE_LOOKAHEAD).coerceAtLeast(0)..
 			(locator.chapter + PAGE_LOOKAHEAD).coerceAtMost(chapters.lastIndex)
 		val spec = capturePaginateSpec(container.width, container.height)
+		val legacyChapter = locator.chapter.takeIf { needsLegacyTextOnRetry(chapters[it]) }
 		viewLifecycleOwner.lifecycleScope.launch {
 			// Load on IO before laying out on Default: remote text sources fetch here, and a network
 			// call must never run on a CPU dispatcher.
-			withContext(Dispatchers.IO) { ensureChaptersLoaded(range) }
+			withContext(Dispatchers.IO) { ensureChaptersLoaded(range, legacyChapter) }
+			if (generation != renderGeneration || !isPagedMode || viewBinding?.readerContainer !== container) return@launch
+			if (restoreLoadedPosition(locator.chapter)) return@launch
 			val newPages = withContext(Dispatchers.Default) { paginate(spec, range) }
 			if (generation != renderGeneration || !isPagedMode || viewBinding?.readerContainer !== container) return@launch
 			pages = newPages
@@ -1428,7 +1469,7 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		val chapter = chapters.getOrNull(selection.chapter) ?: return
 		if (highlights.any {
 				it.chapterId == chapter.id && it.epubHighlight?.let { h ->
-					h.start == selection.start && h.end == selection.end
+					resolveHighlightRange(chapter.text, h.start, h.end, h.text) == (selection.start until selection.end)
 				} == true
 			}) return
 		val bookmark = Bookmark(
@@ -1473,10 +1514,11 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 	}
 
 	private fun selectedHighlight(selection: SelectedText): Bookmark? {
-		val chapterId = chapters.getOrNull(selection.chapter)?.id ?: return null
+		val chapter = chapters.getOrNull(selection.chapter) ?: return null
 		return highlights.firstOrNull { bookmark ->
-			bookmark.chapterId == chapterId && bookmark.epubHighlight?.let { highlight ->
-				selection.start < highlight.end && selection.end > highlight.start
+			bookmark.chapterId == chapter.id && bookmark.epubHighlight?.let { highlight ->
+				val range = resolveHighlightRange(chapter.text, highlight.start, highlight.end, highlight.text)
+				range != null && selection.start <= range.last && selection.end > range.first
 			} == true
 		}
 	}
@@ -1634,7 +1676,7 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 					return@launch
 				}
 				if (anchorOffset != null) {
-					goTo(Locator(target, anchorOffset), smooth = true, centered = true)
+					goTo(Locator(target, anchorOffset), smooth = true, centerEnd = anchorOffset + 1)
 					return@launch
 				}
 				// Missing anchor within the same chapter: stay put rather than jumping to the top.
@@ -1664,7 +1706,7 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 			confirmLabel = getString(R.string.close),
 			secondaryLabel = if (anchorOffset != null) getString(R.string.epub_go_to_note) else null,
 			onSecondary = anchorOffset?.let { offset ->
-				{ goTo(Locator(targetChapter, offset), smooth = true, centered = true) }
+				{ goTo(Locator(targetChapter, offset), smooth = true, centerEnd = offset + 1) }
 			},
 			onConfirm = {},
 		)
@@ -1743,6 +1785,9 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		val locator = currentLocator().clamped()
 		lastLocator = locator
 		val chapter = chapters[locator.chapter]
+		// A network error page has no text to anchor. Keep the saved position until text loads.
+		if (pendingUnloadedPosition?.chapterId == chapter.id) return
+		pendingUnloadedPosition = null
 		val chapterPm = (locator.offset.toLong() * 1000 / chapter.text.length.coerceAtLeast(1)).toInt()
 		val globalPage = pagerView?.currentItem ?: 0
 		val firstChapterPage = if (pagerView != null) pages.indexOfFirst { it.chapter == locator.chapter }.coerceAtLeast(0) else 0
@@ -1752,14 +1797,15 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 	}
 
 	override fun getCurrentState(): ReaderState? {
-		if (chapters.isEmpty()) return null
+		if (chapters.isEmpty() || (verticalView == null && pagerView == null)) return null
 		val locator = currentLocator().clamped()
 		val chapter = chapters[locator.chapter]
+		if (pendingUnloadedPosition?.chapterId == chapter.id) return pendingUnloadedPosition
 		val firstChapterPage = pagerView?.let { pages.indexOfFirst { page -> page.chapter == locator.chapter } } ?: 0
 		val page = pagerView?.currentItem?.minus(firstChapterPage)?.coerceAtLeast(0) ?: 0
 		return ReaderState(
 			chapter.id,
-			page,
+			ReaderState.encodeEpubPage(page),
 			ReaderState.encodeEpubOffset(locator.offset),
 		)
 	}
@@ -1792,21 +1838,21 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		return true
 	}
 
-	private fun goTo(locator: Locator, smooth: Boolean = false, centered: Boolean = false) {
+	private fun goTo(locator: Locator, smooth: Boolean = false, centerEnd: Int? = null) {
 		lastLocator = locator.clamped()
 		if (pagerView != null) {
 			val page = pages.indexOfFirst { it.chapter == lastLocator.chapter && lastLocator.offset in it.start until it.end }
 			if (page >= 0) {
 				pagerView?.setCurrentItem(page, smooth && isAnimationEnabled())
 			} else {
-				renderMode(lastLocator, centered = centered)
+				renderMode(lastLocator, centerEnd = centerEnd)
 			}
 		} else {
-			positionVertical(lastLocator, centered)
+			positionVertical(lastLocator, centerEnd)
 		}
 	}
 
-	private fun positionVertical(locator: Locator, centered: Boolean = false) {
+	private fun positionVertical(locator: Locator, centerEnd: Int? = null) {
 		val target = locator.clamped()
 		val recycler = verticalView ?: return
 		val manager = recycler.layoutManager as LinearLayoutManager
@@ -1833,14 +1879,8 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 					val length = textView.text.length
 					val offset = target.offset.coerceIn(0, length)
 					val top = layout.getLineTop(layout.getLineForOffset(offset))
-					if (centered) {
-						// Centre the whole highlight starting here; a highlight taller than the screen keeps its
-						// start at the top. Not loaded yet (fresh open race) or a footnote/anchor → centres its line.
-						val chapterId = chapters.getOrNull(target.chapter)?.id
-						val end = highlights.firstNotNullOfOrNull { bookmark ->
-							bookmark.epubHighlight?.takeIf { bookmark.chapterId == chapterId && it.start == offset }?.end
-						} ?: (offset + 1)
-						val bottom = layout.getLineBottom(layout.getLineForOffset((end - 1).coerceIn(offset, length)))
+					if (centerEnd != null) {
+						val bottom = layout.getLineBottom(layout.getLineForOffset((centerEnd - 1).coerceIn(offset, length)))
 						val viewport = recycler.height - recycler.paddingTop
 						val margin = ((viewport - (bottom - top)) / 2).coerceAtLeast(0)
 						val rawDelta = textView.totalPaddingTop + top - margin
@@ -2077,10 +2117,12 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 			chapter.failedAttempts = 0
 			setChapterLoading(true)
 			try {
-				withContext(Dispatchers.IO) { ensureChapterLoaded(index) }
+				val needsLegacyText = needsLegacyTextOnRetry(chapter)
+				withContext(Dispatchers.IO) { ensureChapterLoaded(index, needsLegacyText) }
 			} finally {
 				setChapterLoading(false)
 			}
+			if (restoreLoadedPosition(index)) return@launch
 			if (isPagedMode) {
 				// The chapter was laid out as a single error page; paginate its real text now
 				refreshReader(Locator(index, 0))
@@ -2089,6 +2131,19 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 			}
 		}
 	}
+
+	private suspend fun restoreLoadedPosition(index: Int): Boolean {
+		val state = pendingUnloadedPosition ?: return false
+		val chapter = chapters.getOrNull(index) ?: return false
+		if (chapter.id != state.chapterId || chapter.content == null || viewModel.getCurrentState()?.chapterId != chapter.id) {
+			return false
+		}
+		paginationKey = null
+		verticalView?.adapter?.notifyItemChanged(index)
+		onPagesChanged(emptyList(), state)
+		return true
+	}
+
 	private class HighlightColorSpan(var color: Int) : CharacterStyle(), UpdateAppearance {
 		override fun updateDrawState(tp: TextPaint) {
 			tp.bgColor = color
@@ -2358,6 +2413,9 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		val text: Spanned get() = content ?: EMPTY_CHAPTER_TEXT
 
 		@Volatile
+		var legacyText: String? = null
+
+		@Volatile
 		var anchors: Map<String, Int> = emptyMap()
 
 		@Volatile
@@ -2586,44 +2644,6 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 
 		private val EMPTY_CHAPTER_TEXT = SpannedString("\u2014")
 	}
-}
-
-/**
- * Resolves a saved highlight range against [text]. When chapter compilation shifts offsets slightly
- * (e.g. upgraded HTML compilation), re-anchors to the nearest occurrence of [snippet] around [start].
- */
-internal fun resolveHighlightRange(
-	text: CharSequence,
-	start: Int,
-	end: Int,
-	snippet: String,
-): IntRange? {
-	if (text.isEmpty()) return null
-	val clampedStart = start.coerceIn(0, text.length)
-	val clampedEnd = end.coerceIn(clampedStart, text.length)
-	if (snippet.isNotEmpty() && clampedEnd - clampedStart == snippet.length &&
-		text.subSequence(clampedStart, clampedEnd).toString() == snippet
-	) {
-		return clampedStart until clampedEnd
-	}
-	if (snippet.isNotEmpty()) {
-		val plain = text.toString()
-		var bestPos = -1
-		var bestDist = Int.MAX_VALUE
-		var searchFrom = 0
-		while (searchFrom <= plain.length - snippet.length) {
-			val found = plain.indexOf(snippet, searchFrom)
-			if (found < 0) break
-			val dist = abs(found - clampedStart)
-			if (dist < bestDist) {
-				bestDist = dist
-				bestPos = found
-			}
-			searchFrom = found + 1
-		}
-		if (bestPos >= 0) return bestPos until (bestPos + snippet.length)
-	}
-	return if (clampedStart < clampedEnd) clampedStart until clampedEnd else null
 }
 
 /**

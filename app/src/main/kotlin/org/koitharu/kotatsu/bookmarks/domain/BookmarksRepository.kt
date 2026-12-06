@@ -24,6 +24,9 @@ class BookmarksRepository @Inject constructor(
 	private val db: MangaDatabase,
 ) {
 
+	suspend fun getBookmark(manga: Manga, pageId: Long): Bookmark? =
+		db.getBookmarksDao().find(pageId)?.takeIf { it.mangaId == manga.id }?.toBookmark(manga)
+
 	fun observeBookmark(manga: Manga, chapterId: Long, page: Int): Flow<Bookmark?> {
 		return db.getBookmarksDao().observe(manga.id, chapterId, page).map { it?.toBookmark(manga) }
 	}

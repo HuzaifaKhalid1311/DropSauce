@@ -23,6 +23,7 @@ import org.koitharu.kotatsu.core.db.entity.MangaEntity
 import org.koitharu.kotatsu.core.db.entity.TagEntity
 import org.koitharu.kotatsu.history.data.HistoryEntity
 import org.koitharu.kotatsu.mihon.MihonExtensionManager
+import org.koitharu.kotatsu.reader.ui.ReaderState
 import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -123,6 +124,7 @@ class MihonBackupExporter @Inject constructor(
 		} ?: -1
 		val readChapters = if (currentIndex >= 0) allChapters.take(currentIndex + 1) else emptyList()
 		val lastRead = record.history?.updatedAt ?: 0L
+		val lastPage = record.history?.let { ReaderState.decodeEpubPage(it.page, it.scroll.toInt()).toLong() } ?: 0L
 
 		return MihonBackupManga(
 			source = sourceId,
@@ -138,7 +140,7 @@ class MihonBackupExporter @Inject constructor(
 					// Mihon numbers chapters newest-first, Kotatsu oldest-first.
 					sourceOrder = (allChapters.size - 1 - index).toLong(),
 					isRead = index < currentIndex,
-					lastPageRead = if (index == currentIndex) record.history?.page?.toLong() ?: 0L else 0L,
+					lastPageRead = if (index == currentIndex) lastPage else 0L,
 					lastRead = if (index == currentIndex) lastRead else 0L,
 				)
 			},

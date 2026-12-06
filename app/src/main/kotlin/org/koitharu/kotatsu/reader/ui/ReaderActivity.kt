@@ -713,12 +713,12 @@ class ReaderActivity :
             return true
         }
         return if (bookmark.epubHighlight != null) {
-            // epub highlights keep the exact character offset in `page`; scroll is only a coarse permille
             jumpToChapter(
                 bookmark.chapterId,
                 page = ReaderState.EPUB_PAGE_CENTERED,
                 scroll = ReaderState.encodeEpubOffset(bookmark.page),
                 isPeekPreferred = true,
+                epubHighlightId = bookmark.pageId,
             )
             true
         } else {
@@ -748,17 +748,17 @@ class ReaderActivity :
      * as usual, jumps away from the saved progress either peek (keeping history untouched) or
      * ask the user. [isPeekPreferred] (bookmarks) resolves ambiguous jumps to a silent peek.
      */
-    private fun jumpToChapter(chapterId: Long, page: Int, scroll: Int, isPeekPreferred: Boolean) {
+    private fun jumpToChapter(chapterId: Long, page: Int, scroll: Int, isPeekPreferred: Boolean, epubHighlightId: Long? = null) {
         lifecycleScope.launch {
             when (viewModel.getChapterOpenMode(chapterId)) {
                 ChaptersPagesViewModel.ChapterOpenMode.NORMAL -> {
                     viewModel.setPeekMode(false)
-                    viewModel.switchChapter(chapterId, page, scroll)
+                    viewModel.switchChapter(chapterId, page, scroll, epubHighlightId)
                 }
 
                 ChaptersPagesViewModel.ChapterOpenMode.ASK -> if (isPeekPreferred) {
                     viewModel.setPeekMode(true)
-                    viewModel.switchChapter(chapterId, page, scroll)
+                    viewModel.switchChapter(chapterId, page, scroll, epubHighlightId)
                 } else {
                     showChapterJumpDialog(
                         activity = this@ReaderActivity,
