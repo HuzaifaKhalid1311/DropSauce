@@ -54,19 +54,18 @@ abstract class MangaListViewModel(
 	open fun requestAllItems() = Unit
 
 	protected fun List<Manga>.skipNsfwIfNeeded() = if (settings.isNsfwContentDisabled) {
-		filterNot { it.isNsfw() }
+		filterNot { settings.isHiddenByContentFilter(it) }
 	} else {
 		this
 	}
 
 	protected fun Flow<Set<ListFilterOption>>.combineWithSettings(): Flow<Set<ListFilterOption>> = combine(
-		settings.observeAsFlow(AppSettings.KEY_CONTENT_FILTER) { isNsfwContentDisabled },
-	) { filters, skipNsfw ->
-		if (skipNsfw) {
-			filters + ListFilterOption.SFW
-		} else {
-			filters
-		}
+		this,
+		settings.observeAsFlow(AppSettings.KEY_CONTENT_FILTER) { contentFilter },
+		settings.observeAsFlow(AppSettings.KEY_MIXED_SOURCE_NAMES) { mixedSourceNames },
+	) { filters, contentFilter, mixedSources ->
+		val global = settings.effectiveContentFilterOptions(contentFilter, mixedSources)
+		if (global.isEmpty()) filters else filters + global
 	}
 
 	protected fun observeListModeWithTriggers(): Flow<ListMode> = combine(

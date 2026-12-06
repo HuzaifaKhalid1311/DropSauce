@@ -76,8 +76,7 @@ class SettingsSearchHelper @Inject constructor(
 		section(R.string.appearance, AppearanceSettingsFragment::class.java) { sectionCrumbs ->
 			group(sectionCrumbs, "Theme") { crumbs ->
 				addItem(AppSettings.KEY_COLOR_THEME, R.string.color_theme, breadcrumbs = crumbs, fragmentClass = AppearanceSettingsFragment::class.java)
-				addItem(AppSettings.KEY_THEME, R.string.theme, breadcrumbs = crumbs, fragmentClass = AppearanceSettingsFragment::class.java, keywordArrayRes = intArrayOf(R.array.themes))
-				addItem(AppSettings.KEY_THEME_AMOLED, R.string.black_dark_theme, R.string.black_dark_theme_summary, crumbs, AppearanceSettingsFragment::class.java)
+				addItem(AppSettings.KEY_THEME, R.string.theme, breadcrumbs = crumbs, fragmentClass = AppearanceSettingsFragment::class.java, keywordRes = intArrayOf(R.string.black_dark_theme, R.string.black_dark_theme_summary), keywordArrayRes = intArrayOf(R.array.themes))
 				addItem(AppSettings.KEY_APP_ICON, R.string.app_icon, R.string.app_icon_summary, crumbs, AppearanceSettingsFragment::class.java)
 				addItem(AppSettings.KEY_APP_LOCALE, R.string.language, breadcrumbs = crumbs, fragmentClass = AppearanceSettingsFragment::class.java)
 				addItem(AppSettings.KEY_HIDE_STATUS_BAR, R.string.hide_status_bar, R.string.hide_status_bar_summary, crumbs, AppearanceSettingsFragment::class.java)
@@ -330,6 +329,7 @@ class SettingsSearchHelper @Inject constructor(
 			group(sectionCrumbs, ctx.getString(R.string.tracking)) { crumbs ->
 				addItem(AppSettings.KEY_SCROBBLING_PROGRESS_SYNC, R.string.sync_progress_from_tracking, R.string.sync_progress_from_tracking_summary, crumbs, ServicesSettingsFragment::class.java)
 				addItem("bulk_track", R.string.bulk_track, R.string.bulk_track_summary, crumbs, ServicesSettingsFragment::class.java)
+				addItem(AppSettings.KEY_TRACKER_TITLE_LANGUAGE, R.string.tracker_title_language, breadcrumbs = crumbs, fragmentClass = ServicesSettingsFragment::class.java, keywordText = listOf("english", "romaji", "romanized", "native", "korean", "japanese"))
 				addItem("anilist", R.string.anilist, breadcrumbs = crumbs, fragmentClass = ServicesSettingsFragment::class.java)
 				addItem("kitsu", R.string.kitsu, breadcrumbs = crumbs, fragmentClass = ServicesSettingsFragment::class.java)
 				addItem("mal", R.string.mal, breadcrumbs = crumbs, fragmentClass = ServicesSettingsFragment::class.java)

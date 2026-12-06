@@ -57,6 +57,7 @@ import org.koitharu.kotatsu.local.domain.model.LocalManga
 import org.koitharu.kotatsu.mihon.MihonExtensionManager
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.tracker.domain.TrackingRepository
+import java.util.concurrent.atomic.AtomicBoolean
 
 private const val PAGE_SIZE = 24
 
@@ -125,6 +126,7 @@ class FavouritesPageController @AssistedInject constructor(
 	private val quickFilter = quickFilterFactory.create(categoryId)
 	private val refreshTrigger = MutableStateFlow(Any())
 	private val limit = MutableStateFlow(PAGE_SIZE)
+	private val isPaginationReady = AtomicBoolean(false)
 
 	val listMode: StateFlow<ListMode> = settings.observeAsFlow(AppSettings.KEY_LIST_MODE_FAVORITES) { favoritesListMode }
 		.stateIn(scope + Dispatchers.Default, SharingStarted.Eagerly, settings.favoritesListMode)
@@ -164,7 +166,7 @@ class FavouritesPageController @AssistedInject constructor(
 		combine(refreshTrigger, isPinnedCollapsedFlow) { _, isPinnedCollapsed -> isPinnedCollapsed },
 		pinnedIds,
 	) { slice, mode, isPinnedCollapsed, pinned ->
-		val canLoadMore = slice.limit != Int.MAX_VALUE
+		val canLoadMore = slice.limit != Int.MAX_VALUE && slice.items.size >= slice.limit
 		slice.items.toPageState(
 			mode = mode,
 			filters = slice.appliedFilters,
@@ -173,8 +175,7 @@ class FavouritesPageController @AssistedInject constructor(
 			canLoadMore = canLoadMore,
 		)
 	}.onEach {
-		// The first screen shows right away, then the whole category loads so the scrollbar knows its real length.
-		if (it.canLoadMore) limit.value = Int.MAX_VALUE
+		isPaginationReady.set(true)
 	}.distinctUntilChanged().catch {
 		emit(FavouritesPageState(isLoading = false, error = it.toErrorState(canRetry = false)))
 	}.stateIn(scope + Dispatchers.Default, SharingStarted.WhileSubscribed(60_000L), FavouritesPageState(isLoading = true))
@@ -256,6 +257,12 @@ class FavouritesPageController @AssistedInject constructor(
 		}
 	}
 
+	fun requestMoreItems() {
+		if (limit.value != Int.MAX_VALUE && isPaginationReady.compareAndSet(true, false)) {
+			limit.value = (limit.value.toLong() + PAGE_SIZE).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+		}
+	}
+
 	fun requestAllItems() {
 		limit.value = Int.MAX_VALUE
 	}
@@ -331,9 +338,11 @@ class FavouritesPageController @AssistedInject constructor(
 
 	private fun observeFilterPair(): Flow<Pair<Set<ListFilterOption>, Set<ListFilterOption>>> = combine(
 		quickFilter.appliedOptions,
-		settings.observeAsFlow(AppSettings.KEY_CONTENT_FILTER) { isNsfwContentDisabled },
-	) { applied, skipNsfw ->
-		applied to if (skipNsfw) applied + ListFilterOption.SFW else applied
+		settings.observeAsFlow(AppSettings.KEY_CONTENT_FILTER) { contentFilter },
+		settings.observeAsFlow(AppSettings.KEY_MIXED_SOURCE_NAMES) { mixedSourceNames },
+	) { applied, contentFilter, mixedSources ->
+		val global = settings.effectiveContentFilterOptions(contentFilter, mixedSources)
+		applied to if (global.isEmpty()) applied else applied + global
 	}
 
 	// Queried again once extensions are loaded (entries read before that carry an unresolved source)
@@ -348,6 +357,7 @@ class FavouritesPageController @AssistedInject constructor(
 				pinnedIds,
 				mihonExtensionManager.isReady,
 			) { order, (applied, effective), currentLimit, pinned, _ ->
+				isPaginationReady.set(false)
 				repository.observeAll(order, effective, currentLimit, pinned.takeIfDefaultState(effective))
 					.map { items -> FavoritesSlice(items, currentLimit, applied, effective) }
 			}.flattenLatest()
@@ -358,15 +368,16 @@ class FavouritesPageController @AssistedInject constructor(
 				pinnedIds,
 				mihonExtensionManager.isReady,
 			) { (applied, effective), currentLimit, pinned, _ ->
+				isPaginationReady.set(false)
 				repository.observeAll(categoryId, effective, currentLimit, pinned.takeIfDefaultState(effective))
 					.map { items -> FavoritesSlice(items, currentLimit, applied, effective) }
 			}.flattenLatest()
 		}
 	}
 
-	// Pins apply only in the default (unfiltered) state; the global SFW option is a setting, not a user filter.
+	// Pins apply only in the default (unfiltered) state; the global SFW options are settings, not user filters.
 	private fun List<Long>.takeIfDefaultState(filters: Set<ListFilterOption>): List<Long> =
-		if (filters.all { it == ListFilterOption.SFW }) this else emptyList()
+		if (filters.all { it == ListFilterOption.SFW || it is ListFilterOption.ExcludeSources }) this else emptyList()
 
 	private fun getEmptyState(hasFilters: Boolean) = if (hasFilters) {
 		EmptyState(

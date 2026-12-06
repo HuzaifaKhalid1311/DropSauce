@@ -16,6 +16,7 @@ import org.koitharu.kotatsu.core.ui.list.decor.AbstractSelectionItemDecoration
 import org.koitharu.kotatsu.core.util.ext.getItem
 import org.koitharu.kotatsu.core.util.ext.getThemeColor
 import org.koitharu.kotatsu.details.ui.model.ChapterListItem
+import org.koitharu.kotatsu.details.ui.pager.ChaptersPagesSheet.Companion.detailsSheetSurfaceColor
 import androidx.appcompat.R as appcompatR
 import com.google.android.material.R as materialR
 
@@ -27,7 +28,7 @@ class ChaptersSelectionDecoration(context: Context) : AbstractSelectionItemDecor
 	private val iconSize = context.resources.getDimensionPixelOffset(R.dimen.chapter_check_size)
 	private val strokeColor = context.getThemeColor(appcompatR.attr.colorPrimary, Color.RED)
 	private val fillColor = ColorUtils.setAlphaComponent(
-		ColorUtils.blendARGB(strokeColor, context.getThemeColor(materialR.attr.colorSurface), 0.8f),
+		ColorUtils.blendARGB(strokeColor, context.detailsSheetSurfaceColor(), 0.8f),
 		0x74,
 	)
 	private val defaultRadius = context.resources.getDimension(R.dimen.list_selector_corner)

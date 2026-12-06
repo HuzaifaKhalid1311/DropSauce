@@ -54,6 +54,7 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.material3.carousel.CarouselDefaults
 import androidx.compose.material3.carousel.CarouselItemScope
 import androidx.compose.material3.carousel.CarouselState
@@ -154,6 +155,7 @@ import org.koitharu.kotatsu.core.ui.image.FaviconDrawable
 import org.koitharu.kotatsu.core.ui.util.RoundedTopShape
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.getThemeColor
+import org.koitharu.kotatsu.core.util.ext.coverCrossfade
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
 import org.koitharu.kotatsu.core.util.ext.stableMangaCoverKey
@@ -748,6 +750,8 @@ internal fun MangaCarousel(
 					}
 				}
 				.combinedClickable(
+					interactionSource = remember { MutableInteractionSource() },
+					indication = ripple(color = Color.White),
 					hapticFeedbackEnabled = false,
 					onClick = { currentOnItemClick(currentEntry.toMangaWithOverride()) },
 					onLongClick = currentOnItemLongClick?.let { onLongClick ->
@@ -762,6 +766,7 @@ internal fun MangaCarousel(
 						.size(coverWidthPx, coverHeightPx)
 						.mangaSourceExtra(entry.manga.source)
 						.stableMangaCoverKey(entry.manga, entry.coverUrl)
+						.coverCrossfade(context)
 						.build()
 				},
 				imageLoader = imageLoader,
@@ -1122,7 +1127,7 @@ internal fun PagerSwitcherPill(
 							}
 							.combinedClickable(
 								enabled = enabled,
-								indication = null,
+								indication = LocalIndication.current,
 								interactionSource = remember { MutableInteractionSource() },
 								onLongClick = onLongClick,
 								onClick = {

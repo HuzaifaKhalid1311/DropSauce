@@ -44,6 +44,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -103,6 +104,7 @@ import org.koitharu.kotatsu.core.prefs.ProgressIndicatorMode
 import org.koitharu.kotatsu.core.ui.compose.MovingContainerComposeHost
 import org.koitharu.kotatsu.core.ui.compose.RollingNumber
 import org.koitharu.kotatsu.core.ui.image.FaviconDrawable
+import org.koitharu.kotatsu.core.util.ext.coverCrossfade
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.core.util.ext.stableMangaCoverKey
@@ -401,11 +403,13 @@ fun MangaGridCard(
 	}
 
 	val titleTapModifier = if (isTitleTapToReadEnabled && !isSelecting) {
-		Modifier.combinedClickable(
-			hapticFeedbackEnabled = false,
-			onClick = { actions.onReadClick(item.toMangaWithOverride()) },
-			onLongClick = { actions.onItemLongClick(item) },
-		)
+		Modifier
+			.clip(RoundedCornerShape(6.dp))
+			.combinedClickable(
+				hapticFeedbackEnabled = false,
+				onClick = { actions.onReadClick(item.toMangaWithOverride()) },
+				onLongClick = { actions.onItemLongClick(item) },
+			)
 	} else {
 		Modifier
 	}
@@ -418,15 +422,15 @@ fun MangaGridCard(
 				scaleX = combinedScale
 				scaleY = combinedScale
 			}
-			.clip(outerShape)
-			.indication(interactionSource, LocalIndication.current),
+			.clip(outerShape),
 	) {
 		Box(
 			modifier = Modifier
 				.fillMaxWidth()
 				.aspectRatio(CoverAspectRatio)
 				.clip(coverShape)
-				.background(colors.surfaceContainer),
+				.background(colors.surfaceContainer)
+				.indication(interactionSource, ripple(color = Color.White)),
 		) {
 			val targetW = coverWidthPx.coerceAtLeast(120)
 			val targetH = (targetW * 18 / 13).coerceAtLeast(1)
@@ -437,6 +441,7 @@ fun MangaGridCard(
 						.size(targetW, targetH)
 						.mangaSourceExtra(item.manga.source)
 						.stableMangaCoverKey(item.manga, item.coverUrl)
+						.coverCrossfade(context)
 						.build()
 				},
 				imageLoader = imageLoader,
@@ -805,6 +810,7 @@ fun MangaCompactCard(
 					.size(coverPx)
 					.mangaSourceExtra(item.manga.source)
 					.stableMangaCoverKey(item.manga, item.coverUrl)
+					.coverCrossfade(context)
 					.build()
 			},
 			imageLoader = imageLoader,
@@ -928,6 +934,7 @@ fun MangaDetailedCard(
 						.size(coverWPx, coverHPx)
 						.mangaSourceExtra(item.manga.source)
 						.stableMangaCoverKey(item.manga, item.coverUrl)
+						.coverCrossfade(context)
 						.build()
 				},
 				imageLoader = imageLoader,

@@ -11,6 +11,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okio.IOException
 import org.json.JSONObject
 import org.koitharu.kotatsu.core.db.MangaDatabase
+import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.util.ext.parseJsonOrNull
 import org.koitharu.kotatsu.parsers.util.await
 import org.koitharu.kotatsu.parsers.util.json.getFloatOrDefault
@@ -46,6 +47,7 @@ class KitsuRepository(
 	private val okHttp: OkHttpClient,
 	private val storage: ScrobblerStorage,
 	private val db: MangaDatabase,
+	private val settings: AppSettings,
 ) : ScrobblerRepository {
 
 	override val oauthUrl: String = "kotatsu+kitsu://auth"
@@ -115,12 +117,14 @@ class KitsuRepository(
 		val response = okHttp.newCall(request.build()).await().parseJson().ensureSuccess()
 		return response.getJSONArray("data").mapJSON { jo ->
 			val attrs = jo.getJSONObject("attributes")
-			val titles = attrs.getJSONObject("titles").valuesToStringList()
+			val titlesObj = attrs.optJSONObject("titles")
+			val titles = titlesObj?.valuesToStringList().orEmpty()
 			val allTitles = titles + attrs.optJSONArray("abbreviatedTitles")?.toStringSet().orEmpty()
+			val chosenName = selectTitle(attrs, titlesObj, titles)
 			ScrobblerManga(
 				id = jo.getAsLong("id"),
-				name = titles.first(),
-				altName = titles.drop(1).joinToString(),
+				name = chosenName,
+				altName = titles.filter { it != chosenName }.joinToString().takeIf { it.isNotEmpty() },
 				cover = attrs.getJSONObject("posterImage").getStringOrNull("small").orEmpty(),
 				url = "$BASE_WEB_URL/manga/${attrs.getString("slug")}",
 				isBestMatch = isTitleMatch(query, titles),
@@ -139,9 +143,10 @@ class KitsuRepository(
 			.url("$BASE_WEB_URL/api/edge/manga/$id")
 		val data = okHttp.newCall(request.build()).await().parseJson().ensureSuccess().getJSONObject("data")
 		val attrs = data.getJSONObject("attributes")
+		val titlesObj = attrs.optJSONObject("titles")
 		return ScrobblerMangaInfo(
 			id = data.getAsLong("id"),
-			name = attrs.getString("canonicalTitle"),
+			name = selectTitle(attrs, titlesObj, titlesObj?.valuesToStringList().orEmpty()),
 			cover = attrs.getJSONObject("posterImage").getString("medium"),
 			url = "$BASE_WEB_URL/manga/${attrs.getString("slug")}",
 			descriptionHtml = attrs.getString("description").replace("\\n", "<br>"),
@@ -235,6 +240,38 @@ class KitsuRepository(
 			.patch(payload.toKitsuRequestBody())
 		val response = okHttp.newCall(request.build()).await().parseJson().ensureSuccess().getJSONObject("data")
 		saveRate(response, mangaId)
+	}
+
+	private fun selectTitle(attrs: JSONObject, titlesObj: JSONObject?, titles: List<String>): String {
+		val canonical = attrs.getStringOrNull("canonicalTitle")
+		val english = titlesObj?.getStringOrNull("en")
+			?: titlesObj?.getStringOrNull("en_us")
+		val romaji = titlesObj?.getStringOrNull("en_jp")
+			?: titlesObj?.getStringOrNull("en_kr")
+			?: titlesObj?.getStringOrNull("en_cn")
+			?: titlesObj?.firstValueMatching { it.startsWith("en_") }
+		val native = titlesObj?.getStringOrNull("ja_jp")
+			?: titlesObj?.getStringOrNull("ko_kr")
+			?: titlesObj?.getStringOrNull("zh_cn")
+			?: titlesObj?.getStringOrNull("zh_tw")
+			?: titlesObj?.firstValueMatching { it != "en" && !it.startsWith("en_") }
+		return settings.trackerTitleLanguage.select(
+			english = english,
+			romaji = romaji,
+			native = native,
+			default = canonical,
+			fallback = canonical ?: titles.firstOrNull().orEmpty(),
+		)
+	}
+
+	private inline fun JSONObject.firstValueMatching(predicate: (String) -> Boolean): String? {
+		for (key in keys()) {
+			if (predicate(key)) {
+				val value = getStringOrNull(key)
+				if (!value.isNullOrBlank()) return value
+			}
+		}
+		return null
 	}
 
 	private fun JSONObject.valuesToStringList(): List<String> {

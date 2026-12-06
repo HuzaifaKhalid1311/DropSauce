@@ -86,6 +86,8 @@ class FavouritesListViewModel @Inject constructor(
 
 	fun togglePinnedCollapsed() = controller.togglePinnedCollapsed()
 
+	fun requestMoreItems() = controller.requestMoreItems()
+
 	fun requestAllItems() = controller.requestAllItems()
 
 	fun allLoadedMangaIds(): List<Long> = controller.allLoadedMangaIds()

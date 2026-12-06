@@ -41,12 +41,14 @@ import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.scrobbling.bulk.BulkTrackFragment
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerService
+import org.koitharu.kotatsu.scrobbling.common.domain.model.TrackerTitleLanguage
 import org.koitharu.kotatsu.scrobbling.common.ui.ScrobblerAuthHelper
 import org.koitharu.kotatsu.reader.ui.eyeReminderDuration
 import org.koitharu.kotatsu.settings.compose.ActionSettingsItem
 import org.koitharu.kotatsu.settings.compose.ChoiceDialog
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
 import org.koitharu.kotatsu.settings.compose.DropSauceTheme
+import org.koitharu.kotatsu.settings.compose.ListSettingsItem
 import org.koitharu.kotatsu.settings.compose.NavigationSettingsItem
 import org.koitharu.kotatsu.settings.compose.SettingsGroup
 import org.koitharu.kotatsu.settings.compose.SettingsItem
@@ -54,6 +56,7 @@ import org.koitharu.kotatsu.settings.compose.SettingsScaffold
 import org.koitharu.kotatsu.settings.compose.SwitchSettingsItem
 import org.koitharu.kotatsu.settings.compose.rememberBooleanPref
 import org.koitharu.kotatsu.settings.compose.rememberIntPref
+import org.koitharu.kotatsu.settings.compose.rememberStringPref
 import org.koitharu.kotatsu.settings.discord.DiscordSettingsFragment
 import javax.inject.Inject
 
@@ -188,6 +191,10 @@ private fun ServicesScreen(
 	var statsEnabled by rememberBooleanPref(AppSettings.KEY_STATS_ENABLED, true)
 	var readingTime by rememberBooleanPref(AppSettings.KEY_READING_TIME, true)
 	var syncTrackingProgress by rememberBooleanPref(AppSettings.KEY_SCROBBLING_PROGRESS_SYNC, true)
+	var trackerTitleLanguage by rememberStringPref(
+		AppSettings.KEY_TRACKER_TITLE_LANGUAGE,
+		TrackerTitleLanguage.ENGLISH.name,
+	)
 
 	var eyeReminder by rememberBooleanPref(AppSettings.KEY_EYE_REMINDER, false)
 	var eyeReminderInterval by rememberIntPref(
@@ -321,6 +328,18 @@ private fun ServicesScreen(
 							icon = R.drawable.ic_bulk_track,
 							shape = pos.shape,
 							onClick = onOpenBulkTrack,
+						)
+					}
+					item { pos ->
+						val languages = TrackerTitleLanguage.entries
+						ListSettingsItem(
+							title = stringResource(R.string.tracker_title_language),
+							entries = languages.map { stringResource(it.titleResId) },
+							entryValues = languages.map { it.name },
+							selectedValue = trackerTitleLanguage,
+							onValueChange = { trackerTitleLanguage = it },
+							icon = R.drawable.ic_tracker_language,
+							shape = pos.shape,
 						)
 					}
 				}

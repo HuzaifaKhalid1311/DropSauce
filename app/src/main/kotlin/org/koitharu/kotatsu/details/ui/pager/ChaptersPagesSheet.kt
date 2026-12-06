@@ -1,6 +1,8 @@
 package org.koitharu.kotatsu.details.ui.pager
 
+import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Color
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -128,7 +130,7 @@ class ChaptersPagesSheet : BaseAdaptiveSheet<SheetChaptersPagesBinding>(),
 	override fun onStart() {
 		super.onStart()
 		val sheetDialog = dialog as? BottomSheetDialog
-		applyDetailsSheetSurface(sheetDialog)
+		applyDetailsSheetSurface()
 		// In the details screen the sheet opens half-expanded, its top level with the progress card (just
 		// under the cover in the centred layout). Keep nested list swipes for the RecyclerViews; only
 		// direct drags on the header/toolbar move the sheet.
@@ -175,13 +177,8 @@ class ChaptersPagesSheet : BaseAdaptiveSheet<SheetChaptersPagesBinding>(),
 		return if (ratio in 0.3f..0.92f) ratio else HALF_EXPANDED_RATIO
 	}
 
-	private fun applyDetailsSheetSurface(sheetDialog: BottomSheetDialog?) {
-		val sheetView = sheetDialog?.findViewById<View>(materialR.id.design_bottom_sheet) ?: return
+	private fun applyDetailsSheetSurface() {
 		val surfaceColor = detailsSheetSurfaceColor()
-		val surfaceColorState = ColorStateList.valueOf(surfaceColor)
-		sheetView.elevation = 0f
-		sheetView.clipToOutline = true
-		sheetView.backgroundTintList = surfaceColorState
 		viewBinding?.run {
 			root.setBackgroundColor(surfaceColor)
 			headerBar.setBackgroundColor(surfaceColor)
@@ -189,6 +186,13 @@ class ChaptersPagesSheet : BaseAdaptiveSheet<SheetChaptersPagesBinding>(),
 			layoutTouchBlock.setBackgroundColor(surfaceColor)
 			pager.setBackgroundColor(surfaceColor)
 		}
+		val sheetView = dialog?.findViewById<View>(materialR.id.m3_side_sheet)
+			?: dialog?.findViewById<View>(materialR.id.design_bottom_sheet)
+			?: return
+		val surfaceColorState = ColorStateList.valueOf(surfaceColor)
+		sheetView.elevation = 0f
+		sheetView.clipToOutline = true
+		sheetView.backgroundTintList = surfaceColorState
 		// Pin the sheet's MaterialShapeDrawable fill (no elevation overlay) to the same colour. The contextual
 		// action bar (BaseAdaptiveSheet.resolveSheetSurfaceColor) reads this raw fillColor to match the sheet.
 		// The drawable is assigned by BottomSheetBehavior on its first layout pass (after onStart), so apply
@@ -294,10 +298,22 @@ class ChaptersPagesSheet : BaseAdaptiveSheet<SheetChaptersPagesBinding>(),
 
 	companion object {
 
-		/** The sheet's surface: colorSurface for both the modal popup and the embedded tablet pane. */
-		fun Fragment.detailsSheetSurfaceColor(): Int {
-			return requireActivity().getThemeColor(materialR.attr.colorSurface)
+		/**
+		 * The sheet's surface for both the modal popup and the embedded tablet pane.
+		 * In OLED dark mode `colorSurface` is pure black, so fall back to `colorSurfaceDim`
+		 * (the theme's regular tinted dark surface) to lift the sheet cleanly off the black page
+		 * while preserving contrast against `colorSurfaceContainer` cards and pills.
+		 */
+		fun Context.detailsSheetSurfaceColor(): Int {
+			val surface = getThemeColor(materialR.attr.colorSurface)
+			return if (surface == Color.BLACK) {
+				getThemeColor(materialR.attr.colorSurfaceDim)
+			} else {
+				surface
+			}
 		}
+
+		fun Fragment.detailsSheetSurfaceColor(): Int = requireActivity().detailsSheetSurfaceColor()
 
 		const val TAB_CHAPTERS = 0
 		const val TAB_PAGES = 1

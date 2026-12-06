@@ -282,6 +282,10 @@ class FavouritesListFragment :
 
 	override fun onTogglePinnedCollapsed() = viewModel.togglePinnedCollapsed()
 
+	override fun onRequestMoreItems() = viewModel.requestMoreItems()
+
+	override fun onRequestAllItems() = viewModel.requestAllItems()
+
 
 	// endregion
 

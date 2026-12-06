@@ -221,6 +221,24 @@ sealed interface ListFilterOption {
 		override fun getIconData() = mangaSource.faviconUri()
 	}
 
+	/** Internal SQL-only filter excluding specific sources (e.g. Mixed extensions in "SFW only" mode). */
+	data class ExcludeSources(
+		val sourceNames: Set<String>,
+	) : ListFilterOption {
+
+		override val titleResId: Int
+			get() = 0
+
+		override val iconResId: Int
+			get() = 0
+
+		override val titleText: CharSequence?
+			get() = null
+
+		override val groupKey: String
+			get() = "_exclude_sources"
+	}
+
 	data class Inverted(
 		val option: ListFilterOption,
 		override val iconResId: Int,

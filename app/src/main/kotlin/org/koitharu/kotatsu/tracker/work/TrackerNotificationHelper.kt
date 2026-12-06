@@ -100,7 +100,8 @@ class TrackerNotificationHelper @Inject constructor(
 	}
 
 	private fun isHidden(updates: MangaUpdates.Success): Boolean {
-		return updates.manga.isNsfw() && (settings.isTrackerNsfwDisabled || settings.isNsfwContentDisabled)
+		return (updates.manga.isNsfw() && settings.isTrackerNsfwDisabled) ||
+			settings.isHiddenByContentFilter(updates.manga)
 	}
 
 	private suspend fun createNotification(updates: MangaUpdates.Success): Notification {

@@ -269,13 +269,20 @@ class ExploreViewModel @Inject constructor(
 
 	private fun getSuggestionFlow(): Flow<List<Manga>?> = combine(
 		isSuggestionsEnabled,
-		settings.observeAsFlow(AppSettings.KEY_CONTENT_FILTER) { isNsfwContentDisabled },
-		::Pair,
-	).flatMapLatest { (isEnabled, skipNsfw) ->
+		settings.observeAsFlow(AppSettings.KEY_CONTENT_FILTER) { contentFilter },
+		settings.observeAsFlow(AppSettings.KEY_MIXED_SOURCE_NAMES) { mixedSourceNames },
+		::Triple,
+	).flatMapLatest { (isEnabled, contentFilter, mixedSources) ->
 		if (isEnabled) {
+			val skipNsfw = contentFilter < org.koitharu.kotatsu.core.model.ContentWarning.NSFW
+			val excludedSources = if (contentFilter == org.koitharu.kotatsu.core.model.ContentWarning.SAFE) {
+				mixedSources
+			} else {
+				emptySet()
+			}
 			// Observe the suggestions reactively so the carousel refreshes in place when suggestions
 			// are regenerated (e.g. from the Suggestions screen) instead of staying stale until restart.
-			suggestionRepository.observeRandomList(SUGGESTIONS_COUNT, skipNsfw)
+			suggestionRepository.observeRandomList(SUGGESTIONS_COUNT, skipNsfw, excludedSources)
 				.catch { emit(emptyList()) }
 				.onStart<List<Manga>?> { emit(null) }
 		} else {

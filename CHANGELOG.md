@@ -3,19 +3,24 @@
 ## Unreleased
 
 ### New
+- Pick the title language for tracker results, defaulting to English
+- Filter installed extensions by manga or novel
 - Hold a favourite category tab to check that tab for new chapters
 - Start over button in Link your library to cancel and reset a run
 
 ### Improved
 - Redesigned search and search results, with live search progress and instant source filtering
+- Redesigned theme switcher with Black built in, plus faster, smoother switching
+- Lighter, smoother scrolling and cover loading in favourites and history
 - Feed has one category popup, a manga/novel filter and an on-device filter
-- Bottom bar blur fades out cleanly at the end of lists
 - Bolder, sharper header font on top bars, details, stats and hero screens
+- Better touch feedback across covers, menus and buttons
+- Bottom bar blur fades out cleanly at the end of lists
 - Static app icon set as the default for everyone
-- Faster, smoother theme switching in settings and initial setup
 - F-Droid build explains why Google Drive sync is GitHub-only
 
 ### Fixed
+- SFW only mode still showing titles from Mixed extensions
 - Reader and pages list getting stuck reloading on short chapters between long ones
 - Bulk tracking sometimes picking an unrelated title over exact matches
 - Tapping a distant category tab in favourites skipping the swipe animation

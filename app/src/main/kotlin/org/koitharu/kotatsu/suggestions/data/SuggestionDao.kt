@@ -81,6 +81,12 @@ abstract class SuggestionDao : MangaQueryBuilder.ConditionCallback {
 			)
 		}"
 
+		is ListFilterOption.ExcludeSources -> if (option.sourceNames.isEmpty()) {
+			"1"
+		} else {
+			"(SELECT source FROM manga WHERE manga.manga_id = suggestions.manga_id) NOT IN (${option.sourceNames.joinToString(",") { sqlEscapeString(it) }})"
+		}
+
 		is ListFilterOption.State -> option.state?.let {
 			"(SELECT state FROM manga WHERE manga.manga_id = suggestions.manga_id) = ${sqlEscapeString(it.name)}"
 		}

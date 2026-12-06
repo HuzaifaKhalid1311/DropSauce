@@ -103,10 +103,12 @@ class MihonExtensionManager @Inject constructor(
 		// here, so the SFW filter hides them. They stay marked after the extension is uninstalled.
 		scope.launch {
 			installedExtensions.collect {
-				val names = facade.getWrappedSources().filter { it.contentWarning == ContentWarning.NSFW }.map { it.name }
+				val wrapped = facade.getWrappedSources()
+				val names = wrapped.filter { it.contentWarning == ContentWarning.NSFW }.map { it.name }
 				if (names.isNotEmpty()) {
 					runCatchingCancellable { names.chunked(500).forEach { db.getMangaDao().markNsfw(it) } }.onFailure { it.printStackTraceDebug() }
 				}
+				rememberMixedSources(wrapped)
 			}
 		}
 		scope.launch {
@@ -137,6 +139,17 @@ class MihonExtensionManager @Inject constructor(
 		knownNovelSourceIds = ids
 		if (settings.novelSourceIds != ids) {
 			settings.novelSourceIds = ids
+		}
+	}
+
+	private fun rememberMixedSources(loaded: List<MihonMangaSource>) {
+		// Keep uninstalled Mixed extensions remembered so "SFW only" still hides their titles,
+		// while dropping any installed extension whose rating changed away from Mixed.
+		val loadedNames = loaded.mapTo(HashSet(loaded.size)) { it.name }
+		val liveMixed = loaded.filter { it.contentWarning == ContentWarning.MIXED }.map { it.name }
+		val updated = settings.mixedSourceNames - loadedNames + liveMixed
+		if (settings.mixedSourceNames != updated) {
+			settings.mixedSourceNames = updated
 		}
 	}
 

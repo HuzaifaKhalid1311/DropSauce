@@ -50,14 +50,20 @@ class SuggestionRepository @Inject constructor(
 	 * the rest keep their place and a new one fills the gap, so the carousel doesn't reshuffle; undoing
 	 * that brings the previous titles back in their old order.
 	 */
-	fun observeRandomList(limit: Int, skipNsfw: Boolean): Flow<List<Manga>> = flow {
+	fun observeRandomList(
+		limit: Int,
+		skipNsfw: Boolean,
+		excludedSources: Set<String> = emptySet(),
+	): Flow<List<Manga>> = flow {
 		var allIds: Set<Long>? = null
 		var shown = emptyList<Manga>()
 		// What was stored and shown right before the last removal, to restore it on undo.
 		var beforeRemoval: Pair<Set<Long>, List<Manga>>? = null
 		observeAll().collect { stored ->
 			// Suggestions made before the SFW filter was turned on are still stored
-			val all = if (skipNsfw) stored.filterNot { it.isNsfw() } else stored
+			val all = stored.filterNot { manga ->
+				(skipNsfw && manga.isNsfw()) || manga.source.name in excludedSources
+			}
 			val ids = all.mapTo(HashSet(all.size)) { it.id }
 			if (ids == allIds) return@collect
 			val previousIds = allIds

@@ -195,7 +195,7 @@ class SuggestionsWorker @AssistedInject constructor(
 		val semaphore = Semaphore(MAX_PARALLELISM)
 		val producer = channelFlow {
 			for (it in sources) {
-				if (it.isNsfw() && appSettings.isNsfwContentDisabled) {
+				if (appSettings.isHiddenByContentFilter(it)) {
 					continue
 				}
 				launch {
@@ -234,7 +234,9 @@ class SuggestionsWorker @AssistedInject constructor(
 					if (details.rating > 0 && details.rating < RATING_MIN) {
 						continue
 					}
-					if (details.isNsfw() && (appSettings.isSuggestionsExcludeNsfw || appSettings.isNsfwContentDisabled)) {
+					if ((details.isNsfw() && appSettings.isSuggestionsExcludeNsfw) ||
+						appSettings.isHiddenByContentFilter(details)
+					) {
 						continue
 					}
 					if (details in tagsBlacklist) {

@@ -233,8 +233,29 @@ class ThemeSwitchCoverActivity : Activity() {
 		 * so callers don't mutate UI state before PixelCopy captures the old frame.
 		 */
 		fun switchNightMode(activity: Activity, mode: Int, onBeforeApply: (() -> Unit)? = null) {
+			switchTheme(
+				activity = activity,
+				mode = mode,
+				needsRecreate = false,
+				onBeforeApply = onBeforeApply,
+				onRecreate = null,
+			)
+		}
+
+		/**
+		 * Applies a theme change (night [mode] and/or OLED toggle) with the expanding circular reveal
+		 * cover whenever the screen is going to redraw in a new palette, including Dark <-> Black.
+		 */
+		fun switchTheme(
+			activity: Activity,
+			mode: Int,
+			needsRecreate: Boolean,
+			onBeforeApply: (() -> Unit)? = null,
+			onRecreate: (() -> Unit)? = null,
+		) {
 			// If effective dark/light state isn't changing (e.g. Dark -> Follow System on a dark phone),
-			// Android won't recreate the activity, so apply directly without launching a cover.
+			// Android won't recreate the activity, so apply directly unless [needsRecreate] (e.g. OLED toggle)
+			// is going to rebuild the theme anyway.
 			// On Android 12+, Resources.getSystem().configuration reflects the app's own setApplicationNightMode
 			// override instead of the device setting, so read the system night mode from UiModeManager.
 			val currentDark = (activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
@@ -253,16 +274,20 @@ class ThemeSwitchCoverActivity : Activity() {
 						Configuration.UI_MODE_NIGHT_YES
 				}
 			}
-			if (targetDark != null && currentDark == targetDark) {
+			val modeChangesPalette = targetDark == null || currentDark != targetDark
+			if (!modeChangesPalette && !needsRecreate) {
 				onBeforeApply?.invoke()
 				activity.applyNightMode(mode)
 				return
 			}
-			val timeoutMs = if (targetDark == null) UNKNOWN_TARGET_TIMEOUT_MS else TIMEOUT_MS
+			val timeoutMs = if (targetDark == null && !needsRecreate) UNKNOWN_TARGET_TIMEOUT_MS else TIMEOUT_MS
 			val appContext = activity.applicationContext
 			launchWithCover(activity, timeoutMs) {
 				onBeforeApply?.invoke()
 				appContext.applyNightMode(mode)
+				if (!modeChangesPalette && needsRecreate) {
+					onRecreate?.invoke()
+				}
 			}
 		}
 

@@ -284,10 +284,11 @@ class SourcesCatalogActivity : BaseActivity<ActivitySourcesCatalogBinding>(),
 			viewModel.contentTypes,
 			viewModel.locales,
 			viewModel.contentFilter,
-		) { filter, contentTypes, locales, contentFilter ->
-			CatalogUiState(filter, contentTypes, locales, contentFilter)
+			viewModel.currentPageId,
+		) { filter, contentTypes, locales, contentFilter, pageId ->
+			CatalogUiState(filter, contentTypes, locales, contentFilter, pageId)
 		}.observe(this) {
-			updateFilers(it.filter, it.contentTypes, it.locales, it.contentFilter)
+			updateFilers(it.filter, it.contentTypes, it.locales, it.contentFilter, it.pageId)
 		}
 		addMenuProvider(SourcesCatalogMenuProvider(this, viewModel, this))
 		if (!settings.isShizukuInstallerEnabled && !settings.isPrivateInstallEnabled) {
@@ -347,6 +348,7 @@ class SourcesCatalogActivity : BaseActivity<ActivitySourcesCatalogBinding>(),
 		when (data) {
 			is ContentType -> viewModel.setContentType(data, !chip.isChecked)
 			FilterChip.CONTENT -> viewModel.cycleContentFilter()
+			FilterChip.TYPE -> viewModel.cycleContentKind()
 			FilterChip.LOCALE -> showLocalesMenu(chip)
 			else -> Unit
 		}
@@ -406,8 +408,9 @@ class SourcesCatalogActivity : BaseActivity<ActivitySourcesCatalogBinding>(),
 		contentTypes: List<ContentType>,
 		locales: Set<String?>,
 		contentFilter: ContentWarning,
+		pageId: String,
 	) {
-		val chips = ArrayList<ChipModel>(contentTypes.size + 2)
+		val chips = ArrayList<ChipModel>(contentTypes.size + 3)
 		if (locales.size > 1) {
 			chips += ChipModel(
 				title = appliedFilter.locale?.let(::getExternalExtensionLanguageLabel)
@@ -425,6 +428,16 @@ class SourcesCatalogActivity : BaseActivity<ActivitySourcesCatalogBinding>(),
 			isCheckedIconVisible = false,
 			data = FilterChip.CONTENT,
 		)
+		if (pageId == ExtensionCatalogPage.Available.id) {
+			val kind = appliedFilter.contentKind
+			chips += ChipModel(
+				titleResId = kind?.titleResId ?: R.string.type,
+				icon = kind?.iconResId ?: R.drawable.ic_feed_type,
+				isChecked = kind != null,
+				isCheckedIconVisible = false,
+				data = FilterChip.TYPE,
+			)
+		}
 		contentTypes.mapTo(chips) { type ->
 			ChipModel(
 				title = getString(type.titleResId),
@@ -462,11 +475,13 @@ class SourcesCatalogActivity : BaseActivity<ActivitySourcesCatalogBinding>(),
 		val contentTypes: List<ContentType>,
 		val locales: Set<String?>,
 		val contentFilter: ContentWarning,
+		val pageId: String,
 	)
 
 	private enum class FilterChip {
 		LOCALE,
 		CONTENT,
+		TYPE,
 	}
 
 	private fun updateScrollToTopVisibility() {

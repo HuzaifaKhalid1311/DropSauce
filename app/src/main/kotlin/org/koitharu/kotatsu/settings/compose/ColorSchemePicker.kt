@@ -5,9 +5,15 @@ import android.content.res.Configuration
 import android.content.res.TypedArray
 import androidx.appcompat.R as appcompatR
 import androidx.appcompat.view.ContextThemeWrapper
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,8 +35,10 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -41,7 +49,6 @@ import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
 import com.google.android.material.R as materialR
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.getValue
 
@@ -116,6 +123,13 @@ private fun ColorSchemeCard(
 	onClick: () -> Unit,
 ) {
 	val cardShape = RoundedCornerShape(16.dp)
+	val interactionSource = remember { MutableInteractionSource() }
+	val isPressed by interactionSource.collectIsPressedAsState()
+	val scale by animateFloatAsState(
+		targetValue = if (isPressed) 0.96f else 1f,
+		animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+		label = "colorSchemeScale",
+	)
 	val borderColor by animateColorAsState(
 		targetValue = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
 		label = "cardBorderColor",
@@ -126,7 +140,7 @@ private fun ColorSchemeCard(
 		modifier = Modifier
 			.width(96.dp)
 			.clickable(
-				interactionSource = null,
+				interactionSource = interactionSource,
 				indication = null,
 				enabled = enabled,
 				onClick = onClick,
@@ -134,7 +148,14 @@ private fun ColorSchemeCard(
 		horizontalAlignment = Alignment.CenterHorizontally,
 	) {
 		Surface(
-			modifier = Modifier.size(width = 88.dp, height = 110.dp),
+			modifier = Modifier
+				.size(width = 88.dp, height = 110.dp)
+				.graphicsLayer {
+					scaleX = scale
+					scaleY = scale
+				}
+				.clip(cardShape)
+				.indication(interactionSource, LocalIndication.current),
 			shape = cardShape,
 			color = colors.surface,
 			border = border,

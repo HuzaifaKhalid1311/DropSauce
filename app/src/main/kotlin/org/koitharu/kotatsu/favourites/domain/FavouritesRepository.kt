@@ -122,11 +122,16 @@ class FavouritesRepository @Inject constructor(
 			.distinctUntilChanged()
 	}
 
-	fun observeLibraryCategoryCounts(skipNsfw: Boolean): Flow<Map<Long, Int>> {
+	fun observeLibraryCategoryCounts(
+		skipNsfw: Boolean,
+		excludedSources: Set<String> = emptySet(),
+	): Flow<Map<Long, Int>> {
 		val dao = db.getFavouritesDao()
+		val skipMixed = excludedSources.isNotEmpty()
+		val sqlSources = if (skipMixed) excludedSources else listOf("")
 		return combine(
-			dao.observeLibraryCategoryCounts(skipNsfw),
-			dao.observeLibraryMangaCount(skipNsfw),
+			dao.observeLibraryCategoryCounts(skipNsfw, skipMixed, sqlSources),
+			dao.observeLibraryMangaCount(skipNsfw, skipMixed, sqlSources),
 		) { perCategory, total ->
 			buildMap(perCategory.size + 1) {
 				put(0L, total)

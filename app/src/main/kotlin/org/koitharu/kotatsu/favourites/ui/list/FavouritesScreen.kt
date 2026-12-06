@@ -45,9 +45,11 @@ import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -82,6 +84,7 @@ import org.koitharu.kotatsu.core.ui.compose.rememberCoordinatorBarScrollConnecti
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ComposeFastScroller
 import org.koitharu.kotatsu.core.ui.util.RoundedTopShape
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
+import org.koitharu.kotatsu.core.util.ext.coverCrossfade
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
 import org.koitharu.kotatsu.core.util.ext.stableMangaCoverKey
@@ -106,9 +109,12 @@ interface FavouritesPageActions : MangaItemActions {
 	fun onExtensionFilterClick(filter: ExtensionFilter, anchorBounds: AndroidRect)
 	fun onClearFiltersClick()
 	fun onTogglePinnedCollapsed()
+	fun onRequestMoreItems()
+	fun onRequestAllItems()
 }
 
 private const val COMPACT_SPAN_COUNT = 2
+private const val PAGINATION_PREFETCH_ITEMS = 10
 
 private val ItemPlacementSpec = spring<androidx.compose.ui.unit.IntOffset>(
 	dampingRatio = Spring.DampingRatioNoBouncy,
@@ -146,6 +152,7 @@ fun FavouritesPageContent(
 ) {
 	val context = LocalContext.current
 	val density = LocalDensity.current
+	val currentActions by rememberUpdatedState(actions)
 
 	val listSpacingNormal = dimensionResource(R.dimen.list_spacing_normal)
 	val gridSpacingOuter = dimensionResource(R.dimen.grid_spacing_outer)
@@ -255,6 +262,21 @@ fun FavouritesPageContent(
 			(if (hasPinned) 1 + visiblePinnedCount else 0) +
 			(if (hasPinned && hasRegular) 1 else 0) +
 			state.items.size
+	}
+
+	// Load the next chunk smoothly as the user scrolls near the bottom (or when collapsed pinned items leave room).
+	val shouldLoadMore by remember(gridState, state.canLoadMore, state.hasManga, totalGridItems) {
+		derivedStateOf {
+			if (!state.canLoadMore || !state.hasManga) return@derivedStateOf false
+			val layoutInfo = gridState.layoutInfo
+			val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: return@derivedStateOf false
+			lastVisible >= layoutInfo.totalItemsCount - 1 - PAGINATION_PREFETCH_ITEMS || !gridState.canScrollForward
+		}
+	}
+	LaunchedEffect(shouldLoadMore, state.items.size, state.pinnedItems.size, state.canLoadMore) {
+		if (shouldLoadMore) {
+			currentActions.onRequestMoreItems()
+		}
 	}
 
 	Box(
@@ -478,6 +500,11 @@ fun FavouritesPageContent(
 			bottomContentPadding = bottomPad,
 			endInset = endInset,
 			enabled = state.hasManga,
+			onDragStateChanged = { dragging ->
+				if (dragging) {
+					currentActions.onRequestAllItems()
+				}
+			},
 		)
 	}
 }
@@ -657,6 +684,7 @@ private fun PinnedCoverStack(
 						.size(sizePx)
 						.mangaSourceExtra(item.manga.source)
 						.stableMangaCoverKey(item.manga, item.coverUrl)
+						.coverCrossfade(context)
 						.build()
 				},
 				imageLoader = imageLoader,

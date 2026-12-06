@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Material Symbols: photo_library (rounded outline) -->
+<!-- Material Symbols Rounded: collections (filled) -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
 	android:width="24dp"
 	android:height="24dp"
 	android:tint="?attr/colorControlNormal"
-	android:viewportWidth="24"
-	android:viewportHeight="24">
-	<path
-		android:fillColor="@android:color/white"
-		android:pathData="M13.25 12.5L12.1 11q-.15-.2-.4-.2t-.4.2l-1.675 2.2q-.2.25-.063.525t.463.275h7.95q.325 0 .462-.275t-.062-.525l-2.425-3.175q-.15-.2-.4-.2t-.4.2zM8 18q-.825 0-1.412-.587T6 16V4q0-.825.588-1.412T8 2h12q.825 0 1.413.588T22 4v12q0 .825-.587 1.413T20 18zm0-2h12V4H8zm-4 6q-.825 0-1.412-.587T2 20V7q0-.425.288-.712T3 6t.713.288T4 7v13h13q.425 0 .713.288T18 21t-.288.713T17 22zM8 4v12z" />
+	android:viewportWidth="960"
+	android:viewportHeight="960">
+	<group android:translateY="960">
+		<path
+			android:fillColor="@android:color/white"
+			android:pathData="m530,-460 -46,-60q-6,-8 -16,-8t-16,8l-67,88q-8,10 -2.5,21t18.5,11h318q13,0 18.5,-11t-2.5,-21l-97,-127q-6,-8 -16,-8t-16,8l-76,99ZM320,-240q-33,0 -56.5,-23.5T240,-320v-480q0,-33 23.5,-56.5T320,-880h480q33,0 56.5,23.5T880,-800v480q0,33 -23.5,56.5T800,-240H320ZM160,-80q-33,0 -56.5,-23.5T80,-160v-520q0,-17 11.5,-28.5T120,-720q17,0 28.5,11.5T160,-680v520h520q17,0 28.5,11.5T720,-120q0,17 -11.5,28.5T680,-80H160Z" />
+	</group>
 </vector>

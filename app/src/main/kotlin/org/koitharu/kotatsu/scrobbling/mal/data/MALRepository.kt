@@ -11,6 +11,7 @@ import okhttp3.Request
 import org.json.JSONObject
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.db.MangaDatabase
+import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.parsers.util.await
 import org.koitharu.kotatsu.parsers.util.json.getStringOrNull
 import org.koitharu.kotatsu.parsers.util.json.toStringSet
@@ -43,6 +44,7 @@ class MALRepository @Inject constructor(
 	@ScrobblerType(ScrobblerService.MAL) private val okHttp: OkHttpClient,
 	@ScrobblerType(ScrobblerService.MAL) private val storage: ScrobblerStorage,
 	private val db: MangaDatabase,
+	private val settings: AppSettings,
 ) : ScrobblerRepository {
 
 	private val clientId = context.getString(R.string.mal_clientId)
@@ -133,7 +135,7 @@ class MALRepository @Inject constructor(
 		val url = BASE_API_URL.toHttpUrl().newBuilder()
 			.addPathSegment("manga")
 			.addPathSegment(id.toString())
-			.addQueryParameter("fields", "synopsis,num_chapters")
+			.addQueryParameter("fields", "synopsis,num_chapters,alternative_titles")
 			.build()
 		val request = Request.Builder().url(url)
 		val response = okHttp.newCall(request.build()).await().parseJson()
@@ -260,10 +262,11 @@ class MALRepository @Inject constructor(
 		val alt = node.optJSONObject("alternative_titles")
 		val primaryTitles = listOfNotNull(title, alt?.getStringOrNull("en"), alt?.getStringOrNull("ja"))
 		val titles = primaryTitles + alt?.optJSONArray("synonyms")?.toStringSet().orEmpty()
+		val chosenName = selectTitle(title, alt)
 		return ScrobblerManga(
 			id = node.getLong("id"),
-			name = title,
-			altName = null,
+			name = chosenName,
+			altName = alt?.getStringOrNull("ja")?.takeIf { it != chosenName },
 			cover = node.optJSONObject("main_picture")?.getStringOrNull("large"),
 			url = "$BASE_WEB_URL/manga/${node.getLong("id")}",
 			isBestMatch = isTitleMatch(sourceTitle, primaryTitles),
@@ -275,13 +278,24 @@ class MALRepository @Inject constructor(
 		)
 	}
 
-	private fun ScrobblerMangaInfo(json: JSONObject) = ScrobblerMangaInfo(
-		id = json.getLong("id"),
-		name = json.getString("title"),
-		cover = json.optJSONObject("main_picture")?.getStringOrNull("large").orEmpty(),
-		url = "$BASE_WEB_URL/manga/${json.getLong("id")}",
-		descriptionHtml = json.getStringOrNull("synopsis").orEmpty(),
-		totalChapters = json.optInt("num_chapters"),
+	private fun ScrobblerMangaInfo(json: JSONObject): ScrobblerMangaInfo {
+		val title = json.getString("title")
+		return ScrobblerMangaInfo(
+			id = json.getLong("id"),
+			name = selectTitle(title, json.optJSONObject("alternative_titles")),
+			cover = json.optJSONObject("main_picture")?.getStringOrNull("large").orEmpty(),
+			url = "$BASE_WEB_URL/manga/${json.getLong("id")}",
+			descriptionHtml = json.getStringOrNull("synopsis").orEmpty(),
+			totalChapters = json.optInt("num_chapters"),
+		)
+	}
+
+	private fun selectTitle(defaultTitle: String, alt: JSONObject?): String = settings.trackerTitleLanguage.select(
+		english = alt?.getStringOrNull("en"),
+		romaji = defaultTitle,
+		native = alt?.getStringOrNull("ja"),
+		default = defaultTitle,
+		fallback = defaultTitle,
 	)
 
 	@Suppress("FunctionName")

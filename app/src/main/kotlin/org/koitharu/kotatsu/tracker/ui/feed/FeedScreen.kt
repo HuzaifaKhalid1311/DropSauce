@@ -126,6 +126,7 @@ import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.getQuantityStringSafe
 import org.koitharu.kotatsu.core.util.ext.getThemeColor
 import org.koitharu.kotatsu.core.util.ext.hapticFeedback
+import org.koitharu.kotatsu.core.util.ext.coverCrossfade
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
 import org.koitharu.kotatsu.core.util.ext.stableMangaCoverKey
@@ -1140,6 +1141,7 @@ private fun FeedCover(
 				.size(sizePx)
 				.mangaSourceExtra(item.manga.source)
 				.stableMangaCoverKey(item.manga, item.imageUrl)
+				.coverCrossfade(context)
 				.build()
 		},
 		imageLoader = imageLoader,

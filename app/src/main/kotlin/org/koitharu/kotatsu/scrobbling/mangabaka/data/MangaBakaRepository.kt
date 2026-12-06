@@ -14,6 +14,7 @@ import org.json.JSONObject
 import org.jsoup.HttpStatusException
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.db.MangaDatabase
+import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.parsers.util.await
 import org.koitharu.kotatsu.parsers.util.json.getStringOrNull
 import org.koitharu.kotatsu.parsers.util.json.mapJSONNotNull
@@ -49,6 +50,7 @@ class MangaBakaRepository @Inject constructor(
 	@ScrobblerType(ScrobblerService.MANGABAKA) private val okHttp: OkHttpClient,
 	@ScrobblerType(ScrobblerService.MANGABAKA) private val storage: ScrobblerStorage,
 	private val db: MangaDatabase,
+	private val settings: AppSettings,
 ) : ScrobblerRepository {
 
 	private val clientId = context.getString(R.string.mangabaka_clientId)
@@ -308,7 +310,7 @@ class MangaBakaRepository @Inject constructor(
 		return ScrobblerManga(
 			id = json.getLong("id"),
 			name = title,
-			altName = json.getStringOrNull("native_title"),
+			altName = json.getStringOrNull("native_title")?.takeIf { it != title },
 			cover = json.coverUrl(),
 			url = "$BASE_WEB_URL/${json.getLong("id")}",
 			isBestMatch = isTitleMatch(sourceTitle, primaryTitles),
@@ -321,10 +323,33 @@ class MangaBakaRepository @Inject constructor(
 		)
 	}
 
-	private fun JSONObject.title(): String = getStringOrNull("title")
-		?: getStringOrNull("romanized_title")
-		?: getStringOrNull("native_title")
-		?: "#${getLong("id")}"
+	private fun JSONObject.title(): String {
+		val main = getStringOrNull("title")
+		val romaji = getStringOrNull("romanized_title")
+		val native = getStringOrNull("native_title")
+		val english = main?.takeIf { it != native && it != romaji }
+			?: secondaryTitle("en")
+			?: main
+		return settings.trackerTitleLanguage.select(
+			english = english,
+			romaji = romaji ?: secondaryTitle("ja-Latn", "ko-Latn", "zh-Latn"),
+			native = native ?: secondaryTitle("ja", "ko", "zh"),
+			default = main,
+			fallback = main ?: romaji ?: native ?: "#${getLong("id")}",
+		)
+	}
+
+	private fun JSONObject.secondaryTitle(vararg languages: String): String? {
+		val secondary = optJSONObject("secondary_titles") ?: return null
+		for (lang in languages) {
+			val list = secondary.optJSONArray(lang) ?: continue
+			for (i in 0 until list.length()) {
+				val value = list.optJSONObject(i)?.getStringOrNull("title")
+				if (!value.isNullOrBlank()) return value
+			}
+		}
+		return null
+	}
 
 	/** Main, native, romanized and every secondary title, which MangaBaka groups by language. */
 	private fun JSONObject.allTitles(): List<String?> = buildList {

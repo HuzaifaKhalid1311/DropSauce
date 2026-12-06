@@ -53,7 +53,7 @@ import java.time.ZoneId
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 
-private const val PAGE_SIZE = 16
+private const val PAGE_SIZE = 24
 
 @HiltViewModel
 class HistoryListViewModel @Inject constructor(
@@ -250,12 +250,15 @@ class HistoryListViewModel @Inject constructor(
 	private fun observeHistory() = combine(
 		sortOrder,
 		quickFilter.appliedOptions,
-		settings.observeAsFlow(AppSettings.KEY_CONTENT_FILTER) { isNsfwContentDisabled },
+		combine(
+			settings.observeAsFlow(AppSettings.KEY_CONTENT_FILTER) { contentFilter },
+			settings.observeAsFlow(AppSettings.KEY_MIXED_SOURCE_NAMES) { mixedSourceNames },
+		) { filter, mixed -> settings.effectiveContentFilterOptions(filter, mixed) },
 		limit,
 		// Query again once extensions are loaded: entries read before that carry an unresolved source.
 		mihonExtensionManager.isReady,
-	) { order, userFilters, skipNsfw, limit, _ ->
-		val allFilters = if (skipNsfw) userFilters + ListFilterOption.SFW else userFilters
+	) { order, userFilters, globalSfw, limit, _ ->
+		val allFilters = if (globalSfw.isEmpty()) userFilters else userFilters + globalSfw
 		isPaginationReady.set(false)
 		repository.observeAllWithHistory(order, allFilters, limit).map { list ->
 			HistorySlice(list, order, userFilters, allFilters, limit)

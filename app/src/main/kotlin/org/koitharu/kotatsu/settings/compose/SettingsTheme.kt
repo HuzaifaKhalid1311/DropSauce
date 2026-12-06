@@ -2,11 +2,16 @@ package org.koitharu.kotatsu.settings.compose
 
 import android.content.res.Configuration
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.ripple.RippleAlpha
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.RippleConfiguration
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -205,11 +210,29 @@ fun DropSauceTheme(content: @Composable () -> Unit) {
 	val isDark = (LocalConfiguration.current.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
 		Configuration.UI_MODE_NIGHT_YES
 	val scheme = remember(ctx, isDark) { composeColorSchemeFromTheme(ctx, isDark) }
+	// Match Android Views' crisp sparkle-ripple contrast (M3's default 10% press alpha is barely
+	// visible on dark/OLED surfaces, and without LocalContentColor Compose defaults ripples to black).
+	@Suppress("DEPRECATION")
+	val rippleConfig = remember(isDark) {
+		RippleConfiguration(
+			rippleAlpha = RippleAlpha(
+				draggedAlpha = 0.16f,
+				focusedAlpha = 0.12f,
+				hoveredAlpha = 0.08f,
+				pressedAlpha = if (isDark) 0.22f else 0.16f,
+			),
+		)
+	}
 	MaterialExpressiveTheme(
 		colorScheme = scheme,
 		motionScheme = MotionScheme.expressive(),
 		shapes = DropSauceShapes,
 		typography = BumpedTypography,
-		content = content,
-	)
+	) {
+		CompositionLocalProvider(
+			LocalContentColor provides scheme.onSurface,
+			LocalRippleConfiguration provides rippleConfig,
+			content = content,
+		)
+	}
 }

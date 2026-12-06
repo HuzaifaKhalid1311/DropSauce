@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -22,6 +23,7 @@ import org.koitharu.kotatsu.core.util.ext.MutableEventFlow
 import org.koitharu.kotatsu.core.util.ext.call
 import org.koitharu.kotatsu.extensions.runtime.getExternalExtensionLanguageDisplayName
 import org.koitharu.kotatsu.explore.data.MangaSourcesRepository
+import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.list.ui.model.ListModel
 import org.koitharu.kotatsu.list.ui.model.ListHeader
 import org.koitharu.kotatsu.list.ui.model.LoadingState
@@ -61,6 +63,7 @@ class SourcesCatalogViewModel @Inject constructor(
 
 	private val searchQuery = MutableStateFlow<String?>(null)
 	private val activePageId = MutableStateFlow(ExtensionCatalogPage.Available.id)
+	val currentPageId: StateFlow<String> = activePageId.asStateFlow()
 	private val installingPackages = MutableStateFlow<Set<String>>(emptySet())
 	private val refreshTrigger = MutableStateFlow(0)
 	val isRefreshing = MutableStateFlow(false)
@@ -178,6 +181,17 @@ class SourcesCatalogViewModel @Inject constructor(
 	}
 
 	fun hasExternalRepoConfigured(): Boolean = storeManager.stores().isNotEmpty()
+
+	/** Cycles Installed tab type filter: Type (all) -> Novel -> Manga -> Type, matching Feed. */
+	fun cycleContentKind() {
+		val cycle = ListFilterOption.ContentKind.CYCLE
+		val current = appliedFilter.value.contentKind
+		val next = when {
+			current == null -> cycle.first()
+			else -> cycle.getOrNull(cycle.indexOf(current) + 1)
+		}
+		appliedFilter.value = appliedFilter.value.copy(contentKind = next)
+	}
 
 	/** All -> SFW & Mixed -> SFW only -> All. */
 	fun cycleContentFilter() {
@@ -404,6 +418,10 @@ class SourcesCatalogViewModel @Inject constructor(
 			val source = installedSourcesByPackage[local.pkgName]
 				?.firstOrNull { it.language == local.lang }
 				?: installedSourcesByPackage[local.pkgName]?.firstOrNull()
+			val isNovelApk = installedSourcesByPackage[local.pkgName]?.any { it.isNovel } == true ||
+				local.pkgName.contains("novelextension.")
+			if (filter.contentKind == ListFilterOption.ContentKind.Kind.MANGA && isNovelApk) continue
+			if (filter.contentKind == ListFilterOption.ContentKind.Kind.NOVEL && !isNovelApk) continue
 			if (local.contentWarning > contentFilter.value) continue
 			if (filter.locale != null && local.lang != filter.locale) continue
 			if (!matchesExtensionQuery(q, local.appName, local.pkgName)) continue
@@ -458,43 +476,45 @@ class SourcesCatalogViewModel @Inject constructor(
 		// Novel plugins live in our own filesDir, so they are listed straight from the plugin manager
 		// rather than through the PackageManager-shaped path above.
 		val lnCatalog = storeStates.flatMap { it.catalog }.filter { it.isLnPlugin }
-		for (source in lnPluginManager.getAll()) {
-			val plugin = source.plugin
-			if (filter.locale != null && plugin.langCode != filter.locale) continue
-			if (!matchesExtensionQuery(q, plugin.name, plugin.id)) continue
-			val newer = lnCatalog.firstOrNull {
-				it.packageName == plugin.id && isNewerPluginVersion(it.versionName, plugin.version)
-			}
-			val owner = plugin.storeId?.let { id -> statesById[id]?.store }
-			// Plugins installed before the manifest carried an icon still get one from the index.
-			val iconUrl = plugin.iconUrl.takeIf { it.isNotEmpty() }
-				?: lnCatalog.firstOrNull { it.packageName == plugin.id }?.iconUrl
-			if (newer != null) {
-				updates += newer.toLnCatalogItem(
-					storeId = storeStates.firstOrNull { state -> state.catalog.any { it === newer } }?.store?.id,
-					action = SourceCatalogItem.Extension.Action.UPDATE,
+		if (filter.contentKind != ListFilterOption.ContentKind.Kind.MANGA) {
+			for (source in lnPluginManager.getAll()) {
+				val plugin = source.plugin
+				if (filter.locale != null && plugin.langCode != filter.locale) continue
+				if (!matchesExtensionQuery(q, plugin.name, plugin.id)) continue
+				val newer = lnCatalog.firstOrNull {
+					it.packageName == plugin.id && isNewerPluginVersion(it.versionName, plugin.version)
+				}
+				val owner = plugin.storeId?.let { id -> statesById[id]?.store }
+				// Plugins installed before the manifest carried an icon still get one from the index.
+				val iconUrl = plugin.iconUrl.takeIf { it.isNotEmpty() }
+					?: lnCatalog.firstOrNull { it.packageName == plugin.id }?.iconUrl
+				if (newer != null) {
+					updates += newer.toLnCatalogItem(
+						storeId = storeStates.firstOrNull { state -> state.catalog.any { it === newer } }?.store?.id,
+						action = SourceCatalogItem.Extension.Action.UPDATE,
+						isInProgress = plugin.id in inProgress,
+						isHidden = plugin.id in settings.lnHiddenPlugins,
+						sourceName = source.name,
+					)
+				}
+				installedItems += SourceCatalogItem.Extension(
+					packageName = plugin.id,
+					title = plugin.name,
+					subtitle = buildString {
+						plugin.languageLabel.takeIf { it.isNotEmpty() }?.let { append(it).append(" • ") }
+						append(plugin.version)
+						owner?.displayName?.let { append(" • ").append(it) }
+					},
+					action = SourceCatalogItem.Extension.Action.UNINSTALL,
 					isInProgress = plugin.id in inProgress,
-					isHidden = plugin.id in settings.lnHiddenPlugins,
+					iconUrl = iconUrl,
+					// Makes the row open the novel's browse list and its settings, like a Mihon source.
+					sourceIconName = source.name,
 					sourceName = source.name,
+					storeId = plugin.storeId,
+					isHidden = plugin.id in settings.lnHiddenPlugins,
 				)
 			}
-			installedItems += SourceCatalogItem.Extension(
-				packageName = plugin.id,
-				title = plugin.name,
-				subtitle = buildString {
-					plugin.languageLabel.takeIf { it.isNotEmpty() }?.let { append(it).append(" • ") }
-					append(plugin.version)
-					owner?.displayName?.let { append(" • ").append(it) }
-				},
-				action = SourceCatalogItem.Extension.Action.UNINSTALL,
-				isInProgress = plugin.id in inProgress,
-				iconUrl = iconUrl,
-				// Makes the row open the novel's browse list and its settings, like a Mihon source.
-				sourceIconName = source.name,
-				sourceName = source.name,
-				storeId = plugin.storeId,
-				isHidden = plugin.id in settings.lnHiddenPlugins,
-			)
 		}
 		val byTitle = compareBy<SourceCatalogItem.Extension> { it.title.lowercase() }
 		return buildAvailablePageItems(

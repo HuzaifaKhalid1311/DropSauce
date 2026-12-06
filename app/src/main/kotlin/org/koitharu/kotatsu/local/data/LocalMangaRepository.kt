@@ -99,7 +99,7 @@ class LocalMangaRepository @Inject constructor(
 		}
 		val list = getRawList()
 		if (settings.isNsfwContentDisabled) {
-			list.removeAll { it.manga.isNsfw() }
+			list.removeAll { settings.isHiddenByContentFilter(it.manga) }
 		}
 		if (filter != null) {
 			val query = filter.query

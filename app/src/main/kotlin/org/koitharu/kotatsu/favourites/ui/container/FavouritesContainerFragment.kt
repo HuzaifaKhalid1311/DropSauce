@@ -666,6 +666,10 @@ class FavouritesContainerFragment :
 
 		override fun onTogglePinnedCollapsed() = pageController.togglePinnedCollapsed()
 
+		override fun onRequestMoreItems() = pageController.requestMoreItems()
+
+		override fun onRequestAllItems() = pageController.requestAllItems()
+
 		override fun onDragStart(lead: MangaListModel, windowPosition: Offset, alreadySelected: Boolean): Boolean {
 			selectionCategoryId = categoryId
 			val current = selectedItems

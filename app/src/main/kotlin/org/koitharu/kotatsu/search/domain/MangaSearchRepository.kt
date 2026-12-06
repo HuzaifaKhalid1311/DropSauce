@@ -38,10 +38,10 @@ class MangaSearchRepository @Inject constructor(
 		query.isEmpty() -> db.getSuggestionDao().getTopManga(limit)
 		source != null -> db.getMangaDao().searchByTitle("%$query%", source.name, limit)
 		else -> db.getMangaDao().searchByTitle("%$query%", limit)
-	}.let {
-		if (settings.isNsfwContentDisabled) it.filterNot { x -> x.manga.isNsfw } else it
 	}.map {
 		it.toManga()
+	}.let {
+		if (settings.isNsfwContentDisabled) it.filterNot { m -> settings.isHiddenByContentFilter(m) } else it
 	}.distinctBy {
 		// The manga table can hold several rows for the same title from the same source (re-adds,
 		// restored backups, migrations). Collapse them here so every suggestion consumer is deduped.

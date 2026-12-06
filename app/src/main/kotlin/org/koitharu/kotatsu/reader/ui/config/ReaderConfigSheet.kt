@@ -17,8 +17,10 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -967,7 +969,12 @@ class ReaderConfigSheet : BaseAdaptiveSheet<SheetReaderConfigBinding>() {
 							modifier = Modifier
 								.weight(1f)
 								.fillMaxHeight()
-								.clickable(interactionSource = null, indication = null) { onTabClick(index) },
+								.padding(4.dp)
+								.clip(CircleShape)
+								.clickable(
+									interactionSource = remember { MutableInteractionSource() },
+									indication = LocalIndication.current,
+								) { onTabClick(index) },
 							horizontalArrangement = Arrangement.Center,
 							verticalAlignment = Alignment.CenterVertically,
 						) {

@@ -99,6 +99,7 @@ import org.koitharu.kotatsu.core.ui.compose.RollingNumber
 import org.koitharu.kotatsu.core.ui.compose.rememberCoordinatorBarScrollConnection
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ComposeFastScroller
 import org.koitharu.kotatsu.core.ui.util.RoundedTopShape
+import org.koitharu.kotatsu.core.util.ext.coverCrossfade
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.core.util.ext.stableMangaCoverKey
 import org.koitharu.kotatsu.list.domain.ListFilterOption
@@ -132,7 +133,7 @@ interface HistoryPageActions : MangaItemActions {
 }
 
 private const val COMPACT_SPAN_COUNT = 2
-private const val PAGINATION_PREFETCH_ITEMS = 25
+private const val PAGINATION_PREFETCH_ITEMS = 10
 
 private val ItemPlacementSpec = spring<androidx.compose.ui.unit.IntOffset>(
 	dampingRatio = Spring.DampingRatioNoBouncy,
@@ -698,6 +699,7 @@ private fun HistoryCoverStack(previews: List<Manga>, ring: Color, imageLoader: I
 						.size(sizePx)
 						.mangaSourceExtra(manga.source)
 						.stableMangaCoverKey(manga, manga.coverUrl)
+						.coverCrossfade(context)
 						.build()
 				},
 				imageLoader = imageLoader,

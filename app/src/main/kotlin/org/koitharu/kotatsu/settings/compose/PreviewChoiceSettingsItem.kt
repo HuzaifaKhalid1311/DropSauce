@@ -3,10 +3,15 @@ package org.koitharu.kotatsu.settings.compose
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -16,10 +21,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -31,18 +41,21 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.ThemeSwitchCoverActivity
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
@@ -133,6 +146,13 @@ internal fun PreviewTile(
 		label = "tileBorderColor",
 	)
 	val tileShape = RoundedCornerShape(24.dp)
+	val interactionSource = remember { MutableInteractionSource() }
+	val pressed by interactionSource.collectIsPressedAsState()
+	val pressScale by animateFloatAsState(
+		targetValue = if (pressed) 0.96f else 1f,
+		animationSpec = motion.fastSpatialSpec(),
+		label = "tilePressScale",
+	)
 	val centerHolder = remember { arrayOf(Offset.Unspecified) }
 	Column(
 		modifier = modifier
@@ -140,9 +160,14 @@ internal fun PreviewTile(
 				centerHolder[0] = coords.boundsInWindow().center
 			}
 			.alpha(if (enabled) 1f else 0.38f)
+			.graphicsLayer {
+				scaleX = pressScale
+				scaleY = pressScale
+			}
+			.clip(RoundedCornerShape(16.dp))
 			.clickable(
-				interactionSource = null,
-				indication = null,
+				interactionSource = interactionSource,
+				indication = LocalIndication.current,
 				enabled = enabled,
 				role = Role.RadioButton,
 				onClick = {
@@ -152,7 +177,8 @@ internal fun PreviewTile(
 					}
 					onClick()
 				},
-			),
+			)
+			.padding(vertical = 4.dp, horizontal = 2.dp),
 		horizontalAlignment = Alignment.CenterHorizontally,
 	) {
 		Box(
@@ -231,37 +257,189 @@ fun readerModePreviewOptions(labels: List<String>): List<PreviewOption> {
 	)
 }
 
-/** Follow system / Light / Dark as mini screens; [labels] in that order. */
+/** The four theme modes shown in Appearance settings (Chocola-style cookie icon tiles). */
+enum class ThemeModeChoice {
+	SYSTEM,
+	LIGHT,
+	DARK,
+	BLACK,
+}
+
+/**
+ * Chocola-inspired 4-option theme switcher adjusted to DropSauce's Material 3 Expressive surface:
+ * System, Light, Dark, and Black (AMOLED) shown as expressive scalloped cookie icon tiles.
+ */
 @Composable
-fun themePreviewOptions(labels: List<String>, amoled: Boolean): List<PreviewOption> {
-	val accent = MaterialTheme.colorScheme.primary
-	val lightBg = Color(0xFFF5F1F6)
-	val lightInk = Color(0xFF1D1B20)
-	val darkBg = if (amoled) Color.Black else Color(0xFF1D1B20)
-	val darkInk = Color(0xFFE6E0E9)
-	fun DrawScope.screen(bg: Color, ink: Color) {
-		drawRect(bg)
-		block(ink.copy(alpha = 0.85f), 0.16f, 0.14f, 0.34f, 0.07f)
-		block(ink.copy(alpha = 0.14f), 0.16f, 0.29f, 0.68f, 0.24f, radius = 0.07f)
-		block(ink.copy(alpha = 0.4f), 0.16f, 0.61f, 0.68f, 0.05f)
-		block(ink.copy(alpha = 0.4f), 0.16f, 0.71f, 0.42f, 0.05f)
-		block(accent, 0.58f, 0.81f, 0.26f, 0.1f, radius = 0.06f)
-	}
-	return listOf(
-		PreviewOption(labels[0]) {
-			screen(lightBg, lightInk)
-			// The dark half sits under a diagonal cut.
-			val half = Path().apply {
-				moveTo(size.width, 0f)
-				lineTo(size.width, size.height)
-				lineTo(0f, size.height)
-				close()
-			}
-			clipPath(half) { screen(darkBg, darkInk) }
-		},
-		PreviewOption(labels[1]) { screen(lightBg, lightInk) },
-		PreviewOption(labels[2]) { screen(darkBg, darkInk) },
+fun ThemeModePickerItem(
+	selected: ThemeModeChoice,
+	onSelected: (ThemeModeChoice) -> Unit,
+	modifier: Modifier = Modifier,
+	shape: Shape = MaterialTheme.shapes.medium,
+) {
+	val cs = MaterialTheme.colorScheme
+	val isSystemDark = isSystemInDarkTheme()
+	val lightTileBg = remember(cs.primary) { lerp(Color(0xFFECE6F0), cs.primary, 0.06f) }
+	val lightTileIcon = Color(0xFF1D1B20)
+	val darkTileBg = remember(cs.primary) { lerp(Color(0xFF2B2930), cs.primary, 0.07f) }
+	val darkTileIcon = Color(0xFFE6E0E9)
+
+	val options = listOf(
+		ThemeCookieOption(
+			choice = ThemeModeChoice.SYSTEM,
+			label = stringResource(R.string.follow_system),
+			icon = R.drawable.ic_theme_system,
+			containerColor = if (isSystemDark) darkTileBg else lightTileBg,
+			iconColor = if (isSystemDark) darkTileIcon else lightTileIcon,
+		),
+		ThemeCookieOption(
+			choice = ThemeModeChoice.LIGHT,
+			label = stringResource(R.string.light),
+			icon = R.drawable.ic_theme_light,
+			containerColor = lightTileBg,
+			iconColor = lightTileIcon,
+		),
+		ThemeCookieOption(
+			choice = ThemeModeChoice.DARK,
+			label = stringResource(R.string.dark),
+			icon = R.drawable.ic_theme_dark,
+			containerColor = darkTileBg,
+			iconColor = darkTileIcon,
+		),
+		ThemeCookieOption(
+			choice = ThemeModeChoice.BLACK,
+			label = stringResource(R.string.black_dark_theme),
+			icon = R.drawable.ic_theme_amoled,
+			containerColor = Color.Black,
+			iconColor = Color.White,
+		),
 	)
+
+	SettingsItem(
+		title = stringResource(R.string.theme),
+		modifier = modifier,
+		icon = R.drawable.ic_appearance,
+		shape = shape,
+		below = {
+			val haptic = rememberHapticEffect()
+			Row(
+				modifier = Modifier.fillMaxWidth(),
+				horizontalArrangement = Arrangement.spacedBy(6.dp),
+			) {
+				options.forEach { option ->
+					ThemeCookieTile(
+						option = option,
+						selected = option.choice == selected,
+						onClick = {
+							haptic(HapticEffect.CONFIRM)
+							onSelected(option.choice)
+						},
+						modifier = Modifier
+							.weight(1f, fill = false)
+							.widthIn(max = 104.dp),
+					)
+				}
+			}
+		},
+	)
+}
+
+private data class ThemeCookieOption(
+	val choice: ThemeModeChoice,
+	val label: String,
+	@DrawableRes val icon: Int,
+	val containerColor: Color,
+	val iconColor: Color,
+)
+
+@Composable
+private fun ThemeCookieTile(
+	option: ThemeCookieOption,
+	selected: Boolean,
+	onClick: () -> Unit,
+	modifier: Modifier = Modifier,
+) {
+	val cs = MaterialTheme.colorScheme
+	val motion = MaterialTheme.motionScheme
+	val cookieShape = MaterialShapes.Cookie9Sided.toShape()
+	val interactionSource = remember { MutableInteractionSource() }
+	val pressed by interactionSource.collectIsPressedAsState()
+	val scale by animateFloatAsState(
+		targetValue = when {
+			pressed -> 0.92f
+			selected -> 1.04f
+			else -> 1f
+		},
+		animationSpec = motion.fastSpatialSpec(),
+		label = "themeCookieScale",
+	)
+	val borderWidth by animateDpAsState(
+		targetValue = if (selected) 2.5.dp else 1.dp,
+		animationSpec = motion.fastSpatialSpec(),
+		label = "themeCookieBorderWidth",
+	)
+	val borderColor by animateColorAsState(
+		targetValue = if (selected) cs.primary else cs.outlineVariant.copy(alpha = 0.65f),
+		animationSpec = motion.fastEffectsSpec(),
+		label = "themeCookieBorderColor",
+	)
+	val labelColor by animateColorAsState(
+		targetValue = if (selected) cs.primary else cs.onSurfaceVariant,
+		animationSpec = motion.fastEffectsSpec(),
+		label = "themeCookieLabelColor",
+	)
+	val centerHolder = remember { arrayOf(Offset.Unspecified) }
+
+	Column(
+		modifier = modifier
+			.clip(RoundedCornerShape(16.dp))
+			.clickable(
+				interactionSource = interactionSource,
+				indication = LocalIndication.current,
+				role = Role.RadioButton,
+				onClick = {
+					val c = centerHolder[0]
+					if (c != Offset.Unspecified) {
+						ThemeSwitchCoverActivity.recordRevealOrigin(c.x, c.y)
+					}
+					onClick()
+				},
+			)
+			.padding(vertical = 8.dp, horizontal = 4.dp),
+		horizontalAlignment = Alignment.CenterHorizontally,
+	) {
+		Box(
+			modifier = Modifier
+				.size(56.dp)
+				.onGloballyPositioned { coords ->
+					centerHolder[0] = coords.boundsInWindow().center
+				}
+				.graphicsLayer {
+					scaleX = scale
+					scaleY = scale
+				}
+				.clip(cookieShape)
+				.background(option.containerColor)
+				.border(borderWidth.coerceAtLeast(1.dp), borderColor, cookieShape),
+			contentAlignment = Alignment.Center,
+		) {
+			Icon(
+				painter = painterResource(option.icon),
+				contentDescription = null,
+				tint = option.iconColor,
+				modifier = Modifier.size(24.dp),
+			)
+		}
+		Spacer(Modifier.height(8.dp))
+		Text(
+			text = option.label,
+			style = MaterialTheme.typography.labelMedium,
+			fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+			color = labelColor,
+			textAlign = TextAlign.Center,
+			maxLines = 1,
+			overflow = TextOverflow.Ellipsis,
+		)
+	}
 }
 
 /** List / Detailed list / Grid / Cover only as mini layouts; [labels] in that order. */

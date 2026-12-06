@@ -362,6 +362,11 @@
     <string name="sync_content_tracking">Tracking (MAL, AniList…)</string>
     <string name="sync_progress_from_tracking">Sync progress from tracking services</string>
     <string name="sync_progress_from_tracking_summary">When refreshing manga, advance local reading progress to match linked services</string>
+    <string name="tracker_title_language">Title language</string>
+    <string name="tracker_title_language_english">English</string>
+    <string name="tracker_title_language_romaji">Romanized</string>
+    <string name="tracker_title_language_native">Native</string>
+    <string name="tracker_title_language_default">Tracker default</string>
     <string name="tracking_progress_synced">Reading progress synced up to chapter %1$d</string>
     <string name="sync_content_stats">Reading statistics</string>
     <string name="sync_content_settings">Settings, sources &amp; extension stores</string>
@@ -1339,7 +1344,7 @@
     <string name="download_default_directory">Default directory for downloading manga</string>
     <string name="private_app_directory_warning">This directory with all data will be deleted if you uninstall the application</string>
     <string name="available_pattern">%1$s available</string>
-    <string name="manage_extensions">Manage extensions</string>
+    <string name="manage_extensions">Manage Extensions</string>
     <string name="manage_extensions_summary">Add, remove or update extensions</string>
     <string name="nsfw_filter">NSFW filter</string>
 	<string name="developer_testing_tools">Developer tools</string>

@@ -112,6 +112,12 @@ abstract class TrackLogsDao : MangaQueryBuilder.ConditionCallback {
 			"(SELECT source FROM manga WHERE manga.manga_id = track_logs.manga_id) = ${DatabaseUtils.sqlEscapeString(option.mangaSource.name)}"
 		}
 
+		is ListFilterOption.ExcludeSources -> if (option.sourceNames.isEmpty()) {
+			"1"
+		} else {
+			"(SELECT source FROM manga WHERE manga.manga_id = track_logs.manga_id) NOT IN (${option.sourceNames.joinToString(",") { DatabaseUtils.sqlEscapeString(it) }})"
+		}
+
 		else -> null
 	}
 }

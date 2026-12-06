@@ -76,8 +76,9 @@ import org.koitharu.kotatsu.settings.compose.ListSettingsItem
 import org.koitharu.kotatsu.settings.compose.MultiSelectSettingsItem
 import org.koitharu.kotatsu.settings.compose.NavigationSettingsItem
 import org.koitharu.kotatsu.settings.compose.PreviewChoiceSettingsItem
+import org.koitharu.kotatsu.settings.compose.ThemeModeChoice
+import org.koitharu.kotatsu.settings.compose.ThemeModePickerItem
 import org.koitharu.kotatsu.settings.compose.listModePreviewOptions
-import org.koitharu.kotatsu.settings.compose.themePreviewOptions
 import org.koitharu.kotatsu.settings.compose.SettingsGroup
 import org.koitharu.kotatsu.settings.compose.SettingsScaffold
 import org.koitharu.kotatsu.settings.compose.SliderSettingsItem
@@ -105,6 +106,7 @@ class AppearanceSettingsFragment : BaseComposeSettingsFragment(R.string.appearan
 	lateinit var appShortcutManager: AppShortcutManager
 
 	private var pendingProtectState: Boolean? = null
+	private var isHandlingThemeSwitch = false
 
 	// Mirror the legacy fragment behavior: color / AMOLED toggles must trigger an activity
 	// recreation so the new color scheme takes effect immediately.
@@ -123,8 +125,12 @@ class AppearanceSettingsFragment : BaseComposeSettingsFragment(R.string.appearan
 					AppIconManager.apply(context, settings)
 				}
 			}
+			AppSettings.KEY_THEME_AMOLED -> {
+				if (!isHandlingThemeSwitch) {
+					activityRecreationHandle.recreateAll()
+				}
+			}
 			AppSettings.KEY_COLOR_THEME,
-			AppSettings.KEY_THEME_AMOLED,
 			AppSettings.KEY_UI_SCALE -> {
 				activityRecreationHandle.recreateAll()
 			}
@@ -134,16 +140,38 @@ class AppearanceSettingsFragment : BaseComposeSettingsFragment(R.string.appearan
 		}
 	}
 
-	private fun onThemeSelected(value: String) {
-		val mode = value.toIntOrNull() ?: return
-		if (settings.theme == mode) return
-		val host = activity ?: run {
-			settings.setTheme(mode)
+	private fun onThemeChoiceSelected(choice: ThemeModeChoice) {
+		val targetMode = when (choice) {
+			ThemeModeChoice.SYSTEM -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+			ThemeModeChoice.LIGHT -> AppCompatDelegate.MODE_NIGHT_NO
+			ThemeModeChoice.DARK, ThemeModeChoice.BLACK -> AppCompatDelegate.MODE_NIGHT_YES
+		}
+		val targetAmoled = choice == ThemeModeChoice.BLACK
+		val modeChanged = settings.theme != targetMode
+		val amoledChanged = settings.isAmoledTheme != targetAmoled
+		if (!modeChanged && !amoledChanged) return
+		val applyPrefs = {
+			isHandlingThemeSwitch = true
+			try {
+				if (amoledChanged) settings.setAmoledTheme(targetAmoled)
+				if (modeChanged) settings.setTheme(targetMode)
+			} finally {
+				isHandlingThemeSwitch = false
+			}
+		}
+		val host = activity
+		if (host == null) {
+			applyPrefs()
+			if (amoledChanged) activityRecreationHandle.recreateAll()
 			return
 		}
-		ThemeSwitchCoverActivity.switchNightMode(host, mode) {
-			settings.setTheme(mode)
-		}
+		ThemeSwitchCoverActivity.switchTheme(
+			activity = host,
+			mode = targetMode,
+			needsRecreate = amoledChanged,
+			onBeforeApply = applyPrefs,
+			onRecreate = { activityRecreationHandle.recreateAll() },
+		)
 	}
 
 	override fun onCreateView(
@@ -156,7 +184,7 @@ class AppearanceSettingsFragment : BaseComposeSettingsFragment(R.string.appearan
 			DropSauceTheme {
 				AppearanceScreen(
 					dynamicShortcutsAvailable = appShortcutManager.isDynamicShortcutsAvailable(),
-					onThemeSelected = ::onThemeSelected,
+					onThemeChoiceSelected = ::onThemeChoiceSelected,
 					onOpenLocaleSettings = ::openSystemLocaleSettings,
 					onOpenDetailsAppearance = {
 						(activity as? SettingsActivity)?.openFragment(
@@ -261,7 +289,7 @@ class AppearanceSettingsFragment : BaseComposeSettingsFragment(R.string.appearan
 @Composable
 private fun AppearanceScreen(
 	dynamicShortcutsAvailable: Boolean,
-	onThemeSelected: (String) -> Unit,
+	onThemeChoiceSelected: (ThemeModeChoice) -> Unit,
 	onOpenLocaleSettings: () -> Unit,
 	onOpenDetailsAppearance: () -> Unit,
 	onOpenNavConfig: () -> Unit,
@@ -270,8 +298,6 @@ private fun AppearanceScreen(
 	val ctx = LocalContext.current
 
 	// Enum-backed array sources (top section only; below-the-fold sections load lazily in their items)
-	val themeEntries = remember { ctx.resources.getStringArray(R.array.themes).toList() }
-	val themeValues = remember { ctx.resources.getStringArray(R.array.values_theme).toList() }
 	val followSystemLabel = stringResource(R.string.follow_system)
 	val cachedLocales = remember { getCachedAppLocales(ctx) }
 	val localeEntries = remember(followSystemLabel, cachedLocales) {
@@ -284,7 +310,7 @@ private fun AppearanceScreen(
 	// Bound preferences
 	var colorScheme by rememberStringPref(AppSettings.KEY_COLOR_THEME, ColorScheme.default.name)
 	val theme by rememberStringPref(AppSettings.KEY_THEME, "-1")
-	var amoled by rememberBooleanPref(AppSettings.KEY_THEME_AMOLED, false)
+	val amoled by rememberBooleanPref(AppSettings.KEY_THEME_AMOLED, false)
 	var appIcon by rememberStringPref(AppSettings.KEY_APP_ICON, AppIcon.STATIC.name)
 	var uiScale by rememberIntPref(AppSettings.KEY_UI_SCALE, 100)
 	var hapticFeedback by rememberBooleanPref(AppSettings.KEY_HAPTIC_FEEDBACK, true)
@@ -329,31 +355,22 @@ private fun AppearanceScreen(
 		}
 		item { Spacer(Modifier.height(8.dp).fillMaxWidth()) }
 		item {
+			val selectedThemeChoice = when (theme.toIntOrNull()) {
+				AppCompatDelegate.MODE_NIGHT_NO -> ThemeModeChoice.LIGHT
+				AppCompatDelegate.MODE_NIGHT_YES -> if (amoled) ThemeModeChoice.BLACK else ThemeModeChoice.DARK
+				else -> ThemeModeChoice.SYSTEM
+			}
+			val isSystemDark = isSystemInDarkTheme()
+			val isDarkActive = when (selectedThemeChoice) {
+				ThemeModeChoice.DARK, ThemeModeChoice.BLACK -> true
+				ThemeModeChoice.LIGHT -> false
+				ThemeModeChoice.SYSTEM -> isSystemDark
+			}
 			SettingsGroup(title = "Theme") {
 				item { pos ->
-					PreviewChoiceSettingsItem(
-						title = stringResource(R.string.theme),
-						options = themePreviewOptions(themeEntries, amoled),
-						selectedIndex = themeValues.indexOf(theme),
-						onSelected = { onThemeSelected(themeValues[it]) },
-						icon = R.drawable.ic_appearance,
-						shape = pos.shape,
-					)
-				}
-				item { pos ->
-					val isSystemDark = isSystemInDarkTheme()
-					val isDarkActive = when (theme.toIntOrNull()) {
-						AppCompatDelegate.MODE_NIGHT_YES -> true
-						AppCompatDelegate.MODE_NIGHT_NO -> false
-						else -> isSystemDark
-					}
-					SwitchSettingsItem(
-						title = stringResource(R.string.black_dark_theme),
-						subtitle = stringResource(R.string.black_dark_theme_summary),
-						checked = amoled,
-						onCheckedChange = { amoled = it },
-						icon = R.drawable.ic_eye_off,
-						enabled = isDarkActive,
+					ThemeModePickerItem(
+						selected = selectedThemeChoice,
+						onSelected = onThemeChoiceSelected,
 						shape = pos.shape,
 					)
 				}
@@ -379,7 +396,7 @@ private fun AppearanceScreen(
 							AppIconPicker(
 								selected = appIcon,
 								scheme = ColorScheme.entries.find { it.name == colorScheme } ?: ColorScheme.default,
-								isDark = isSystemInDarkTheme(),
+								isDark = isDarkActive,
 								isOled = amoled,
 								onSelect = { appIcon = it },
 							)

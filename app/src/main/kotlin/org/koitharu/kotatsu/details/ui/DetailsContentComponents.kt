@@ -4,6 +4,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
@@ -176,9 +177,10 @@ internal fun DescriptionCard(
 		Box(
 			modifier = Modifier
 				.fillMaxWidth()
+				.clip(RoundedCornerShape(12.dp))
 				.combinedClickable(
 					enabled = text.isNotEmpty(),
-					indication = null,
+					indication = LocalIndication.current,
 					interactionSource = remember { MutableInteractionSource() },
 					onLongClick = {
 						haptic.performHapticFeedback(HapticFeedbackType.LongPress)

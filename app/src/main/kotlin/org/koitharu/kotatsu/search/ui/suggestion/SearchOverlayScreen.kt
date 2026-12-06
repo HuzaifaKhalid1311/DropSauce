@@ -148,6 +148,7 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.getSummary
@@ -157,6 +158,7 @@ import org.koitharu.kotatsu.core.ui.compose.RowActionButton
 import org.koitharu.kotatsu.core.ui.compose.topBarIconColor
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
+import org.koitharu.kotatsu.core.util.ext.coverCrossfade
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
 import org.koitharu.kotatsu.core.util.ext.stableMangaCoverKey
@@ -250,6 +252,9 @@ fun SearchOverlayScreen(
 	val scope = rememberCoroutineScope()
 
 	val openProgress = remember { Animatable(0f) }
+	// Separate, gentler clock for the background reveal so the search pill can glide snappily
+	// while the backdrop unfolds and fades smoothly instead of flashing opaque all at once.
+	val bgReveal = remember { Animatable(0f) }
 	var isRendered by remember { mutableStateOf(false) }
 	var isMorphVisible by remember { mutableStateOf(false) }
 	var isClosing by remember { mutableStateOf(false) }
@@ -278,10 +283,20 @@ fun SearchOverlayScreen(
 			withFrameNanos { }
 			isMorphVisible = true
 			onMorphVisibleChanged(true)
-			openProgress.animateTo(
-				targetValue = 1f,
-				animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
-			)
+			coroutineScope {
+				launch {
+					openProgress.animateTo(
+						targetValue = 1f,
+						animationSpec = tween(durationMillis = 320, easing = EmphasizedDecelerate),
+					)
+				}
+				launch {
+					bgReveal.animateTo(
+						targetValue = 1f,
+						animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing),
+					)
+				}
+			}
 			actions.onOpenFinished()
 			if (emptyUiState.selectedTags.isEmpty()) {
 				runCatching { focusRequester.requestFocus() }
@@ -291,10 +306,20 @@ fun SearchOverlayScreen(
 			isClosing = true
 			keyboardController?.hide()
 			focusManager.clearFocus(force = true)
-			openProgress.animateTo(
-				targetValue = 0f,
-				animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
-			)
+			coroutineScope {
+				launch {
+					openProgress.animateTo(
+						targetValue = 0f,
+						animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+					)
+				}
+				launch {
+					bgReveal.animateTo(
+						targetValue = 0f,
+						animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
+					)
+				}
+			}
 			backProgress.snapTo(0f)
 			isMorphVisible = false
 			onMorphVisibleChanged(false)
@@ -408,15 +433,50 @@ fun SearchOverlayScreen(
 
 		val bgColor = colors.background
 		val pillColor = colors.surfaceContainer
+		val startBgCornerPx = with(density) { 28.dp.toPx() }
 
-		// Layer 1 & 2a: Pure GPU Canvas smoothly dissolving the full-screen background while
-		// expanding the hero search pill from the exact inactive pill rect — zero clip, zero stutter.
+		// Layer 1 & 2a: Pure GPU Canvas — a gentle scrim softens the home screen while the search
+		// background blooms smoothly out from the tapped pill into the full viewport, and the hero
+		// search pill glides into the active bar position.
 		Canvas(modifier = Modifier.fillMaxSize()) {
 			if (!isMorphVisible) return@Canvas
 			val p = openProgress.value.coerceIn(0f, 1f)
+			val b = bgReveal.value.coerceIn(0f, 1f)
+			// Hermite smoothstep eliminates the sudden jump at frame 1 and the abrupt snap at completion.
+			val smoothB = b * b * (3f - 2f * b)
 
-			val bgAlpha = (p / 0.72f).coerceIn(0f, 1f)
-			drawRect(color = bgColor.copy(alpha = bgAlpha))
+			// 1. Soft full-screen backdrop veil so the home content recedes gradually behind the bloom.
+			val veilAlpha = smoothB * 0.42f
+			if (veilAlpha > 0.001f) {
+				drawRect(color = bgColor.copy(alpha = veilAlpha))
+			}
+
+			// 2. Expanding surface container blooming outward from around the search pill to full screen.
+			val expandT = (b / 0.88f).coerceIn(0f, 1f)
+			val easedExpand = 1f - (1f - expandT) * (1f - expandT) * (1f - expandT)
+			val sheetLeft = lerpFloat(startPillLeft, 0f, easedExpand)
+			val sheetTop = lerpFloat(startPillTop, 0f, easedExpand)
+			val sheetRight = lerpFloat(startPillRight, size.width, easedExpand)
+			val sheetBottom = lerpFloat(startPillBottom, size.height, easedExpand)
+			val sheetRadius = lerpFloat(startBgCornerPx, 0f, easedExpand)
+			val sheetAlpha = (smoothB / 0.92f).coerceIn(0f, 1f)
+			if (sheetAlpha > 0.001f) {
+				drawRoundRect(
+					color = bgColor.copy(alpha = sheetAlpha),
+					topLeft = Offset(sheetLeft, sheetTop),
+					size = Size(
+						(sheetRight - sheetLeft).coerceAtLeast(0f),
+						(sheetBottom - sheetTop).coerceAtLeast(0f),
+					),
+					cornerRadius = CornerRadius(sheetRadius, sheetRadius),
+				)
+			}
+
+			// 3. Final full-bleed fill at rest so corners are guaranteed 100% opaque.
+			if (smoothB > 0.85f) {
+				val tailAlpha = ((smoothB - 0.85f) / 0.15f).coerceIn(0f, 1f)
+				drawRect(color = bgColor.copy(alpha = tailAlpha))
+			}
 
 			val pillLeft = lerpFloat(startPillLeft, targetPillLeft, p)
 			val pillTop = lerpFloat(startPillTop, targetPillTop, p)
@@ -547,15 +607,15 @@ fun SearchOverlayScreen(
 						},
 				)
 
-				// Content below the search bar fades & glides in cleanly as the screen dissolves.
+				// Content below the search bar fades & glides in cleanly as the background finishes opening.
 				Box(
 					modifier = Modifier
 						.weight(1f)
 						.fillMaxWidth()
 						.graphicsLayer {
-							val p = openProgress.value.coerceIn(0f, 1f)
-							alpha = ((p - 0.30f) / 0.70f).coerceIn(0f, 1f)
-							translationY = (1f - p) * contentRisePx
+							val b = bgReveal.value.coerceIn(0f, 1f)
+							alpha = ((b - 0.35f) / 0.65f).coerceIn(0f, 1f)
+							translationY = (1f - b) * contentRisePx
 						},
 				) {
 					val hasSelectedGenres = !isTyping && emptyUiState.selectedTags.isNotEmpty()
@@ -1653,7 +1713,7 @@ private fun SuggestionMangaCard(
 			.background(colors.surfaceContainer)
 			.clickable(
 				interactionSource = interactionSource,
-				indication = LocalIndication.current,
+				indication = ripple(color = Color.White),
 				onClick = onClick,
 			),
 	) {
@@ -1664,6 +1724,7 @@ private fun SuggestionMangaCard(
 					.size(coverWidthPx, coverHeightPx)
 					.mangaSourceExtra(manga.source)
 					.stableMangaCoverKey(manga, manga.coverUrl)
+					.coverCrossfade(context)
 					.build()
 			},
 			imageLoader = imageLoader,

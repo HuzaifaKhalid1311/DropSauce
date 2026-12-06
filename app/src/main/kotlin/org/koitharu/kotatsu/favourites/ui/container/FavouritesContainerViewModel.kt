@@ -64,8 +64,16 @@ class FavouritesContainerViewModel @Inject constructor(
 		.withErrorHandling()
 		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, null)
 
-	private val categoryCountsFlow = settings.observeAsFlow(AppSettings.KEY_CONTENT_FILTER) { isNsfwContentDisabled }
-		.flatMapLatest { skipNsfw -> favouritesRepository.observeLibraryCategoryCounts(skipNsfw) }
+	private val categoryCountsFlow = combine(
+		settings.observeAsFlow(AppSettings.KEY_CONTENT_FILTER) { contentFilter },
+		settings.observeAsFlow(AppSettings.KEY_MIXED_SOURCE_NAMES) { mixedSourceNames },
+	) { filter, mixedSources ->
+		val skipNsfw = filter < org.koitharu.kotatsu.core.model.ContentWarning.NSFW
+		val excluded = if (filter == org.koitharu.kotatsu.core.model.ContentWarning.SAFE) mixedSources else emptySet()
+		skipNsfw to excluded
+	}.flatMapLatest { (skipNsfw, excluded) ->
+		favouritesRepository.observeLibraryCategoryCounts(skipNsfw, excluded)
+	}
 		.withErrorHandling()
 		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, emptyMap())
 
