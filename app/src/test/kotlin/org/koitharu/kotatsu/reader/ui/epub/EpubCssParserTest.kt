@@ -159,4 +159,12 @@ class EpubCssParserTest {
 			}
 		}
 	}
+
+	@Test
+	fun `fitImageSize shrinks oversized photos proportionally without upscaling`() {
+		assertEquals(400 to 600, fitImageSize(400, 600, maxWidth = 800, maxHeight = 1000))
+		assertEquals(300 to 450, fitImageSize(600, 900, maxWidth = 800, maxHeight = 450))
+		assertEquals(400 to 600, fitImageSize(800, 1200, maxWidth = 400, maxHeight = 1000))
+		assertEquals(400 to 600, fitImageSize(800, 1200, maxWidth = 400, maxHeight = 0))
+	}
 }

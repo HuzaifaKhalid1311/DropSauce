@@ -498,6 +498,7 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		if (first != null && childTop != null) {
 			manager.scrollToPositionWithOffset(first, childTop - height)
 		}
+		if (isPagedMode && pagerView != null) scheduleReflow()
 	}
 
 	override suspend fun onPagesChanged(pages: List<ReaderPage>, pendingState: ReaderState?) {
@@ -1043,8 +1044,8 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 
 	private fun renderPaged(container: FrameLayout, locator: Locator, pageInChapter: Int? = null) {
 		val generation = ++renderGeneration
-		val key = "${container.width}:${container.height}:$effectiveFontSize:${readerTypeface.hashCode()}:" +
-			"${settings.epubCustomFontRevision}:" +
+		val key = "${container.width}:${container.height}:$verticalTopPaddingPx:$verticalBottomPaddingPx:" +
+			"$effectiveFontSize:${readerTypeface.hashCode()}:${settings.epubCustomFontRevision}:" +
 			"$effectiveLineHeight:$effectiveParagraphSpacing:$effectiveHorizontalPadding:$effectiveVerticalPadding:" +
 			"$effectiveTextAlign:${settings.epubReadingMode}:${settings.isEpubRtl}:${settings.isEpubPublisherStyleEnabled}:" +
 			"${settings.isEpubBionicReadingEnabled}"
@@ -1160,7 +1161,10 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		}
 	}
 
-	private fun captureStyleSpec(availWidthPx: Int): StyleSpec = StyleSpec(
+	private fun captureStyleSpec(
+		availWidthPx: Int,
+		maxImageHeightPx: Int = currentPagedTextHeightPx(),
+	): StyleSpec = StyleSpec(
 		publisherStyle = settings.isEpubPublisherStyleEnabled,
 		lineHeight = effectiveLineHeight,
 		paragraphSpacing = effectiveParagraphSpacing,
@@ -1170,27 +1174,29 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		highlights = highlights,
 		density = resources.displayMetrics.density,
 		availWidthPx = availWidthPx.coerceAtLeast(0),
+		maxImageHeightPx = maxImageHeightPx.coerceAtLeast(0),
 	)
 
 	private fun capturePaginateSpec(viewWidth: Int, viewHeight: Int): PaginateSpec {
 		val metrics = resources.displayMetrics
 		val density = metrics.density
-		val horizontal = (effectiveHorizontalPadding * density).toInt().coerceAtLeast(1)
+		val horizontal = (effectiveHorizontalPadding * density).toInt()
 		val availWidth = (viewWidth - horizontal * 2).coerceAtLeast(1)
+		val scaledTextPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 16f, metrics) *
+			effectiveFontSize / 100f
+		val tf = readerTypeface
+		val pageHeight = pagedTextHeight(viewHeight, verticalTopPaddingPx, verticalBottomPaddingPx, scaledTextPx, tf)
 		return PaginateSpec(
-			viewHeight = viewHeight,
+			pageHeight = pageHeight,
 			availWidth = availWidth,
-			scaledTextPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 16f, metrics) *
-				effectiveFontSize / 100f,
-			verticalTopPx = verticalTopPaddingPx,
-			verticalBottomPx = verticalBottomPaddingPx,
+			scaledTextPx = scaledTextPx,
 			foregroundColor = foregroundColor,
-			typeface = readerTypeface,
+			typeface = tf,
 			lineHeight = effectiveLineHeight,
 			textAlignment = textAlignment,
 			effectiveTextAlign = effectiveTextAlign,
 			isRtl = isRtlPagedMode,
-			styleSpec = captureStyleSpec(availWidth),
+			styleSpec = captureStyleSpec(availWidth, maxImageHeightPx = pageHeight),
 		)
 	}
 
@@ -1203,6 +1209,34 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		return (viewport - 2 * (effectiveHorizontalPadding * density).toInt()).coerceAtLeast(1)
 	}
 
+	private fun currentPagedTextHeightPx(): Int {
+		if (!isPagedMode) return 0
+		val metrics = resources.displayMetrics
+		val viewportHeight = pagerView?.height?.takeIf { it > 0 }
+			?: viewBinding?.readerContainer?.height?.takeIf { it > 0 }
+			?: metrics.heightPixels
+		val scaledTextPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 16f, metrics) *
+			effectiveFontSize / 100f
+		return pagedTextHeight(viewportHeight, verticalTopPaddingPx, verticalBottomPaddingPx, scaledTextPx, readerTypeface)
+	}
+
+	private fun pagedTextHeight(
+		viewHeight: Int,
+		verticalTopPx: Int,
+		verticalBottomPx: Int,
+		textSizePx: Float,
+		typeface: Typeface,
+	): Int {
+		val paint = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply {
+			textSize = textSizePx
+			this.typeface = typeface
+		}
+		val fm = paint.fontMetricsInt
+		// Sliced pages regain top/bottom font padding (and a heading at the top can be taller).
+		val padAllowance = ceil(((fm.ascent - fm.top).coerceAtLeast(0) + (fm.bottom - fm.descent).coerceAtLeast(0)) * 1.5f).toInt()
+		return (viewHeight - verticalTopPx - verticalBottomPx - padAllowance).coerceAtLeast(1)
+	}
+
 	private fun paginate(spec: PaginateSpec, range: IntRange): List<NativePage> {
 		// Callers load [range] on IO and snapshot [spec] on Main first - safe for Dispatchers.Default.
 		val paint = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply {
@@ -1210,10 +1244,7 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 			textSize = spec.scaledTextPx
 			typeface = spec.typeface
 		}
-		// A page fragment gets its own font padding when rendered. Reserving one line prevents the
-		// final baseline from being clipped when the vertical margins leave a tight viewport.
-		val bottomSafety = ceil(paint.fontSpacing * spec.lineHeight / 100f).toInt()
-		val height = (spec.viewHeight - spec.verticalTopPx - spec.verticalBottomPx - bottomSafety).coerceAtLeast(1)
+		val height = spec.pageHeight
 		val result = ArrayList<NativePage>()
 		range.forEach { chapterIndex ->
 			val chapterText = styledChapterText(chapterIndex, spec.styleSpec)
@@ -1222,16 +1253,25 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 				.setTextDirection(if (spec.isRtl) TextDirectionHeuristics.RTL else TextDirectionHeuristics.FIRSTSTRONG_LTR)
 				.setIncludePad(true)
 				.setLineSpacing(0f, spec.lineHeight / 100f)
+				.setBreakStrategy(Layout.BREAK_STRATEGY_HIGH_QUALITY)
+				.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE)
 				.apply {
+					if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+						setUseLineSpacingFromFallbacks(true)
+					}
 					if (spec.effectiveTextAlign == "justify") {
 						enableInterWordJustificationCompat()
 					}
 				}.build()
 			var start = 0
 			while (start < chapterText.length) {
-				val firstLine = layout.getLineForOffset(start)
-				val bottom = (layout.getLineTop(firstLine) + height).coerceAtMost(layout.height)
-				val lastLine = layout.getLineForVertical((bottom - 1).coerceAtLeast(0))
+				val visibleStart = (start until chapterText.length).firstOrNull { !chapterText[it].isWhitespace() } ?: start
+				val firstLine = layout.getLineForOffset(visibleStart)
+				val limit = layout.getLineTop(firstLine) + height
+				var lastLine = layout.getLineForVertical((limit - 1).coerceIn(0, (layout.height - 1).coerceAtLeast(0)))
+				while (lastLine > firstLine && layout.getLineBottom(lastLine) > limit) {
+					lastLine--
+				}
 				val end = layout.getLineEnd(lastLine).coerceAtLeast(start + 1).coerceAtMost(chapterText.length)
 				result += NativePage(chapterIndex, start, end)
 				start = end
@@ -1251,6 +1291,7 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 
 	private fun createTextView(parent: ViewGroup, paged: Boolean): TextView = EpubSelectableTextView(parent.context).apply {
 		layoutParams = if (paged) ViewGroup.LayoutParams(-1, -1) else ViewGroup.LayoutParams(-1, -2)
+		lockScroll = paged
 		applyTextStyle(this, paged)
 		setTextIsSelectable(true)
 		setTag(R.id.tag_epub_selectable_text, true)
@@ -1264,12 +1305,13 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		val chapter = chapters[chapterIndex]
 		val content = chapter.content ?: return EMPTY_CHAPTER_TEXT
 		val hasTables = content.getSpans(0, content.length, TableTabStopsSpan::class.java).isNotEmpty()
-		val standaloneImages = content.getSpans(0, content.length, ThemedImageSpan::class.java)
-			.filter { it.standalone }
-		val widthKey = if (hasTables) spec.availWidthPx else 0
-		val lineHeightKey = if (standaloneImages.isNotEmpty()) spec.lineHeight else 0
+		val images = content.getSpans(0, content.length, ThemedImageSpan::class.java)
+		val hasStandaloneImages = images.any { it.standalone }
+		val widthKey = if (hasTables || images.isNotEmpty()) spec.availWidthPx else 0
+		val imageHeightKey = if (images.isNotEmpty()) spec.maxImageHeightPx else 0
+		val lineHeightKey = if (hasStandaloneImages) spec.lineHeight else 0
 		val key = "${spec.publisherStyle}:${spec.paragraphSpacing}:" +
-			"${spec.bionicReading}:${spec.highlightColor}:${spec.highlightsRevision}:$widthKey:$lineHeightKey"
+			"${spec.bionicReading}:${spec.highlightColor}:${spec.highlightsRevision}:$widthKey:$imageHeightKey:$lineHeightKey"
 		chapter.styledCache?.takeIf { it.source === content && it.key == key }?.let { return it.text }
 		val text = SpannableString(content)
 		text.getSpans(0, text.length, ForegroundColorSpan::class.java).forEach(text::removeSpan)
@@ -1290,15 +1332,28 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 				}
 			}
 		}
-		if (standaloneImages.isNotEmpty()) {
+		if (images.isNotEmpty()) {
 			val lineSpacingMult = spec.lineHeight / 100f
-			for (img in standaloneImages) {
+			val boxPadPx = (28f * spec.density).roundToInt()
+			for (img in text.getSpans(0, text.length, ThemedImageSpan::class.java)) {
 				val s = text.getSpanStart(img)
 				val e = text.getSpanEnd(img)
-				val h = img.drawable.bounds.height()
-				if (s >= 0 && e > s && h > 0) {
+				if (s < 0 || e <= s) continue
+				val maxH = if (spec.maxImageHeightPx > 0) {
+					val insideBox = text.getSpans(s, e, BoxSpan::class.java).isNotEmpty()
+					if (insideBox) (spec.maxImageHeightPx - boxPadPx).coerceAtLeast(1) else spec.maxImageHeightPx
+				} else {
+					0
+				}
+				val (fitW, fitH) = fitImageSize(img.displayWidth, img.displayHeight, spec.availWidthPx, maxH)
+				if (fitW != img.displayWidth || fitH != img.displayHeight) {
+					val flags = text.getSpanFlags(img)
+					text.removeSpan(img)
+					text.setSpan(img.resized(fitW, fitH), s, e, flags)
+				}
+				if (img.standalone && fitH > 0) {
 					text.setSpan(
-						ImageLineHeightSpan(h, lineSpacingMult),
+						ImageLineHeightSpan(fitH, lineSpacingMult),
 						s,
 						e,
 						Spanned.SPAN_EXCLUSIVE_EXCLUSIVE or Spanned.SPAN_PRIORITY,
@@ -1358,6 +1413,11 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		typeface = readerTypeface
 		setLineSpacing(0f, effectiveLineHeight / 100f)
 		includeFontPadding = true
+		breakStrategy = Layout.BREAK_STRATEGY_HIGH_QUALITY
+		hyphenationFrequency = Layout.HYPHENATION_FREQUENCY_NONE
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+			isFallbackLineSpacing = true
+		}
 		applyTextAlignment(this)
 		val density = resources.displayMetrics.density
 		val h = (effectiveHorizontalPadding * density).toInt()
@@ -2067,9 +2127,11 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 			holder as TextHolder
 			val chapterText = styledChapterText(page.chapter)
 			val visibleStart = (page.start until page.end).firstOrNull { !chapterText[it].isWhitespace() } ?: page.end
+			var visibleEnd = page.end
+			while (visibleEnd > visibleStart && chapterText[visibleEnd - 1].isWhitespace()) visibleEnd--
 			applyTextStyle(holder.text, true)
 			holder.text.tag = TextLocation(page.chapter, visibleStart)
-			holder.text.text = sliceForPage(chapterText, visibleStart, page.end)
+			holder.text.text = sliceForPage(chapterText, visibleStart, visibleEnd)
 		}
 	}
 
@@ -2153,6 +2215,7 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 	private class EpubSelectableTextView(context: Context) : AppCompatTextView(
 		ContextThemeWrapper(context, R.style.ThemeOverlay_Kotatsu_EpubSelectableText),
 	) {
+		var lockScroll = false
 		private val selectionBackgroundColor = highlightColor
 		private var selectionBackgroundSpan: SelectionBackgroundSpan? = null
 		private var suppressDoubleTap = false
@@ -2182,6 +2245,14 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 				setTextSelectHandleRight(createSelectionHandle())
 				setTextSelectHandle(createSelectionHandle())
 			}
+		}
+
+		override fun scrollTo(x: Int, y: Int) {
+			if (lockScroll) {
+				if (scrollX != 0 || scrollY != 0) super.scrollTo(0, 0)
+				return
+			}
+			super.scrollTo(x, y)
 		}
 
 		fun activeLayout(): Layout? = compatJustifiedLayout() ?: layout
@@ -2386,13 +2457,12 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		val highlights: List<Bookmark>,
 		val density: Float,
 		val availWidthPx: Int,
+		val maxImageHeightPx: Int,
 	)
 	private data class PaginateSpec(
-		val viewHeight: Int,
+		val pageHeight: Int,
 		val availWidth: Int,
 		val scaledTextPx: Float,
-		val verticalTopPx: Int,
-		val verticalBottomPx: Int,
 		val foregroundColor: Int,
 		val typeface: Typeface,
 		val lineHeight: Int,

@@ -155,9 +155,30 @@ internal class ThemedImageSpan(
 	drawable: Drawable,
 	private val tintWithTextColor: Boolean,
 	val standalone: Boolean = false,
+	val displayWidth: Int = drawable.bounds.width(),
+	val displayHeight: Int = drawable.bounds.height(),
 ) : ImageSpan(drawable, ALIGN_BOTTOM) {
 	private var lastTintColor: Int = Color.TRANSPARENT
 	private var cachedFilter: PorterDuffColorFilter? = null
+
+	fun resized(width: Int, height: Int): ThemedImageSpan =
+		ThemedImageSpan(drawable, tintWithTextColor, standalone, width, height)
+
+	override fun getSize(
+		paint: Paint,
+		text: CharSequence,
+		start: Int,
+		end: Int,
+		fm: Paint.FontMetricsInt?,
+	): Int {
+		if (fm != null) {
+			fm.ascent = -displayHeight
+			fm.descent = 0
+			fm.top = fm.ascent
+			fm.bottom = 0
+		}
+		return displayWidth
+	}
 
 	override fun draw(
 		canvas: Canvas,
@@ -171,6 +192,10 @@ internal class ThemedImageSpan(
 		paint: Paint,
 	) {
 		val d = drawable
+		val bounds = d.bounds
+		val srcW = bounds.width()
+		val srcH = bounds.height()
+		if (srcW <= 0 || srcH <= 0 || displayWidth <= 0 || displayHeight <= 0) return
 		if (tintWithTextColor) {
 			val color = paint.color
 			if (cachedFilter == null || lastTintColor != color) {
@@ -179,22 +204,35 @@ internal class ThemedImageSpan(
 			}
 			d.colorFilter = cachedFilter
 		}
-		val bounds = d.bounds
-		val h = bounds.height()
 		val transY = if (standalone) {
-			top + ((bottom - top - h) / 2).coerceAtLeast(0) - bounds.top
+			top + ((bottom - top - displayHeight) / 2).coerceAtLeast(0)
 		} else {
 			val fm = paint.fontMetricsInt
-			if (h <= fm.descent - fm.ascent) {
-				y + (fm.ascent + fm.descent - h) / 2 - bounds.top
+			if (displayHeight <= fm.descent - fm.ascent) {
+				y + (fm.ascent + fm.descent - displayHeight) / 2
 			} else {
-				y - bounds.bottom
+				y - displayHeight
 			}
 		}
 		canvas.withTranslation(x, transY.toFloat()) {
+			if (displayWidth != srcW || displayHeight != srcH) {
+				scale(displayWidth / srcW.toFloat(), displayHeight / srcH.toFloat())
+			}
+			if (bounds.left != 0 || bounds.top != 0) {
+				translate(-bounds.left.toFloat(), -bounds.top.toFloat())
+			}
 			d.draw(this)
 		}
 	}
+}
+
+internal fun fitImageSize(width: Int, height: Int, maxWidth: Int, maxHeight: Int): Pair<Int, Int> {
+	if (width <= 0 || height <= 0) return width to height
+	var scale = 1f
+	if (maxWidth > 0 && width > maxWidth) scale = minOf(scale, maxWidth / width.toFloat())
+	if (maxHeight > 0 && height > maxHeight) scale = minOf(scale, maxHeight / height.toFloat())
+	if (scale >= 1f) return width to height
+	return (width * scale).roundToInt().coerceAtLeast(1) to (height * scale).roundToInt().coerceAtLeast(1)
 }
 
 /**
@@ -457,11 +495,13 @@ internal fun drawBoxes(
 			val x1 = if (insideCard) boxLeft else leftEdge
 			val x2 = if (insideCard) boxRight else rightEdge
 			val rowInkBottom = padTop + layout.getLineBaseline(lastLine) + baseFm.descent
+			val lineBottom = padTop + layout.getLineBottom(lastLine)
 			val y = if (lastLine + 1 < layout.lineCount) {
 				val nextInkTop = padTop + layout.getLineBaseline(lastLine + 1) + baseFm.ascent
-				((rowInkBottom + nextInkTop) / 2f).coerceIn(rowInkBottom, padTop + layout.getLineBottom(lastLine))
+				val minY = minOf(rowInkBottom, lineBottom)
+				((rowInkBottom + nextInkTop) / 2f).coerceIn(minY, lineBottom)
 			} else {
-				padTop + layout.getLineBottom(lastLine) - 0.5f * density
+				lineBottom - 0.5f * density
 			}
 			rect.set(x1, y - density, x2, y + density)
 			@Suppress("DEPRECATION")
@@ -496,5 +536,6 @@ private fun trimmedLineBottom(
 	val rawBelow = (lineBottom - baseline).coerceAtLeast(0f)
 	val mult = lineSpacingMult.coerceAtLeast(1f)
 	val unspacedBelow = (rawBelow - rawAbove * (mult - 1f) - lineSpacingExtra) / mult
-	return baseline + unspacedBelow.coerceIn(baseDescent + minExtraPx, rawBelow)
+	val minBelow = minOf(baseDescent + minExtraPx, rawBelow)
+	return baseline + unspacedBelow.coerceIn(minBelow, rawBelow)
 }
