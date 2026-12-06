@@ -404,38 +404,29 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 	}
 
 	private fun prepareBook(manga: Manga, source: List<MangaChapter>): PreparedBook {
+		val contentsByArchive = HashMap<File, Set<String>>()
 		val items = source.map { chapter ->
-			ReaderChapter(
-				id = chapter.id,
-				title = chapter.title.orEmpty(),
-				url = chapter.url,
-			)
-		}
-		val archives = HashMap<File, ZipFile>()
-		try {
-			items.mapNotNull { it.url.toUri().takeIf { u -> u.isZipUri() }?.let { u -> File(u.schemeSpecificPart) } }
-				.distinct()
-				.forEach { file ->
-					try { archives[file] = ZipFile(file) } catch (_: java.io.IOException) { /* Retry when this chapter is opened. */ }
-				}
-		} catch (error: Throwable) {
-			archives.values.forEach(ZipFile::close)
-			throw error
-		}
-		val tocEntries = archives.mapValues { (_, zip) -> PublisherTocPages.entries(zip) }
-		items.forEach { chapter ->
 			val uri = chapter.url.toUri()
-			if (uri.isZipUri()) {
-				chapter.isTableOfContents = uri.fragment.orEmpty().trimStart('/') in
-					(tocEntries[File(uri.schemeSpecificPart)] ?: emptySet())
-			}
+			val isContents = if (uri.isZipUri()) {
+				val file = File(uri.schemeSpecificPart)
+				val entries = contentsByArchive.getOrPut(file) {
+					try {
+						ZipFile(file).use(PublisherTocPages::entries)
+					} catch (_: java.io.IOException) {
+						// Keep unreadable chapters in reading order so opening one can be retried.
+						emptySet()
+					}
+				}
+				uri.fragment.orEmpty().trimStart('/') in entries
+			} else false
+			ReaderChapter(chapter.id, chapter.title.orEmpty(), chapter.url, isContents)
 		}
 		val repository = if (manga.source.isNovelSource) {
 			mangaRepositoryFactory.create(manga.source)
 		} else {
 			null
 		}
-		return PreparedBook(items, HybridContentSource(archives, repository, source))
+		return PreparedBook(items, HybridContentSource(repository, source))
 	}
 
 	// Parse the exact native text without decoding images; only nearby chapter
@@ -1294,22 +1285,22 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		val title: String,
 		/** Local EPUB: `file:/path/book.epub#OEBPS/ch01.xhtml`. Remote text source: the chapter path. */
 		val url: String,
+		val isTableOfContents: Boolean,
 	) {
 		@Volatile
 		var htmlTextLength: Int? = null
-		var isTableOfContents: Boolean = false
 	}
 
 	private class HybridContentSource(
-		private val archives: MutableMap<File, ZipFile>,
 		private val repository: MangaRepository?,
 		chapters: List<MangaChapter>,
 	) : Closeable {
 
 		val hasRemote: Boolean get() = repository != null
+		private val archives = HashMap<File, ZipFile>()
 		private val lock = Any()
 		private var closed = false
-		private val byUrl = chapters.associateBy { it.url }
+		private val byUrl = if (repository == null) emptyMap() else chapters.associateBy { it.url }
 		private val rawCache = object : android.util.LruCache<String, String>(8 * 1024 * 1024) {
 			override fun sizeOf(key: String, value: String): Int = value.length * 2
 		}
