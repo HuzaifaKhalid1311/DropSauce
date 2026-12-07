@@ -15,13 +15,11 @@ import org.koitharu.kotatsu.BuildConfig
 import org.koitharu.kotatsu.core.logs.RecordingHttpLogInterceptor
 import org.koitharu.kotatsu.core.network.cookies.AndroidCookieJar
 import org.koitharu.kotatsu.core.network.cookies.MutableCookieJar
-import org.koitharu.kotatsu.core.network.cookies.PreferencesCookieJar
 import org.koitharu.kotatsu.core.network.imageproxy.ImageProxyInterceptor
 import org.koitharu.kotatsu.core.network.imageproxy.RealImageProxyInterceptor
 import org.koitharu.kotatsu.core.network.proxy.ProxyProvider
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.util.ext.assertNotInMainThread
-import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.local.data.LocalStorageManager
 import java.util.concurrent.TimeUnit
 import javax.inject.Provider
@@ -42,14 +40,8 @@ interface NetworkModule {
 		@Provides
 		@Singleton
 		fun provideCookieJar(
-			@ApplicationContext context: Context
-		): MutableCookieJar = runCatching {
-			AndroidCookieJar()
-		}.getOrElse { e ->
-			e.printStackTraceDebug()
-			// WebView is not available
-			PreferencesCookieJar(context)
-		}
+			@ApplicationContext context: Context,
+		): MutableCookieJar = AndroidCookieJar(context)
 
 		@Provides
 		@Singleton

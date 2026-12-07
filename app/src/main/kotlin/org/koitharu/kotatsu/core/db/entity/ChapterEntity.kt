@@ -3,6 +3,7 @@ package org.koitharu.kotatsu.core.db.entity
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
+import androidx.room.Index
 import org.koitharu.kotatsu.core.db.TABLE_CHAPTERS
 
 @Entity(
@@ -15,6 +16,10 @@ import org.koitharu.kotatsu.core.db.TABLE_CHAPTERS
 			childColumns = ["manga_id"],
 			onDelete = ForeignKey.CASCADE,
 		),
+	],
+	indices = [
+		Index(value = ["manga_id", "index"]),
+		Index(value = ["manga_id", "upload_date"]),
 	],
 )
 data class ChapterEntity(

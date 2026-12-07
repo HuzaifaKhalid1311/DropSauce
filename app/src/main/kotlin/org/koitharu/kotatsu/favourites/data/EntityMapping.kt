@@ -19,4 +19,6 @@ fun FavouriteCategoryEntity.toFavouriteCategory(id: Long = categoryId.toLong()) 
 
 fun FavouriteManga.toManga() = manga.toManga(tags.toMangaTags(), null)
 
+fun FavouriteMangaWithCategories.toManga() = manga.toManga(tags.toMangaTags(), null)
+
 fun Collection<FavouriteManga>.toMangaList() = map { it.toManga() }

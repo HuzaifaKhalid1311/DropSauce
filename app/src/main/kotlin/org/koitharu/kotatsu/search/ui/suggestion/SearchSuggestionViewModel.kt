@@ -22,7 +22,6 @@ import kotlinx.coroutines.plus
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.SearchSuggestionType
 import org.koitharu.kotatsu.core.prefs.observeAsFlow
-import org.koitharu.kotatsu.core.prefs.observeAsStateFlow
 import org.koitharu.kotatsu.core.ui.BaseViewModel
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.parsers.model.Manga
@@ -72,24 +71,24 @@ class SearchSuggestionViewModel @Inject constructor(
 		savedStateHandle.get<ArrayList<String>>(KEY_SELECTED_TAGS).orEmpty(),
 	)
 
-	val isIncognitoModeEnabled = settings.observeAsStateFlow(
-		scope = viewModelScope + Dispatchers.Default,
-		key = AppSettings.KEY_INCOGNITO_MODE,
-		valueProducer = { isIncognitoModeEnabled },
-	)
-
-	private val emptyUiStateFlow: Flow<SearchOverlayUiState> = combine(
+	private val baseEmptyUiStateFlow: Flow<SearchOverlayUiState> = combine(
 		settings.observeAsFlow(AppSettings.KEY_SEARCH_SUGGESTION_TYPES) { searchSuggestionTypes },
 		settings.observeAsFlow(AppSettings.KEY_QUICK_FILTER) { isQuickFilterEnabled },
 		invalidationTrigger,
-		selectedTags,
-	) { types, isQuickFilterEnabled, _, selected ->
-		SearchSuggestionRequest("", types, isQuickFilterEnabled, selected)
+	) { types, isQuickFilterEnabled, _ ->
+		SearchSuggestionRequest("", types, isQuickFilterEnabled)
 	}.mapLatest { request ->
 		buildSearchSuggestion(request)
 	}.distinctUntilChanged()
 		.withErrorHandling()
 		.flowOn(Dispatchers.Default)
+
+	private val emptyUiStateFlow: Flow<SearchOverlayUiState> = combine(
+		baseEmptyUiStateFlow,
+		selectedTags,
+	) { state, selected ->
+		if (state.selectedTags == selected) state else state.copy(selectedTags = selected)
+	}.distinctUntilChanged()
 
 	private val typingUiStateFlow: Flow<SearchOverlayUiState> = combine(
 		_query.debounce { if (it.isBlank()) 0L else DEBOUNCE_TIMEOUT },
@@ -97,7 +96,7 @@ class SearchSuggestionViewModel @Inject constructor(
 		settings.observeAsFlow(AppSettings.KEY_QUICK_FILTER) { isQuickFilterEnabled },
 		invalidationTrigger,
 	) { searchQuery, types, isQuickFilterEnabled, _ ->
-		SearchSuggestionRequest(searchQuery.trim(), types, isQuickFilterEnabled, emptyList())
+		SearchSuggestionRequest(searchQuery.trim(), types, isQuickFilterEnabled)
 	}.mapLatest { request ->
 		if (request.query.isEmpty()) {
 			SearchOverlayUiState()
@@ -281,7 +280,6 @@ class SearchSuggestionViewModel @Inject constructor(
 			query = request.query,
 			showQuickTags = showQuickTags,
 			quickTags = quickTags,
-			selectedTags = request.selectedTags,
 			manga = manga,
 			recentQueries = recentQueries,
 			queryHints = hints,
@@ -296,6 +294,5 @@ class SearchSuggestionViewModel @Inject constructor(
 		val query: String,
 		val types: Set<SearchSuggestionType>,
 		val isQuickFilterEnabled: Boolean,
-		val selectedTags: List<String>,
 	)
 }

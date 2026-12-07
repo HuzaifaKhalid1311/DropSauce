@@ -52,19 +52,33 @@ abstract class ScrobblingDao {
 	@Query("DELETE FROM scrobblings WHERE scrobbler = :scrobbler AND manga_id = :mangaId")
 	abstract suspend fun delete(scrobbler: Int, mangaId: Long)
 
-	@Query("SELECT * FROM scrobblings ORDER BY scrobbler LIMIT :limit OFFSET :offset")
-	protected abstract suspend fun findAll(offset: Int, limit: Int): List<ScrobblingEntity>
+	protected class ScrobblingDumpRow(
+		@ColumnInfo(name = "rowid") val rowId: Long,
+		@Embedded val entity: ScrobblingEntity,
+	)
+
+	@Query("SELECT rowid, scrobblings.* FROM scrobblings WHERE rowid > :lastRowId ORDER BY rowid ASC LIMIT :limit")
+	protected abstract suspend fun findDumpAfter(lastRowId: Long, limit: Int): List<ScrobblingDumpRow>
 
 	fun dumpEnabled(): Flow<ScrobblingEntity> = flow {
-		val window = 10
-		var offset = 0
+		val window = DUMP_PAGE_SIZE
+		var lastRowId = 0L
 		while (currentCoroutineContext().isActive) {
-			val list = findAll(offset, window)
+			val list = findDumpAfter(lastRowId, window)
 			if (list.isEmpty()) {
 				break
 			}
-			offset += window
-			list.forEach { emit(it) }
+			for (row in list) {
+				emit(row.entity)
+			}
+			if (list.size < window) {
+				break
+			}
+			lastRowId = list.last().rowId
 		}
+	}
+
+	private companion object {
+		const val DUMP_PAGE_SIZE = 200
 	}
 }

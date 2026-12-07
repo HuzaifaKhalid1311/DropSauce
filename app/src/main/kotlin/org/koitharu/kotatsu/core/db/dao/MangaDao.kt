@@ -30,6 +30,21 @@ abstract class MangaDao {
 	@Query("SELECT * FROM manga WHERE manga_id = :id")
 	abstract suspend fun find(id: Long): MangaWithTags?
 
+	@Transaction
+	@Query("SELECT * FROM manga WHERE manga_id IN (:ids)")
+	protected abstract suspend fun findByIdsRaw(ids: Collection<Long>): List<MangaWithTags>
+
+	suspend fun findByIds(ids: Collection<Long>): Map<Long, MangaWithTags> {
+		if (ids.isEmpty()) return emptyMap()
+		val result = HashMap<Long, MangaWithTags>(ids.size)
+		for (chunk in ids.chunked(SQL_IN_CHUNK_SIZE)) {
+			for (entity in findByIdsRaw(chunk)) {
+				result[entity.manga.id] = entity
+			}
+		}
+		return result
+	}
+
 	@Query("SELECT EXISTS(SELECT * FROM manga WHERE manga_id = :id)")
 	abstract suspend operator fun contains(id: Long): Boolean
 
@@ -178,7 +193,10 @@ abstract class MangaDao {
 	abstract suspend fun update(manga: MangaEntity): Int
 
 	@Insert(onConflict = OnConflictStrategy.IGNORE)
-	abstract suspend fun insertTagRelation(tag: MangaTagsEntity): Long
+	abstract suspend fun insertTagRelations(tags: Collection<MangaTagsEntity>)
+
+	@Query("SELECT tag_id FROM manga_tags WHERE manga_id = :mangaId")
+	abstract suspend fun findTagIds(mangaId: Long): LongArray
 
 	@Query("DELETE FROM manga_tags WHERE manga_id = :mangaId")
 	abstract suspend fun clearTagRelation(mangaId: Long)
@@ -204,12 +222,18 @@ abstract class MangaDao {
 	open suspend fun upsert(manga: MangaEntity, tags: Iterable<TagEntity>? = null) {
 		upsert(manga)
 		if (tags != null) {
-			clearTagRelation(manga.id)
-			tags.map {
-				MangaTagsEntity(manga.id, it.id)
-			}.forEach {
-				insertTagRelation(it)
+			val newTagIds = tags.mapTo(HashSet()) { it.id }
+			val existingTagIds = findTagIds(manga.id).toHashSet()
+			if (existingTagIds != newTagIds) {
+				clearTagRelation(manga.id)
+				if (newTagIds.isNotEmpty()) {
+					insertTagRelations(newTagIds.map { MangaTagsEntity(manga.id, it) })
+				}
 			}
 		}
+	}
+
+	private companion object {
+		const val SQL_IN_CHUNK_SIZE = 500
 	}
 }

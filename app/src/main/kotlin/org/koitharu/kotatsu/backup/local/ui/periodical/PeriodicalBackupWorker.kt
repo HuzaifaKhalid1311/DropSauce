@@ -39,6 +39,7 @@ import org.koitharu.kotatsu.settings.work.PeriodicWorkScheduler
 import java.util.concurrent.TimeUnit
 import java.util.zip.ZipOutputStream
 import javax.inject.Inject
+import javax.inject.Provider
 
 @HiltWorker
 class PeriodicalBackupWorker @AssistedInject constructor(
@@ -56,7 +57,7 @@ class PeriodicalBackupWorker @AssistedInject constructor(
 		val outputUri: Uri
 		val tempFile = BackupUtils.createTempFile(applicationContext)
 		try {
-			ZipOutputStream(tempFile.outputStream()).use { output ->
+			ZipOutputStream(tempFile.outputStream().buffered(64 * 1024)).use { output ->
 				repository.createBackup(output, MutableStateFlow(Progress.INDETERMINATE))
 			}
 			outputUri = externalBackupStorage.put(tempFile)
@@ -141,7 +142,7 @@ class PeriodicalBackupWorker @AssistedInject constructor(
 	}
 
 	class Scheduler @Inject constructor(
-		private val workManager: WorkManager,
+		private val workManagerProvider: Provider<WorkManager>,
 		private val settings: AppSettings,
 	) : PeriodicWorkScheduler {
 
@@ -159,17 +160,17 @@ class PeriodicalBackupWorker @AssistedInject constructor(
 				.addTag(TAG)
 				.setBackoffCriteria(BackoffPolicy.LINEAR, 30, TimeUnit.MINUTES)
 				.build()
-			workManager
+			workManagerProvider.get()
 				.enqueueUniquePeriodicWork(TAG, ExistingPeriodicWorkPolicy.UPDATE, request)
 				.await()
 		}
 
 		override suspend fun unschedule() {
-			workManager.cancelUniqueWork(TAG).await()
+			workManagerProvider.get().cancelUniqueWork(TAG).await()
 		}
 
 		override suspend fun isScheduled(): Boolean {
-			return workManager.awaitUniqueWorkInfoByName(TAG).any { !it.state.isFinished }
+			return workManagerProvider.get().awaitUniqueWorkInfoByName(TAG).any { !it.state.isFinished }
 		}
 	}
 

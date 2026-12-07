@@ -98,6 +98,7 @@ import org.koitharu.kotatsu.list.ui.compose.MangaCardJoinedGap
 import org.koitharu.kotatsu.list.ui.compose.MangaItemActions
 import org.koitharu.kotatsu.list.ui.compose.MangaListCell
 import org.koitharu.kotatsu.list.ui.compose.rememberFilterChipHeightPx
+import org.koitharu.kotatsu.list.ui.compose.selectionMask
 import org.koitharu.kotatsu.list.ui.model.ExtensionFilter
 import org.koitharu.kotatsu.list.ui.model.MangaGridModel
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
@@ -415,15 +416,22 @@ fun FavouritesPageContent(
 						contentType = { listMode.name },
 					) { index ->
 						val item = state.pinnedItems[index]
+						val isSelected = isSelecting && item.id in selectedIds
+						val mask = if (!isSelected || isGridMode) {
+							0
+						} else {
+							selectionMask(state.pinnedItems, index, if (listMode == ListMode.LIST) resolvedColumns else 1, selectedIds)
+						}
 						MangaListCell(
 							host = host,
 							item = item,
 							index = index,
-							sectionItems = state.pinnedItems,
+							sectionCount = state.pinnedItems.size,
 							columns = resolvedColumns,
 							gridCoverWidthPx = gridCoverWidthPx,
 							isCompactCover = isCompactCover,
-							selectedIds = selectedIds,
+							isSelected = isSelected,
+							selectionMask = mask,
 							isSelecting = isSelecting,
 							canDragSelected = canDragSelected,
 							isTitleTapToReadEnabled = isTitleTapToReadEnabled,
@@ -460,15 +468,22 @@ fun FavouritesPageContent(
 					contentType = { listMode.name },
 				) { index ->
 					val item = state.items[index]
+					val isSelected = isSelecting && item.id in selectedIds
+					val mask = if (!isSelected || isGridMode) {
+						0
+					} else {
+						selectionMask(state.items, index, if (listMode == ListMode.LIST) resolvedColumns else 1, selectedIds)
+					}
 					MangaListCell(
 						host = host,
 						item = item,
 						index = index,
-						sectionItems = state.items,
+						sectionCount = state.items.size,
 						columns = resolvedColumns,
 						gridCoverWidthPx = gridCoverWidthPx,
 						isCompactCover = isCompactCover,
-						selectedIds = selectedIds,
+						isSelected = isSelected,
+						selectionMask = mask,
 						isSelecting = isSelecting,
 						canDragSelected = canDragSelected,
 						isTitleTapToReadEnabled = isTitleTapToReadEnabled,
@@ -552,7 +567,7 @@ private fun PinnedSectionHeader(
 	val haptic = rememberHapticEffect()
 	val interactionSource = remember { MutableInteractionSource() }
 	val isPressed by interactionSource.collectIsPressedAsState()
-	val scale by animateFloatAsState(
+	val scaleState = animateFloatAsState(
 		targetValue = if (isPressed) 0.97f else 1f,
 		animationSpec = PinnedBouncySpring,
 		label = "pinnedPressScale",
@@ -569,6 +584,7 @@ private fun PinnedSectionHeader(
 		modifier = modifier
 			.fillMaxWidth()
 			.graphicsLayer {
+				val scale = scaleState.value
 				scaleX = scale
 				scaleY = scale
 			}

@@ -1,6 +1,7 @@
 package org.koitharu.kotatsu.sync.data
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.core.content.edit
 import dagger.hilt.android.qualifiers.ApplicationContext
 import org.koitharu.kotatsu.sync.data.model.SyncContent
@@ -16,18 +17,20 @@ import javax.inject.Singleton
 @Singleton
 class SyncSettings @Inject constructor(@ApplicationContext context: Context) {
 
-	private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+	private val appContext = context.applicationContext
+
+	private val prefs: SharedPreferences by lazy {
+		appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).also { p ->
+			// Settings of the previous sync implementation.
+			if (p.contains(KEY_LEGACY_CONFIG_HASH) || p.contains(KEY_LEGACY_DEVICE_ID)) {
+				p.edit { LEGACY_KEYS.forEach { remove(it) } }
+			}
+		}
+	}
 
 	// In noBackupFilesDir: an Android auto-backup restored onto a second phone must not give it this
 	// device's id, or both would write the same replica.
-	private val deviceIdFile = File(context.noBackupFilesDir, "sync_device_id")
-
-	init {
-		// Settings of the previous sync implementation.
-		if (prefs.contains(KEY_LEGACY_CONFIG_HASH) || prefs.contains(KEY_LEGACY_DEVICE_ID)) {
-			prefs.edit { LEGACY_KEYS.forEach { remove(it) } }
-		}
-	}
+	private val deviceIdFile by lazy { File(appContext.noBackupFilesDir, "sync_device_id") }
 
 	var accountEmail: String?
 		get() = prefs.getString(KEY_ACCOUNT_EMAIL, null)

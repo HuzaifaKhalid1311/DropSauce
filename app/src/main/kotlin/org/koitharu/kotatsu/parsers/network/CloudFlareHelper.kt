@@ -14,13 +14,17 @@ public object CloudFlareHelper {
     public const val PROTECTION_BLOCKED: Int = 2
 
     private const val CF_CLEARANCE = "cf_clearance"
+    private const val PEEK_BODY_LIMIT = 512L * 1024L
 
     public fun checkResponseForProtection(response: Response): Int {
         if (response.code != HTTP_FORBIDDEN && response.code != HTTP_UNAVAILABLE) {
             return PROTECTION_NOT_DETECTED
         }
+        if (response.header("cf-mitigated").equals("challenge", ignoreCase = true)) {
+            return PROTECTION_CAPTCHA
+        }
         val content = try {
-            response.peekBody(Long.MAX_VALUE).use {
+            response.peekBody(PEEK_BODY_LIMIT).use {
                 Jsoup.parse(it.byteStream(), Charsets.UTF_8.name(), response.request.url.toString())
             }
         } catch (_: IllegalStateException) {

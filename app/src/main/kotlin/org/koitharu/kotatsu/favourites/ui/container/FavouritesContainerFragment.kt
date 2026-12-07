@@ -22,7 +22,6 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -43,6 +42,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isGone
 import androidx.fragment.app.viewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.recyclerview.widget.RecyclerView
 import coil3.ImageLoader
 import com.google.android.material.appbar.AppBarLayout
@@ -189,7 +190,7 @@ class FavouritesContainerFragment :
 		pagerState = sharedPagerState
 
 		// Single observer updates both Compose trees (AppBar tabs & HorizontalPager) outside composition.
-		viewModel.categories.observe(viewLifecycleOwner) { tabs ->
+		viewModel.categories.observe(viewLifecycleOwner, Lifecycle.State.STARTED) { tabs ->
 			tabsState.value = tabs
 			dragController.updateTabs(tabs)
 		}
@@ -238,10 +239,10 @@ class FavouritesContainerFragment :
 
 		binding.host.composeView.setContent {
 			val tabs = tabsState.value
-			val isEmpty by viewModel.isEmpty.collectAsState()
-			val listMode by viewModel.listMode.collectAsState()
-			val gridScale by viewModel.gridScale.collectAsState()
-			val titleTapToRead by viewModel.isTitleTapToReadEnabled.collectAsState()
+			val isEmpty by viewModel.isEmpty.collectAsStateWithLifecycle()
+			val listMode by viewModel.listMode.collectAsStateWithLifecycle()
+			val gridScale by viewModel.gridScale.collectAsStateWithLifecycle()
+			val titleTapToRead by viewModel.isTitleTapToReadEnabled.collectAsStateWithLifecycle()
 			val currentSelectedIds = selectedIds.value
 			val isSelecting = currentSelectedIds.isNotEmpty()
 
@@ -369,9 +370,22 @@ class FavouritesContainerFragment :
 								modifier = Modifier.fillMaxSize(),
 							) { page ->
 								val tab = tabs.getOrNull(page) ?: return@HorizontalPager
+								// The page two steps away is rebuilt the moment a swipe starts, which stalled that first
+								// frame. Off-screen pages stay empty until the pager rests (or they scroll into view),
+								// before creating a page controller or subscribing to Room queries.
+								var isBuilt by remember(tab.id) { mutableStateOf(false) }
+								val canBuild by remember(page) {
+									derivedStateOf {
+										!sharedPagerState.isScrollInProgress ||
+											sharedPagerState.layoutInfo.visiblePagesInfo.any { it.index == page }
+									}
+								}
+								if (!isBuilt && !canBuild) return@HorizontalPager
+								SideEffect { isBuilt = true }
+
 								val pageController = remember(tab.id) { viewModel.pageController(tab.id) }
-								val pageState by pageController.state.collectAsState()
-								val pageSortOrder by pageController.sortOrder.collectAsState()
+								val pageState by pageController.state.collectAsStateWithLifecycle()
+								val pageSortOrder by pageController.sortOrder.collectAsStateWithLifecycle()
 								val savedScroll = remember(tab.id) { viewModel.getSavedScrollPosition(tab.id) }
 								val gridState = rememberLazyGridState(
 									initialFirstVisibleItemIndex = savedScroll.first,
@@ -422,18 +436,6 @@ class FavouritesContainerFragment :
 									createPageActions(tab.id, pageController)
 								}
 
-								// The page two steps away is rebuilt the moment a swipe starts, which stalled that first
-								// frame. Off-screen pages stay empty until the pager rests (or they scroll into view).
-								var isBuilt by remember { mutableStateOf(false) }
-								val canBuild by remember(page) {
-									derivedStateOf {
-										!sharedPagerState.isScrollInProgress ||
-											sharedPagerState.layoutInfo.visiblePagesInfo.any { it.index == page }
-									}
-								}
-								if (!isBuilt && !canBuild) return@HorizontalPager
-								SideEffect { isBuilt = true }
-
 								FavouritesPageContent(
 									host = binding.host,
 									gridState = gridState,
@@ -465,7 +467,7 @@ class FavouritesContainerFragment :
 			attachTabsToAppBar()
 		}
 		actionModeDelegate.addListener(this)
-		viewModel.isEmpty.observe(viewLifecycleOwner, ::onEmptyStateChanged)
+		viewModel.isEmpty.observe(viewLifecycleOwner, Lifecycle.State.STARTED, ::onEmptyStateChanged)
 		addMenuProvider(FavouritesContainerMenuProvider(router))
 		addMenuProvider(
 			FavouritesListMenuProvider(

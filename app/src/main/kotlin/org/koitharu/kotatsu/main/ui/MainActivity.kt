@@ -36,6 +36,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withResumed
 import androidx.window.layout.FoldingFeature
@@ -128,6 +129,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 	private val shrinkFabRunnable = Runnable { viewBinding.fab?.shrink() }
 	private var navSystemBarBottom: Int = 0
 	private var barBlur: BarBlur? = null
+	private var lastStatusBarZone: Int = 0
 
 	private val topBarLeftInsetPx = mutableIntStateOf(0)
 	private val topBarRightInsetPx = mutableIntStateOf(0)
@@ -231,9 +233,6 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		}
 		viewModel.isBottomNavPinned.observe(this, ::setNavbarPinned)
 		viewBinding.bottomNav?.addOnLayoutChangeListener(this)
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-			barBlur = BarBlur(viewBinding.container, viewBinding.bottomNav, ::resolveBottomBlurFactor)
-		}
 		settings.observe(AppSettings.KEY_BAR_BLUR).observe(this) { onBarBlurChanged() }
 		setupContainerInsetsListener()
 		setupTopBarCompose()
@@ -337,7 +336,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 			val rightDp = with(density) { topBarRightInsetPx.intValue.toDp() }
 			val startDp = if (isRtl) rightDp else leftDp
 			val endDp = if (isRtl) leftDp else rightDp
-			val isIncognito by searchSuggestionViewModel.isIncognitoModeEnabled.collectAsState()
+			val isIncognito by viewModel.isIncognitoModeEnabled.collectAsStateWithLifecycle()
 
 			DropSauceTheme {
 				MainTopBanners(
@@ -481,10 +480,10 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 			val endDp = if (isRtl) leftDp else rightDp
 
 			val open by isSearchOpen.collectAsState()
-			val query by searchSuggestionViewModel.query.collectAsState()
-			val emptyUiState by searchSuggestionViewModel.emptyOverlayState.collectAsState()
-			val typingUiState by searchSuggestionViewModel.typingOverlayState.collectAsState()
-			val isIncognito by searchSuggestionViewModel.isIncognitoModeEnabled.collectAsState()
+			val query by searchSuggestionViewModel.query.collectAsStateWithLifecycle()
+			val emptyUiState by searchSuggestionViewModel.emptyOverlayState.collectAsStateWithLifecycle()
+			val typingUiState by searchSuggestionViewModel.typingOverlayState.collectAsStateWithLifecycle()
+			val isIncognito by viewModel.isIncognitoModeEnabled.collectAsStateWithLifecycle()
 			val anchorBounds = openSearchAnchorBounds.value
 			val rememberedActions = remember { overlayActions }
 
@@ -600,6 +599,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		} else {
 			(barsInsets.top * StatusBarScrim.HEIGHT_FACTOR).roundToInt()
 		}
+		lastStatusBarZone = statusBarZone
 		viewBinding.statusBarScrim.updateLayoutParams { height = statusBarZone }
 		barBlur?.statusBarZone = statusBarZone.toFloat()
 		updateContainerBottomMargin()
@@ -852,7 +852,14 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 	}
 
 	private fun onBarBlurChanged() {
-		val blur = barBlur
+		val blur = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && settings.isBarBlurEnabled) {
+			barBlur ?: BarBlur(viewBinding.container, viewBinding.bottomNav, ::resolveBottomBlurFactor).also {
+				it.statusBarZone = lastStatusBarZone.toFloat()
+				barBlur = it
+			}
+		} else {
+			barBlur
+		}
 		blur?.isEnabled = settings.isBarBlurEnabled
 		// The blur brings its own status bar fade; the plain scrim is the fallback.
 		viewBinding.statusBarScrim.isVisible = blur?.isEnabled != true

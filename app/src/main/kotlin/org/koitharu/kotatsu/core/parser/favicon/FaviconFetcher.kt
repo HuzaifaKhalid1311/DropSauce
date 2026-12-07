@@ -1,11 +1,12 @@
 package org.koitharu.kotatsu.core.parser.favicon
 
+import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.LayerDrawable
 import android.net.Uri
 import android.os.Build
-import android.content.pm.PackageManager
 import coil3.ImageLoader
 import coil3.asImage
 import coil3.decode.DataSource
@@ -17,7 +18,6 @@ import coil3.toAndroidUri
 import kotlinx.coroutines.runInterruptible
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.MangaSource
-import org.koitharu.kotatsu.core.parser.EmptyMangaRepository
 import org.koitharu.kotatsu.core.parser.MangaRepository
 import org.koitharu.kotatsu.core.util.ext.fetch
 import org.koitharu.kotatsu.lnreader.LnPluginManager
@@ -29,18 +29,18 @@ import org.koitharu.kotatsu.mihon.MihonMangaRepository
 import org.koitharu.kotatsu.mihon.model.MihonMangaSource
 import org.koitharu.kotatsu.parsers.model.MangaSource as ParsedMangaSource
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
+import java.io.File
 import javax.inject.Inject
 import javax.inject.Provider
-import java.io.File
 import coil3.Uri as CoilUri
 
 class FaviconFetcher(
 	private val uri: Uri,
 	private val options: Options,
 	private val imageLoader: ImageLoader,
-	private val mangaRepositoryFactory: MangaRepository.Factory,
-	private val mihonExtensionManager: MihonExtensionManager,
-	private val lnPluginManagerProvider: Provider<LnPluginManager>,
+	private val mangaRepositoryFactoryProvider: Provider<MangaRepository.Factory>,
+	private val mihonExtensionManagerProvider: Provider<MihonExtensionManager>,
+	private val lnPluginManager: LnPluginManager,
 ) : Fetcher {
 
 	override suspend fun fetch(): FetchResult? {
@@ -54,31 +54,20 @@ class FaviconFetcher(
 			val icon = ln.plugin.iconUrl.takeIf { it.isNotEmpty() } ?: R.drawable.ic_manga_source
 			return imageLoader.fetch(icon, options)
 		}
-		resolveMihonSource(ssp)?.let { return fetchMihonIcon(it) }
+		(mangaSource as? MihonMangaSource)?.let { return fetchMihonIcon(it) }
+		if (ssp.startsWith("MIHON_")) {
+			val resolved = resolveMihonSource(ssp)
+			return if (resolved != null) {
+				fetchMihonIcon(resolved)
+			} else {
+				imageLoader.fetch(R.drawable.ic_manga_source, options)
+			}
+		}
 
-		return when (val repo = mangaRepositoryFactory.create(mangaSource)) {
+		return when (val repo = mangaRepositoryFactoryProvider.get().create(mangaSource)) {
 			is MihonMangaRepository -> fetchMihonIcon(repo)
-			is EmptyMangaRepository -> {
-				val resolvedMihonSource = resolveMihonSource(mangaSource.name)
-				if (resolvedMihonSource != null) {
-					fetchMihonIcon(resolvedMihonSource)
-				} else {
-					imageLoader.fetch(R.drawable.ic_manga_source, options)
-				}
-			}
-
 			is LocalMangaRepository -> imageLoader.fetch(R.drawable.ic_storage, options)
-
-			else -> {
-				// LazyMihonMangaRepository (extension not yet loaded) or any other unknown type.
-				// Try to resolve the extension icon; fall back to generic icon if unavailable.
-				val resolvedMihonSource = resolveMihonSource(mangaSource.name)
-				if (resolvedMihonSource != null) {
-					fetchMihonIcon(resolvedMihonSource)
-				} else {
-					imageLoader.fetch(R.drawable.ic_manga_source, options)
-				}
-			}
+			else -> imageLoader.fetch(R.drawable.ic_manga_source, options)
 		}
 	}
 
@@ -89,22 +78,10 @@ class FaviconFetcher(
 	private suspend fun fetchMihonIcon(source: MihonMangaSource): FetchResult = fetchPackageIcon(source.pkgName)
 
 	private suspend fun fetchPackageIcon(pkgName: String): FetchResult {
+		val ctx = options.context
 		val icon = runCatchingCancellable {
 			runInterruptible {
-				options.context.packageManager.getApplicationIcon(pkgName)
-			}
-		}.getOrNull() ?: runCatchingCancellable {
-			runInterruptible {
-				val ctx = options.context
-				val extFile = File(MihonExtensionLoader.getPrivateExtensionDir(ctx), "$pkgName.ext")
-				if (!extFile.isFile) return@runInterruptible null
-				val pm = ctx.packageManager
-				@Suppress("DEPRECATION")
-				val pkgInfo = pm.getPackageArchiveInfo(extFile.absolutePath, PackageManager.GET_META_DATA) ?: return@runInterruptible null
-				val appInfo = pkgInfo.applicationInfo ?: return@runInterruptible null
-				if (appInfo.sourceDir == null) appInfo.sourceDir = extFile.absolutePath
-				if (appInfo.publicSourceDir == null) appInfo.publicSourceDir = extFile.absolutePath
-				appInfo.loadIcon(pm)
+				loadInstalledPackageIcon(ctx, pkgName) ?: loadPrivateApkIcon(ctx, pkgName)
 			}
 		}.getOrNull() ?: return requireNotNull(imageLoader.fetch(R.drawable.ic_manga_source, options))
 
@@ -115,17 +92,33 @@ class FaviconFetcher(
 		)
 	}
 
+	private fun loadInstalledPackageIcon(ctx: Context, pkgName: String): Drawable? = runCatching {
+		ctx.packageManager.getApplicationIcon(pkgName)
+	}.getOrNull()
+
+	private fun loadPrivateApkIcon(ctx: Context, pkgName: String): Drawable? {
+		val extFile = File(MihonExtensionLoader.getPrivateExtensionDir(ctx), "$pkgName.ext")
+		if (!extFile.isFile) return null
+		val pm = ctx.packageManager
+		@Suppress("DEPRECATION")
+		val pkgInfo = pm.getPackageArchiveInfo(extFile.absolutePath, PackageManager.GET_META_DATA) ?: return null
+		val appInfo = pkgInfo.applicationInfo ?: return null
+		if (appInfo.sourceDir == null) appInfo.sourceDir = extFile.absolutePath
+		if (appInfo.publicSourceDir == null) appInfo.publicSourceDir = extFile.absolutePath
+		return appInfo.loadIcon(pm)
+	}
+
 	/**
 	 * `MangaSource(name)` resolves `LN_*` through [LnPluginManager]'s static handle, which is null
 	 * until something injects the singleton — so on a cold start every novel plugin resolved to a
 	 * [org.koitharu.kotatsu.core.model.MissingMangaSource] and fell through to the generic icon.
-	 * Injecting the manager here (lazily: its constructor builds the JS host, which must not happen
-	 * on the main thread) makes the lookup work from the first icon onwards.
+	 * Injecting the manager here (cheap: it builds the JS host only on demand) sets that handle at
+	 * startup, so the lookup works from the first icon and the first DB row onwards.
 	 */
 	private fun resolveLnSource(mangaSource: ParsedMangaSource, name: String): LnMangaSource? {
 		(mangaSource as? LnMangaSource)?.let { return it }
 		if (!name.startsWith("LN_")) return null
-		return lnPluginManagerProvider.get().run {
+		return lnPluginManager.run {
 			initialize()
 			getById(name.removePrefix("LN_"))
 		}
@@ -133,20 +126,17 @@ class FaviconFetcher(
 
 	private suspend fun resolveMihonSource(name: String): MihonMangaSource? {
 		if (!name.startsWith("MIHON_")) return null
-		mihonExtensionManager.ensureReady()
+		val manager = mihonExtensionManagerProvider.get()
+		manager.ensureReady()
 		val sourceId = name.removePrefix("MIHON_").substringBefore(':').toLongOrNull()
-		val existing = sourceId?.let { mihonExtensionManager.getMihonMangaSourceById(it) }
-			?: mihonExtensionManager.getMihonMangaSourceByName(name)
-		if (existing != null) return existing
-		mihonExtensionManager.ensureReady(forceRefresh = true)
-		return sourceId?.let { mihonExtensionManager.getMihonMangaSourceById(it) }
-			?: mihonExtensionManager.getMihonMangaSourceByName(name)
+		return sourceId?.let { manager.getMihonMangaSourceById(it) }
+			?: manager.getMihonMangaSourceByName(name)
 	}
 
 	class Factory @Inject constructor(
-		private val mangaRepositoryFactory: MangaRepository.Factory,
-		private val mihonExtensionManager: MihonExtensionManager,
-		private val lnPluginManagerProvider: Provider<LnPluginManager>,
+		private val mangaRepositoryFactoryProvider: Provider<MangaRepository.Factory>,
+		private val mihonExtensionManagerProvider: Provider<MihonExtensionManager>,
+		private val lnPluginManager: LnPluginManager,
 	) : Fetcher.Factory<CoilUri> {
 
 		override fun create(
@@ -158,9 +148,9 @@ class FaviconFetcher(
 				uri = data.toAndroidUri(),
 				options = options,
 				imageLoader = imageLoader,
-				mangaRepositoryFactory = mangaRepositoryFactory,
-				mihonExtensionManager = mihonExtensionManager,
-				lnPluginManagerProvider = lnPluginManagerProvider,
+				mangaRepositoryFactoryProvider = mangaRepositoryFactoryProvider,
+				mihonExtensionManagerProvider = mihonExtensionManagerProvider,
+				lnPluginManager = lnPluginManager,
 			)
 		} else {
 			null
@@ -171,11 +161,11 @@ class FaviconFetcher(
 
 		private fun Drawable.nonAdaptive() =
 			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && this is AdaptiveIconDrawable) {
-				LayerDrawable(arrayOf(background, foreground))
+				val layers = listOfNotNull(background, foreground)
+				if (layers.isNotEmpty()) LayerDrawable(layers.toTypedArray()) else this
 			} else {
 				this
 			}
-
 	}
 }
 

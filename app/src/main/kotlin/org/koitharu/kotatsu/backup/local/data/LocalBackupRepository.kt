@@ -18,6 +18,7 @@ import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.SerializationStrategy
 import kotlinx.serialization.json.DecodeSequenceMode
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.decodeFromStream
 import kotlinx.serialization.json.decodeToSequence
 import kotlinx.serialization.json.encodeToStream
 import kotlinx.serialization.serializer
@@ -229,9 +230,11 @@ class LocalBackupRepository @Inject constructor(
 						}
 
 						BackupSection.CHAPTERS -> input.readJsonArray<MangaWithChaptersBackup>(serializer())
-							.restoreToDb {
-								upsertMangaBackup(it.manga)
-								getChaptersDao().replaceAll(it.manga.id, it.chapters.map { c -> c.toEntity() })
+							.restoreEach { item ->
+								database.withTransaction {
+									database.upsertMangaBackup(item.manga)
+									database.getChaptersDao().replaceAll(item.manga.id, item.chapters.map { it.toEntity() })
+								}
 							}
 
 						BackupSection.FEED -> restoreFeed(input)
@@ -323,35 +326,34 @@ class LocalBackupRepository @Inject constructor(
 	private fun dumpMangaChapters(): Flow<MangaWithChaptersBackup> = flow {
 		val mangaDao = database.getMangaDao()
 		val chaptersDao = database.getChaptersDao()
-		for (mangaId in chaptersDao.findLibraryMangaIds()) {
-			val manga = mangaDao.find(mangaId) ?: continue
-			emit(
-				MangaWithChaptersBackup(
-					manga = MangaBackup(manga),
-					chapters = chaptersDao.findAll(mangaId).map(::ChapterBackup),
-				),
-			)
+		for (ids in chaptersDao.findLibraryMangaIds().asSequence().chunked(RESTORE_BATCH_SIZE)) {
+			val mangaById = mangaDao.findByIds(ids)
+			for (id in ids) {
+				val manga = mangaById[id] ?: continue
+				emit(MangaWithChaptersBackup(MangaBackup(manga), chaptersDao.findAll(id).map(::ChapterBackup)))
+			}
 		}
 	}
 
 	private suspend fun dumpFeed(): FeedBackup {
-		val mangaDao = database.getMangaDao()
-		val mangaCache = HashMap<Long, MangaBackup?>()
-		suspend fun mangaOf(id: Long): MangaBackup? =
-			mangaCache.getOrPut(id) { mangaDao.find(id)?.let(::MangaBackup) }
-		val tracks = database.getTracksDao().findAllForSync().mapNotNull { entity ->
-			mangaOf(entity.mangaId)?.let { TrackBackup(entity, it) }
-		}
-		val logs = database.getTrackLogsDao().findAllForSync().mapNotNull { entity ->
-			mangaOf(entity.mangaId)?.let { FeedLogBackup(entity, it) }
-		}
-		return FeedBackup(tracks = tracks, logs = logs)
+		val tracks = database.getTracksDao().findAllForSync()
+		val logEntities = database.getTrackLogsDao().findAllForSync()
+		val ids = HashSet<Long>(tracks.size + logEntities.size)
+		for (t in tracks) ids.add(t.mangaId)
+		for (l in logEntities) ids.add(l.mangaId)
+		val mangaById = database.getMangaDao().findByIds(ids).mapValues { (_, entity) -> MangaBackup(entity) }
+		return FeedBackup(
+			tracks = tracks.mapNotNull { entity -> mangaById[entity.mangaId]?.let { TrackBackup(entity, it) } },
+			logs = logEntities.mapNotNull { entity -> mangaById[entity.mangaId]?.let { FeedLogBackup(entity, it) } },
+		)
 	}
 
 	private fun dumpMangaPrefs(): Flow<MangaPrefsBackup> = flow {
-		val mangaDao = database.getMangaDao()
-		for (entity in database.getPreferencesDao().findAll()) {
-			val manga = mangaDao.find(entity.mangaId) ?: continue
+		val prefs = database.getPreferencesDao().findAll()
+		if (prefs.isEmpty()) return@flow
+		val mangaById = database.getMangaDao().findByIds(prefs.mapTo(HashSet(prefs.size)) { it.mangaId })
+		for (entity in prefs) {
+			val manga = mangaById[entity.mangaId] ?: continue
 			val cover = coverCodec.read(entity.coverUrlOverride)
 			emit(
 				MangaPrefsBackup(
@@ -368,7 +370,7 @@ class LocalBackupRepository @Inject constructor(
 
 	private suspend fun restoreFeed(input: InputStream): CompositeResult {
 		return runCatchingCancellable {
-			val backup = json.decodeFromString<FeedBackup>(input.readBytes().decodeToString())
+			val backup = json.decodeFromStream<FeedBackup>(input)
 			val logsDao = database.getTrackLogsDao()
 			// Local log ids are per-device autoincrement, so match by the stable cross-device
 			// identity (manga id + chapters) to keep repeated restores from duplicating the feed.
@@ -436,7 +438,47 @@ class LocalBackupRepository @Inject constructor(
 
 	private suspend inline fun <T> Sequence<T>.restoreToDb(
 		crossinline block: suspend MangaDatabase.(T) -> Unit,
-	): CompositeResult = restoreEach { item -> database.withTransaction { database.block(item) } }
+	): CompositeResult {
+		var acc = CompositeResult.EMPTY
+		val chunk = ArrayList<T>(RESTORE_BATCH_SIZE)
+		// Records are decoded one by one: a record that can't be read ends this section, keeping what came before it
+		val decoded = runCatchingCancellable {
+			for (item in this) {
+				chunk.add(item)
+				if (chunk.size >= RESTORE_BATCH_SIZE) {
+					acc += chunk.restoreBatchToDb(block)
+					chunk.clear()
+				}
+			}
+		}
+		if (chunk.isNotEmpty()) {
+			acc += chunk.restoreBatchToDb(block)
+			chunk.clear()
+		}
+		return acc + decoded
+	}
+
+	private suspend inline fun <T> List<T>.restoreBatchToDb(
+		crossinline block: suspend MangaDatabase.(T) -> Unit,
+	): CompositeResult {
+		val batchResult = runCatchingCancellable {
+			database.withTransaction {
+				for (item in this@restoreBatchToDb) {
+					database.block(item)
+				}
+			}
+		}
+		if (batchResult.isSuccess) {
+			var acc = CompositeResult.EMPTY
+			repeat(size) { acc += Result.success(Unit) }
+			return acc
+		}
+		var acc = CompositeResult.EMPTY
+		for (item in this) {
+			acc += runCatchingCancellable { database.withTransaction { database.block(item) } }
+		}
+		return acc
+	}
 
 	private suspend inline fun <T> Sequence<T>.restoreEach(
 		crossinline block: suspend (T) -> Unit,
@@ -504,5 +546,9 @@ class LocalBackupRepository @Inject constructor(
 			out[key] = value.rawValue()
 		}
 		return out
+	}
+
+	private companion object {
+		const val RESTORE_BATCH_SIZE = 100
 	}
 }

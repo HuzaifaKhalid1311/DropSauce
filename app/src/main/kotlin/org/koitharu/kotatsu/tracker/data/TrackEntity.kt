@@ -4,6 +4,7 @@ import androidx.annotation.IntDef
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import org.koitharu.kotatsu.core.db.entity.MangaEntity
 
@@ -16,6 +17,10 @@ import org.koitharu.kotatsu.core.db.entity.MangaEntity
 			childColumns = ["manga_id"],
 			onDelete = ForeignKey.CASCADE,
 		),
+	],
+	indices = [
+		Index(value = ["last_check_time"]),
+		Index(value = ["chapters_new", "last_chapter_date"]),
 	],
 )
 class TrackEntity(

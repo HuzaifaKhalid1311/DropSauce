@@ -219,7 +219,7 @@ private fun ComposeFastScrollerImpl(
 	DisposableEffect(view, containerHeightPx) {
 		val locationBuf = IntArray(2)
 		val preDraw = ViewTreeObserver.OnPreDrawListener {
-			if (containerHeightPx <= 0 || !view.isAttachedToWindow) return@OnPreDrawListener true
+			if (containerHeightPx <= 0 || !view.isShown || !view.isAttachedToWindow) return@OnPreDrawListener true
 			val tagged = view.ancestors.firstNotNullOfOrNull {
 				(it as? View)?.getTag(R.id.tag_bottom_nav_overlap) as? Int
 			}
@@ -284,7 +284,7 @@ private fun ComposeFastScrollerImpl(
 			.toInt()
 			.coerceAtLeast(0)
 	}
-	val scrollbarProgress by animateFloatAsState(
+	val scrollbarProgressState = animateFloatAsState(
 		targetValue = if (isScrollbarShown) 1f else 0f,
 		animationSpec = tween(durationMillis = scrollbarAnimMs),
 		label = "scrollbarVisibility",
@@ -346,28 +346,30 @@ private fun ComposeFastScrollerImpl(
 		}
 	}
 
-	val listProportion by remember(adapter, totalItemsCount) {
+	val listProportionState = remember(adapter, totalItemsCount) {
 		derivedStateOf {
 			adapter.computeMetrics(totalItemsCount)?.proportion ?: 0f
 		}
 	}
 
-	val maxThumbTravel = (trackHeightPx - handleHeightPx).coerceAtLeast(0f)
-	val thumbOffsetInTrack = if (isGrabbed) {
-		dragThumbY.coerceIn(0f, maxThumbTravel)
-	} else {
-		(listProportion * maxThumbTravel).coerceIn(0f, maxThumbTravel)
+	fun computeThumbTopPx(
+		insetTop: Float,
+		trackHeight: Float,
+		grabbed: Boolean,
+		dragY: Float,
+		proportion: Float,
+	): Float {
+		val maxTravel = (trackHeight - handleHeightPx).coerceAtLeast(0f)
+		val offsetInTrack = if (grabbed) {
+			dragY.coerceIn(0f, maxTravel)
+		} else {
+			(proportion * maxTravel).coerceIn(0f, maxTravel)
+		}
+		return insetTop + offsetInTrack
 	}
-	val thumbTopPx = insetTopPx + thumbOffsetInTrack
-	val thumbCenterY = thumbTopPx + handleHeightPx / 2f
-	val bubbleTopPx = if (trackHeightPx >= bubbleHeightPx) {
-		(thumbCenterY - bubbleHeightPx / 2f).coerceIn(
-			insetTopPx,
-			(insetTopPx + trackHeightPx - bubbleHeightPx).coerceAtLeast(insetTopPx),
-		)
-	} else {
-		insetTopPx
-	}
+
+	val renderBubble by remember { derivedStateOf { bubbleAlpha.value > 0.005f } }
+	val renderThumb by remember { derivedStateOf { scrollbarProgressState.value > 0.005f } }
 
 	Box(
 		modifier = modifier
@@ -375,14 +377,29 @@ private fun ComposeFastScrollerImpl(
 			.padding(end = endInset)
 			.onSizeChanged { containerHeightPx = it.height },
 	) {
-		if (bubbleAlpha.value > 0.005f && bubbleText.isNotEmpty()) {
+		if (renderBubble && bubbleText.isNotEmpty()) {
 			Box(
 				modifier = Modifier
 					.align(Alignment.TopEnd)
 					.padding(end = scrollerOffset + thumbSlotWidth + scrollbarPaddingStart)
 					.onSizeChanged { bubbleHeightPx = it.height }
 					.graphicsLayer {
-						translationY = bubbleTopPx
+						val thumbTop = computeThumbTopPx(
+							insetTop = insetTopPx,
+							trackHeight = trackHeightPx,
+							grabbed = isGrabbed,
+							dragY = dragThumbY,
+							proportion = listProportionState.value,
+						)
+						val thumbCenterY = thumbTop + handleHeightPx / 2f
+						translationY = if (trackHeightPx >= bubbleHeightPx) {
+							(thumbCenterY - bubbleHeightPx / 2f).coerceIn(
+								insetTopPx,
+								(insetTopPx + trackHeightPx - bubbleHeightPx).coerceAtLeast(insetTopPx),
+							)
+						} else {
+							insetTopPx
+						}
 						scaleX = bubbleScale.value
 						scaleY = bubbleScale.value
 						alpha = bubbleAlpha.value.coerceIn(0f, 1f)
@@ -408,9 +425,8 @@ private fun ComposeFastScrollerImpl(
 		val touchZoneWidth = scrollbarPaddingStart + thumbSlotWidth + scrollerOffset
 		val currentTrackHeightPx by rememberUpdatedState(trackHeightPx)
 		val currentInsetTopPx by rememberUpdatedState(insetTopPx)
-		val currentThumbTopPx by rememberUpdatedState(thumbTopPx)
+		val currentListProportionState by rememberUpdatedState(listProportionState)
 		val currentTotalItems by rememberUpdatedState(totalItemsCount)
-		val currentIsVisible by rememberUpdatedState(scrollbarProgress > 0.05f)
 
 		Box(
 			modifier = Modifier
@@ -463,14 +479,22 @@ private fun ComposeFastScrollerImpl(
 
 					awaitEachGesture {
 						val down = awaitFirstDown(requireUnconsumed = false)
-						val thumbStart = currentThumbTopPx - touchSlopPx
-						val thumbEnd = currentThumbTopPx + handleHeightPx + touchSlopPx
+						val isVisible = scrollbarProgressState.value > 0.05f
+						val thumbTop = computeThumbTopPx(
+							insetTop = currentInsetTopPx,
+							trackHeight = currentTrackHeightPx,
+							grabbed = isGrabbed,
+							dragY = dragThumbY,
+							proportion = currentListProportionState.value,
+						)
+						val thumbStart = thumbTop - touchSlopPx
+						val thumbEnd = thumbTop + handleHeightPx + touchSlopPx
 						// Only grab when pressing the thumb itself: taps on Read buttons, tip [X], or
 						// swipe gestures elsewhere along the right edge pass through unconsumed.
-						if (!currentIsVisible || down.position.y !in thumbStart..thumbEnd) {
+						if (!isVisible || down.position.y !in thumbStart..thumbEnd) {
 							return@awaitEachGesture
 						}
-						grabOffsetInThumb = (down.position.y - currentThumbTopPx).coerceIn(0f, handleHeightPx)
+						grabOffsetInThumb = (down.position.y - thumbTop).coerceIn(0f, handleHeightPx)
 						down.consume()
 						view.parent?.requestDisallowInterceptTouchEvent(true)
 						isGrabbed = true
@@ -505,7 +529,7 @@ private fun ComposeFastScrollerImpl(
 					}
 				},
 		) {
-			if (scrollbarProgress > 0.005f && trackHeightPx >= handleHeightPx) {
+			if (renderThumb && trackHeightPx >= handleHeightPx) {
 				val slideSign = if (isRtl) -1f else 1f
 				Box(
 					modifier = Modifier
@@ -514,9 +538,16 @@ private fun ComposeFastScrollerImpl(
 						.width(thumbSlotWidth)
 						.height(handleHeight)
 						.graphicsLayer {
-							translationY = thumbTopPx
-							translationX = (1f - scrollbarProgress) * scrollbarSlidePx * slideSign
-							alpha = scrollbarProgress
+							val progress = scrollbarProgressState.value
+							translationY = computeThumbTopPx(
+								insetTop = insetTopPx,
+								trackHeight = trackHeightPx,
+								grabbed = isGrabbed,
+								dragY = dragThumbY,
+								proportion = listProportionState.value,
+							)
+							translationX = (1f - progress) * scrollbarSlidePx * slideSign
+							alpha = progress
 						}
 						.drawBehind {
 							val w = (thinWidthPx + (thickWidthPx - thinWidthPx) * thumbExpansion.value).coerceAtLeast(0f)
@@ -607,17 +638,33 @@ private suspend fun scrollLazyListToProportion(
 	}
 }
 
-private class GridRow(val startIndex: Int, val size: Int, val top: Int, val height: Int)
-
-private fun LazyGridState.visibleRows(): List<GridRow> =
-	layoutInfo.visibleItemsInfo.groupBy { it.row }.values.map { items ->
-		GridRow(
-			startIndex = items.minOf { it.index },
-			size = items.size,
-			top = items.minOf { it.offset.y },
-			height = items.maxOf { it.size.height }.coerceAtLeast(1),
-		)
+private inline fun LazyGridState.forEachVisibleRow(
+	action: (startIndex: Int, size: Int, top: Int, height: Int) -> Unit,
+) {
+	val visible = layoutInfo.visibleItemsInfo
+	val count = visible.size
+	if (count == 0) return
+	var i = 0
+	while (i < count) {
+		val first = visible[i]
+		val rowId = first.row
+		var startIndex = first.index
+		var top = first.offset.y
+		var height = first.size.height
+		var rowSize = 1
+		var j = i + 1
+		while (j < count && visible[j].row == rowId) {
+			val item = visible[j]
+			if (item.index < startIndex) startIndex = item.index
+			if (item.offset.y < top) top = item.offset.y
+			if (item.size.height > height) height = item.size.height
+			rowSize++
+			j++
+		}
+		action(startIndex, rowSize, top, height.coerceAtLeast(1))
+		i = j
 	}
+}
 
 /**
  * Measured in items, not pixels: `offset` is how many items have scrolled past the top (fractional
@@ -634,13 +681,13 @@ private fun computeLazyGridScrollMetrics(state: LazyGridState, totalItemsCount: 
 	val viewportEnd = (layoutInfo.viewportEndOffset - layoutInfo.afterContentPadding).toFloat()
 	var offset = -1f
 	var extent = 0f
-	for (row in state.visibleRows()) {
-		val bottom = (row.top + row.height).toFloat()
+	state.forEachVisibleRow { startIndex, size, top, height ->
+		val bottom = (top + height).toFloat()
 		if (offset < 0f && bottom > 0f) {
-			offset = row.startIndex + (-row.top / row.height.toFloat()).coerceIn(0f, 1f) * row.size
+			offset = startIndex + (-top / height.toFloat()).coerceIn(0f, 1f) * size
 		}
-		val shown = (min(bottom, viewportEnd) - max(row.top.toFloat(), 0f)) / row.height
-		extent += shown.coerceIn(0f, 1f) * row.size
+		val shown = (min(bottom, viewportEnd) - max(top.toFloat(), 0f)) / height
+		extent += shown.coerceIn(0f, 1f) * size
 	}
 	if (offset < 0f) return null
 	return LazyScrollMetrics(offset = offset, extent = extent, range = max(totalItemsCount.toFloat(), offset + extent))
@@ -665,12 +712,25 @@ private suspend fun scrollLazyGridToProportion(
 	repeat(2) {
 		val metrics = computeLazyGridScrollMetrics(state, totalItemsCount) ?: return
 		val target = proportion * (metrics.range - metrics.extent)
-		val row = state.visibleRows().firstOrNull { target >= it.startIndex && target < it.startIndex + it.size }
-		if (row == null) {
+		var found = false
+		var rowStartIndex = 0
+		var rowSize = 0
+		var rowTop = 0
+		var rowHeight = 1
+		state.forEachVisibleRow { startIndex, size, top, height ->
+			if (!found && target >= startIndex && target < startIndex + size) {
+				found = true
+				rowStartIndex = startIndex
+				rowSize = size
+				rowTop = top
+				rowHeight = height
+			}
+		}
+		if (!found) {
 			// Far away: land on that item first, the next pass refines the offset inside its row.
 			state.scrollToItem(target.toInt().coerceIn(0, totalItemsCount - 1))
 		} else {
-			val delta = row.top + (target - row.startIndex) / row.size * row.height
+			val delta = rowTop + (target - rowStartIndex) / rowSize * rowHeight
 			if (abs(delta) < 0.5f) return
 			state.scroll { scrollBy(delta) }
 		}

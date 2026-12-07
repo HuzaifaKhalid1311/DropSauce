@@ -64,6 +64,7 @@ import org.koitharu.kotatsu.tracker.domain.model.MangaTracking
 import org.koitharu.kotatsu.tracker.domain.model.MangaUpdates
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
+import javax.inject.Provider
 import kotlin.math.roundToInt
 import androidx.appcompat.R as appcompatR
 
@@ -82,6 +83,33 @@ class TrackWorker @AssistedInject constructor(
 ) : CoroutineWorker(context, workerParams) {
 
 	private val notificationManager by lazy { NotificationManagerCompat.from(applicationContext) }
+	private val contentIntent by lazy {
+		PendingIntentCompat.getActivity(
+			applicationContext,
+			0,
+			AppRouter.trackerSettingsIntent(applicationContext),
+			0,
+			false,
+		)
+	}
+	private val cancelIntent by lazy {
+		workManager.createCancelPendingIntent(id)
+	}
+	private val settingsActionIntent by lazy {
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+			PendingIntentCompat.getActivity(
+				applicationContext,
+				SETTINGS_ACTION_CODE,
+				Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+					.putExtra(Settings.EXTRA_APP_PACKAGE, applicationContext.packageName)
+					.putExtra(Settings.EXTRA_CHANNEL_ID, WORKER_CHANNEL_ID),
+				0,
+				false,
+			)
+		} else {
+			null
+		}
+	}
 
 	override suspend fun doWork(): Result {
 		notificationHelper.updateChannels()
@@ -233,19 +261,11 @@ class TrackWorker @AssistedInject constructor(
 		setOngoing(false)
 		setOnlyAlertOnce(true)
 		setSilent(true)
-		setContentIntent(
-			PendingIntentCompat.getActivity(
-				applicationContext,
-				0,
-				AppRouter.trackerSettingsIntent(applicationContext),
-				0,
-				false,
-			),
-		)
+		setContentIntent(contentIntent)
 		addAction(
 			appcompatR.drawable.abc_ic_clear_material,
 			applicationContext.getString(android.R.string.cancel),
-			workManager.createCancelPendingIntent(id),
+			cancelIntent,
 		)
 		setProgress(max, progress, max == 0)
 		setSmallIcon(R.drawable.general_notification)
@@ -256,14 +276,7 @@ class TrackWorker @AssistedInject constructor(
 				NotificationCompat.FOREGROUND_SERVICE_DEFERRED
 			},
 		)
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-			val actionIntent = PendingIntentCompat.getActivity(
-				applicationContext, SETTINGS_ACTION_CODE,
-				Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
-					.putExtra(Settings.EXTRA_APP_PACKAGE, applicationContext.packageName)
-					.putExtra(Settings.EXTRA_CHANNEL_ID, WORKER_CHANNEL_ID),
-				0, false,
-			)
+		settingsActionIntent?.let { actionIntent ->
 			addAction(
 				R.drawable.ic_settings,
 				applicationContext.getString(R.string.notifications_settings),
@@ -299,7 +312,7 @@ class TrackWorker @AssistedInject constructor(
 
 	@Reusable
 	class Scheduler @Inject constructor(
-		private val workManager: WorkManager,
+		private val workManagerProvider: Provider<WorkManager>,
 		private val settings: AppSettings,
 	) : PeriodicWorkScheduler {
 
@@ -315,19 +328,19 @@ class TrackWorker @AssistedInject constructor(
 				.addTag(TAG)
 				.setBackoffCriteria(BackoffPolicy.LINEAR, 30, TimeUnit.MINUTES)
 				.build()
-			workManager
+			workManagerProvider.get()
 				.enqueueUniquePeriodicWork(TAG, ExistingPeriodicWorkPolicy.UPDATE, request)
 				.await()
 		}
 
 		override suspend fun unschedule() {
-			workManager
+			workManagerProvider.get()
 				.cancelUniqueWork(TAG)
 				.await()
 		}
 
 		override suspend fun isScheduled(): Boolean {
-			return workManager
+			return workManagerProvider.get()
 				.awaitUniqueWorkInfoByName(TAG)
 				.any { !it.state.isFinished }
 		}
@@ -341,7 +354,7 @@ class TrackWorker @AssistedInject constructor(
 		}
 
 		suspend fun isOneShotRunning(): Boolean {
-			return workManager
+			return workManagerProvider.get()
 				.awaitUniqueWorkInfoByName(TAG_ONESHOT)
 				.any { !it.state.isFinished }
 		}
@@ -361,10 +374,11 @@ class TrackWorker @AssistedInject constructor(
 				.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
 				.build()
 			// Unique + KEEP so a double tap (or swipe-refresh + menu) cannot run two full checks at once
-			workManager.enqueueUniqueWork(TAG_ONESHOT, ExistingWorkPolicy.KEEP, request)
+			workManagerProvider.get().enqueueUniqueWork(TAG_ONESHOT, ExistingWorkPolicy.KEEP, request)
 		}
 
 		suspend fun stopNow() {
+			val workManager = workManagerProvider.get()
 			workManager.cancelAllWorkByTag(TAG_ONESHOT).await()
 			// The "stop" menu action is also shown while a background periodic pass is running.
 			// WorkManager cannot stop a single iteration, so cancel the periodic chain and
@@ -381,7 +395,7 @@ class TrackWorker @AssistedInject constructor(
 
 		fun observeWorkState(): Flow<TrackerWorkState> {
 			val query = WorkQuery.Builder.fromTags(listOf(TAG, TAG_ONESHOT)).build()
-			return workManager.getWorkInfosFlow(query)
+			return workManagerProvider.get().getWorkInfosFlow(query)
 				.map { works ->
 					val active = works.firstOrNull { x -> x.state == WorkInfo.State.RUNNING }
 						?: works.firstOrNull { x -> isTrackerWorkActive(x.state, x.tags) }

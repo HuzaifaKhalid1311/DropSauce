@@ -5,7 +5,6 @@ import android.os.Bundle
 import android.view.View
 import android.widget.Toast
 import androidx.activity.viewModels
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -16,6 +15,8 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.updatePadding
 import androidx.fragment.app.commit
 import androidx.fragment.app.commitNow
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.Flow
@@ -100,9 +101,9 @@ class DetailsExpressiveActivity :
 		addMenuProvider(menuProvider)
 
 		val menuInvalidator = MenuInvalidator(this)
-		viewModel.isStatsAvailable.observe(this, menuInvalidator)
-		viewModel.remoteManga.observe(this, menuInvalidator)
-		viewModel.mangaDetails.observe(this) {
+		viewModel.isStatsAvailable.observe(this, Lifecycle.State.STARTED, menuInvalidator)
+		viewModel.remoteManga.observe(this, Lifecycle.State.STARTED, menuInvalidator)
+		viewModel.mangaDetails.observe(this, Lifecycle.State.STARTED) {
 			it?.let { d -> title = d.toManga().title }
 			invalidateOptionsMenu()
 		}
@@ -147,7 +148,7 @@ class DetailsExpressiveActivity :
 		viewModel.onDownloadStarted
 			.filterNot { router.isChapterPagesSheetShown() }
 			.observeEvent(this, DownloadStartedObserver(viewBinding.composeView))
-		viewModel.chapters.observe(this, PrefetchObserver(this, viewModel::getSourceMangaOrNull))
+		viewModel.chapters.observe(this, Lifecycle.State.STARTED, PrefetchObserver(this, viewModel::getSourceMangaOrNull))
 	}
 
 	override fun onProvideAssistContent(outContent: AssistContent) {
@@ -204,18 +205,18 @@ class DetailsExpressiveActivity :
 		viewBinding.composeView.setContent {
 			org.koitharu.kotatsu.settings.compose.DropSauceTheme {
 				val density = androidx.compose.ui.platform.LocalDensity.current
-				val details by viewModel.mangaDetails.collectAsState()
-				val history by viewModel.historyInfo.collectAsState()
-				val loading by viewModel.isLoading.collectAsState()
-				val favs by viewModel.favouriteCategories.collectAsState()
-				val scrob by viewModel.scrobblingInfo.collectAsState()
-				val related by viewModel.relatedManga.collectAsState()
-				val localSize by viewModel.localSize.collectAsState()
-				val srcTitle by viewModel.cachedSourceTitle.collectAsState()
-				val coverUrl by viewModel.coverUrl.collectAsState()
-				val coverRefreshes by viewModel.coverRefreshes.collectAsState()
-				val backdropUrl by viewModel.backdropUrl.collectAsState()
-				val tags by viewModel.tags.collectAsState()
+				val details by viewModel.mangaDetails.collectAsStateWithLifecycle()
+				val history by viewModel.historyInfo.collectAsStateWithLifecycle()
+				val loading by viewModel.isLoading.collectAsStateWithLifecycle()
+				val favs by viewModel.favouriteCategories.collectAsStateWithLifecycle()
+				val scrob by viewModel.scrobblingInfo.collectAsStateWithLifecycle()
+				val related by viewModel.relatedManga.collectAsStateWithLifecycle()
+				val localSize by viewModel.localSize.collectAsStateWithLifecycle()
+				val srcTitle by viewModel.cachedSourceTitle.collectAsStateWithLifecycle()
+				val coverUrl by viewModel.coverUrl.collectAsStateWithLifecycle()
+				val coverRefreshes by viewModel.coverRefreshes.collectAsStateWithLifecycle()
+				val backdropUrl by viewModel.backdropUrl.collectAsStateWithLifecycle()
+				val tags by viewModel.tags.collectAsStateWithLifecycle()
 				val favLabel = favs.takeIf { it.isNotEmpty() }?.joinToString { it.title }
 
 				val isBackdropEnabled by rememberBooleanPref(AppSettings.KEY_DETAILS_BACKDROP, true)
@@ -266,7 +267,7 @@ class DetailsExpressiveActivity :
 	private fun setupSwipeRefresh() {
 		val swipeRefresh = viewBinding.swipeRefreshLayout
 		swipeRefresh.setOnRefreshListener { viewModel.reload() }
-		viewModel.isLoading.observe(this) { swipeRefresh.isRefreshing = it }
+		viewModel.isLoading.observe(this, Lifecycle.State.STARTED) { swipeRefresh.isRefreshing = it }
 		updateSwipeRefreshEnabled()
 	}
 

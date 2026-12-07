@@ -15,10 +15,11 @@ import org.koitharu.kotatsu.parsers.util.ifNullOrEmpty
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import java.util.Collections
 import javax.inject.Inject
+import javax.inject.Provider
 
 class CoverRestoreInterceptor @Inject constructor(
 	private val bookmarksRepository: BookmarksRepository,
-	private val repositoryFactory: MangaRepository.Factory,
+	private val repositoryFactoryProvider: Provider<MangaRepository.Factory>,
 ) : Interceptor {
 
 	private val blacklist = Collections.synchronizedSet(ArraySet<String>())
@@ -63,7 +64,7 @@ class CoverRestoreInterceptor @Inject constructor(
 		if (bookmark.manga.isLocal) {
 			return false
 		}
-		val repo = repositoryFactory.create(bookmark.manga.source)
+		val repo = repositoryFactoryProvider.get().create(bookmark.manga.source)
 		val chapter = repo.getDetails(bookmark.manga).chapters?.findById(bookmark.chapterId) ?: return false
 		val page = repo.getPages(bookmark.manga, chapter)[bookmark.page]
 		val imageUrl = page.preview.ifNullOrEmpty { page.url }

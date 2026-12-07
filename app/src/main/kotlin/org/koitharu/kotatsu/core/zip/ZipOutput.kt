@@ -6,17 +6,16 @@ import okio.Closeable
 import org.jetbrains.annotations.Blocking
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.core.util.ext.withChildren
+import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
-import java.util.zip.Deflater
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 
 class ZipOutput(
 	val file: File,
-	private val compressionLevel: Int = Deflater.DEFAULT_COMPRESSION,
 ) : Closeable {
 
 	private val entryNames = ArraySet<String>()
@@ -74,6 +73,7 @@ class ZipOutput(
 	@Blocking
 	fun finish() = withOutput { output ->
 		output.finish()
+		output.flush()
 	}
 
 	@Synchronized
@@ -135,25 +135,24 @@ class ZipOutput(
 	@Synchronized
 	private fun <T> withOutput(block: (ZipOutputStream) -> T): T {
 		return try {
-			(cachedOutput ?: newOutput(append)).withOutputImpl(block).also {
+			block(cachedOutput ?: newOutput(append)).also {
 				append = true // after 1st success write
 			}
 		} catch (e: NullPointerException) { // probably NullPointerException: Deflater has been closed
 			e.printStackTraceDebug()
-			newOutput(append).withOutputImpl(block)
+			block(newOutput(append))
 		}
 	}
 
-	private fun <T> ZipOutputStream.withOutputImpl(block: (ZipOutputStream) -> T): T {
-		val res = block(this)
-		flush()
-		return res
-	}
-
-	private fun newOutput(append: Boolean) = ZipOutputStream(FileOutputStream(file, append)).also {
-		it.setLevel(compressionLevel)
+	private fun newOutput(append: Boolean) = ZipOutputStream(
+		BufferedOutputStream(FileOutputStream(file, append), BUFFER_SIZE),
+	).also {
 		cachedOutput?.closeSafe()
 		cachedOutput = it
+	}
+
+	private companion object {
+		const val BUFFER_SIZE = 64 * 1024
 	}
 
 	private fun Closeable.closeSafe() {

@@ -15,6 +15,21 @@ class FavouriteManga(
 	)
 	val manga: MangaEntity,
 	@Relation(
+		parentColumn = "manga_id",
+		entityColumn = "tag_id",
+		associateBy = Junction(MangaTagsEntity::class)
+	)
+	val tags: List<TagEntity>
+)
+
+class FavouriteMangaWithCategories(
+	@Embedded val favourite: FavouriteEntity,
+	@Relation(
+		parentColumn = "manga_id",
+		entityColumn = "manga_id"
+	)
+	val manga: MangaEntity,
+	@Relation(
 		parentColumn = "category_id",
 		entityColumn = "category_id"
 	)

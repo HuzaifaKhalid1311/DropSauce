@@ -154,7 +154,7 @@ class FavouritesRepository @Inject constructor(
 		}.distinctUntilChanged()
 	}
 
-	fun observeCategoriesWithCovers(): Flow<List<Pair<FavouriteCategory, List<Cover>>>> {
+	fun observeCategoriesWithCovers(coversLimit: Int): Flow<List<FavouriteCategoryCovers>> {
 		return observeCategoriesOrder().flatMapLatest { order ->
 			db.invalidationTracker.createFlow(
 				TABLE_FAVOURITES,
@@ -163,13 +163,26 @@ class FavouritesRepository @Inject constructor(
 			).mapLatest { order }
 		}.mapLatest { order ->
 			db.withTransaction {
+				val dao = db.getFavouritesDao()
 				val categories = db.getFavouriteCategoriesDao().findAll(order)
+				val countsByCategory = dao.findCategoryCounts().associateBy({ it.categoryId }, { it.count })
 				// A list, not a map: map equality ignores order, which would drop pure reorders below
 				categories.map { entity ->
 					val cat = entity.toFavouriteCategory()
-					cat to db.getFavouritesDao().findCovers(
-						categoryId = cat.id,
-						order = cat.order,
+					val count = countsByCategory[cat.id] ?: 0
+					val covers = if (count > 0 && coversLimit > 0) {
+						dao.findCovers(
+							categoryId = cat.id,
+							order = cat.order,
+							limit = coversLimit,
+						)
+					} else {
+						emptyList()
+					}
+					FavouriteCategoryCovers(
+						category = cat,
+						mangaCount = count,
+						covers = covers,
 					)
 				}
 			}
@@ -484,4 +497,10 @@ class FavouritesRepository @Inject constructor(
 			}
 		}
 	}
+
+	data class FavouriteCategoryCovers(
+		val category: FavouriteCategory,
+		val mangaCount: Int,
+		val covers: List<Cover>,
+	)
 }

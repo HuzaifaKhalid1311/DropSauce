@@ -70,7 +70,9 @@ class RestoreService : BaseBackupRestoreService() {
 			} else {
 				null
 			}
-			val result = ZipInputStream(contentResolver.openInputStream(source) ?: throw FileNotFoundException()).use { input ->
+			val result = ZipInputStream(
+				(contentResolver.openInputStream(source) ?: throw FileNotFoundException()).buffered(64 * 1024),
+			).use { input ->
 				repository.restoreBackup(input, sections, progress)
 			}
 			progressUpdateJob?.cancelAndJoin()

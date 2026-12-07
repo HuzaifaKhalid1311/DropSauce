@@ -1,6 +1,7 @@
 package org.koitharu.kotatsu.tracker.data
 
 import android.database.DatabaseUtils
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.RawQuery
@@ -63,8 +64,57 @@ abstract class TracksDao : MangaQueryBuilder.ConditionCallback {
 	@Query("SELECT * FROM tracks WHERE manga_id = :mangaId")
 	abstract suspend fun find(mangaId: Long): TrackEntity?
 
+	@Query(
+		"SELECT (" +
+			"(:trackHistory AND EXISTS(SELECT 1 FROM history WHERE manga_id = :mangaId AND deleted_at = 0)) " +
+			"OR (:trackFavourites AND EXISTS(SELECT 1 FROM favourites WHERE manga_id = :mangaId AND deleted_at = 0 " +
+			"AND category_id IN (SELECT category_id FROM favourite_categories WHERE (`track` = 1 OR download_new_chapters = 1) AND deleted_at = 0)))" +
+			")",
+	)
+	abstract suspend fun isTrackEligible(
+		mangaId: Long,
+		trackHistory: Boolean,
+		trackFavourites: Boolean,
+	): Boolean
+
+	@Query("SELECT EXISTS(SELECT 1 FROM track_logs WHERE manga_id = :mangaId)")
+	abstract suspend fun hasTrackLogs(mangaId: Long): Boolean
+
+	@Query("SELECT * FROM tracks WHERE manga_id IN (:mangaIds)")
+	protected abstract suspend fun findByIdsRaw(mangaIds: Collection<Long>): List<TrackEntity>
+
+	suspend fun findByIds(mangaIds: Collection<Long>): Map<Long, TrackEntity> {
+		if (mangaIds.isEmpty()) return emptyMap()
+		val result = HashMap<Long, TrackEntity>(mangaIds.size)
+		for (chunk in mangaIds.chunked(SQL_IN_CHUNK_SIZE)) {
+			for (entity in findByIdsRaw(chunk)) {
+				result[entity.mangaId] = entity
+			}
+		}
+		return result
+	}
+
 	@Query("SELECT IFNULL(chapters_new,0) FROM tracks WHERE manga_id = :mangaId")
 	abstract suspend fun findNewChapters(mangaId: Long): Int
+
+	@Query("SELECT manga_id, IFNULL(chapters_new, 0) AS chapters_new FROM tracks WHERE manga_id IN (:mangaIds)")
+	protected abstract suspend fun findNewChaptersRaw(mangaIds: Collection<Long>): List<MangaNewChapters>
+
+	suspend fun findNewChaptersMap(mangaIds: Collection<Long>): Map<Long, Int> {
+		if (mangaIds.isEmpty()) return emptyMap()
+		val result = HashMap<Long, Int>(mangaIds.size)
+		for (chunk in mangaIds.chunked(SQL_IN_CHUNK_SIZE)) {
+			for (row in findNewChaptersRaw(chunk)) {
+				result[row.mangaId] = row.newChapters
+			}
+		}
+		return result
+	}
+
+	data class MangaNewChapters(
+		@ColumnInfo(name = "manga_id") val mangaId: Long,
+		@ColumnInfo(name = "chapters_new") val newChapters: Int,
+	)
 
 	@Query("SELECT IFNULL(MAX(last_check_time), 0) FROM tracks")
 	abstract fun observeLastCheckTime(): Flow<Long>
@@ -148,5 +198,9 @@ abstract class TracksDao : MangaQueryBuilder.ConditionCallback {
 		}
 
 		else -> null
+	}
+
+	private companion object {
+		const val SQL_IN_CHUNK_SIZE = 500
 	}
 }

@@ -5,7 +5,6 @@ import android.graphics.drawable.GradientDrawable
 import android.view.ViewGroup
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
-import androidx.core.view.updateLayoutParams
 import coil3.size.Size
 import com.hannesdorfmann.adapterdelegates4.dsl.adapterDelegateViewBinding
 import org.koitharu.kotatsu.R
@@ -49,15 +48,16 @@ fun mangaGridItemAD(
 	bind { payloads ->
 		itemView.setTooltipCompat(item.getSummary(context))
 		val coverMargin = if (item.isGridSpacingIncreased) gridMarginIncreased else gridMargin
-		itemView.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-			if (
-				leftMargin != coverMargin ||
-				topMargin != coverMargin ||
-				rightMargin != coverMargin ||
-				bottomMargin != coverMargin
-			) {
-				setMargins(coverMargin, coverMargin, coverMargin, coverMargin)
-			}
+		val lp = itemView.layoutParams as? ViewGroup.MarginLayoutParams
+		if (lp != null && (
+				lp.leftMargin != coverMargin ||
+				lp.topMargin != coverMargin ||
+				lp.rightMargin != coverMargin ||
+				lp.bottomMargin != coverMargin
+			)
+		) {
+			lp.setMargins(coverMargin, coverMargin, coverMargin, coverMargin)
+			itemView.layoutParams = lp
 		}
 		val isTitleOverCover = item.isTitleOverCover && !item.isTitleHidden
 		binding.textViewTitleOverlay.text = item.title

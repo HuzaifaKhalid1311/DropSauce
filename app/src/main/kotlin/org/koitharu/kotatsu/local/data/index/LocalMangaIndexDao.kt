@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.local.data.index
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.Upsert
@@ -9,6 +10,14 @@ interface LocalMangaIndexDao {
 
 	@Query("SELECT path FROM local_index WHERE manga_id = :mangaId")
 	suspend fun findPath(mangaId: Long): String?
+
+	@Query("SELECT manga_id, path FROM local_index WHERE manga_id IN (:mangaIds)")
+	suspend fun findPaths(mangaIds: Collection<Long>): List<MangaPath>
+
+	data class MangaPath(
+		@ColumnInfo(name = "manga_id") val mangaId: Long,
+		@ColumnInfo(name = "path") val path: String,
+	)
 
 	@Query("SELECT title FROM local_index LEFT JOIN manga_tags ON manga_tags.manga_id = local_index.manga_id LEFT JOIN tags ON tags.tag_id = manga_tags.tag_id WHERE title IS NOT NULL GROUP BY title")
 	suspend fun findTags(): List<String>
@@ -21,6 +30,9 @@ interface LocalMangaIndexDao {
 
 	@Query("DELETE FROM local_index WHERE manga_id = :mangaId")
 	suspend fun delete(mangaId: Long)
+
+	@Query("DELETE FROM local_index WHERE manga_id = :mangaId AND path = :path")
+	suspend fun deletePath(mangaId: Long, path: String)
 
 	@Query("DELETE FROM local_index")
 	suspend fun clear()

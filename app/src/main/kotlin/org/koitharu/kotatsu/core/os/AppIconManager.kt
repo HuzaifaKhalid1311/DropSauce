@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.content.res.Resources
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.content.edit
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -32,6 +33,8 @@ enum class AppIcon { STATIC, DEFAULT, THEMED, MONO }
 object AppIconManager {
 
 	private const val PREFIX = "org.koitharu.kotatsu.icon."
+	private const val PREFS_NAME = "app_icon_state"
+	private const val KEY_APPLIED_ALIAS = "applied_alias"
 
 	/** Index into a light / dark / OLED triple. */
 	private const val LIGHT = 0
@@ -61,9 +64,21 @@ object AppIconManager {
 	)
 
 	/** Enables the alias the current settings call for and disables all the others. Blocking; call off the main thread. */
-	fun apply(context: Context, settings: AppSettings) {
+	@Synchronized
+	fun apply(context: Context, settings: AppSettings, force: Boolean = false) {
 		val target = aliasName(settings.appIcon, settings.colorScheme, mode(settings))
-		if (target == appliedAlias) return
+		if (!force && target == appliedAlias) return
+		val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+		if (force) {
+			appliedAlias = null
+			prefs.edit { remove(KEY_APPLIED_ALIAS) }
+		} else if (target == prefs.getString(KEY_APPLIED_ALIAS, null) && isEnabled(context, target)) {
+			appliedAlias = target
+			return
+		} else {
+			appliedAlias = null
+			prefs.edit { remove(KEY_APPLIED_ALIAS) }
+		}
 		// The new entry goes on before the old one goes off, so the launcher never sees the app without one.
 		val names = listOf(target) + allAliases().filter { it != target }
 		for (name in names) {
@@ -82,6 +97,7 @@ object AppIconManager {
 			}
 		}
 		appliedAlias = target
+		prefs.edit { putString(KEY_APPLIED_ALIAS, target) }
 	}
 
 	/** Whether the launcher entry the settings call for is already the enabled one, so nothing would switch. */
@@ -150,7 +166,7 @@ class AppIconRepairReceiver : BroadcastReceiver() {
 		val pending = goAsync()
 		processLifecycleScope.launch(Dispatchers.Default) {
 			try {
-				AppIconManager.apply(context.applicationContext, settings)
+				AppIconManager.apply(context.applicationContext, settings, force = true)
 			} finally {
 				pending.finish()
 			}

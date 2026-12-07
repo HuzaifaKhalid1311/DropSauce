@@ -62,7 +62,7 @@ class FavouritesContainerViewModel @Inject constructor(
 
 	private val categoriesStateFlow = favouritesRepository.observeCategoriesForLibrary()
 		.withErrorHandling()
-		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, null)
+		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.WhileSubscribed(0L), null)
 
 	private val categoryCountsFlow = combine(
 		settings.observeAsFlow(AppSettings.KEY_CONTENT_FILTER) { contentFilter },
@@ -75,7 +75,7 @@ class FavouritesContainerViewModel @Inject constructor(
 		favouritesRepository.observeLibraryCategoryCounts(skipNsfw, excluded)
 	}
 		.withErrorHandling()
-		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, emptyMap())
+		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.WhileSubscribed(0L), emptyMap())
 
 	val categories: StateFlow<List<FavouriteTabModel>> = combine(
 		categoriesStateFlow.filterNotNull(),
@@ -99,11 +99,11 @@ class FavouritesContainerViewModel @Inject constructor(
 				lastActiveIndex = tabs.indexOfFirst { it.id == current }.coerceAtLeast(0)
 			}
 		}
-	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, emptyList())
+	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.WhileSubscribed(5_000L), emptyList())
 
 	val isEmpty: StateFlow<Boolean> = categoriesStateFlow.map {
 		it?.isEmpty() == true
-	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, false)
+	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.WhileSubscribed(5_000L), false)
 
 	val listMode: StateFlow<ListMode> = settings.observeAsStateFlow(
 		scope = viewModelScope + Dispatchers.Default,

@@ -17,6 +17,7 @@ import coil3.size.Scale
 import coil3.size.Size
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koitharu.kotatsu.R
@@ -42,6 +43,7 @@ import org.koitharu.kotatsu.parsers.util.mapNotNullToSet
 import org.koitharu.kotatsu.parsers.util.nullIfEmpty
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import javax.inject.Inject
+import javax.inject.Provider
 import javax.inject.Singleton
 
 private const val EXTRA_ICON_COVER = "icon_cover"
@@ -49,7 +51,7 @@ private const val EXTRA_ICON_COVER = "icon_cover"
 @Singleton
 class AppShortcutManager @Inject constructor(
 	@LocalizedAppContext private val context: Context,
-	private val coil: ImageLoader,
+	private val coilProvider: Provider<ImageLoader>,
 	private val historyRepository: HistoryRepository,
 	private val mangaRepository: MangaDataRepository,
 	private val settings: AppSettings,
@@ -58,6 +60,7 @@ class AppShortcutManager @Inject constructor(
 	private val iconSize by lazy {
 		Size(ShortcutManagerCompat.getIconMaxWidth(context), ShortcutManagerCompat.getIconMaxHeight(context))
 	}
+	private val jobLock = Any()
 	private var shortcutsUpdateJob: Job? = null
 
 	init {
@@ -68,19 +71,35 @@ class AppShortcutManager @Inject constructor(
 		if (!settings.isDynamicShortcutsEnabled) {
 			return
 		}
-		val prevJob = shortcutsUpdateJob
-		shortcutsUpdateJob = processLifecycleScope.launch(Dispatchers.Default) {
-			prevJob?.join()
-			updateShortcutsImpl()
-		}
+		scheduleUpdate()
 	}
 
 	override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
 		if (key == AppSettings.KEY_SHORTCUTS) {
 			if (settings.isDynamicShortcutsEnabled) {
-				onInvalidated(emptySet())
+				scheduleUpdate()
 			} else {
-				clearShortcuts()
+				synchronized(jobLock) {
+					val prevJob = shortcutsUpdateJob
+					shortcutsUpdateJob = processLifecycleScope.launch(Dispatchers.Default) {
+						prevJob?.cancelAndJoin()
+						if (!settings.isDynamicShortcutsEnabled) {
+							clearShortcuts()
+						}
+					}
+				}
+			}
+		}
+	}
+
+	private fun scheduleUpdate() {
+		synchronized(jobLock) {
+			val prevJob = shortcutsUpdateJob
+			shortcutsUpdateJob = processLifecycleScope.launch(Dispatchers.Default) {
+				prevJob?.join()
+				if (settings.isDynamicShortcutsEnabled) {
+					updateShortcutsImpl()
+				}
 			}
 		}
 	}
@@ -109,7 +128,7 @@ class AppShortcutManager @Inject constructor(
 
 	@VisibleForTesting
 	suspend fun await(): Boolean {
-		return shortcutsUpdateJob?.join() != null
+		return synchronized(jobLock) { shortcutsUpdateJob }?.join() != null
 	}
 
 	fun notifyMangaOpened(mangaId: Long) {
@@ -181,7 +200,7 @@ class AppShortcutManager @Inject constructor(
 		val coverUrl = manga.coverUrl?.nullIfEmpty()
 		val cover = if (coverUrl != null) {
 			runCatchingCancellable {
-				coil.execute(
+				coilProvider.get().execute(
 					ImageRequest.Builder(context)
 						.data(coverUrl)
 						.size(iconSize)
@@ -232,7 +251,7 @@ class AppShortcutManager @Inject constructor(
 
 	private suspend fun buildShortcutInfo(source: MangaSource): ShortcutInfoCompat = withContext(Dispatchers.Default) {
 		val icon = runCatchingCancellable {
-			coil.execute(
+			coilProvider.get().execute(
 				ImageRequest.Builder(context)
 					.data(source.faviconUri())
 					.mangaSourceExtra(source)

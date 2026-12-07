@@ -36,14 +36,20 @@ fun OkHttpClient.Builder.disableCertificateVerification() = also { builder ->
 }
 
 fun OkHttpClient.Builder.installExtraCertificates(context: Context) = also { builder ->
+	val pemAssets = context.assets.list("").orEmpty().filter { it.endsWith(".pem") }
+	if (pemAssets.isEmpty()) {
+		return@also
+	}
 	val certificatesBuilder = HandshakeCertificates.Builder()
 		.addPlatformTrustedCertificates()
-	val assets = context.assets.list("").orEmpty()
-	for (path in assets) {
-		if (path.endsWith(".pem")) {
-			val cert = loadCert(context, path) ?: continue
-			certificatesBuilder.addTrustedCertificate(cert)
-		}
+	var loadedAny = false
+	for (path in pemAssets) {
+		val cert = loadCert(context, path) ?: continue
+		certificatesBuilder.addTrustedCertificate(cert)
+		loadedAny = true
+	}
+	if (!loadedAny) {
+		return@also
 	}
 	val certificates = certificatesBuilder.build()
 	builder.sslSocketFactory(certificates.sslSocketFactory(), certificates.trustManager)

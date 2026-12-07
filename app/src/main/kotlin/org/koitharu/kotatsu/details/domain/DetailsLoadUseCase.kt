@@ -182,7 +182,7 @@ class DetailsLoadUseCase @Inject constructor(
 			emit(
 				MangaDetails(
 					manga = manga,
-					localManga = savedManga ?: localMangaRepository.findSavedManga(manga, withDetails = true),
+					localManga = savedManga ?: localMangaRepository.findSavedManga(manga, withDetails = true, skipIndex = true),
 					override = override,
 					sourceDescription = manga.description?.parseAsHtml(withImages = true),
 					isLoaded = true,
@@ -194,7 +194,7 @@ class DetailsLoadUseCase @Inject constructor(
 			getDetails(manga, force)
 		}
 		// Already resolved from the index? Skip the storage scan.
-		val localManga = savedManga ?: localMangaRepository.findSavedManga(manga, withDetails = true)
+		val localManga = savedManga ?: localMangaRepository.findSavedManga(manga, withDetails = true, skipIndex = true)
 		if (localManga != null && localManga !== savedManga) {
 			emit(
 				MangaDetails(

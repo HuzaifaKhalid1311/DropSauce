@@ -1,11 +1,15 @@
 package org.koitharu.kotatsu.favourites.data
 
 import android.database.DatabaseUtils.sqlEscapeString
+import androidx.room.ColumnInfo
 import androidx.room.Dao
+import androidx.room.Embedded
 import androidx.room.Insert
+import androidx.room.Junction
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.RawQuery
+import androidx.room.Relation
 import androidx.room.Transaction
 import androidx.room.Upsert
 import androidx.sqlite.db.SimpleSQLiteQuery
@@ -17,7 +21,10 @@ import kotlinx.coroutines.isActive
 import org.intellij.lang.annotations.Language
 import org.koitharu.kotatsu.core.db.MangaQueryBuilder
 import org.koitharu.kotatsu.core.db.TABLE_FAVOURITES
+import org.koitharu.kotatsu.core.db.entity.MangaEntity
+import org.koitharu.kotatsu.core.db.entity.MangaTagsEntity
 import org.koitharu.kotatsu.core.db.entity.MangaWithTags
+import org.koitharu.kotatsu.core.db.entity.TagEntity
 import org.koitharu.kotatsu.favourites.domain.model.Cover
 import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.list.domain.ListSortOrder
@@ -64,11 +71,11 @@ abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
 			"OR (alt_title IS NOT NULL AND length(alt_title) >= 3 AND instr(lower(alt_title), :query) > 0)" +
 			")",
 	)
-	abstract suspend fun findSimilar(mangaId: Long, query: String): List<FavouriteManga>
+	abstract suspend fun findSimilar(mangaId: Long, query: String): List<FavouriteMangaWithCategories>
 
 	@Transaction
 	@Query("SELECT * FROM favourites WHERE deleted_at = 0 AND manga_id IN (:ids)")
-	abstract suspend fun findByIds(ids: Collection<Long>): List<FavouriteManga>
+	abstract suspend fun findByIds(ids: Collection<Long>): List<FavouriteMangaWithCategories>
 
 	@Transaction
 	@Query("SELECT DISTINCT manga.* FROM favourites LEFT JOIN manga ON manga.manga_id = favourites.manga_id WHERE favourites.deleted_at = 0 AND (manga.author LIKE :query) LIMIT :limit")
@@ -85,10 +92,6 @@ abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
 		pinned: List<Long> = emptyList(),
 	): Flow<List<FavouriteManga>> = observeAll(0L, order, filterOptions, limit, pinned)
 
-	@Transaction
-	@Query("SELECT * FROM favourites WHERE deleted_at = 0 ORDER BY created_at DESC LIMIT :limit OFFSET :offset")
-	abstract suspend fun findAllRaw(offset: Int, limit: Int): List<FavouriteManga>
-
 	@Query("SELECT DISTINCT manga_id FROM favourites WHERE deleted_at = 0 AND category_id IN (SELECT category_id FROM favourite_categories WHERE (`track` = 1 OR download_new_chapters = 1) AND deleted_at = 0)")
 	abstract suspend fun findIdsWithTrackOrNewChaptersDownload(): LongArray
 
@@ -98,7 +101,7 @@ abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
 	@Transaction
 	@Query(
 		"SELECT * FROM favourites WHERE category_id = :categoryId AND deleted_at = 0 " +
-			"GROUP BY manga_id ORDER BY created_at DESC",
+			"ORDER BY created_at DESC",
 	)
 	abstract suspend fun findAll(categoryId: Long): List<FavouriteManga>
 
@@ -110,6 +113,7 @@ abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
 		pinned: List<Long> = emptyList(),
 	): Flow<List<FavouriteManga>> = observeAllImpl(
 		MangaQueryBuilder(TABLE_FAVOURITES, this)
+			.select("favourites.*")
 			.join("LEFT JOIN manga ON favourites.manga_id = manga.manga_id")
 			.where("deleted_at = 0")
 			.where(
@@ -120,24 +124,31 @@ abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
 				},
 			)
 			.filters(filterOptions)
-			.groupBy("favourites.manga_id")
+			.apply {
+				if (categoryId == 0L) {
+					groupBy("favourites.manga_id")
+				}
+			}
 			.orderBy(getOrderBy(order, pinned))
 			.limit(limit)
 			.build(),
 	)
 
-	suspend fun findCovers(categoryId: Long, order: ListSortOrder): List<Cover> {
+	suspend fun findCovers(categoryId: Long, order: ListSortOrder, limit: Int): List<Cover> {
 		val orderBy = getOrderBy(order)
 
 		@Language("RoomSql")
 		val query = SimpleSQLiteQuery(
 			"SELECT manga.cover_url AS url, manga.source AS source FROM favourites " +
 				"LEFT JOIN manga ON favourites.manga_id = manga.manga_id " +
-				"WHERE favourites.category_id = ? AND deleted_at = 0 ORDER BY $orderBy",
-			arrayOf<Any>(categoryId),
+				"WHERE favourites.category_id = ? AND deleted_at = 0 ORDER BY $orderBy LIMIT ?",
+			arrayOf<Any>(categoryId, limit),
 		)
 		return findCoversImpl(query)
 	}
+
+	@Query("SELECT category_id AS categoryId, COUNT(*) AS count FROM favourites WHERE deleted_at = 0 GROUP BY category_id")
+	abstract suspend fun findCategoryCounts(): List<CategoryMangaCount>
 
 	suspend fun findCovers(order: ListSortOrder, limit: Int): List<Cover> {
 		val orderBy = getOrderBy(order)
@@ -221,6 +232,24 @@ abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
 	abstract suspend fun findCategoriesCount(mangaId: Long): Int
 
 	@Query(
+		"SELECT DISTINCT favourites.manga_id FROM favourites " +
+			"INNER JOIN favourite_categories ON favourite_categories.category_id = favourites.category_id " +
+			"WHERE favourites.manga_id IN (:mangaIds) AND favourites.deleted_at = 0 AND favourite_categories.deleted_at = 0",
+	)
+	protected abstract suspend fun findFavouriteIdsRaw(mangaIds: Collection<Long>): LongArray
+
+	suspend fun findFavouriteIds(mangaIds: Collection<Long>): Set<Long> {
+		if (mangaIds.isEmpty()) return emptySet()
+		val result = HashSet<Long>(mangaIds.size)
+		for (chunk in mangaIds.chunked(SQL_IN_CHUNK_SIZE)) {
+			for (id in findFavouriteIdsRaw(chunk)) {
+				result.add(id)
+			}
+		}
+		return result
+	}
+
+	@Query(
 		"SELECT manga.source AS count FROM favourites LEFT JOIN manga ON manga.manga_id = favourites.manga_id " +
 			"WHERE favourites.deleted_at = 0 AND " +
 			"(SELECT show_in_lib FROM favourite_categories WHERE favourite_categories.category_id = favourites.category_id) = 1 " +
@@ -235,16 +264,41 @@ abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
 	)
 	abstract suspend fun findPopularSources(categoryId: Long, limit: Int): List<String>
 
+	protected class FavouriteDumpRow(
+		@ColumnInfo(name = "rowid") val rowId: Long,
+		@Embedded val favourite: FavouriteEntity,
+		@Relation(
+			parentColumn = "manga_id",
+			entityColumn = "manga_id",
+		)
+		val manga: MangaEntity,
+		@Relation(
+			parentColumn = "manga_id",
+			entityColumn = "tag_id",
+			associateBy = Junction(MangaTagsEntity::class),
+		)
+		val tags: List<TagEntity>,
+	)
+
+	@Transaction
+	@Query("SELECT rowid, favourites.* FROM favourites WHERE deleted_at = 0 AND rowid > :lastRowId ORDER BY rowid ASC LIMIT :limit")
+	protected abstract suspend fun findDumpAfter(lastRowId: Long, limit: Int): List<FavouriteDumpRow>
+
 	fun dump(): Flow<FavouriteManga> = flow {
-		val window = 10
-		var offset = 0
+		val window = DUMP_PAGE_SIZE
+		var lastRowId = 0L
 		while (currentCoroutineContext().isActive) {
-			val list = findAllRaw(offset, window)
+			val list = findDumpAfter(lastRowId, window)
 			if (list.isEmpty()) {
 				break
 			}
-			offset += window
-			list.forEach { emit(it) }
+			for (row in list) {
+				emit(FavouriteManga(row.favourite, row.manga, row.tags))
+			}
+			if (list.size < window) {
+				break
+			}
+			lastRowId = list.last().rowId
 		}
 	}
 
@@ -340,5 +394,10 @@ abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
 		}
 		is ListFilterOption.State -> option.state?.let { "manga.state = ${sqlEscapeString(it.name)}" }
 		else -> null
+	}
+
+	private companion object {
+		const val SQL_IN_CHUNK_SIZE = 500
+		const val DUMP_PAGE_SIZE = 200
 	}
 }

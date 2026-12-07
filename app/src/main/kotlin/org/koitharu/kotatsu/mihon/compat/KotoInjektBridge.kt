@@ -136,6 +136,13 @@ class KotoInjektBridge @Inject constructor(
 	// It wraps Android's system CookieManager so extensions and WebViews share one cookie store.
 	private val androidCookieJar = AndroidCookieJar()
 
+	private val defaultNormalizedUa: String by lazy {
+		normalizeUserAgent(webViewExecutor.defaultUserAgent ?: AppSettings.DEFAULT_MIHON_USER_AGENT)
+	}
+
+	@Volatile
+	private var cachedOverride: Pair<String, String>? = null
+
 	@Synchronized
 	fun initialize() {
 		if (initialized) return
@@ -148,12 +155,17 @@ class KotoInjektBridge @Inject constructor(
 			// strips "Version/x.x" and normalises the device string in the WebView UA, so
 			// OkHttp must use the same transformed UA or cf_clearance will be rejected.
 			userAgentProvider = {
-				val base = settings.mihonUserAgentOverride
-					?: webViewExecutor.defaultUserAgent
-					?: AppSettings.DEFAULT_MIHON_USER_AGENT
-				base
-					.replace(Regex("; Android .*?\\)"), "; Android 10; K)")
-					.replace(Regex("Version/.* Chrome/"), "Chrome/")
+				val override = settings.mihonUserAgentOverride
+				if (override == null) {
+					defaultNormalizedUa
+				} else {
+					val cached = cachedOverride
+					if (cached != null && cached.first == override) {
+						cached.second
+					} else {
+						normalizeUserAgent(override).also { cachedOverride = override to it }
+					}
+				}
 			},
 		)
 		val json = Json {
@@ -201,5 +213,14 @@ class KotoInjektBridge @Inject constructor(
 			}
 		})
 		initialized = true
+	}
+
+	private companion object {
+		private val ANDROID_VERSION_REGEX = Regex("; Android .*?\\)")
+		private val WEBVIEW_VERSION_REGEX = Regex("Version/.* Chrome/")
+
+		private fun normalizeUserAgent(userAgent: String): String = userAgent
+			.replace(ANDROID_VERSION_REGEX, "; Android 10; K)")
+			.replace(WEBVIEW_VERSION_REGEX, "Chrome/")
 	}
 }

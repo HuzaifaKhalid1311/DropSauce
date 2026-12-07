@@ -113,18 +113,21 @@ class UpdatesViewModel @Inject constructor(
 	): List<ListModel> {
 		val result = ArrayList<ListModel>(if (grouped) (size * 1.4).toInt() else size + 1)
 		quickFilter.filterItem(filters)?.let(result::add)
+		val models = mangaListMapper.toListModelList(map { it.manga }, mode)
+		if (!grouped) {
+			result.addAll(models)
+			return result
+		}
 		var prevHeader: DateTimeAgo? = null
-		for (item in this) {
-			if (grouped) {
-				val header = item.lastChapterDate?.let { calculateTimeAgo(it) }
-				if (header != prevHeader) {
-					if (header != null) {
-						result += ListHeader(header)
-					}
-					prevHeader = header
+		for (i in indices) {
+			val header = this[i].lastChapterDate?.let { calculateTimeAgo(it) }
+			if (header != prevHeader) {
+				if (header != null) {
+					result += ListHeader(header)
 				}
+				prevHeader = header
 			}
-			result += mangaListMapper.toListModel(item.manga, mode)
+			result += models[i]
 		}
 		return result
 	}

@@ -13,6 +13,7 @@ import org.koitharu.kotatsu.core.db.MangaDatabase
 import org.koitharu.kotatsu.core.parser.MangaDataRepository
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.ListMode
+import org.koitharu.kotatsu.core.prefs.ProgressIndicatorMode
 import org.koitharu.kotatsu.core.ui.model.MangaOverride
 import org.koitharu.kotatsu.core.ui.widgets.ChipsView
 import org.koitharu.kotatsu.favourites.domain.FavouritesRepository
@@ -62,10 +63,101 @@ class MangaListMapper @Inject constructor(
 		mode: ListMode,
 		@Flags flags: Int = DEFAULTS,
 	) {
+		if (manga.isEmpty()) return
 		val options = getOptions(flags)
 		val overrides = dataRepository.getOverrides()
-		manga.mapTo(destination) {
-			toListModelImpl(it, mode, options, overrides[it.id])
+		val ids = manga.mapTo(HashSet(manga.size)) { it.id }
+		val counters = if (settings.isTrackerEnabled) {
+			db.getTracksDao().findNewChaptersMap(ids)
+		} else {
+			emptyMap()
+		}
+		val needExtras = mode != ListMode.LIST
+		val progressMap = if (needExtras && options.isBadgeEnabled(PROGRESS)) {
+			val progressMode = settings.progressIndicatorMode
+			if (progressMode == ProgressIndicatorMode.NONE) {
+				emptyMap()
+			} else {
+				val rawProgress = db.getHistoryDao().findProgressMap(ids)
+				HashMap<Long, ReadingProgress>(rawProgress.size).apply {
+					for ((mangaId, row) in rawProgress) {
+						val fixedPercent = if (ReadingProgress.isCompleted(row.percent)) 1f else row.percent
+						val progress = ReadingProgress(
+							percent = fixedPercent,
+							totalChapters = row.chaptersCount,
+							mode = progressMode,
+						)
+						if (progress.isValid()) {
+							put(mangaId, progress)
+						}
+					}
+				}
+			}
+		} else {
+			emptyMap()
+		}
+		val favouriteIds = if (needExtras && options.isBadgeEnabled(FAVORITE)) {
+			db.getFavouritesDao().findFavouriteIds(ids)
+		} else {
+			emptySet()
+		}
+		val savedIds = if (needExtras && options.isBadgeEnabled(SAVED)) {
+			localMangaIndex.findSavedIds(ids)
+		} else {
+			emptySet()
+		}
+		val isTitleOverCover = if (mode == ListMode.GRID || mode == ListMode.COVER_ONLY) {
+			settings.isTitleOverCover
+		} else {
+			false
+		}
+		val isGridSpacingIncreased = if (mode == ListMode.GRID || mode == ListMode.COVER_ONLY) {
+			settings.isGridSpacingIncreased
+		} else {
+			false
+		}
+		manga.mapTo(destination) { item ->
+			val id = item.id
+			when (mode) {
+				ListMode.LIST -> MangaCompactListModel(
+					manga = item,
+					override = overrides[id],
+					subtitle = item.authors.joinToString(", "),
+					counter = counters[id] ?: 0,
+				)
+				ListMode.DETAILED_LIST -> MangaDetailedListModel(
+					subtitle = item.altTitles.firstOrNull(),
+					manga = item,
+					override = overrides[id],
+					counter = counters[id] ?: 0,
+					progress = progressMap[id],
+					isFavorite = id in favouriteIds,
+					isSaved = id in savedIds,
+					tags = mapTags(item.tags),
+				)
+				ListMode.GRID -> MangaGridModel(
+					manga = item,
+					override = overrides[id],
+					counter = counters[id] ?: 0,
+					progress = progressMap[id],
+					isFavorite = id in favouriteIds,
+					isSaved = id in savedIds,
+					isTitleHidden = false,
+					isTitleOverCover = isTitleOverCover,
+					isGridSpacingIncreased = isGridSpacingIncreased,
+				)
+				ListMode.COVER_ONLY -> MangaGridModel(
+					manga = item,
+					override = overrides[id],
+					counter = counters[id] ?: 0,
+					progress = progressMap[id],
+					isFavorite = id in favouriteIds,
+					isSaved = id in savedIds,
+					isTitleHidden = true,
+					isTitleOverCover = isTitleOverCover,
+					isGridSpacingIncreased = isGridSpacingIncreased,
+				)
+			}
 		}
 	}
 
@@ -80,34 +172,55 @@ class MangaListMapper @Inject constructor(
 		override = dataRepository.getOverride(manga.id),
 	)
 
-	suspend fun toFeedItem(logItem: TrackingLogItem): FeedItem {
-		val override = dataRepository.getOverride(logItem.manga.id)
-		val history = db.getHistoryDao().find(logItem.manga.id)
-		val chapters = if (history != null) {
-			val allChapters = db.getChaptersDao().findAll(logItem.manga.id)
-			val lastReadChapterIndex = allChapters.indexOfFirst { it.chapterId == history.chapterId }
-			if (lastReadChapterIndex != -1) {
-				logItem.chapters.map { chapter ->
-					val chapterIndex = allChapters.indexOfFirst { it.chapterId == chapter.id }
-					val isNew = chapterIndex == -1 || chapterIndex > lastReadChapterIndex
-					chapter.copy(isNew = isNew)
+	suspend fun toFeedItems(logItems: Collection<TrackingLogItem>): List<FeedItem> {
+		if (logItems.isEmpty()) return emptyList()
+		val overrides = dataRepository.getOverrides()
+		val mangaIds = logItems.mapTo(HashSet(logItems.size)) { it.manga.id }
+		val historyChapterIds = db.getHistoryDao().findChapterIds(mangaIds)
+		val neededChapterIds = if (historyChapterIds.isNotEmpty()) {
+			HashSet<Long>().apply {
+				for (logItem in logItems) {
+					val lastReadId = historyChapterIds[logItem.manga.id] ?: continue
+					add(lastReadId)
+					for (chapter in logItem.chapters) {
+						chapter.id?.let(::add)
+					}
+				}
+			}
+		} else {
+			emptySet()
+		}
+		val chapterIndices = if (historyChapterIds.isNotEmpty() && neededChapterIds.isNotEmpty()) {
+			db.getChaptersDao().findIndices(historyChapterIds.keys, neededChapterIds)
+		} else {
+			emptyMap()
+		}
+		return logItems.map { logItem ->
+			val historyChapterId = historyChapterIds[logItem.manga.id]
+			val chapters = if (historyChapterId != null) {
+				val indexByChapter = chapterIndices[logItem.manga.id]
+				val lastReadChapterIndex = indexByChapter?.get(historyChapterId)
+				if (lastReadChapterIndex != null) {
+					logItem.chapters.map { chapter ->
+						val chapterIndex = chapter.id?.let { indexByChapter[it] }
+						val isNew = chapterIndex == null || chapterIndex > lastReadChapterIndex
+						chapter.copy(isNew = isNew)
+					}
+				} else {
+					logItem.chapters
 				}
 			} else {
 				logItem.chapters
 			}
-		} else {
-			logItem.chapters
+			val isNew = logItem.isNew && chapters.any { it.isNew }
+			FeedItem(
+				id = logItem.id,
+				override = overrides[logItem.manga.id],
+				chapters = chapters,
+				manga = logItem.manga,
+				isNew = isNew,
+			)
 		}
-
-		val isNew = logItem.isNew && chapters.any { it.isNew }
-
-		return FeedItem(
-			id = logItem.id,
-			override = override,
-			chapters = chapters,
-			manga = logItem.manga,
-			isNew = isNew,
-		)
 	}
 
 	fun mapTags(tags: Collection<MangaTag>) = tags.map {

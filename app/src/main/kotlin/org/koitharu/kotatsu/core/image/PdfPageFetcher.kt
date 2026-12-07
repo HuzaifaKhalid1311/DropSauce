@@ -23,19 +23,23 @@ class PdfPageFetcher(
 ) : Fetcher {
 
 	override suspend fun fetch() = runInterruptible(Dispatchers.IO) {
-		val (file, index) = PdfPages.parseUri(uri)
-		val bitmap = PdfPages.render(
-			file = file,
-			index = index,
-			maxWidth = options.size.width.pxOrElse { DEFAULT_SIZE }.coerceAtMost(MAX_SIZE),
-			maxHeight = options.size.height.pxOrElse { DEFAULT_SIZE }.coerceAtMost(MAX_SIZE),
-			fill = options.scale == Scale.FILL,
-		)
-		ImageFetchResult(
-			image = bitmap.asImage(),
-			isSampled = true,
-			dataSource = DataSource.DISK,
-		)
+		try {
+			val (file, index) = PdfPages.parseUri(uri)
+			val bitmap = PdfPages.render(
+				file = file,
+				index = index,
+				maxWidth = options.size.width.pxOrElse { DEFAULT_SIZE }.coerceAtMost(MAX_SIZE),
+				maxHeight = options.size.height.pxOrElse { DEFAULT_SIZE }.coerceAtMost(MAX_SIZE),
+				fill = options.scale == Scale.FILL,
+			)
+			ImageFetchResult(
+				image = bitmap.asImage(),
+				isSampled = true,
+				dataSource = DataSource.DISK,
+			)
+		} finally {
+			PdfPages.scheduleIdleRelease()
+		}
 	}
 
 	class Factory : Fetcher.Factory<CoilUri> {

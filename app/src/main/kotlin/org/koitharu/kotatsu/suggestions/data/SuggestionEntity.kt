@@ -20,7 +20,7 @@ import org.koitharu.kotatsu.core.db.entity.MangaEntity
 )
 class SuggestionEntity(
 	@PrimaryKey(autoGenerate = false)
-	@ColumnInfo(name = "manga_id", index = true) val mangaId: Long,
+	@ColumnInfo(name = "manga_id") val mangaId: Long,
 	@FloatRange(from = 0.0, to = 1.0)
 	@ColumnInfo(name = "relevance") val relevance: Float,
 	@ColumnInfo(name = "created_at") val createdAt: Long = System.currentTimeMillis(),

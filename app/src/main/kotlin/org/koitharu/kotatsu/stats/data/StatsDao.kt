@@ -1,6 +1,8 @@
 package org.koitharu.kotatsu.stats.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
+import androidx.room.Embedded
 import androidx.room.MapColumn
 import androidx.room.Query
 import androidx.room.RawQuery
@@ -12,7 +14,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.isActive
 import org.koitharu.kotatsu.core.db.entity.MangaEntity
-import kotlin.collections.forEach
 
 @Dao
 abstract class StatsDao {
@@ -84,19 +85,34 @@ abstract class StatsDao {
 		return conditions.joinToString(separator = " AND ")
 	}
 
+	protected class StatsDumpRow(
+		@ColumnInfo(name = "rowid") val rowId: Long,
+		@Embedded val stats: StatsEntity,
+	)
+
 	// Stats need their history row; a backup carries no cleared history, so its stats could never be restored
-	@Query("SELECT * FROM stats WHERE manga_id IN (SELECT manga_id FROM history WHERE deleted_at = 0) ORDER BY started_at LIMIT :limit OFFSET :offset")
-	protected abstract suspend fun findAll(offset: Int, limit: Int): List<StatsEntity>
+	@Query("SELECT rowid, stats.* FROM stats WHERE manga_id IN (SELECT manga_id FROM history WHERE deleted_at = 0) AND rowid > :lastRowId ORDER BY rowid ASC LIMIT :limit")
+	protected abstract suspend fun findDumpAfter(lastRowId: Long, limit: Int): List<StatsDumpRow>
+
 	fun dumpEnabled(): Flow<StatsEntity> = flow {
-		val window = 10
-		var offset = 0
+		val window = DUMP_PAGE_SIZE
+		var lastRowId = 0L
 		while (currentCoroutineContext().isActive) {
-			val list = findAll(offset, window)
+			val list = findDumpAfter(lastRowId, window)
 			if (list.isEmpty()) {
 				break
 			}
-			offset += window
-			list.forEach { emit(it) }
+			for (row in list) {
+				emit(row.stats)
+			}
+			if (list.size < window) {
+				break
+			}
+			lastRowId = list.last().rowId
 		}
+	}
+
+	private companion object {
+		const val DUMP_PAGE_SIZE = 200
 	}
 }

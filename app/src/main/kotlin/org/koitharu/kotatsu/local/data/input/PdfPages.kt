@@ -22,8 +22,15 @@ import android.util.Size
 import androidx.annotation.RequiresApi
 import androidx.annotation.RequiresExtension
 import androidx.core.net.toUri
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import org.jetbrains.annotations.Blocking
 import java.io.File
 import java.io.IOException
@@ -54,13 +61,27 @@ object PdfPages {
 	private val lock = Any()
 	private var renderer: OpenDocument<PdfRenderer, PdfRenderer.Page>? = null
 	private var textRenderer: OpenDocument<*, *>? = null
+	private var accessGeneration = 0L
+	private val idleScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+	private var idleReleaseJob: Job? = null
+
+	private data class PageSizeKey(val path: String, val lastModified: Long, val length: Long, val index: Int)
+
+	private val pageSizeCache = object : LinkedHashMap<PageSizeKey, Size>(64, 0.75f, true) {
+		override fun removeEldestEntry(eldest: MutableMap.MutableEntry<PageSizeKey, Size>?): Boolean =
+			size > PAGE_SIZE_CACHE_LIMIT
+	}
 
 	@Blocking
 	fun count(file: File): Int = synchronized(lock) { document(file).renderer.pageCount }
 
 	@Blocking
 	fun pageSize(file: File, index: Int): Size = synchronized(lock) {
-		document(file).page(index).let { Size(it.width, it.height) }
+		val key = PageSizeKey(file.path, file.lastModified(), file.length(), index)
+		pageSizeCache[key]?.let { return it }
+		document(file).page(index).let { Size(it.width, it.height) }.also {
+			pageSizeCache[key] = it
+		}
 	}
 
 	/** The size the reader shows page [index] at, see [VIRTUAL_LONG_SIDE]. */
@@ -214,9 +235,35 @@ object PdfPages {
 	}
 
 	private const val PAGES_PREFIX = "pages="
+	private const val PAGE_SIZE_CACHE_LIMIT = 256
+	private const val IDLE_RELEASE_DELAY_MS = 10_000L
 
 	/** Lets go of the open file, so a deleted PDF frees its space right away. */
 	fun release() = synchronized(lock) {
+		idleReleaseJob?.cancel()
+		idleReleaseJob = null
+		releaseRenderersLocked()
+		pageSizeCache.clear()
+	}
+
+	/** Closes cached native renderers if no PDF operation touches them for [delayMs] (e.g. cover thumbnails). */
+	fun scheduleIdleRelease(delayMs: Long = IDLE_RELEASE_DELAY_MS) {
+		synchronized(lock) {
+			idleReleaseJob?.cancel()
+			val gen = accessGeneration
+			idleReleaseJob = idleScope.launch {
+				delay(delayMs)
+				synchronized(lock) {
+					if (isActive && accessGeneration == gen) {
+						idleReleaseJob = null
+						releaseRenderersLocked()
+					}
+				}
+			}
+		}
+	}
+
+	private fun releaseRenderersLocked() {
 		renderer?.close()
 		renderer = null
 		textRenderer?.close()
@@ -252,6 +299,7 @@ object PdfPages {
 	const val NO_PAGE = -1
 
 	private fun document(file: File): OpenDocument<PdfRenderer, PdfRenderer.Page> {
+		accessGeneration++
 		renderer?.takeIf { it.isOf(file) }?.let { return it }
 		renderer?.close()
 		val fd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
@@ -272,6 +320,7 @@ object PdfPages {
 
 	@RequiresExtension(extension = Build.VERSION_CODES.S, version = 13)
 	private fun textDocument(file: File): OpenDocument<PdfRendererPreV, PdfRendererPreV.Page> {
+		accessGeneration++
 		@Suppress("UNCHECKED_CAST")
 		(textRenderer as? OpenDocument<PdfRendererPreV, PdfRendererPreV.Page>)?.takeIf { it.isOf(file) }?.let { return it }
 		textRenderer?.close()

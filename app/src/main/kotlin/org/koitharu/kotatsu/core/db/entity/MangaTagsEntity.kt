@@ -24,6 +24,6 @@ import org.koitharu.kotatsu.core.db.TABLE_MANGA_TAGS
 	]
 )
 class MangaTagsEntity(
-	@ColumnInfo(name = "manga_id", index = true) val mangaId: Long,
+	@ColumnInfo(name = "manga_id") val mangaId: Long,
 	@ColumnInfo(name = "tag_id", index = true) val tagId: Long,
 )

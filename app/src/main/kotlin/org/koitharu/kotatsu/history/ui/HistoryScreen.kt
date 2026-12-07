@@ -111,6 +111,7 @@ import org.koitharu.kotatsu.list.ui.compose.MangaCardJoinedGap
 import org.koitharu.kotatsu.list.ui.compose.MangaItemActions
 import org.koitharu.kotatsu.list.ui.compose.MangaListCell
 import org.koitharu.kotatsu.list.ui.compose.rememberFilterChipHeightPx
+import org.koitharu.kotatsu.list.ui.compose.selectionMask
 import org.koitharu.kotatsu.list.ui.model.EmptyState
 import org.koitharu.kotatsu.list.ui.model.ErrorState
 import org.koitharu.kotatsu.list.ui.model.ListModel
@@ -460,9 +461,11 @@ fun HistoryScreen(
 						} else {
 							((if (isGridMode) 6.dp else 4.dp) - cellSpacing).coerceAtLeast(0.dp)
 						}
+						val selectedCount = if (isSelecting) model.itemIds.count { it in selectedIds } else 0
 						HistorySectionHeader(
 							section = model,
-							selectedIds = selectedIds,
+							isSelecting = isSelecting,
+							selectedCount = selectedCount,
 							imageLoader = imageLoader,
 							onClick = { actions.onSectionClick(model) },
 							onLongClick = { actions.onSectionLongClick(model) },
@@ -474,15 +477,22 @@ fun HistoryScreen(
 
 					is MangaListModel -> {
 						val (group, groupIndex) = sectionLayout.mangaGroups[index] ?: (listOf(model) to 0)
+						val isSelected = isSelecting && model.id in selectedIds
+						val mask = if (!isSelected || isGridMode) {
+							0
+						} else {
+							selectionMask(group, groupIndex, if (listMode == ListMode.LIST) resolvedColumns else 1, selectedIds)
+						}
 						MangaListCell(
 							host = host,
 							item = model,
 							index = groupIndex,
-							sectionItems = group,
+							sectionCount = group.size,
 							columns = resolvedColumns,
 							gridCoverWidthPx = gridCoverWidthPx,
 							isCompactCover = isCompactCover,
-							selectedIds = selectedIds,
+							isSelected = isSelected,
+							selectionMask = mask,
 							isSelecting = isSelecting,
 							canDragSelected = false,
 							isTitleTapToReadEnabled = isTitleTapToReadEnabled,
@@ -545,7 +555,8 @@ private fun findHistorySectionTitle(items: List<ListModel>, position: Int, conte
 @Composable
 private fun HistorySectionHeader(
 	section: HistorySection,
-	selectedIds: Set<Long>,
+	isSelecting: Boolean,
+	selectedCount: Int,
 	imageLoader: ImageLoader,
 	onClick: () -> Unit,
 	onLongClick: () -> Unit,
@@ -555,13 +566,12 @@ private fun HistorySectionHeader(
 	val config = LocalConfiguration.current
 	val colors = MaterialTheme.colorScheme
 	val motion = MaterialTheme.motionScheme
-	val isSelecting = selectedIds.isNotEmpty()
-	val selected = if (isSelecting) section.itemIds.count { it in selectedIds } else 0
+	val selected = selectedCount
 	val isAllSelected = section.isFullyLoaded && section.count > 0 && selected >= section.count
 	val isCollapsed = section.isCollapsed
 	val interactionSource = remember { MutableInteractionSource() }
 	val isPressed by interactionSource.collectIsPressedAsState()
-	val scale by animateFloatAsState(
+	val scaleState = animateFloatAsState(
 		targetValue = if (isPressed) 0.97f else 1f,
 		animationSpec = SectionBouncySpring,
 		label = "pressScale",
@@ -578,6 +588,7 @@ private fun HistorySectionHeader(
 		modifier = modifier
 			.fillMaxWidth()
 			.graphicsLayer {
+				val scale = scaleState.value
 				scaleX = scale
 				scaleY = scale
 			}

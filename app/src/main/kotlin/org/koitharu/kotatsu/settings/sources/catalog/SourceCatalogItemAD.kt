@@ -51,8 +51,13 @@ fun sourceCatalogItemExtensionAD(
 		binding.root.paddingStart,
 	)
 	val compactEndPadding = (basePadding - context.resources.getDimensionPixelOffset(R.dimen.margin_small)).coerceAtLeast(0)
+	binding.root.updatePaddingRelative(end = compactEndPadding)
 	val outerCornerSize = context.resources.getDimensionPixelSize(R.dimen.extension_action_button_size) / 2f
 	val innerCornerSize = 8f * context.resources.displayMetrics.density
+	var lastButtonVisibilityMask = -1
+	val reapplyActionShapes = Runnable {
+		binding.buttonGroupActions.applyConnectedActionShapes(outerCornerSize, innerCornerSize)
+	}
 
 	bind {
 		val isInProgress = item.isInProgress
@@ -84,11 +89,15 @@ fun sourceCatalogItemExtensionAD(
 			TooltipCompat.setTooltipText(hideButton, hideDescription)
 		}
 		binding.buttonGroupActions.isVisible = true
-		binding.buttonGroupActions.applyConnectedActionShapes(outerCornerSize, innerCornerSize)
-		binding.buttonGroupActions.post {
-			binding.buttonGroupActions.applyConnectedActionShapes(outerCornerSize, innerCornerSize)
+		val buttonVisibilityMask = (if (binding.imageViewHide.isVisible) 1 else 0) or
+			(if (binding.imageViewSettings.isVisible) 2 else 0) or
+			(if (binding.imageViewAdd.isVisible) 4 else 0)
+		if (buttonVisibilityMask != lastButtonVisibilityMask) {
+			lastButtonVisibilityMask = buttonVisibilityMask
+			binding.buttonGroupActions.removeCallbacks(reapplyActionShapes)
+			reapplyActionShapes.run()
+			binding.buttonGroupActions.post(reapplyActionShapes)
 		}
-		binding.root.updatePaddingRelative(end = compactEndPadding)
 		binding.imageViewAdd.setIconResource(item.action.iconRes)
 		val actionDescription = if (isInProgress) {
 			context.getString(R.string.in_progress)

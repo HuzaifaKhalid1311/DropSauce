@@ -135,6 +135,10 @@ class HistoryRepository @Inject constructor(
 		}
 	}
 
+	fun observeChapterIds(mangaIds: Collection<Long>): Flow<List<HistoryDao.HistoryChapterId>> {
+		return db.getHistoryDao().observeChapterIds(mangaIds)
+	}
+
 	/**
 	 * @param notify run the new-chapters check and the scrobblers afterwards. Both only look at the
 	 * chapter, so the reader's in-chapter autosaves skip them instead of hitting trackers every few seconds.
@@ -415,19 +419,22 @@ suspend fun MangaDatabase.markFeedReadUpTo(mangaId: Long, chapterId: Long) {
 	if (unreadLogs.isEmpty()) {
 		return
 	}
-	val allChapters = getChaptersDao().findAll(mangaId)
-	val lastReadChapterIndex = allChapters.indexOfFirst { it.chapterId == chapterId }
-	if (lastReadChapterIndex == -1) {
-		return
+	val neededChapterIds = HashSet<Long>()
+	neededChapterIds.add(chapterId)
+	val parsedLogs = unreadLogs.map { log ->
+		val ids = log.chapterIds.split('\n').mapNotNull { it.toLongOrNull() }
+		neededChapterIds.addAll(ids)
+		log.id to ids
 	}
-	for (log in unreadLogs) {
-		val logChapterIds = log.chapterIds.split('\n').mapNotNull { it.toLongOrNull() }
+	val chapterIndices = getChaptersDao().findIndices(listOf(mangaId), neededChapterIds)[mangaId] ?: return
+	val lastReadChapterIndex = chapterIndices[chapterId] ?: return
+	for ((logId, logChapterIds) in parsedLogs) {
 		val allLogChaptersRead = logChapterIds.all { chId ->
-			val chIndex = allChapters.indexOfFirst { it.chapterId == chId }
-			chIndex != -1 && chIndex <= lastReadChapterIndex
+			val chIndex = chapterIndices[chId]
+			chIndex != null && chIndex <= lastReadChapterIndex
 		}
 		if (allLogChaptersRead) {
-			getTrackLogsDao().markLogAsRead(log.id)
+			getTrackLogsDao().markLogAsRead(logId)
 		}
 	}
 }

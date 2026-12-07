@@ -5,6 +5,7 @@ import androidx.core.content.edit
 import androidx.room.withTransaction
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.FlowCollector
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.koitharu.kotatsu.core.db.MangaDatabase
@@ -41,12 +42,17 @@ class LocalMangaIndex @Inject constructor(
 	}
 
 	suspend fun update() = mutex.withLock {
+		val items = localMangaRepositoryProvider.get()
+			.getRawListAsFlow()
+			.toList()
 		db.withTransaction {
 			val dao = db.getLocalMangaIndexDao()
 			dao.clear()
-			localMangaRepositoryProvider.get()
-				.getRawListAsFlow()
-				.collect { upsert(it) }
+			for (item in items) {
+				if (item.file.exists()) {
+					upsert(item)
+				}
+			}
 		}
 		currentVersion = VERSION
 	}
@@ -68,7 +74,7 @@ class LocalMangaIndex @Inject constructor(
 		}
 		val file = File(path)
 		if (!file.exists()) { // deleted outside the app
-			delete(mangaId)
+			db.getLocalMangaIndexDao().deletePath(mangaId, path)
 			return null
 		}
 		return runCatchingCancellable {
@@ -81,10 +87,26 @@ class LocalMangaIndex @Inject constructor(
 	suspend operator fun contains(mangaId: Long): Boolean {
 		val path = db.getLocalMangaIndexDao().findPath(mangaId) ?: return false
 		if (!File(path).exists()) {
-			delete(mangaId)
+			db.getLocalMangaIndexDao().deletePath(mangaId, path)
 			return false
 		}
 		return true
+	}
+
+	suspend fun findSavedIds(mangaIds: Collection<Long>): Set<Long> {
+		if (mangaIds.isEmpty()) return emptySet()
+		val dao = db.getLocalMangaIndexDao()
+		val result = HashSet<Long>()
+		for (chunk in mangaIds.chunked(SQL_IN_CHUNK_SIZE)) {
+			for (row in dao.findPaths(chunk)) {
+				if (File(row.path).exists()) {
+					result.add(row.mangaId)
+				} else {
+					dao.deletePath(row.mangaId, row.path)
+				}
+			}
+		}
+		return result
 	}
 
 	suspend fun put(manga: LocalManga) = mutex.withLock {
@@ -93,7 +115,7 @@ class LocalMangaIndex @Inject constructor(
 		}
 	}
 
-	suspend fun delete(mangaId: Long) {
+	suspend fun delete(mangaId: Long) = mutex.withLock {
 		db.getLocalMangaIndexDao().delete(mangaId)
 	}
 
@@ -123,5 +145,6 @@ class LocalMangaIndex @Inject constructor(
 		private const val PREF_NAME = "_local_index"
 		private const val KEY_VERSION = "ver"
 		private const val VERSION = 1
+		private const val SQL_IN_CHUNK_SIZE = 500
 	}
 }

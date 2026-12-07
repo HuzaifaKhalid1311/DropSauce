@@ -240,6 +240,12 @@ private fun ExpressiveBackdrop(
 	blurAmount: Int,
 ) {
 	val ctx = LocalContext.current
+	val blurDp = when (blurAmount) {
+		0 -> 0.dp
+		1 -> 20.dp
+		else -> 40.dp
+	}
+	val isBlurred = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && blurDp > 0.dp
 	val request = remember(url, manga?.source, coverRefreshes) {
 		ImageRequest.Builder(ctx)
 			.data(url)
@@ -247,17 +253,20 @@ private fun ExpressiveBackdrop(
 			.mangaSourceExtra(manga?.source)
 			.build()
 	}
+	val scrimBrush = remember(surface) {
+		Brush.verticalGradient(
+			0f to surface.copy(alpha = 0.30f),
+			0.4f to surface.copy(alpha = 0.55f),
+			0.78f to surface.copy(alpha = 0.94f),
+			1f to surface,
+		)
+	}
 	Box(
 		modifier = Modifier
 			.fillMaxWidth()
 			.height(480.dp),
 	) {
-		val blurDp = when (blurAmount) {
-			0 -> 0.dp
-			1 -> 20.dp
-			else -> 40.dp
-		}
-		val blurMod = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && blurDp > 0.dp) {
+		val blurMod = if (isBlurred) {
 			Modifier.blur(blurDp)
 		} else {
 			Modifier
@@ -274,14 +283,7 @@ private fun ExpressiveBackdrop(
 		Box(
 			modifier = Modifier
 				.fillMaxSize()
-				.background(
-					Brush.verticalGradient(
-						0f to surface.copy(alpha = 0.30f),
-						0.4f to surface.copy(alpha = 0.55f),
-						0.78f to surface.copy(alpha = 0.94f),
-						1f to surface,
-					),
-				),
+				.background(scrimBrush),
 		)
 	}
 }

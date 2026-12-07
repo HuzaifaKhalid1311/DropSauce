@@ -37,7 +37,7 @@ object EpubParser {
 	private const val RELAXED = "http://xmlpull.org/v1/doc/features.html#relaxed"
 
 	@Blocking
-	fun parse(file: File): EpubBook = ZipFile(file).use { zip ->
+	fun parse(file: File, withToc: Boolean = true): EpubBook = ZipFile(file).use { zip ->
 		val containerXml = zip.readEntry("META-INF/container.xml")
 			?: error("Not an EPUB: missing META-INF/container.xml in ${file.name}")
 		val opfPath = parseContainer(containerXml) ?: error("No rootfile in container.xml")
@@ -46,6 +46,23 @@ object EpubParser {
 		val opf = parseOpf(opfXml)
 
 		val resolve = { href: String -> resolveHref(opfDir, href) }
+
+		val coverHref = opf.coverId?.let { opf.manifest[it]?.href }
+			?: opf.manifest.values.firstOrNull { "cover-image" in it.properties }?.href
+			?: opf.manifest.values.firstOrNull {
+				it.mediaType.startsWith("image/") && ("cover" in it.id.lowercase() || "cover" in it.href.lowercase())
+			}?.href
+
+		if (!withToc) {
+			return@use EpubBook(
+				title = opf.title,
+				authors = opf.authors,
+				description = opf.description,
+				coverHref = coverHref?.let(resolve),
+				spine = emptyList(),
+				toc = emptyList(),
+			)
+		}
 
 		// TOC: prefer NCX (present in most EPUB 2 and 3 files), fallback to EPUB 3 nav document
 		val ncxHref = opf.manifest.values.firstOrNull { it.mediaType == "application/x-dtbncx+xml" }?.href
@@ -88,12 +105,6 @@ object EpubParser {
 			}
 			spine.add(EpubBook.SpineItem(href, title))
 		}
-
-		val coverHref = opf.coverId?.let { opf.manifest[it]?.href }
-			?: opf.manifest.values.firstOrNull { "cover-image" in it.properties }?.href
-			?: opf.manifest.values.firstOrNull {
-				it.mediaType.startsWith("image/") && ("cover" in it.id.lowercase() || "cover" in it.href.lowercase())
-			}?.href
 
 		EpubBook(
 			title = opf.title,

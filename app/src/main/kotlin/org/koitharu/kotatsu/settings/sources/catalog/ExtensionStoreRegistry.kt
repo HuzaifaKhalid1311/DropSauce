@@ -11,8 +11,10 @@ class ExtensionStoreRegistry @Inject constructor(
 
 	private val lock = Any()
 
+	private fun snapshot(): AppSettings.RegistrySnapshot = settings.getExtensionStoreRegistrySnapshot()
+
 	val state: ExtensionStoreRegistryState
-		get() = settings.extensionStoreRegistryState
+		get() = snapshot().state
 
 	fun ensureMigrated(systemPackages: Set<String>, sandboxPackages: Set<String>): Boolean {
 		synchronized(lock) {
@@ -40,11 +42,14 @@ class ExtensionStoreRegistry @Inject constructor(
 	}
 
 	fun importStores(stores: Iterable<ExtensionStoreRecord>) = synchronized(lock) {
-		var updated = state
+		val current = state
+		var updated = current
 		for (store in stores) {
 			updated = updated.add(store).getOrElse { updated }
 		}
-		settings.extensionStoreRegistryState = updated
+		if (updated != current) {
+			settings.extensionStoreRegistryState = updated
+		}
 		settings.isExtensionStoreMigrationComplete = true
 	}
 
@@ -73,7 +78,7 @@ class ExtensionStoreRegistry @Inject constructor(
 	/** Drive sync's way in, under the same lock as local edits. */
 	fun applySynced(transform: (ExtensionStoreRegistryState) -> ExtensionStoreRegistryState) = update(transform)
 
-	fun findStore(storeId: String): ExtensionStoreRecord? = state.stores.firstOrNull { it.id == storeId }
+	fun findStore(storeId: String): ExtensionStoreRecord? = snapshot().storesById[storeId]
 
 	fun containsStoreUrl(indexUrl: String): Boolean = state.containsStoreUrl(indexUrl)
 
@@ -82,12 +87,10 @@ class ExtensionStoreRegistry @Inject constructor(
 		packageName: String,
 		signatures: Collection<String> = emptyList(),
 	): ExtensionStoreRecord? {
-		val snapshot = state
-		snapshot.ownerId(mode, packageName)
-			?.let { ownerId -> snapshot.stores.firstOrNull { it.id == ownerId } }
-			?.let { return it }
+		val snap = snapshot()
+		snap.ownerRecord(mode, packageName)?.let { return it }
 		if (signatures.isEmpty()) return null
-		val matches = snapshot.stores.filter { store ->
+		val matches = snap.state.stores.filter { store ->
 			store.fingerprint?.let { fingerprint ->
 				signatures.any { it.equals(fingerprint, ignoreCase = true) }
 			} == true
@@ -97,7 +100,11 @@ class ExtensionStoreRegistry @Inject constructor(
 
 	private inline fun update(transform: (ExtensionStoreRegistryState) -> ExtensionStoreRegistryState) {
 		synchronized(lock) {
-			settings.extensionStoreRegistryState = transform(settings.extensionStoreRegistryState)
+			val current = settings.extensionStoreRegistryState
+			val updated = transform(current)
+			if (updated != current) {
+				settings.extensionStoreRegistryState = updated
+			}
 		}
 	}
 }

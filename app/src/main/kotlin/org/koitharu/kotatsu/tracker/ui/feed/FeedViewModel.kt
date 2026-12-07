@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -109,7 +110,7 @@ class FeedViewModel @Inject constructor(
 		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, 0)
 
 	val lastCheckTimeMillis = repository.observeLastCheckTime()
-		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, 0L)
+		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.WhileSubscribed(5_000L), 0L)
 
 	val onActionDone = MutableEventFlow<ReversibleAction>()
 
@@ -121,26 +122,36 @@ class FeedViewModel @Inject constructor(
 		combine(limit, quickFilter.appliedOptions.combineWithSettings(), ::Pair)
 			.flatMapLatest { (currentLimit, queryFilters) ->
 				val sqlFilters = queryFilters.filterNotTo(HashSet()) { it is ListFilterOption.ContentKind }
-				repository.observeTrackingLog(currentLimit, sqlFilters).map { rows ->
-					currentLimit to rows
+				repository.observeTrackingLog(currentLimit, sqlFilters).flatMapLatest { rows ->
+					val mangaIds = rows.mapTo(HashSet(rows.size)) { it.manga.id }
+					if (mangaIds.isEmpty()) {
+						flowOf(currentLimit to rows)
+					} else {
+						historyRepository.observeChapterIds(mangaIds)
+							.distinctUntilChanged()
+							.map { currentLimit to rows }
+					}
 				}
 			},
 		combine(
 			settings.observeAsFlow(AppSettings.KEY_TIPS_CLOSED) { isTipEnabled(TIP_GESTURES) },
 			isSwipeGesturesEnabled,
 		) { tip, swipe -> tip && swipe },
-		historyRepository.observeAll(),
 		mihonExtensionManager.isReady,
-	) { (currentLimit, rawList), isTipVisible, _, _ ->
+	) { (currentLimit, rawList), isTipVisible, _ ->
 		val filters = quickFilter.appliedOptions.value
 		val isUnreadOnly = ListFilterOption.Unread in filters
 		val contentKind = filters.filterIsInstance<ListFilterOption.ContentKind>().firstOrNull()?.kind
-		val mapped = rawList
-			.map { it.createdAt to mangaListMapper.toFeedItem(it) }
-			.filter { (_, item) ->
-				(!isUnreadOnly || item.isNew) &&
-					(contentKind == null || item.manga.source.isNovelSource == (contentKind == ListFilterOption.ContentKind.Kind.NOVEL))
+		val mappedItems = mangaListMapper.toFeedItems(rawList)
+		val mapped = ArrayList<Pair<Instant?, FeedItem>>(mappedItems.size)
+		for (i in rawList.indices) {
+			val item = mappedItems[i]
+			if ((!isUnreadOnly || item.isNew) &&
+				(contentKind == null || item.manga.source.isNovelSource == (contentKind == ListFilterOption.ContentKind.Kind.NOVEL))
+			) {
+				mapped.add(rawList[i].createdAt to item)
 			}
+		}
 		val hasMore = rawList.size >= currentLimit
 		hasMoreItems = hasMore
 		latestMappedItems = mapped.map { it.second }
@@ -170,7 +181,7 @@ class FeedViewModel @Inject constructor(
 		buildFeedList(slice, expanded, unread, removedIds)
 	}.distinctUntilChanged().catch { e ->
 		emit(listOf(e.toErrorState(canRetry = false)))
-	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, listOf(LoadingState))
+	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.WhileSubscribed(5_000L), listOf(LoadingState))
 
 	init {
 		launchJob(Dispatchers.Default) {

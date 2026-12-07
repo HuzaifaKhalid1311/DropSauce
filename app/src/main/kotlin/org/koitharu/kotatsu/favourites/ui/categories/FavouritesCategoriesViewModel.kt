@@ -45,7 +45,7 @@ class FavouritesCategoriesViewModel @Inject constructor(
 	private val isActionsEnabled = MutableStateFlow(true)
 
 	val content = combine(
-		repository.observeCategoriesWithCovers(),
+		repository.observeCategoriesWithCovers(coversLimit = 3),
 		observeAllCategories(),
 		settings.observeAsFlow(AppSettings.KEY_ALL_FAVOURITES_VISIBLE) { isAllFavouritesVisible },
 		isActionsEnabled,
@@ -104,7 +104,7 @@ class FavouritesCategoriesViewModel @Inject constructor(
 		}
 	}
 
-	private fun List<Pair<FavouriteCategory, List<Cover>>>.toUiList(
+	private fun List<FavouritesRepository.FavouriteCategoryCovers>.toUiList(
 		allFavorites: Pair<Int, List<Cover>>,
 		showAll: Boolean,
 		hasActions: Boolean,
@@ -130,13 +130,14 @@ class FavouritesCategoriesViewModel @Inject constructor(
 				isActionsEnabled = hasActions,
 			),
 		)
-		mapTo(result) { (category, covers) ->
+		val isTrackerActive = settings.isTrackerEnabled && AppSettings.TRACK_FAVOURITES in settings.trackSources
+		mapTo(result) { (category, mangaCount, covers) ->
 			CategoryListModel(
-				mangaCount = covers.size,
-				covers = covers.take(3),
+				mangaCount = mangaCount,
+				covers = covers,
 				category = category,
 				isActionsEnabled = hasActions,
-				isTrackerEnabled = settings.isTrackerEnabled && AppSettings.TRACK_FAVOURITES in settings.trackSources,
+				isTrackerEnabled = isTrackerActive,
 			)
 		}
 		return result

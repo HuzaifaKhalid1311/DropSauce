@@ -109,10 +109,11 @@ class TrackingRepository @Inject constructor(
 		} else {
 			db.getFavouritesDao().findAll(categoryId)
 		}
-		val tracksDao = db.getTracksDao()
+		if (entries.isEmpty()) return emptyList()
+		val tracksById = db.getTracksDao().findByIds(entries.mapTo(HashSet(entries.size)) { it.manga.id })
 		return entries.map { entry ->
 			val manga = entry.manga.toManga(emptySet(), null)
-			val track = tracksDao.find(manga.id)
+			val track = tracksById[manga.id]
 			MangaTracking(
 				manga = manga,
 				lastChapterId = track?.lastChapterId ?: 0L,
@@ -202,20 +203,40 @@ class TrackingRepository @Inject constructor(
 
 	suspend fun markAllLogsRead(): ReversibleHandle? {
 		val mangaIds = db.getTrackLogsDao().findUnreadMangaIds()
-		if (mangaIds.isEmpty()) return null
-		val handles = mangaIds.map { markLogsRead(it) }
-		return ReversibleHandle {
-			handles.forEach { it.reverse() }
-		}
+		return markLogsReadBatch(mangaIds)
 	}
 
 	suspend fun markLogsReadByIds(logIds: Set<Long>): ReversibleHandle? {
 		if (logIds.isEmpty()) return null
 		val mangaIds = db.getTrackLogsDao().findMangaIdsByLogIds(logIds)
+		return markLogsReadBatch(mangaIds)
+	}
+
+	private suspend fun markLogsReadBatch(mangaIds: LongArray): ReversibleHandle? {
 		if (mangaIds.isEmpty()) return null
-		val handles = mangaIds.map { markLogsRead(it) }
+		val logsDao = db.getTrackLogsDao()
+		val tracksDao = db.getTracksDao()
+		val priorCounters = ArrayList<Pair<Long, Int>>(mangaIds.size)
+		val priorUnreadIds = ArrayList<Long>()
+		db.withTransaction {
+			for (mangaId in mangaIds) {
+				priorCounters += mangaId to tracksDao.findNewChapters(mangaId)
+				for (id in logsDao.findUnreadIds(mangaId)) {
+					priorUnreadIds += id
+				}
+				tracksDao.clearCounter(mangaId)
+				logsDao.markAsRead(mangaId)
+			}
+		}
 		return ReversibleHandle {
-			handles.forEach { it.reverse() }
+			db.withTransaction {
+				for ((mangaId, count) in priorCounters) {
+					tracksDao.setCounter(mangaId, count)
+				}
+				for (chunk in priorUnreadIds.chunked(500)) {
+					logsDao.markUnread(chunk)
+				}
+			}
 		}
 	}
 
@@ -279,6 +300,33 @@ class TrackingRepository @Inject constructor(
 				db.getTrackLogsDao().markAsRead(tracking.manga.id)
 			}
 		}
+	}
+
+	suspend fun ensureTrack(manga: Manga): MangaTracking? = db.withTransaction {
+		val dao = db.getTracksDao()
+		val trackSources = settings.trackSources
+		val isEligible = dao.isTrackEligible(
+			mangaId = manga.id,
+			trackHistory = AppSettings.TRACK_HISTORY in trackSources,
+			trackFavourites = AppSettings.TRACK_FAVOURITES in trackSources,
+		)
+		val existing = dao.find(manga.id)
+		val entity = when {
+			isEligible -> existing ?: TrackEntity.create(manga.id).also { dao.upsert(it) }
+			existing != null && dao.hasTrackLogs(manga.id) -> existing
+			existing != null -> {
+				dao.delete(manga.id)
+				return@withTransaction null
+			}
+			else -> return@withTransaction null
+		}
+		MangaTracking(
+			manga = manga,
+			lastChapterId = entity.lastChapterId,
+			lastCheck = entity.lastCheckTime.toInstantOrNull(),
+			lastChapterDate = entity.lastChapterDate.toInstantOrNull(),
+			newChapters = entity.newChapters,
+		)
 	}
 
 	suspend fun updateTracks() = db.withTransaction {

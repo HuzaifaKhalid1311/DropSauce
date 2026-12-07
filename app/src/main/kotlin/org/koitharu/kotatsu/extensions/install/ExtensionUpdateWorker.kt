@@ -50,6 +50,7 @@ import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
+import javax.inject.Provider
 
 @HiltWorker
 class ExtensionUpdateWorker @AssistedInject constructor(
@@ -66,10 +67,17 @@ class ExtensionUpdateWorker @AssistedInject constructor(
 ) : CoroutineWorker(appContext, params) {
 
 	override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
+		var storesRefreshed = false
+		val ensureStoresRefreshed: suspend () -> Unit = {
+			if (!storesRefreshed) {
+				storeManager.refresh(forceRefresh = true)
+				storesRefreshed = true
+			}
+		}
 		// Novel plugins are files in our own filesDir: no PackageManager, no Shizuku, no user prompt.
 		// So they update on every run, whatever the APK installer settings below say.
-		val novelRetryNeeded = updateNovelPlugins()
-		val apkResult = doApkWork()
+		val novelRetryNeeded = updateNovelPlugins(ensureStoresRefreshed)
+		val apkResult = doApkWork(ensureStoresRefreshed)
 		// A transient plugin download failure must not turn a permanent APK failure into a retry.
 		if (novelRetryNeeded && apkResult == Result.success()) Result.retry() else apkResult
 	}
@@ -81,11 +89,11 @@ class ExtensionUpdateWorker @AssistedInject constructor(
 	 *
 	 * @return true if an update failed transiently and the run is worth retrying.
 	 */
-	private suspend fun updateNovelPlugins(): Boolean {
+	private suspend fun updateNovelPlugins(refreshStores: suspend () -> Unit): Boolean {
 		lnPluginManager.initialize()
 		val plugins = lnPluginManager.getAll()
 		if (plugins.isEmpty()) return false
-		storeManager.refresh(forceRefresh = true)
+		refreshStores()
 		val candidates = storeManager.states.value
 			.filter { it.store.enabled && it.health == StoreHealth.AVAILABLE }
 			.flatMap { state -> state.catalog.filter { it.isLnPlugin }.map { state to it } }
@@ -118,9 +126,9 @@ class ExtensionUpdateWorker @AssistedInject constructor(
 		return retryNeeded
 	}
 
-	private suspend fun doApkWork(): Result {
+	private suspend fun doApkWork(refreshStores: suspend () -> Unit): Result {
 		if (settings.isPrivateInstallEnabled) {
-			return doPrivateModeWork()
+			return doPrivateModeWork(refreshStores)
 		}
 		// Auto-install requires both Shizuku and the setting; the notification only needs its own
 		// toggle. Either one alone is enough reason to run the periodic repo check below.
@@ -137,7 +145,7 @@ class ExtensionUpdateWorker @AssistedInject constructor(
 			val installed = extensionLoader.getInstalledExtensions(applicationContext)
 				.associateBy { it.pkgName }
 			if (installed.isEmpty()) return Result.success()
-			storeManager.refresh(forceRefresh = true)
+			refreshStores()
 			val allStoreStates = storeManager.states.value
 			val storeStates = allStoreStates.filter {
 				it.store.enabled && it.health == StoreHealth.AVAILABLE
@@ -291,12 +299,12 @@ class ExtensionUpdateWorker @AssistedInject constructor(
 		}
 	}
 
-	private suspend fun doPrivateModeWork(): Result {
+	private suspend fun doPrivateModeWork(refreshStores: suspend () -> Unit): Result {
 		return try {
 			val installed = extensionLoader.getInstalledExtensions(applicationContext, privateMode = true)
 				.associateBy { it.pkgName }
 			if (installed.isEmpty()) return Result.success()
-			storeManager.refresh(forceRefresh = true)
+			refreshStores()
 			val allStoreStates = storeManager.states.value
 			val storeStates = allStoreStates.filter {
 				it.store.enabled && it.health == StoreHealth.AVAILABLE
@@ -353,7 +361,7 @@ class ExtensionUpdateWorker @AssistedInject constructor(
 
 	@Reusable
 	class Scheduler @Inject constructor(
-		private val workManager: WorkManager,
+		private val workManagerProvider: Provider<WorkManager>,
 	) : PeriodicWorkScheduler {
 
 		override suspend fun schedule() {
@@ -361,7 +369,7 @@ class ExtensionUpdateWorker @AssistedInject constructor(
 				.setConstraints(periodicConstraints())
 				.setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.MINUTES)
 				.build()
-			workManager.enqueueUniquePeriodicWork(
+			workManagerProvider.get().enqueueUniquePeriodicWork(
 				PERIODIC_WORK_NAME,
 				ExistingPeriodicWorkPolicy.UPDATE,
 				request,
@@ -369,11 +377,12 @@ class ExtensionUpdateWorker @AssistedInject constructor(
 		}
 
 		override suspend fun unschedule() {
+			val workManager = workManagerProvider.get()
 			workManager.cancelUniqueWork(PERIODIC_WORK_NAME).await()
 			workManager.cancelUniqueWork(IMMEDIATE_WORK_NAME).await()
 		}
 
-		override suspend fun isScheduled(): Boolean = workManager
+		override suspend fun isScheduled(): Boolean = workManagerProvider.get()
 			.awaitUniqueWorkInfoByName(PERIODIC_WORK_NAME)
 			.any { !it.state.isFinished }
 
@@ -382,7 +391,7 @@ class ExtensionUpdateWorker @AssistedInject constructor(
 				.setConstraints(immediateConstraints())
 				.setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.MINUTES)
 				.build()
-			workManager.enqueueUniqueWork(
+			workManagerProvider.get().enqueueUniqueWork(
 				IMMEDIATE_WORK_NAME,
 				ExistingWorkPolicy.KEEP,
 				request,

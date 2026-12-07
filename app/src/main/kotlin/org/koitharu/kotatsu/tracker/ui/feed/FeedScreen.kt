@@ -69,6 +69,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -110,6 +111,9 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp as lerpFloat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
@@ -132,6 +136,7 @@ import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
 import org.koitharu.kotatsu.core.util.ext.stableMangaCoverKey
 import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.list.ui.compose.ExpressiveQuickFilterRow
+import org.koitharu.kotatsu.list.ui.compose.rememberFilterChipHeightPx
 import org.koitharu.kotatsu.list.ui.model.CategoryFilter
 import org.koitharu.kotatsu.list.ui.model.EmptyState
 import org.koitharu.kotatsu.list.ui.model.ErrorFooter
@@ -201,6 +206,7 @@ fun FeedScreen(
 	val density = LocalDensity.current
 	val haptic = rememberHapticEffect()
 	val barScrollConnection = rememberCoordinatorBarScrollConnection(host)
+	val chipHeightPx = rememberFilterChipHeightPx()
 	val pullRefreshState = rememberPullToRefreshState()
 	// Tightly cap visual stretch past 1.0f so pulling further doesn't drag the spinner halfway down the screen.
 	val indicatorState = remember(pullRefreshState) {
@@ -299,158 +305,143 @@ fun FeedScreen(
 					.fillMaxSize()
 					.clip(RoundedTopShape(radius = cornerLarge, startInset = startPad, endInset = endPad)),
 			) {
-				items.forEachIndexed { index, model ->
-					when (model) {
-						is TipModel -> item(key = "tip:${model.key}", contentType = "tip") {
-							FeedTipCard(
-								tip = model,
-								onDismiss = actions::onTipDismiss,
-								modifier = Modifier
-									.padding(start = startPad, end = endPad, bottom = 8.dp)
-									.animateItem(),
-							)
-						}
+				items(
+					count = items.size,
+					key = { index -> feedItemKey(items[index], index) },
+					contentType = { index -> feedContentType(items[index]) },
+				) { index ->
+					when (val model = items[index]) {
+						is TipModel -> FeedTipCard(
+							tip = model,
+							onDismiss = actions::onTipDismiss,
+							modifier = Modifier
+								.padding(start = startPad, end = endPad, bottom = 8.dp)
+								.animateItem(),
+						)
 
-						is QuickFilter -> item(key = "quick_filter", contentType = "quick_filter") {
-							ExpressiveQuickFilterRow(
-								chips = model.items,
-								imageLoader = imageLoader,
-								onFilterOptionClick = actions::onFilterOptionClick,
-								onCategoryFilterClick = actions::onCategoryFilterClick,
-								startPadding = startPad + gridSpacingOuter,
-								endPadding = endPad + gridSpacingOuter,
-								topPadding = 2.dp,
-								bottomPadding = 6.dp,
-								modifier = Modifier.animateItem(),
-							)
-						}
+						is QuickFilter -> ExpressiveQuickFilterRow(
+							chips = model.items,
+							imageLoader = imageLoader,
+							onFilterOptionClick = actions::onFilterOptionClick,
+							onCategoryFilterClick = actions::onCategoryFilterClick,
+							startPadding = startPad + gridSpacingOuter,
+							endPadding = endPad + gridSpacingOuter,
+							topPadding = 2.dp,
+							bottomPadding = 6.dp,
+							chipHeightPx = chipHeightPx,
+							modifier = Modifier.animateItem(),
+						)
 
-						is FeedUpdatedBar -> item(key = "updated_pill", contentType = "updated_pill") {
-							Box(
-								modifier = Modifier
-									.fillMaxWidth()
-									.padding(start = startPad, end = endPad, top = 2.dp)
-									.animateItem(),
-								contentAlignment = Alignment.Center,
-							) {
-								FeedUpdatedPill(
-									workState = workState,
-									lastCheckTimeMillis = lastCheckTimeMillis,
-								)
-							}
+						is FeedUpdatedBar -> Box(
+							modifier = Modifier
+								.fillMaxWidth()
+								.padding(start = startPad, end = endPad, top = 2.dp)
+								.animateItem(),
+							contentAlignment = Alignment.Center,
+						) {
+							FeedUpdatedPill(
+								workState = workState,
+								lastCheckTimeMillis = lastCheckTimeMillis,
+							)
 						}
 
 						is FeedSection -> {
 							val isAfterUpdatedBar = items.getOrNull(index - 1) is FeedUpdatedBar
-							item(key = "sec:${model.key}", contentType = "section") {
-								FeedDateHeader(
-									title = remember(context, model.key, model.date) { model.getTitle(context) },
-									topPadding = if (isAfterUpdatedBar) 2.dp else 8.dp,
-									bottomPadding = if (isAfterUpdatedBar) 6.dp else 8.dp,
-									modifier = Modifier
-										.padding(start = startPad, end = endPad)
-										.animateItem(),
-								)
-							}
+							FeedDateHeader(
+								title = remember(context, model.key, model.date) { model.getTitle(context) },
+								topPadding = if (isAfterUpdatedBar) 2.dp else 8.dp,
+								bottomPadding = if (isAfterUpdatedBar) 6.dp else 8.dp,
+								modifier = Modifier
+									.padding(start = startPad, end = endPad)
+									.animateItem(),
+							)
 						}
 
 						is FeedItem -> {
 							val prevItem = items.getOrNull(index - 1) as? FeedItem
 							val nextItem = items.getOrNull(index + 1) as? FeedItem
-							val isSelected = model.id in selectedIds
+							val isSelected = isSelecting && model.id in selectedIds
 							val hasSelectedAbove = isSelected && prevItem != null && prevItem.id in selectedIds
 							val hasSelectedBelow = isSelected && nextItem != null && nextItem.id in selectedIds
-							item(key = model.id, contentType = "feed_item") {
-								val bottomGap = when (model.groupPosition) {
-									FeedItem.GroupPosition.FIRST, FeedItem.GroupPosition.MIDDLE -> JoinedGap
-									FeedItem.GroupPosition.SINGLE, FeedItem.GroupPosition.LAST -> GroupBottomGap
-								}
-								FeedEntryRow(
-									item = model,
-									isSelected = isSelected,
-									hasSelectedAbove = hasSelectedAbove,
-									hasSelectedBelow = hasSelectedBelow,
-									bottomGap = bottomGap,
-									isSelecting = isSelecting,
-									isSwipeEnabled = isSwipeEnabled && !isSelecting,
-									undoEpoch = undoEpoch,
-									imageLoader = imageLoader,
-									actions = actions,
-									modifier = Modifier
-										.padding(start = startPad, end = endPad, bottom = bottomGap)
-										.animateItem(
-											fadeInSpec = spring(stiffness = Spring.StiffnessMedium),
-											placementSpec = spring(
-												dampingRatio = Spring.DampingRatioNoBouncy,
-												stiffness = 950f,
-											),
-											fadeOutSpec = tween(durationMillis = 80),
+							val bottomGap = when (model.groupPosition) {
+								FeedItem.GroupPosition.FIRST, FeedItem.GroupPosition.MIDDLE -> JoinedGap
+								FeedItem.GroupPosition.SINGLE, FeedItem.GroupPosition.LAST -> GroupBottomGap
+							}
+							FeedEntryRow(
+								item = model,
+								isSelected = isSelected,
+								hasSelectedAbove = hasSelectedAbove,
+								hasSelectedBelow = hasSelectedBelow,
+								bottomGap = bottomGap,
+								isSelecting = isSelecting,
+								isSwipeEnabled = isSwipeEnabled && !isSelecting,
+								undoEpoch = undoEpoch,
+								imageLoader = imageLoader,
+								actions = actions,
+								modifier = Modifier
+									.padding(start = startPad, end = endPad, bottom = bottomGap)
+									.animateItem(
+										fadeInSpec = spring(stiffness = Spring.StiffnessMedium),
+										placementSpec = spring(
+											dampingRatio = Spring.DampingRatioNoBouncy,
+											stiffness = 950f,
 										),
-								)
-							}
-						}
-
-						is LoadingState -> item(key = "state_loading", contentType = "state") {
-							Box(
-								modifier = Modifier
-									.fillMaxWidth()
-									.defaultMinSize(minHeight = stateMinHeight),
-								contentAlignment = Alignment.Center,
-							) {
-								LoadingIndicator()
-							}
-						}
-
-						is EmptyState -> item(key = "state_empty", contentType = "state") {
-							FeedEmptyState(
-								state = model,
-								isTrackerRunning = isTrackerRunning,
-								onActionClick = {
-									if (model.actionStringRes == R.string.show_all) {
-										actions.onClearFiltersClick()
-									} else if (model.actionStringRes == R.string.update) {
-										actions.onRefresh()
-									}
-								},
-								modifier = Modifier
-									.fillMaxWidth()
-									.defaultMinSize(minHeight = stateMinHeight)
-									.padding(start = startPad, end = endPad),
+										fadeOutSpec = tween(durationMillis = 80),
+									),
 							)
 						}
 
-						is ErrorState -> item(key = "state_error", contentType = "state") {
-							FeedErrorState(
-								state = model,
-								modifier = Modifier
-									.fillMaxWidth()
-									.defaultMinSize(minHeight = stateMinHeight)
-									.padding(start = startPad, end = endPad),
-							)
+						is LoadingState -> Box(
+							modifier = Modifier
+								.fillMaxWidth()
+								.defaultMinSize(minHeight = stateMinHeight),
+							contentAlignment = Alignment.Center,
+						) {
+							LoadingIndicator()
 						}
 
-						is LoadingFooter -> item(key = "footer_loading", contentType = "footer") {
-							Box(
-								modifier = Modifier
-									.fillMaxWidth()
-									.padding(vertical = 16.dp),
-								contentAlignment = Alignment.Center,
-							) {
-								LoadingIndicator()
-							}
+						is EmptyState -> FeedEmptyState(
+							state = model,
+							isTrackerRunning = isTrackerRunning,
+							onActionClick = {
+								if (model.actionStringRes == R.string.show_all) {
+									actions.onClearFiltersClick()
+								} else if (model.actionStringRes == R.string.update) {
+									actions.onRefresh()
+								}
+							},
+							modifier = Modifier
+								.fillMaxWidth()
+								.defaultMinSize(minHeight = stateMinHeight)
+								.padding(start = startPad, end = endPad),
+						)
+
+						is ErrorState -> FeedErrorState(
+							state = model,
+							modifier = Modifier
+								.fillMaxWidth()
+								.defaultMinSize(minHeight = stateMinHeight)
+								.padding(start = startPad, end = endPad),
+						)
+
+						is LoadingFooter -> Box(
+							modifier = Modifier
+								.fillMaxWidth()
+								.padding(vertical = 16.dp),
+							contentAlignment = Alignment.Center,
+						) {
+							LoadingIndicator()
 						}
 
-						is ErrorFooter -> item(key = "footer_error", contentType = "footer") {
-							Text(
-								text = model.exception.getDisplayMessage(context.resources),
-								style = MaterialTheme.typography.bodyMedium,
-								color = MaterialTheme.colorScheme.error,
-								textAlign = TextAlign.Center,
-								modifier = Modifier
-									.fillMaxWidth()
-									.padding(horizontal = 24.dp, vertical = 12.dp),
-							)
-						}
+						is ErrorFooter -> Text(
+							text = model.exception.getDisplayMessage(context.resources),
+							style = MaterialTheme.typography.bodyMedium,
+							color = MaterialTheme.colorScheme.error,
+							textAlign = TextAlign.Center,
+							modifier = Modifier
+								.fillMaxWidth()
+								.padding(horizontal = 24.dp, vertical = 12.dp),
+						)
 					}
 				}
 			}
@@ -469,6 +460,31 @@ fun FeedScreen(
 			)
 		}
 	}
+}
+
+private fun feedItemKey(model: ListModel, index: Int): Any = when (model) {
+	is TipModel -> "tip:${model.key}"
+	is QuickFilter -> "quick_filter"
+	is FeedUpdatedBar -> "updated_pill"
+	is FeedSection -> "sec:${model.key}"
+	is FeedItem -> model.id
+	is LoadingState -> "state_loading"
+	is EmptyState -> "state_empty"
+	is ErrorState -> "state_error"
+	is LoadingFooter -> "footer_loading"
+	is ErrorFooter -> "footer_error"
+	else -> "other:$index"
+}
+
+private fun feedContentType(model: ListModel): String = when (model) {
+	is TipModel -> "tip"
+	is QuickFilter -> "quick_filter"
+	is FeedUpdatedBar -> "updated_pill"
+	is FeedSection -> "section"
+	is FeedItem -> "feed_item"
+	is LoadingState, is EmptyState, is ErrorState -> "state"
+	is LoadingFooter, is ErrorFooter -> "footer"
+	else -> "other"
 }
 
 private fun findSectionTitleAt(items: List<ListModel>, position: Int, context: Context): String? {
@@ -502,13 +518,16 @@ private fun FeedUpdatedPill(
 ) {
 	val colors = MaterialTheme.colorScheme
 	val isRunning = workState.isRunning
+	val lifecycleOwner = LocalLifecycleOwner.current
 
 	var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
-	LaunchedEffect(lastCheckTimeMillis, isRunning) {
-		nowMillis = System.currentTimeMillis()
-		while (!isRunning && lastCheckTimeMillis > 0L) {
-			delay(30_000L)
+	LaunchedEffect(lifecycleOwner, lastCheckTimeMillis, isRunning) {
+		lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
 			nowMillis = System.currentTimeMillis()
+			while (!isRunning && lastCheckTimeMillis > 0L) {
+				delay(30_000L)
+				nowMillis = System.currentTimeMillis()
+			}
 		}
 	}
 
@@ -698,69 +717,47 @@ private fun FeedEntryRow(
 	}
 
 	LaunchedEffect(isSwipeEnabled) {
-		if (!isSwipeEnabled && rawDragX.value != 0f && !isDismissed) {
+		if (!isSwipeEnabled && (rawDragX.value != 0f || rejectShake.value != 0f) && !isDismissed) {
 			rawDragX.snapTo(0f)
 			badgePop.snapTo(0f)
-		}
-	}
-
-	val effectiveDx = remember(rawDragX.value, rowWidthPx, wasUnreadAtDragStart, isDismissed, rejectShake.value) {
-		val dx = rawDragX.value
-		when {
-			isDismissed -> rowWidthPx.toFloat()
-			dx == 0f || rowWidthPx <= 0 -> 0f
-			dx < 0f && !wasUnreadAtDragStart -> {
-				val limit = rowWidthPx * SWIPE_REJECT_RUBBER_LIMIT
-				-(limit * tanh(abs(dx) / limit)) + rejectShake.value
-			}
-
-			dx < 0f -> {
-				val thresholdPx = rowWidthPx * SWIPE_COMMIT_THRESHOLD
-				val absDx = abs(dx)
-				if (absDx <= thresholdPx) {
-					dx
-				} else {
-					val extra = absDx - thresholdPx
-					-(thresholdPx + extra * 0.34f)
-				}
-			}
-
-			else -> dx
+			rejectShake.snapTo(0f)
 		}
 	}
 
 	var confirmHapticFired by remember { mutableStateOf(false) }
 	var rejectHapticFired by remember { mutableStateOf(false) }
 
-	LaunchedEffect(rawDragX.value, isDraggingSwipe, rowWidthPx) {
+	LaunchedEffect(isDraggingSwipe, rowWidthPx) {
 		if (!isDraggingSwipe || rowWidthPx <= 0) return@LaunchedEffect
-		val dx = rawDragX.value
-		val isReadSwipe = dx < 0f
-		val isAlreadyRead = isReadSwipe && !wasUnreadAtDragStart
-		if (isAlreadyRead) {
-			val limit = rowWidthPx * SWIPE_REJECT_RUBBER_LIMIT
-			if (abs(dx) > limit * 1.9f && !rejectHapticFired) {
-				rejectHapticFired = true
-				view.hapticFeedback(HapticEffect.REJECT)
-				launch {
-					val amp = with(density) { 4.dp.toPx() }
-					rejectShake.animateTo(amp, tween(45))
-					rejectShake.animateTo(-amp * 0.7f, tween(45))
-					rejectShake.animateTo(0f, spring(dampingRatio = 0.5f, stiffness = 900f))
+		val width = rowWidthPx
+		snapshotFlow { rawDragX.value }.collect { dx ->
+			val isReadSwipe = dx < 0f
+			val isAlreadyRead = isReadSwipe && !wasUnreadAtDragStart
+			if (isAlreadyRead) {
+				val limit = width * SWIPE_REJECT_RUBBER_LIMIT
+				if (abs(dx) > limit * 1.9f && !rejectHapticFired) {
+					rejectHapticFired = true
+					view.hapticFeedback(HapticEffect.REJECT)
+					scope.launch {
+						val amp = with(density) { 4.dp.toPx() }
+						rejectShake.animateTo(amp, tween(45))
+						rejectShake.animateTo(-amp * 0.7f, tween(45))
+						rejectShake.animateTo(0f, spring(dampingRatio = 0.5f, stiffness = 900f))
+					}
 				}
-			}
-		} else if (dx != 0f) {
-			val passed = abs(dx) >= SWIPE_COMMIT_THRESHOLD * rowWidthPx
-			if (passed && !confirmHapticFired) {
-				confirmHapticFired = true
-				view.hapticFeedback(HapticEffect.CONFIRM)
-				launch {
-					badgePop.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = 900f))
-				}
-			} else if (!passed && confirmHapticFired) {
-				confirmHapticFired = false
-				launch {
-					badgePop.animateTo(0f, spring(dampingRatio = 0.85f, stiffness = 900f))
+			} else if (dx != 0f) {
+				val passed = abs(dx) >= SWIPE_COMMIT_THRESHOLD * width
+				if (passed && !confirmHapticFired) {
+					confirmHapticFired = true
+					view.hapticFeedback(HapticEffect.CONFIRM)
+					launch {
+						badgePop.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = 900f))
+					}
+				} else if (!passed && confirmHapticFired) {
+					confirmHapticFired = false
+					launch {
+						badgePop.animateTo(0f, spring(dampingRatio = 0.85f, stiffness = 900f))
+					}
 				}
 			}
 		}
@@ -771,8 +768,16 @@ private fun FeedEntryRow(
 
 	val rowInteraction = remember { MutableInteractionSource() }
 	val isRowPressed by rowInteraction.collectIsPressedAsState()
-	val rowPressScale by animateFloatAsState(
-		targetValue = if (isRowPressed && effectiveDx == 0f) 0.985f else 1f,
+	val isSwiped by remember { derivedStateOf { rawDragX.value != 0f || isDismissed } }
+	val detachThresholdPx = with(density) { 44.dp.toPx() }
+	val detachFraction by remember(detachThresholdPx) {
+		derivedStateOf {
+			val dx = computeEffectiveDx(rawDragX.value, rowWidthPx, wasUnreadAtDragStart, isDismissed, rejectShake.value)
+			if (rowWidthPx > 0) (abs(dx) / detachThresholdPx).coerceIn(0f, 1f) else 0f
+		}
+	}
+	val rowPressScaleState = animateFloatAsState(
+		targetValue = if (isRowPressed && !isSwiped) 0.985f else 1f,
 		animationSpec = motion.fastSpatialSpec(),
 		label = "rowPressScale",
 	)
@@ -781,11 +786,6 @@ private fun FeedEntryRow(
 		animationSpec = motion.fastSpatialSpec(),
 		label = "rowSeam",
 	)
-	val detachFraction = if (rowWidthPx > 0) {
-		(abs(effectiveDx) / with(density) { 44.dp.toPx() }).coerceIn(0f, 1f)
-	} else {
-		0f
-	}
 	val detachedSeam = with(density) {
 		lerpFloat(pressedSeamCorner.coerceAtLeast(0.dp).toPx(), OuterCorner.toPx(), detachFraction).toDp()
 	}.coerceAtLeast(0.dp)
@@ -826,8 +826,15 @@ private fun FeedEntryRow(
 			.fillMaxWidth()
 			.onSizeChanged { rowWidthPx = it.width }
 			.drawBehind {
-				if (effectiveDx == 0f || isDismissed) return@drawBehind
-				val isReadSwipe = effectiveDx < 0f
+				val dx = computeEffectiveDx(
+					dx = rawDragX.value,
+					widthPx = rowWidthPx,
+					wasUnread = wasUnreadAtDragStart,
+					dismissed = isDismissed,
+					shake = rejectShake.value,
+				)
+				if (dx == 0f || isDismissed) return@drawBehind
+				val isReadSwipe = dx < 0f
 				val isAlreadyRead = isReadSwipe && !wasUnreadAtDragStart
 				val bgColor = when {
 					isAlreadyRead -> SwipeDisabledBg
@@ -836,14 +843,14 @@ private fun FeedEntryRow(
 				}
 				val gapPx = 4.dp.toPx()
 				val left = if (isReadSwipe) {
-					(size.width + effectiveDx + gapPx).coerceAtMost(size.width)
+					(size.width + dx + gapPx).coerceAtMost(size.width)
 				} else {
 					0f
 				}
 				val right = if (isReadSwipe) {
 					size.width
 				} else {
-					(effectiveDx - gapPx).coerceAtLeast(0f).coerceAtMost(size.width)
+					(dx - gapPx).coerceAtLeast(0f).coerceAtMost(size.width)
 				}
 				val revealedWidth = right - left
 				if (revealedWidth <= 2f) return@drawBehind
@@ -858,7 +865,7 @@ private fun FeedEntryRow(
 
 				val iconBasePx = 22.dp.toPx()
 				if (revealedWidth >= iconBasePx * 0.9f) {
-					val progress = (abs(effectiveDx) / (size.width * SWIPE_COMMIT_THRESHOLD)).coerceIn(0f, 1f)
+					val progress = (abs(dx) / (size.width * SWIPE_COMMIT_THRESHOLD)).coerceIn(0f, 1f)
 					val pop = badgePop.value.coerceAtLeast(0f)
 					val cx = (left + right) / 2f
 					val cy = size.height / 2f
@@ -900,7 +907,10 @@ private fun FeedEntryRow(
 								confirmHapticFired = false
 								rejectHapticFired = false
 								isDraggingSwipe = true
-								scope.launch { badgePop.snapTo(0f) }
+								scope.launch {
+									badgePop.snapTo(0f)
+									rejectShake.snapTo(0f)
+								}
 							},
 							onHorizontalDrag = { change, dragAmount ->
 								if (isDismissed) return@detectHorizontalDragGestures
@@ -958,14 +968,20 @@ private fun FeedEntryRow(
 	) {
 		val selectionFillPath = remember { Path() }
 		val selectionStrokePath = remember { Path() }
-		val combinedScale = selectDip.value * rowPressScale
 
 		Row(
 			modifier = Modifier
 				.fillMaxWidth()
 				.defaultMinSize(minHeight = 76.dp)
 				.graphicsLayer {
-					translationX = effectiveDx
+					translationX = computeEffectiveDx(
+						dx = rawDragX.value,
+						widthPx = rowWidthPx,
+						wasUnread = wasUnreadAtDragStart,
+						dismissed = isDismissed,
+						shake = rejectShake.value,
+					)
+					val combinedScale = selectDip.value * rowPressScaleState.value
 					scaleX = combinedScale
 					scaleY = combinedScale
 					alpha = if (isDismissed) 0f else 1f
@@ -1586,4 +1602,32 @@ private fun FeedErrorState(
 			textAlign = TextAlign.Center,
 		)
 	}
+}
+
+private fun computeEffectiveDx(
+	dx: Float,
+	widthPx: Int,
+	wasUnread: Boolean,
+	dismissed: Boolean,
+	shake: Float,
+): Float = when {
+	dismissed -> widthPx.toFloat()
+	dx == 0f || widthPx <= 0 -> 0f
+	dx < 0f && !wasUnread -> {
+		val limit = widthPx * SWIPE_REJECT_RUBBER_LIMIT
+		-(limit * tanh(abs(dx) / limit)) + shake
+	}
+
+	dx < 0f -> {
+		val thresholdPx = widthPx * SWIPE_COMMIT_THRESHOLD
+		val absDx = abs(dx)
+		if (absDx <= thresholdPx) {
+			dx
+		} else {
+			val extra = absDx - thresholdPx
+			-(thresholdPx + extra * 0.34f)
+		}
+	}
+
+	else -> dx
 }

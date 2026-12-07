@@ -195,23 +195,31 @@ class LocalMangaRepository @Inject constructor(
 		it.printStackTraceDebug()
 	}.getOrNull()
 
-	suspend fun findSavedManga(remoteManga: Manga, withDetails: Boolean = true): LocalManga? = runCatchingCancellable {
+	suspend fun findSavedManga(
+		remoteManga: Manga,
+		withDetails: Boolean = true,
+		skipIndex: Boolean = false,
+	): LocalManga? = runCatchingCancellable {
 		// very fast path
-		localMangaIndex.get(remoteManga.id, withDetails)?.let { cached ->
-			return@runCatchingCancellable cached
+		if (!skipIndex) {
+			localMangaIndex.get(remoteManga.id, withDetails)?.let { cached ->
+				return@runCatchingCancellable cached
+			}
 		}
+		val dirs = storageManager.getReadableDirs()
 		// fast path
-		LocalMangaParser.find(storageManager.getReadableDirs(), remoteManga)?.let {
-			return it.getManga(withDetails)
+		LocalMangaParser.find(dirs, remoteManga)?.let {
+			return@runCatchingCancellable it.getManga(withDetails)
 		}
 		// slow path
-		val files = getAllFiles()
-		return channelFlow {
+		val files = getAllFiles(dirs).toList()
+		val dispatcher = Dispatchers.IO.limitedParallelism(MAX_PARALLELISM)
+		channelFlow {
 			for (file in files) {
-				launch {
+				launch(dispatcher) {
 					val mangaInput = LocalMangaParser.getOrNull(file)
 					runCatchingCancellable {
-						val mangaInfo = mangaInput?.getMangaInfo()
+						val mangaInfo = mangaInput?.getMangaInfo(withChapters = false)
 						if (mangaInfo != null && mangaInfo.id == remoteManga.id) {
 							send(mangaInput)
 						}
@@ -265,7 +273,7 @@ class LocalMangaRepository @Inject constructor(
 	}
 
 	fun getRawListAsFlow(): Flow<LocalManga> = channelFlow {
-		val files = getAllFiles()
+		val files = getAllFiles(storageManager.getReadableDirs())
 		val dispatcher = Dispatchers.IO.limitedParallelism(MAX_PARALLELISM)
 		for (file in files) {
 			launch(dispatcher) {
@@ -282,11 +290,12 @@ class LocalMangaRepository @Inject constructor(
 
 	private suspend fun getRawList(): ArrayList<LocalManga> = getRawListAsFlow().toCollection(ArrayList())
 
-	private suspend fun getAllFiles() = storageManager.getReadableDirs()
+	private suspend fun getAllFiles(dirs: List<File>) = dirs
 		.asSequence()
 		.flatMap { dir ->
 			dir.withChildren { children -> children.filterNot { it.isHidden || it.shouldSkip() }.toList() }
 		}
+
 
 	private fun Collection<LocalManga>.unwrap(): List<Manga> = map { it.manga }
 

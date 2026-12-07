@@ -3,18 +3,24 @@ package org.koitharu.kotatsu.settings.sources.catalog
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.LocalizedAppContext
 import org.koitharu.kotatsu.core.db.MangaDatabase
+import org.koitharu.kotatsu.core.db.TABLE_FAVOURITES
+import org.koitharu.kotatsu.core.db.TABLE_HISTORY
+import org.koitharu.kotatsu.core.db.TABLE_MANGA
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.kotatsumigration.data.KotatsuSourceMap
 import org.koitharu.kotatsu.core.prefs.observeAsFlow
@@ -33,7 +39,10 @@ import org.koitharu.kotatsu.extensions.runtime.getExternalExtensionLanguageLabel
 import org.koitharu.kotatsu.lnreader.model.langCode
 import org.koitharu.kotatsu.lnreader.model.languageLabel
 import org.koitharu.kotatsu.mihon.MihonExtensionLoader
+import org.koitharu.kotatsu.mihon.model.MihonExtensionInfo
+import org.koitharu.kotatsu.mihon.model.MihonMangaSource
 import org.koitharu.kotatsu.parsers.model.ContentType
+import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import java.util.Comparator
 import java.util.EnumSet
 import java.util.LinkedHashSet
@@ -62,6 +71,16 @@ class SourcesCatalogViewModel @Inject constructor(
 	private val availableRepoEntries = MutableStateFlow<List<ExternalExtensionRepoEntry>>(emptyList())
 
 	private val searchQuery = MutableStateFlow<String?>(null)
+	// shareIn, not stateIn: the list waits for the first real value instead of showing an empty one first
+	private val externalSourcesInLibrary: Flow<List<String>> = mangaDatabase.invalidationTracker
+		.createFlow(TABLE_FAVOURITES, TABLE_HISTORY, TABLE_MANGA)
+		.map {
+			runCatchingCancellable {
+				mangaDatabase.getMangaDao().findExternalSourcesInLibrary()
+			}.getOrDefault(emptyList())
+		}
+		.distinctUntilChanged()
+		.shareIn(viewModelScope + Dispatchers.IO, SharingStarted.Lazily, replay = 1)
 	private val activePageId = MutableStateFlow(ExtensionCatalogPage.Available.id)
 	val currentPageId: StateFlow<String> = activePageId.asStateFlow()
 	private val installingPackages = MutableStateFlow<Set<String>>(emptySet())
@@ -117,6 +136,7 @@ class SourcesCatalogViewModel @Inject constructor(
 		activePageId,
 		storeManager.states,
 		contentFilter,
+		externalSourcesInLibrary,
 	) { args ->
 		val q = args[0] as String?
 		val f = args[1] as SourcesCatalogFilter
@@ -124,8 +144,10 @@ class SourcesCatalogViewModel @Inject constructor(
 		val pageId = args[8] as String
 		@Suppress("UNCHECKED_CAST")
 		val storeStates = args[9] as List<ExtensionStoreState>
+		@Suppress("UNCHECKED_CAST")
+		val libraryExternalSources = args[11] as List<String>
 		val mode = if (privateMode) ExtensionInstallMode.SANDBOX else ExtensionInstallMode.SYSTEM
-		val result = buildPage(pageId, storeStates, mode, f, q)
+		val result = buildPage(pageId, storeStates, mode, f, q, libraryExternalSources)
 		isRefreshing.value = false
 		CatalogPageContent(pageId, result)
 	}.stateIn(
@@ -309,8 +331,7 @@ class SourcesCatalogViewModel @Inject constructor(
 			onShowMessage.call(R.string.extensions_repo_required)
 			return null
 		}
-		val entry = storeManager.state(store.id)?.catalog
-			?.firstOrNull { it.packageName == item.packageName }
+		val entry = storeManager.state(store.id)?.catalogByPackage?.get(item.packageName)
 		if (entry == null) {
 			onShowMessage.call(R.string.nothing_found)
 			return null
@@ -475,8 +496,8 @@ class SourcesCatalogViewModel @Inject constructor(
 		}
 		// Novel plugins live in our own filesDir, so they are listed straight from the plugin manager
 		// rather than through the PackageManager-shaped path above.
-		val lnCatalog = storeStates.flatMap { it.catalog }.filter { it.isLnPlugin }
 		if (filter.contentKind != ListFilterOption.ContentKind.Kind.MANGA) {
+			val lnCatalog = storeStates.flatMap { it.catalog.filter(ExternalExtensionRepoEntry::isLnPlugin) }
 			for (source in lnPluginManager.getAll()) {
 				val plugin = source.plugin
 				if (filter.locale != null && plugin.langCode != filter.locale) continue
@@ -525,12 +546,13 @@ class SourcesCatalogViewModel @Inject constructor(
 		)
 	}
 
-	private suspend fun buildPage(
+	private fun buildPage(
 		pageId: String,
 		storeStates: List<ExtensionStoreState>,
 		mode: ExtensionInstallMode,
 		filter: SourcesCatalogFilter,
 		query: String?,
+		libraryExternalSources: List<String>,
 	): List<ListModel> = when (pageId) {
 		ExtensionCatalogPage.Available.id -> buildAvailablePage(storeStates, mode, filter, query)
 		ExtensionCatalogPage.Empty.id -> listOf(
@@ -544,22 +566,24 @@ class SourcesCatalogViewModel @Inject constructor(
 			val storeState = storeStates.firstOrNull { it.store.id == pageId }
 				?: return listOf(LoadingState)
 			if (mode == ExtensionInstallMode.SANDBOX) {
-				buildPrivateExtensionsList(filter, query, storeState)
+				buildPrivateExtensionsList(filter, query, storeState, libraryExternalSources)
 			} else {
-				buildExtensionsList(filter, query, storeState)
+				buildExtensionsList(filter, query, storeState, libraryExternalSources)
 			}
 		}
 	}
 
-	private suspend fun buildExtensionsList(
+	private fun buildExtensionsList(
 		filter: SourcesCatalogFilter,
 		query: String?,
 		storeState: ExtensionStoreState,
+		libraryExternalSources: List<String>,
 	): List<ListModel> {
 		val repoUrl = storeState.store.indexUrl
 		val available = storeState.catalog
 		availableRepoEntries.value = available
-		val installed = mihonExtensionLoader.getInstalledExtensions(appContext).associateBy { it.pkgName }
+		val installedList = mihonExtensionLoader.getInstalledExtensions(appContext)
+		val installed = installedList.associateBy { it.pkgName }
 		val installedSourcesByPkg = mihonSources.value.groupBy { it.pkgName }
 		val allInstalledSourcesByPkg = allMihonSources.value.groupBy { it.pkgName }
 
@@ -569,33 +593,24 @@ class SourcesCatalogViewModel @Inject constructor(
 		val inProgressPackages = installingPackages.value
 
 		val installedIds = allMihonSources.value.mapTo(HashSet()) { it.sourceId }
-		// id -> (package, display name) for every source the configured repo offers, so a
-		// MIHON_<id> library entry from ANY origin (DropSauce/GDrive/Kotatsu/Mihon backup) can be
-		// recommended even if it isn't in the baked migration map.
-		val repoSourceIndex = HashMap<Long, Pair<String, String>>()
-		for (entry in available) {
-			val fallbackName = extensionDisplayName(entry.name)
-			for (src in entry.sources) {
-				val sid = src.id.toLongOrNull() ?: continue
-				repoSourceIndex.putIfAbsent(sid, entry.packageName to src.name.ifBlank { fallbackName })
-			}
-		}
 		val recommended = computeRecommendedExtensions(
+			libraryExternalSources = libraryExternalSources,
 			installedPkgs = installed.keys,
 			installedIds = installedIds,
 			inProgress = inProgressPackages,
 			query = q,
 			repoUrl = repoUrl,
-			repoSourceIndex = repoSourceIndex,
 			storeId = storeState.store.id,
 			action = SourceCatalogItem.Extension.Action.INSTALL,
 			isPrivateMode = false,
-			catalog = available,
+			storeState = storeState,
 		)
 		val recommendedPackages = recommended.mapTo(HashSet(recommended.size)) { it.packageName }
 		val installedItems = buildStoreInstalledItems(
 			mode = ExtensionInstallMode.SYSTEM,
 			storeState = storeState,
+			installed = installedList,
+			sourcesByPackage = allInstalledSourcesByPkg,
 			filter = filter,
 			query = q,
 		)
@@ -687,28 +702,26 @@ class SourcesCatalogViewModel @Inject constructor(
 	 * Extensions the user's library needs but that aren't installed: derived from `MIHON_<id>` and
 	 * `LN_<pluginId>` sources referenced by favourites/history and offered by the current store.
 	 */
-	private suspend fun computeRecommendedExtensions(
+	private fun computeRecommendedExtensions(
+		libraryExternalSources: List<String>,
 		installedPkgs: Set<String>,
 		installedIds: Set<Long>,
 		inProgress: Set<String>,
 		query: String?,
 		repoUrl: String?,
-		repoSourceIndex: Map<Long, Pair<String, String>>,
 		storeId: String,
 		action: SourceCatalogItem.Extension.Action,
 		isPrivateMode: Boolean,
-		catalog: List<ExternalExtensionRepoEntry>,
+		storeState: ExtensionStoreState,
 	): List<SourceCatalogItem.Extension> {
-		val sources = runCatching {
-			mangaDatabase.getMangaDao().findExternalSourcesInLibrary()
-		}.getOrDefault(emptyList())
-		if (sources.isEmpty()) return emptyList()
+		if (libraryExternalSources.isEmpty()) return emptyList()
 		val out = ArrayList<SourceCatalogItem.Extension>()
 		// A novel plugin is never a package install, so it can't go through the id-based Mihon mapping
 		// below: the library stores the plugin id itself, which is exactly what the index is keyed by.
-		val wantedPlugins = sources.filter { it.startsWith(LN_SOURCE_PREFIX) }
+		val catalogByPackage = storeState.catalogByPackage
+		val wantedPlugins = libraryExternalSources.filter { it.startsWith(LN_SOURCE_PREFIX) }
 			.mapTo(HashSet()) { it.removePrefix(LN_SOURCE_PREFIX) }
-		for (entry in catalog) {
+		for (entry in storeState.catalog) {
 			if (!entry.isLnPlugin || entry.packageName !in wantedPlugins) continue
 			if (lnPluginManager.isInstalled(entry.packageName)) continue
 			if (!matchesExtensionQuery(query, entry.name, entry.packageName)) continue
@@ -723,7 +736,7 @@ class SourcesCatalogViewModel @Inject constructor(
 				isPrivateMode = isPrivateMode,
 			)
 		}
-		for ((pkg, displayName) in collectRecommendedExtensionRefs(sources, installedIds, installedPkgs, repoSourceIndex)) {
+		for ((pkg, displayName) in collectRecommendedExtensionRefs(libraryExternalSources, installedIds, installedPkgs, storeState.sourceIndex)) {
 			if (!matchesExtensionQuery(query, displayName, pkg)) continue
 			out += SourceCatalogItem.Extension(
 				packageName = pkg,
@@ -733,7 +746,7 @@ class SourcesCatalogViewModel @Inject constructor(
 				isInProgress = pkg in inProgress,
 				// Same resolution as the Available rows: the index's own icon url wins, the repo's
 				// conventional icon path is only a fallback.
-				iconUrl = catalog.firstOrNull { it.packageName == pkg }?.iconUrl
+				iconUrl = catalogByPackage[pkg]?.iconUrl
 					?: repoUrl?.takeIf { it.isNotBlank() }?.let { externalRepoRepository.resolveIconUrl(it, pkg) },
 				storeId = storeId,
 				isPrivateMode = isPrivateMode,
@@ -743,17 +756,18 @@ class SourcesCatalogViewModel @Inject constructor(
 		return out
 	}
 
-	private suspend fun buildPrivateExtensionsList(
+	private fun buildPrivateExtensionsList(
 		filter: SourcesCatalogFilter,
 		query: String?,
 		storeState: ExtensionStoreState,
+		libraryExternalSources: List<String>,
 	): List<ListModel> {
 		val repoUrl = storeState.store.indexUrl
 		val available = storeState.catalog
 		availableRepoEntries.value = available
 
-		val installed = mihonExtensionLoader.getInstalledExtensions(appContext, privateMode = true)
-			.associateBy { it.pkgName }
+		val installedList = mihonExtensionLoader.getInstalledExtensions(appContext, privateMode = true)
+		val installed = installedList.associateBy { it.pkgName }
 		val installedSourcesByPkg = mihonSources.value.groupBy { it.pkgName }
 		val allInstalledSourcesByPkg = allMihonSources.value.groupBy { it.pkgName }
 		val inProgressPackages = installingPackages.value
@@ -761,30 +775,24 @@ class SourcesCatalogViewModel @Inject constructor(
 		val q = query?.takeIf { it.isNotBlank() }
 
 		val installedIds = allMihonSources.value.mapTo(HashSet()) { it.sourceId }
-		val repoSourceIndex = HashMap<Long, Pair<String, String>>()
-		for (entry in available) {
-			val fallbackName = extensionDisplayName(entry.name)
-			for (src in entry.sources) {
-				val sid = src.id.toLongOrNull() ?: continue
-				repoSourceIndex.putIfAbsent(sid, entry.packageName to src.name.ifBlank { fallbackName })
-			}
-		}
 		val recommended = computeRecommendedExtensions(
+			libraryExternalSources = libraryExternalSources,
 			installedPkgs = installed.keys,
 			installedIds = installedIds,
 			inProgress = inProgressPackages,
 			query = q,
 			repoUrl = repoUrl,
-			repoSourceIndex = repoSourceIndex,
 			storeId = storeState.store.id,
 			action = SourceCatalogItem.Extension.Action.ENABLE,
 			isPrivateMode = true,
-			catalog = available,
+			storeState = storeState,
 		)
 		val recommendedPackages = recommended.mapTo(HashSet(recommended.size)) { it.packageName }
 		val installedItems = buildStoreInstalledItems(
 			mode = ExtensionInstallMode.SANDBOX,
 			storeState = storeState,
+			installed = installedList,
+			sourcesByPackage = allInstalledSourcesByPkg,
 			filter = filter,
 			query = q,
 		)
@@ -873,19 +881,21 @@ class SourcesCatalogViewModel @Inject constructor(
 	private fun buildStoreInstalledItems(
 		mode: ExtensionInstallMode,
 		storeState: ExtensionStoreState,
+		installed: List<MihonExtensionInfo>,
+		sourcesByPackage: Map<String, List<MihonMangaSource>>,
 		filter: SourcesCatalogFilter,
 		query: String?,
 	): List<SourceCatalogItem.Extension> {
 		val privateMode = mode == ExtensionInstallMode.SANDBOX
-		val sourcesByPackage = allMihonSources.value.groupBy { it.pkgName }
-		val items = mihonExtensionLoader.getInstalledExtensions(appContext, privateMode)
+		val catalogByPackage = storeState.catalogByPackage
+		val items = installed
 			.mapNotNull { local ->
 				val owner = storeManager.owner(mode, local) ?: return@mapNotNull null
 				if (owner.id != storeState.store.id) return@mapNotNull null
 				if (local.contentWarning > contentFilter.value) return@mapNotNull null
 				if (filter.locale != null && local.lang != filter.locale) return@mapNotNull null
 				if (!matchesExtensionQuery(query, local.appName, local.pkgName)) return@mapNotNull null
-				val entry = storeState.catalog.firstOrNull { it.packageName == local.pkgName }
+				val entry = catalogByPackage[local.pkgName]
 				val source = sourcesByPackage[local.pkgName]
 					?.firstOrNull { it.language == local.lang }
 					?: sourcesByPackage[local.pkgName]?.firstOrNull()
@@ -914,7 +924,7 @@ class SourcesCatalogViewModel @Inject constructor(
 			if (plugin.storeId != storeState.store.id) continue
 			if (filter.locale != null && plugin.langCode != filter.locale) continue
 			if (!matchesExtensionQuery(query, plugin.name, plugin.id)) continue
-			val entry = storeState.catalog.firstOrNull { it.packageName == plugin.id }
+			val entry = catalogByPackage[plugin.id]
 			items += SourceCatalogItem.Extension(
 				packageName = plugin.id,
 				title = plugin.name,
@@ -1009,7 +1019,7 @@ class SourcesCatalogViewModel @Inject constructor(
 				?: return@mapNotNull null
 			val state = statesById[owner.id] ?: return@mapNotNull null
 			if (state.health != StoreHealth.AVAILABLE) return@mapNotNull null
-			val entry = state.catalog.firstOrNull { it.packageName == packageName } ?: return@mapNotNull null
+			val entry = state.catalogByPackage[packageName] ?: return@mapNotNull null
 			InstallRequest(
 				packageName = packageName,
 				url = externalRepoRepository.resolveApkUrl(owner.indexUrl, entry.apkName),

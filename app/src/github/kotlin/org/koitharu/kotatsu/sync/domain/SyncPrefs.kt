@@ -62,44 +62,56 @@ class SyncPrefs @Inject constructor(
 	suspend fun detect(categoryUids: Map<Int, String>): List<RPref> {
 		val now = System.currentTimeMillis()
 		val dao = database.getSyncDao()
-		val result = ArrayList<RPref>()
-		if (readFile(appFile).isEmpty() && dao.findPrefs(appFile).any { it.hash != null }) {
+		val files = trackedFiles()
+		val currents = HashMap<String, Map<String, BackupPrimitive>>(files.size)
+		for (file in files) {
+			currents[file] = readFile(file)
+		}
+		var appBaseline = dao.findPrefs(appFile)
+		if (currents[appFile].orEmpty().isEmpty() && appBaseline.any { it.hash != null }) {
 			// Settings never empty themselves: the file was lost or corrupted. Publishing that would reset
 			// every other device, so start over as never-seen files and let the cloud's copy come back.
 			// The extension stores live in the same file.
 			Log.w(TAG, "app settings are empty, restoring them from the cloud")
 			dao.deletePrefs(appFile)
 			dao.deletePrefs(SyncedStores.FILE)
+			appBaseline = emptyList()
 		}
-		for (file in trackedFiles()) {
-			val current = readFile(file)
+		val result = ArrayList<RPref>()
+		val allUpdates = ArrayList<SyncPrefEntity>()
+		for (file in files) {
+			val current = currents[file].orEmpty()
+			val baselineRows = if (file == appFile) appBaseline else dao.findPrefs(file)
+			val baseline = baselineRows.associateBy { it.key }
+			val isFirstSeen = baseline.isEmpty()
+			val updates = ArrayList<SyncPrefEntity>()
+			for ((key, value) in current) {
+				val hash = hash(value)
+				val known = baseline[key]
+				if (known == null) {
+					updates += SyncPrefEntity(file, key, hash, if (isFirstSeen) 0L else now)
+				} else if (known.hash != hash) {
+					updates += SyncPrefEntity(file, key, hash, maxOf(now, known.version + 1))
+				}
+			}
+			for (known in baseline.values) {
+				if (known.hash != null && known.key !in current) {
+					updates += SyncPrefEntity(file, known.key, null, maxOf(now, known.version + 1))
+				}
+			}
+			if (updates.isNotEmpty()) {
+				allUpdates += updates
+			}
+			val versions = baseline.values.associateTo(HashMap(baseline.size + updates.size)) { it.key to it.version }
+			updates.associateTo(versions) { it.key to it.version }
+			for ((key, version) in versions) {
+				val wireKey = translateOut(file, key, categoryUids) ?: continue
+				result += RPref(wireName(file), wireKey, current[key], version)
+			}
+		}
+		if (allUpdates.isNotEmpty()) {
 			database.withTransaction {
-				val baseline = dao.findPrefs(file).associateBy { it.key }
-				val isFirstSeen = baseline.isEmpty()
-				val updates = ArrayList<SyncPrefEntity>()
-				for ((key, value) in current) {
-					val hash = hash(value)
-					val known = baseline[key]
-					if (known == null) {
-						updates += SyncPrefEntity(file, key, hash, if (isFirstSeen) 0L else now)
-					} else if (known.hash != hash) {
-						updates += SyncPrefEntity(file, key, hash, maxOf(now, known.version + 1))
-					}
-				}
-				for (known in baseline.values) {
-					if (known.hash != null && known.key !in current) {
-						updates += SyncPrefEntity(file, known.key, null, maxOf(now, known.version + 1))
-					}
-				}
-				if (updates.isNotEmpty()) {
-					dao.upsertPrefs(updates)
-				}
-				val versions = baseline.values.associateTo(HashMap()) { it.key to it.version }
-				updates.associateTo(versions) { it.key to it.version }
-				for ((key, version) in versions) {
-					val wireKey = translateOut(file, key, categoryUids) ?: continue
-					result += RPref(wireName(file), wireKey, current[key], version)
-				}
+				dao.upsertPrefs(allUpdates)
 			}
 		}
 		return result

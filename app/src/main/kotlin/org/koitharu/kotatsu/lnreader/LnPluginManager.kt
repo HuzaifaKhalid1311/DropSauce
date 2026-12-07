@@ -14,6 +14,7 @@ import org.koitharu.kotatsu.lnreader.model.LnMangaSource
 import org.koitharu.kotatsu.lnreader.model.LnPlugin
 import java.io.File
 import javax.inject.Inject
+import javax.inject.Provider
 import javax.inject.Singleton
 
 /**
@@ -30,7 +31,7 @@ import javax.inject.Singleton
 @Singleton
 class LnPluginManager @Inject constructor(
 	@ApplicationContext private val context: Context,
-	private val jsHost: JsHost,
+	private val jsHost: Provider<JsHost>, // lazy: the manager is built at startup, the JS host only when needed
 ) {
 
 	private val loadMutex = Mutex()
@@ -81,7 +82,7 @@ class LnPluginManager @Inject constructor(
 			if (pluginId in loaded) return
 			val code = codeFile(pluginId).takeIf { it.isFile }?.readText()
 				?: error("Plugin $pluginId is not installed")
-			jsHost.install(pluginId, code)
+			jsHost.get().install(pluginId, code)
 			loaded.add(pluginId)
 		}
 	}
@@ -101,7 +102,7 @@ class LnPluginManager @Inject constructor(
 		lang: String = "",
 		storeId: String? = null,
 	): LnPlugin {
-		val reported = LnPlugin.fromJson(jsHost.install(pluginId, rawCode))
+		val reported = LnPlugin.fromJson(jsHost.get().install(pluginId, rawCode))
 		val metadata = reported.copy(
 			iconUrl = reported.iconUrl.ifEmpty { iconUrl },
 			lang = reported.lang.ifEmpty { lang },
@@ -126,11 +127,14 @@ class LnPluginManager @Inject constructor(
 	}
 
 	suspend fun uninstall(pluginId: String) {
-		loadMutex.withLock {
-			loaded.remove(pluginId)
-			File(root, pluginId).deleteRecursively()
+		val wasLoaded = loadMutex.withLock {
+			loaded.remove(pluginId).also {
+				File(root, pluginId).deleteRecursively()
+			}
 		}
-		jsHost.uninstall(pluginId)
+		if (wasLoaded) {
+			jsHost.get().uninstall(pluginId)
+		}
 		scan()
 	}
 

@@ -92,6 +92,10 @@ class PdfPageLayer(
 	}
 	private val tmpRect = RectF()
 	private val tmpArea = RectF()
+	private val tmpPatchBounds = RectF()
+	private val tmpVisibleRect = Rect()
+	private val tmpPointA = PointF()
+	private val tmpPointB = PointF()
 	private val location = IntArray(2)
 
 	private var target: Target? = null
@@ -127,7 +131,10 @@ class PdfPageLayer(
 		// every frame, as the page can also move with its list (webtoon) without being redrawn itself
 		ssiv.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
 			override fun onViewAttachedToWindow(v: View) = v.viewTreeObserver.addOnPreDrawListener(preDrawListener)
-			override fun onViewDetachedFromWindow(v: View) = v.viewTreeObserver.removeOnPreDrawListener(preDrawListener)
+			override fun onViewDetachedFromWindow(v: View) {
+				v.viewTreeObserver.removeOnPreDrawListener(preDrawListener)
+				dropPatch()
+			}
 		})
 		if (ssiv.isAttachedToWindow) ssiv.viewTreeObserver.addOnPreDrawListener(preDrawListener)
 		ssiv.overlay.add(this)
@@ -159,7 +166,9 @@ class PdfPageLayer(
 		clearSelection()
 		dropPatch()
 		bindJob?.cancel()
+		bindJob = null
 		searchJob?.cancel()
+		searchJob = null
 		target = null
 		content = null
 		highlights = emptyList()
@@ -401,8 +410,8 @@ class PdfPageLayer(
 
 	private fun toView(rect: RectF, out: RectF): Boolean {
 		val t = target ?: return false
-		val a = ssiv.sourceToViewCoord(rect.left * t.scale - t.left, rect.top * t.scale - t.top) ?: return false
-		val b = ssiv.sourceToViewCoord(rect.right * t.scale - t.left, rect.bottom * t.scale - t.top) ?: return false
+		val a = ssiv.sourceToViewCoord(rect.left * t.scale - t.left, rect.top * t.scale - t.top, tmpPointA) ?: return false
+		val b = ssiv.sourceToViewCoord(rect.right * t.scale - t.left, rect.bottom * t.scale - t.top, tmpPointB) ?: return false
 		out.set(a.x, a.y, b.x, b.y)
 		out.sort()
 		return true
@@ -435,6 +444,10 @@ class PdfPageLayer(
 	}
 
 	private fun checkPatch() {
+		if (!ssiv.isShown) {
+			if (patch != null || patchJob != null) dropPatch()
+			return
+		}
 		val t = target
 		val zoom = ssiv.scale * ancestorScale()
 		if (t == null || !isMappable() || zoom <= PATCH_MIN_ZOOM) {
@@ -442,8 +455,10 @@ class PdfPageLayer(
 			return
 		}
 		val scale = t.scale * zoom
+		tmpPatchBounds.set(patchArea)
+		tmpPatchBounds.inset(-1f, -1f)
 		val isCurrent = patch != null && abs(scale - patchScale) <= scale * PATCH_SCALE_TOLERANCE &&
-			visibleArea(t, tmpArea) && RectF(patchArea).apply { inset(-1f, -1f) }.contains(tmpArea)
+			visibleArea(t, tmpArea) && tmpPatchBounds.contains(tmpArea)
 		if (!isCurrent) {
 			// once the page settles: drawing while it still moves would be thrown away
 			ssiv.removeCallbacks(patchRunnable)
@@ -453,7 +468,7 @@ class PdfPageLayer(
 
 	private fun renderPatch() {
 		val t = target ?: return
-		if (!isMappable()) return
+		if (!ssiv.isShown || !isMappable()) return
 		val scale = t.scale * ssiv.scale * ancestorScale()
 		val area = RectF()
 		if (!visibleArea(t, area)) return
@@ -487,13 +502,19 @@ class PdfPageLayer(
 
 	/** The part of the shown page that is on screen, in page points. */
 	private fun visibleArea(t: Target, out: RectF): Boolean {
-		val visible = Rect()
-		if (!ssiv.getGlobalVisibleRect(visible)) return false
+		if (!ssiv.getGlobalVisibleRect(tmpVisibleRect)) return false
 		ssiv.getLocationInWindow(location)
 		val scale = ancestorScale()
-		val a = ssiv.viewToSourceCoord((visible.left - location[0]) / scale, (visible.top - location[1]) / scale) ?: return false
-		val b = ssiv.viewToSourceCoord((visible.right - location[0]) / scale, (visible.bottom - location[1]) / scale)
-			?: return false
+		val a = ssiv.viewToSourceCoord(
+			(tmpVisibleRect.left - location[0]) / scale,
+			(tmpVisibleRect.top - location[1]) / scale,
+			tmpPointA,
+		) ?: return false
+		val b = ssiv.viewToSourceCoord(
+			(tmpVisibleRect.right - location[0]) / scale,
+			(tmpVisibleRect.bottom - location[1]) / scale,
+			tmpPointB,
+		) ?: return false
 		out.set(
 			(maxOf(a.x, 0f) + t.left) / t.scale,
 			(maxOf(a.y, 0f) + t.top) / t.scale,

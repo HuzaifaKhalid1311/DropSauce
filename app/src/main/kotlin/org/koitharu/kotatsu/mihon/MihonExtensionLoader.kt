@@ -44,11 +44,28 @@ class MihonExtensionLoader @Inject constructor(
 	 */
 	private val loadedExtensions = ConcurrentHashMap<String, LoadedExtension>()
 
-	private class LoadedExtension(val apkPath: String?, val result: MihonLoadResult.Success)
+	private class LoadedExtension(
+		val apkPath: String?,
+		val result: MihonLoadResult.Success,
+	)
 
 	// Installed extension packages, reused until the system reports a package change (see getInstalledExtensionPackages).
 	private var cachedExtensionPackages: List<PackageInfo>? = null
+	private var cachedSystemExtensionInfos: List<MihonExtensionInfo>? = null
 	private var packagesSequence = 0
+	private val privateApkCache = ConcurrentHashMap<String, CachedPrivateApk>()
+
+	private data class PrivateApkCacheKey(
+		val path: String,
+		val lastModified: Long,
+		val length: Long,
+	)
+
+	private class CachedPrivateApk(
+		val key: PrivateApkCacheKey,
+		val pkgInfo: PackageInfo?,
+		val info: MihonExtensionInfo?,
+	)
 
 	companion object {
 		private const val TAG = "MihonExtensionLoader"
@@ -131,11 +148,7 @@ class MihonExtensionLoader @Inject constructor(
 			expectedPackageName: String? = null,
 		): Boolean {
 			val pkgManager = context.packageManager
-			@Suppress("DEPRECATION")
-			val flags = PackageManager.GET_META_DATA or
-				PackageManager.GET_CONFIGURATIONS or
-				PackageManager.GET_SIGNATURES or
-				if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) PackageManager.GET_SIGNING_CERTIFICATES else 0
+			val flags = packageFlags
 			val pkgInfo = pkgManager.getPackageArchiveInfo(file.absolutePath, flags) ?: return false
 			if (expectedPackageName != null && pkgInfo.packageName != expectedPackageName) return false
 			if (!isPackageAnExtensionStatic(pkgInfo)) return false
@@ -222,6 +235,7 @@ class MihonExtensionLoader @Inject constructor(
 			target.setReadOnly()
 		}
 
+		// Both flags, as in Mihon: on Android 9-10 an APK file's signatures are only read with GET_SIGNATURES
 		@Suppress("DEPRECATION")
 		private val packageFlags: Int
 			get() = PackageManager.GET_META_DATA or
@@ -350,21 +364,42 @@ class MihonExtensionLoader @Inject constructor(
 		results
 	}
 
+	private fun listPrivateExtensionFiles(context: Context): List<File> =
+		getPrivateExtensionDir(context)
+			.listFiles()
+			?.filter { it.isFile && it.extension == PRIVATE_EXTENSION_EXT }
+			.orEmpty()
+
+	private fun getPrivateApkEntry(file: File, pkgManager: PackageManager): CachedPrivateApk {
+		if (file.canWrite()) file.setReadOnly()
+		val key = PrivateApkCacheKey(file.absolutePath, file.lastModified(), file.length())
+		privateApkCache[file.absolutePath]?.takeIf { it.key == key }?.let { return it }
+		val pkgInfo = pkgManager.getPackageArchiveInfo(file.absolutePath, packageFlags)
+			?.takeIf {
+				it.applicationInfo?.fixBasePaths(file.absolutePath)
+				isPackageAnExtension(it)
+			}
+		val info = pkgInfo?.let { extractExtensionInfo(it, pkgManager, isShared = false) }
+		val entry = CachedPrivateApk(key, pkgInfo, info)
+		if (info != null) {
+			privateApkCache[file.absolutePath] = entry
+		}
+		return entry
+	}
+
 	private suspend fun loadPrivateExtensions(context: Context): List<MihonLoadResult> = coroutineScope {
 		val pkgManager = context.packageManager
-		val privateDir = getPrivateExtensionDir(context)
-		val privateFiles = privateDir.listFiles()
-			?.filter { it.isFile && it.extension == PRIVATE_EXTENSION_EXT }
-			?: emptyList()
-		if (privateFiles.isEmpty()) return@coroutineScope emptyList()
+		val privateFiles = listPrivateExtensionFiles(context)
+		if (privateFiles.isEmpty()) {
+			privateApkCache.clear()
+			return@coroutineScope emptyList()
+		}
+		val activePaths = privateFiles.mapTo(HashSet(privateFiles.size)) { it.absolutePath }
+		privateApkCache.keys.retainAll(activePaths)
 		privateFiles.map { file ->
 			async(loadDispatcher) {
-				if (file.canWrite()) file.setReadOnly()
-				val pkgInfo = pkgManager.getPackageArchiveInfo(file.absolutePath, packageFlags)
-				if (pkgInfo == null || !isPackageAnExtension(pkgInfo)) {
-					return@async buildLoggedError(file.nameWithoutExtension, "Failed to read private extension APK")
-				}
-				pkgInfo.applicationInfo?.fixBasePaths(file.absolutePath)
+				val pkgInfo = getPrivateApkEntry(file, pkgManager).pkgInfo
+					?: return@async buildLoggedError(file.nameWithoutExtension, "Failed to read private extension APK")
 				loadExtension(context, pkgInfo, isShared = false)
 			}
 		}.awaitAll()
@@ -377,14 +412,7 @@ class MihonExtensionLoader @Inject constructor(
 		injektBridge.get().initialize()
 		val pkgManager = context.packageManager
 		val pkgInfo = try {
-			@Suppress("DEPRECATION")
-			pkgManager.getPackageInfo(
-				packageName,
-				PackageManager.GET_META_DATA or
-					PackageManager.GET_CONFIGURATIONS or
-					PackageManager.GET_SIGNATURES or
-					if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) PackageManager.GET_SIGNING_CERTIFICATES else 0,
-			)
+			getPackageInfoCompat(pkgManager, packageName, packageFlags)
 		} catch (e: PackageManager.NameNotFoundException) {
 			null
 		} ?: return@withContext null
@@ -401,21 +429,33 @@ class MihonExtensionLoader @Inject constructor(
 	fun getInstalledExtensions(context: Context, privateMode: Boolean = false): List<MihonExtensionInfo> {
 		val pkgManager = context.packageManager
 		return if (privateMode) {
-			val privateDir = getPrivateExtensionDir(context)
-			privateDir.listFiles()
-				?.filter { it.isFile && it.extension == PRIVATE_EXTENSION_EXT }
-				?.mapNotNull { file ->
-					if (file.canWrite()) file.setReadOnly()
-					val pkgInfo = pkgManager.getPackageArchiveInfo(file.absolutePath, packageFlags) ?: return@mapNotNull null
-					pkgInfo.applicationInfo?.fixBasePaths(file.absolutePath)
-					if (!isPackageAnExtension(pkgInfo)) return@mapNotNull null
-					extractExtensionInfo(pkgInfo, pkgManager, isShared = false)
-				}
-				.orEmpty()
+			val files = listPrivateExtensionFiles(context)
+			if (files.isEmpty()) {
+				privateApkCache.clear()
+				return emptyList()
+			}
+			val activePaths = files.mapTo(HashSet(files.size)) { it.absolutePath }
+			privateApkCache.keys.retainAll(activePaths)
+			files.mapNotNull { file -> getPrivateApkEntry(file, pkgManager).info }
 		} else {
-			getInstalledExtensionPackages(pkgManager)
-				.mapNotNull { pkgInfo -> extractExtensionInfo(pkgInfo, pkgManager, isShared = true) }
+			getSystemExtensionInfos(pkgManager)
 		}
+	}
+
+	fun getInstalledPackageNames(context: Context, privateMode: Boolean = false): Set<String> {
+		return if (privateMode) {
+			getInstalledExtensions(context, privateMode = true).mapTo(HashSet()) { it.pkgName }
+		} else {
+			getInstalledExtensionPackages(context.packageManager).mapTo(HashSet()) { it.packageName }
+		}
+	}
+
+	@Synchronized
+	private fun getSystemExtensionInfos(packageManager: PackageManager): List<MihonExtensionInfo> {
+		val pkgs = getInstalledExtensionPackages(packageManager)
+		cachedSystemExtensionInfos?.let { return it }
+		return pkgs.mapNotNull { pkgInfo -> extractExtensionInfo(pkgInfo, packageManager, isShared = true) }
+			.also { cachedSystemExtensionInfos = it }
 	}
 
 	private fun extractExtensionInfo(pkgInfo: PackageInfo, pkgManager: PackageManager, isShared: Boolean = true): MihonExtensionInfo? {
@@ -430,6 +470,7 @@ class MihonExtensionLoader @Inject constructor(
 		} catch (e: Exception) {
 			pkgInfo.packageName.substringAfterLast('.')
 		}
+		val signatures = getSignatures(pkgInfo)
 		return MihonExtensionInfo(
 			pkgName = pkgInfo.packageName,
 			appName = appName,
@@ -440,7 +481,7 @@ class MihonExtensionLoader @Inject constructor(
 			contentWarning = readContentWarning(metaData),
 			sourceClassName = sourceClassName,
 			apkPath = appInfo.sourceDir ?: return null,
-			signatures = getSignatures(pkgInfo),
+			signatures = signatures,
 			isShared = isShared,
 		)
 	}
@@ -616,26 +657,39 @@ class MihonExtensionLoader @Inject constructor(
 	private fun getInstalledExtensionPackages(packageManager: PackageManager): List<PackageInfo> {
 		val changes = packageManager.getChangedPackages(packagesSequence)
 		cachedExtensionPackages?.let { if (changes == null) return it }
-		return getInstalledPackages(packageManager).filter(::isPackageAnExtension).also {
-			cachedExtensionPackages = it
-			if (changes != null) packagesSequence = changes.sequenceNumber
+		val filtered = getInstalledPackagesMetadataOnly(packageManager).filter(::isPackageAnExtension)
+		val withSignatures = filtered.mapNotNull { pkg ->
+			try {
+				getPackageInfoCompat(packageManager, pkg.packageName, packageFlags)
+			} catch (_: PackageManager.NameNotFoundException) {
+				null
+			}
 		}
+		cachedExtensionPackages = withSignatures
+		cachedSystemExtensionInfos = null
+		if (changes != null) packagesSequence = changes.sequenceNumber
+		return withSignatures
 	}
 
-	@Suppress("DEPRECATION")
-	private fun getInstalledPackages(packageManager: PackageManager): List<PackageInfo> {
-		val flags = PackageManager.GET_META_DATA or
-			PackageManager.GET_CONFIGURATIONS or
-			PackageManager.GET_SIGNATURES or
-			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) PackageManager.GET_SIGNING_CERTIFICATES else 0
+	private fun getInstalledPackagesMetadataOnly(packageManager: PackageManager): List<PackageInfo> {
+		val flags = PackageManager.GET_META_DATA or PackageManager.GET_CONFIGURATIONS
 		return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
 			packageManager.getInstalledPackages(
 				PackageManager.PackageInfoFlags.of(flags.toLong()),
 			)
 		} else {
+			@Suppress("DEPRECATION")
 			packageManager.getInstalledPackages(flags)
 		}
 	}
+
+	private fun getPackageInfoCompat(packageManager: PackageManager, pkgName: String, flags: Int): PackageInfo =
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+			packageManager.getPackageInfo(pkgName, PackageManager.PackageInfoFlags.of(flags.toLong()))
+		} else {
+			@Suppress("DEPRECATION")
+			packageManager.getPackageInfo(pkgName, flags)
+		}
 
 	private fun ApplicationInfo.fixBasePaths(apkPath: String) {
 		if (sourceDir == null) sourceDir = apkPath

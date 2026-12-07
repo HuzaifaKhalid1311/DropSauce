@@ -59,6 +59,19 @@ class AnimatedPlaceholderDrawable(context: Context) : Drawable(), Animatable, Ti
 		} ?: stop()
 	}
 
+	override fun setVisible(visible: Boolean, restart: Boolean): Boolean {
+		val changed = super.setVisible(visible, restart)
+		if (!visible) {
+			if (isRunning) {
+				stop()
+			}
+		} else if (period > 0 && (changed || restart || !isRunning)) {
+			updateColor()
+			start()
+		}
+		return changed
+	}
+
 	override fun start() {
 		timeAnimator.start()
 	}

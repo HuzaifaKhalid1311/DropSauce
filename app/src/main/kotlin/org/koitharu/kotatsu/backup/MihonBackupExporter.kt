@@ -5,7 +5,6 @@ import android.net.Uri
 import dagger.Reusable
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.protobuf.ProtoBuf
 import okio.buffer
@@ -73,8 +72,8 @@ class MihonBackupExporter @Inject constructor(
 			.toMap()
 
 		val records = HashMap<Long, Record>()
-		db.getFavouritesDao().dump().toList().forEach { favourite ->
-			if (favourite.favourite.deletedAt != 0L) return@forEach
+		db.getFavouritesDao().dump().collect { favourite ->
+			if (favourite.favourite.deletedAt != 0L) return@collect
 			val record = records.getOrPut(favourite.manga.id) { Record(favourite.manga, favourite.tags) }
 			record.isFavourite = true
 			val createdAt = favourite.favourite.createdAt
@@ -86,7 +85,7 @@ class MihonBackupExporter @Inject constructor(
 				record.categories.add(categoryOrder)
 			}
 		}
-		db.getHistoryDao().dump().toList().forEach { entry ->
+		db.getHistoryDao().dump().collect { entry ->
 			val record = records.getOrPut(entry.history.mangaId) { Record(entry.manga, entry.tags) }
 			record.history = entry.history
 		}
@@ -118,13 +117,16 @@ class MihonBackupExporter @Inject constructor(
 
 	private suspend fun toBackupManga(record: Record, sourceId: Long): MihonBackupManga {
 		val manga = record.manga
-		val allChapters = db.getChaptersDao().findAll(manga.id)
-		val currentIndex = record.history?.let { history ->
+		val history = record.history
+		val allChapters = if (history != null) db.getChaptersDao().findAll(manga.id) else emptyList()
+		val currentIndex = if (history != null) {
 			allChapters.indexOfFirst { it.chapterId == history.chapterId }
-		} ?: -1
+		} else {
+			-1
+		}
 		val readChapters = if (currentIndex >= 0) allChapters.take(currentIndex + 1) else emptyList()
-		val lastRead = record.history?.updatedAt ?: 0L
-		val lastPage = record.history?.let { ReaderState.decodeEpubPage(it.page, it.scroll.toInt()).toLong() } ?: 0L
+		val lastRead = history?.updatedAt ?: 0L
+		val lastPage = history?.let { ReaderState.decodeEpubPage(it.page, it.scroll.toInt()).toLong() } ?: 0L
 
 		return MihonBackupManga(
 			source = sourceId,

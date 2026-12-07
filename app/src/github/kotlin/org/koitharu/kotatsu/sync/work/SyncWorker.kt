@@ -34,6 +34,7 @@ import org.koitharu.kotatsu.sync.domain.GoogleDriveSyncRepository
 import org.koitharu.kotatsu.sync.domain.SyncResult
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
+import javax.inject.Provider
 
 /** Background sync: the periodic fallback and the push when the app goes to the background. */
 @HiltWorker
@@ -105,7 +106,7 @@ class SyncWorker @AssistedInject constructor(
 	}
 
 	class Scheduler @Inject constructor(
-		private val workManager: WorkManager,
+		private val workManagerProvider: Provider<WorkManager>,
 		private val syncSettings: SyncSettings,
 	) : PeriodicWorkScheduler {
 
@@ -119,10 +120,13 @@ class SyncWorker @AssistedInject constructor(
 				.addTag(TAG_PERIODIC)
 				.setBackoffCriteria(BackoffPolicy.LINEAR, 30, TimeUnit.MINUTES)
 				.build()
-			workManager.enqueueUniquePeriodicWork(TAG_PERIODIC, ExistingPeriodicWorkPolicy.UPDATE, request).await()
+			workManagerProvider.get()
+				.enqueueUniquePeriodicWork(TAG_PERIODIC, ExistingPeriodicWorkPolicy.UPDATE, request)
+				.await()
 		}
 
 		override suspend fun unschedule() {
+			val workManager = workManagerProvider.get()
 			workManager.cancelUniqueWork(TAG_PERIODIC).await()
 			if (!syncSettings.isSignedIn) {
 				workManager.cancelUniqueWork(TAG_SOON).await()
@@ -130,7 +134,7 @@ class SyncWorker @AssistedInject constructor(
 		}
 
 		override suspend fun isScheduled(): Boolean =
-			workManager.awaitUniqueWorkInfoByName(TAG_PERIODIC).any { !it.state.isFinished }
+			workManagerProvider.get().awaitUniqueWorkInfoByName(TAG_PERIODIC).any { !it.state.isFinished }
 
 		/** Runs a sync as soon as the network allows, surviving the app process being killed. */
 		fun syncSoon() {
@@ -141,7 +145,7 @@ class SyncWorker @AssistedInject constructor(
 				.setBackoffCriteria(BackoffPolicy.LINEAR, 30, TimeUnit.SECONDS)
 				.build()
 			// Append rather than replace: a sync already running is never cut off half-way.
-			workManager.enqueueUniqueWork(TAG_SOON, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
+			workManagerProvider.get().enqueueUniqueWork(TAG_SOON, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
 		}
 
 		private fun constraints(isWifiOnly: Boolean) = Constraints.Builder()

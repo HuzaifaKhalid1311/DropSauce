@@ -11,7 +11,6 @@ import androidx.appcompat.view.ActionMode
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -21,6 +20,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.viewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewbinding.ViewBinding
 import coil3.ImageLoader
@@ -145,11 +146,11 @@ class HistoryListFragment :
 		}
 
 		binding.host.composeView.setContent {
-			val items by viewModel.content.collectAsState()
-			val listMode by viewModel.listMode.collectAsState()
-			val gridScale by viewModel.gridScale.collectAsState()
-			val titleTapToRead by viewModel.isTitleTapToReadEnabled.collectAsState()
-			val canLoadMore by viewModel.canLoadMore.collectAsState()
+			val items by viewModel.content.collectAsStateWithLifecycle()
+			val listMode by viewModel.listMode.collectAsStateWithLifecycle()
+			val gridScale by viewModel.gridScale.collectAsStateWithLifecycle()
+			val titleTapToRead by viewModel.isTitleTapToReadEnabled.collectAsStateWithLifecycle()
+			val canLoadMore by viewModel.canLoadMore.collectAsStateWithLifecycle()
 			val gridState = rememberLazyGridState().also { lazyGridState = it }
 			val scope = rememberCoroutineScope().also { composeScope = it }
 			DisposableEffect(scope) {
@@ -184,10 +185,10 @@ class HistoryListFragment :
 		}
 
 		addMenuProvider(HistoryListMenuProvider(binding.root.context, router, settings, viewModel))
-		viewModel.isStatsEnabled.observe(viewLifecycleOwner, MenuInvalidator(requireActivity()))
+		viewModel.isStatsEnabled.observe(viewLifecycleOwner, Lifecycle.State.STARTED, MenuInvalidator(requireActivity()))
 
 		var seenIds = emptySet<Long>()
-		viewModel.content.observe(viewLifecycleOwner) { list ->
+		viewModel.content.observe(viewLifecycleOwner, Lifecycle.State.STARTED) { list ->
 			if (list.none { it is LoadingState }) {
 				val validIds = viewModel.allLoadedMangaIds().toSet()
 				val controller = selectionController

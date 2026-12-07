@@ -19,12 +19,6 @@ abstract class BookmarksDao {
 	@Query("SELECT * FROM bookmarks WHERE page_id = :pageId")
 	abstract suspend fun find(pageId: Long): BookmarkEntity?
 
-	@Transaction
-	@Query(
-		"SELECT * FROM manga JOIN bookmarks ON bookmarks.manga_id = manga.manga_id ORDER BY percent LIMIT :limit OFFSET :offset",
-	)
-	abstract suspend fun findAll(offset: Int, limit: Int): Map<MangaWithTags, List<BookmarkEntity>>
-
 	// PDF highlights keep their page index in `page` too; these two are about page bookmarks only
 	@Query("SELECT * FROM bookmarks WHERE manga_id = :mangaId AND chapter_id = :chapterId AND page = :page AND image NOT LIKE '$PDF_HIGHLIGHT_PREFIX%' ORDER BY percent")
 	abstract fun observe(mangaId: Long, chapterId: Long, page: Int): Flow<BookmarkEntity?>
@@ -59,16 +53,30 @@ abstract class BookmarksDao {
 	@Upsert
 	abstract suspend fun upsert(bookmarks: Collection<BookmarkEntity>)
 
+	@Query("SELECT DISTINCT manga_id FROM bookmarks ORDER BY manga_id ASC LIMIT :limit")
+	protected abstract suspend fun findDumpMangaIdsFirst(limit: Int): LongArray
+
+	@Query("SELECT DISTINCT manga_id FROM bookmarks WHERE manga_id > :lastMangaId ORDER BY manga_id ASC LIMIT :limit")
+	protected abstract suspend fun findDumpMangaIdsAfter(lastMangaId: Long, limit: Int): LongArray
+
+	@Transaction
+	@Query("SELECT * FROM manga JOIN bookmarks ON bookmarks.manga_id = manga.manga_id WHERE bookmarks.manga_id IN (:mangaIds) ORDER BY bookmarks.percent")
+	protected abstract suspend fun findDumpByMangaIds(mangaIds: Collection<Long>): Map<MangaWithTags, List<BookmarkEntity>>
+
 	fun dump(): Flow<Pair<MangaWithTags, List<BookmarkEntity>>> = flow {
-		val window = 4
-		var offset = 0
-		while (currentCoroutineContext().isActive) {
-			val list = findAll(offset, window)
-			if (list.isEmpty()) {
+		val window = DUMP_PAGE_SIZE
+		var ids = findDumpMangaIdsFirst(window)
+		while (currentCoroutineContext().isActive && ids.isNotEmpty()) {
+			val map = findDumpByMangaIds(ids.toList())
+			map.forEach { emit(it.key to it.value) }
+			if (ids.size < window) {
 				break
 			}
-			offset += window
-			list.forEach { emit(it.key to it.value) }
+			ids = findDumpMangaIdsAfter(ids.last(), window)
 		}
+	}
+
+	private companion object {
+		const val DUMP_PAGE_SIZE = 200
 	}
 }

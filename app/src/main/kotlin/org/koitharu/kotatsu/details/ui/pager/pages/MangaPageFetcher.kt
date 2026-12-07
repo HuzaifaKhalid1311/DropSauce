@@ -32,19 +32,20 @@ import org.koitharu.kotatsu.parsers.util.mimeType
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import org.koitharu.kotatsu.reader.domain.PageLoader
 import javax.inject.Inject
+import javax.inject.Provider
 
 class MangaPageFetcher(
-	private val okHttpClient: OkHttpClient,
+	private val okHttpClientProvider: Provider<OkHttpClient>,
 	private val pagesCache: LocalStorageCache,
 	private val options: Options,
 	private val page: MangaPage,
-	private val mangaRepositoryFactory: MangaRepository.Factory,
+	private val mangaRepositoryFactoryProvider: Provider<MangaRepository.Factory>,
 	private val imageProxyInterceptor: ImageProxyInterceptor,
 	private val imageLoader: ImageLoader,
 ) : Fetcher {
 
 	override suspend fun fetch(): FetchResult? {
-		val repo = mangaRepositoryFactory.create(page.source)
+		val repo = mangaRepositoryFactoryProvider.get().create(page.source)
 		if (!page.source.isExternalSource() && !page.preview.isNullOrEmpty()) {
 			runCatchingCancellable {
 				imageLoader.fetch(checkNotNull(page.preview), options)
@@ -53,7 +54,6 @@ class MangaPageFetcher(
 			}
 		}
 		val pageUrl = repo.getPageUrl(page)
-		val imageHeaders = repo.getImageRequestHeaders(pageUrl, page)
 		if (options.diskCachePolicy.readEnabled) {
 			pagesCache[pageUrl]?.let { file ->
 				return SourceFetchResult(
@@ -63,10 +63,10 @@ class MangaPageFetcher(
 				)
 			}
 		}
-		return loadPage(pageUrl, imageHeaders, repo)
+		return loadPage(pageUrl, repo)
 	}
 
-	private suspend fun loadPage(pageUrl: String, imageHeaders: Headers?, repo: MangaRepository): FetchResult? {
+	private suspend fun loadPage(pageUrl: String, repo: MangaRepository): FetchResult? {
 		// Use the extension's getImage() first when available — it handles decryption/unscrambling
 		// and resolves sources whose page url is not a directly-fetchable http(s) url (e.g. MangaDex
 		// returns a relative "/data/..." imageUrl with the host kept inside the extension). Without
@@ -75,17 +75,18 @@ class MangaPageFetcher(
 			return consumeResponse(it, pageUrl)
 		}
 		return if (pageUrl.toUri().isNetworkUri()) {
-			fetchPage(pageUrl, imageHeaders)
+			fetchPage(pageUrl, repo)
 		} else {
 			imageLoader.fetch(pageUrl, options)
 		}
 	}
 
-	private suspend fun fetchPage(pageUrl: String, imageHeaders: Headers?): FetchResult {
+	private suspend fun fetchPage(pageUrl: String, repo: MangaRepository): FetchResult {
 		// Direct OkHttp fetch for non-extension sources (getImageStream returned null).
+		val imageHeaders = repo.getImageRequestHeaders(pageUrl, page)
 		val response = imageProxyInterceptor.interceptPageRequest(
 			PageLoader.createPageRequest(pageUrl, page.source, imageHeaders),
-			okHttpClient,
+			okHttpClientProvider.get(),
 		)
 		return consumeResponse(response, pageUrl)
 	}
@@ -125,18 +126,18 @@ class MangaPageFetcher(
 	}
 
 	class Factory @Inject constructor(
-		@MangaHttpClient private val okHttpClient: OkHttpClient,
+		@MangaHttpClient private val okHttpClientProvider: Provider<OkHttpClient>,
 		@PageCache private val pagesCache: LocalStorageCache,
-		private val mangaRepositoryFactory: MangaRepository.Factory,
+		private val mangaRepositoryFactoryProvider: Provider<MangaRepository.Factory>,
 		private val imageProxyInterceptor: ImageProxyInterceptor,
 	) : Fetcher.Factory<MangaPage> {
 
 		override fun create(data: MangaPage, options: Options, imageLoader: ImageLoader) = MangaPageFetcher(
-			okHttpClient = okHttpClient,
+			okHttpClientProvider = okHttpClientProvider,
 			pagesCache = pagesCache,
 			options = options,
 			page = data,
-			mangaRepositoryFactory = mangaRepositoryFactory,
+			mangaRepositoryFactoryProvider = mangaRepositoryFactoryProvider,
 			imageProxyInterceptor = imageProxyInterceptor,
 			imageLoader = imageLoader,
 		)

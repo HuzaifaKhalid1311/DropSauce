@@ -9,10 +9,14 @@
 - Start over button in Link your library to cancel and reset a run
 
 ### Improved
+- Faster app startup and lower background battery and CPU usage
+- Faster reader page loading
+- Faster library loading, downloads and backups
+- Faster extension updates and catalog browsing
 - Better novel formatting, with fewer unwanted jumps and your saved positions and highlights preserved
 - Redesigned search and search results, with live search progress and instant source filtering
 - Redesigned theme switcher with Black built in, plus faster, smoother switching
-- Lighter, smoother scrolling and cover loading in favourites and history
+- Lighter, smoother scrolling across favourites, history, feed and explore
 - Feed has one category popup, a manga/novel filter and an on-device filter
 - Bolder, sharper header font on top bars, details, stats and hero screens
 - Better touch feedback across covers, menus and buttons

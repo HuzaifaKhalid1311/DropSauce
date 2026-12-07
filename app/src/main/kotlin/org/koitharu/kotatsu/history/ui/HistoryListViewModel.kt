@@ -288,12 +288,22 @@ class HistoryListViewModel @Inject constructor(
 		quickFilter.filterItem(filters)?.let(result::add)
 		val cache = mappedCache?.takeIf { it.mode === mode } ?: MappedRows(mode)
 		mappedCache = cache
-		suspend fun row(item: MangaWithHistory): ListModel {
-			cache.rows[item.manga.id]?.let { (mapped, model) -> if (mapped == item) return model }
-			return mangaListMapper.toListModel(item.manga, mode.mode).also { cache.rows[item.manga.id] = item to it }
+		suspend fun ensureMapped(items: List<MangaWithHistory>) {
+			val misses = items.filter { item ->
+				val cached = cache.rows[item.manga.id]
+				cached == null || cached.first != item
+			}
+			if (misses.isNotEmpty()) {
+				val mapped = mangaListMapper.toListModelList(misses.map { it.manga }, mode.mode)
+				for (i in misses.indices) {
+					val item = misses[i]
+					cache.rows[item.manga.id] = item to mapped[i]
+				}
+			}
 		}
 		if (!grouped) {
-			list.mapTo(result) { row(it) }
+			ensureMapped(list)
+			list.mapTo(result) { cache.rows.getValue(it.manga.id).second }
 			return result
 		}
 		val overrides = dataRepository.getOverrides()
@@ -301,6 +311,8 @@ class HistoryListViewModel @Inject constructor(
 		val counts = sectionDates?.let { resolveCounts(it, resolver) }
 		val keys = list.map { (_, h) -> resolver.resolve(h.updatedAt.toEpochMilli()) }
 		val hasMore = list.size >= slice.limit
+		val sections = ArrayList<Pair<HistorySection, List<MangaWithHistory>>>()
+		val visibleItems = ArrayList<MangaWithHistory>(list.size)
 		var start = 0
 		while (start < list.size) {
 			val key = keys[start]
@@ -310,7 +322,7 @@ class HistoryListViewModel @Inject constructor(
 			val isLast = end == list.size
 			val isCollapsed = key in collapsed
 			val total = counts?.get(key)
-			result += HistorySection(
+			val header = HistorySection(
 				key = key,
 				count = maxOf(total ?: 0, section.size),
 				isCountExact = total != null || !(isLast && hasMore),
@@ -321,10 +333,18 @@ class HistoryListViewModel @Inject constructor(
 			if (isLast && isCollapsed && total != null) {
 				foldedTail = (total - section.size).coerceAtLeast(0)
 			}
+			sections += header to section
 			if (!isCollapsed) {
-				section.mapTo(result) { row(it) }
+				visibleItems.addAll(section)
 			}
 			start = end
+		}
+		ensureMapped(visibleItems)
+		for ((header, section) in sections) {
+			result += header
+			if (!header.isCollapsed) {
+				section.mapTo(result) { cache.rows.getValue(it.manga.id).second }
+			}
 		}
 		return result
 	}

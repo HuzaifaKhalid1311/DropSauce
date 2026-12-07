@@ -26,6 +26,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.koitharu.kotatsu.mihon.model.ExternalRepoInfo
 import org.koitharu.kotatsu.settings.sources.catalog.ExtensionInstallMode
+import org.koitharu.kotatsu.settings.sources.catalog.ExtensionStoreRecord
 import org.koitharu.kotatsu.settings.sources.catalog.ExtensionStoreRegistryState
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.os.AppIcon
@@ -59,10 +60,11 @@ import org.koitharu.kotatsu.reader.domain.ReaderColorFilter
 import org.koitharu.kotatsu.scrobbling.common.domain.model.TrackerTitleLanguage
 import java.io.File
 import java.net.Proxy
-import java.util.UUID
 import java.util.EnumSet
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.coroutines.EmptyCoroutineContext
 
 @Singleton
 class AppSettings @Inject constructor(@ApplicationContext context: Context) {
@@ -114,20 +116,27 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 			}
 		}
 	}
-	private val onboardingInstallId by lazy {
-		runCatching {
-			onboardingInstallIdFile.parentFile?.mkdirs()
-			if (onboardingInstallIdFile.exists()) {
-				onboardingInstallIdFile.readText().trim().ifBlank { throw IllegalStateException() }
-			} else {
-				val value = UUID.randomUUID().toString()
-				onboardingInstallIdFile.writeText(value)
-				value
+	private val onboardingInstallId: String
+		get() {
+			cachedOnboardingInstallId?.let { return it }
+			return synchronized(onboardingLock) {
+				cachedOnboardingInstallId?.let { return@synchronized it }
+				val resolved = runCatching {
+					if (onboardingInstallIdFile.exists()) {
+						onboardingInstallIdFile.readText().trim().ifBlank { throw IllegalStateException() }
+					} else {
+						onboardingInstallIdFile.parentFile?.mkdirs()
+						val value = UUID.randomUUID().toString()
+						onboardingInstallIdFile.writeText(value)
+						value
+					}
+				}.getOrElse {
+					UUID.randomUUID().toString()
+				}
+				cachedOnboardingInstallId = resolved
+				resolved
 			}
-		}.getOrElse {
-			UUID.randomUUID().toString()
 		}
-	}
 
 	var listMode: ListMode
 		get() = prefs.getEnumValue(KEY_LIST_MODE, ListMode.GRID)
@@ -1008,26 +1017,49 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 			?.let { runCatching { json.decodeFromString<List<ExternalRepoInfo>>(it) }.getOrNull() }
 			?: emptyList()
 
+	internal fun getExtensionStoreRegistrySnapshot(): RegistrySnapshot {
+		val raw = prefs.getString(KEY_EXTENSION_STORE_REGISTRY, null)
+		cachedRegistrySnapshot?.takeIf { it.rawJson == raw }?.let { return it }
+		return synchronized(registryCacheLock) {
+			cachedRegistrySnapshot?.takeIf { it.rawJson == raw }?.let { return@synchronized it }
+			val decoded = raw?.let {
+				runCatching { json.decodeFromString<ExtensionStoreRegistryState>(it) }.getOrNull()
+			} ?: ExtensionStoreRegistryState()
+			RegistrySnapshot.build(raw, decoded).also { cachedRegistrySnapshot = it }
+		}
+	}
+
 	var extensionStoreRegistryState: ExtensionStoreRegistryState
-		get() = prefs.getString(KEY_EXTENSION_STORE_REGISTRY, null)
-			?.let { runCatching { json.decodeFromString<ExtensionStoreRegistryState>(it) }.getOrNull() }
-			?: ExtensionStoreRegistryState()
-		set(value) = prefs.edit {
-			putString(KEY_EXTENSION_STORE_REGISTRY, json.encodeToString(value))
+		get() = getExtensionStoreRegistrySnapshot().state
+		set(value) {
+			val encoded = json.encodeToString(value)
+			synchronized(registryCacheLock) {
+				cachedRegistrySnapshot = RegistrySnapshot.build(encoded, value)
+			}
+			prefs.edit {
+				putString(KEY_EXTENSION_STORE_REGISTRY, encoded)
+			}
 		}
 
 	var isExtensionStoreMigrationComplete: Boolean
 		get() = prefs.getBoolean(KEY_EXTENSION_STORE_MIGRATED, false)
 		set(value) = prefs.edit { putBoolean(KEY_EXTENSION_STORE_MIGRATED, value) }
 
-	fun getExtensionStoreLabel(packageName: String, signatures: Collection<String>): String? {
-		val state = extensionStoreRegistryState
+	fun getExtensionStoreLabel(packageName: String, signatures: Collection<String>): String? =
+		getExtensionStoreLabel(packageName) { signatures }
+
+	internal fun getExtensionStoreLabel(
+		packageName: String,
+		signaturesProvider: () -> Collection<String>,
+	): String? {
+		val snapshot = getExtensionStoreRegistrySnapshot()
 		val mode = if (isPrivateInstallEnabled) ExtensionInstallMode.SANDBOX else ExtensionInstallMode.SYSTEM
-		state.ownerships.firstOrNull { it.mode == mode && it.packageName == packageName }
-			?.storeId
-			?.let { id -> state.stores.firstOrNull { it.id == id } }
-			?.let { return it.displayName }
-		return state.stores.filter { store ->
+		snapshot.ownerRecord(mode, packageName)?.let { return it.displayName }
+		val stores = snapshot.state.stores
+		if (stores.none { !it.fingerprint.isNullOrEmpty() }) return null
+		val signatures = signaturesProvider()
+		if (signatures.isEmpty()) return null
+		return stores.filter { store ->
 			store.fingerprint?.let { fingerprint ->
 				signatures.any { it.equals(fingerprint, ignoreCase = true) }
 			} == true
@@ -1449,11 +1481,56 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 	}
 
 	init {
+		if (cachedOnboardingInstallId == null) {
+			Dispatchers.IO.dispatch(EmptyCoroutineContext, Runnable { onboardingInstallId })
+		}
 		migrateBackdropBlur()
 		migrateUiScale()
 	}
 
+	internal class RegistrySnapshot(
+		val rawJson: String?,
+		val state: ExtensionStoreRegistryState,
+		val storesById: Map<String, ExtensionStoreRecord>,
+		val systemOwners: Map<String, ExtensionStoreRecord>,
+		val sandboxOwners: Map<String, ExtensionStoreRecord>,
+	) {
+		fun ownerRecord(mode: ExtensionInstallMode, packageName: String): ExtensionStoreRecord? = when (mode) {
+			ExtensionInstallMode.SYSTEM -> systemOwners[packageName]
+			ExtensionInstallMode.SANDBOX -> sandboxOwners[packageName]
+		}
+
+		companion object {
+			fun build(rawJson: String?, state: ExtensionStoreRegistryState): RegistrySnapshot {
+				val storesById = HashMap<String, ExtensionStoreRecord>(state.stores.size)
+				for (store in state.stores) {
+					storesById[store.id] = store
+				}
+				val systemOwners = HashMap<String, ExtensionStoreRecord>()
+				val sandboxOwners = HashMap<String, ExtensionStoreRecord>()
+				for (ownership in state.ownerships) {
+					val store = storesById[ownership.storeId] ?: continue
+					when (ownership.mode) {
+						ExtensionInstallMode.SYSTEM -> systemOwners[ownership.packageName] = store
+						ExtensionInstallMode.SANDBOX -> sandboxOwners[ownership.packageName] = store
+					}
+				}
+				return RegistrySnapshot(rawJson, state, storesById, systemOwners, sandboxOwners)
+			}
+		}
+	}
+
 	companion object {
+
+		private val onboardingLock = Any()
+
+		@Volatile
+		private var cachedOnboardingInstallId: String? = null
+
+		private val registryCacheLock = Any()
+
+		@Volatile
+		private var cachedRegistrySnapshot: RegistrySnapshot? = null
 
 		/**
 		 * Default User-Agent for Mihon extensions. Kept in sync with Mihon's own default so that

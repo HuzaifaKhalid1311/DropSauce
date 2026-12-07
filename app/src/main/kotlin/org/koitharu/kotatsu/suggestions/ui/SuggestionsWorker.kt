@@ -87,6 +87,7 @@ import org.koitharu.kotatsu.suggestions.domain.SuggestionRepository
 import org.koitharu.kotatsu.suggestions.domain.TagsBlacklist
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
+import javax.inject.Provider
 import kotlin.math.pow
 import kotlin.random.Random
 import androidx.appcompat.R as appcompatR
@@ -444,7 +445,7 @@ class SuggestionsWorker @AssistedInject constructor(
 
 	@Reusable
 	class Scheduler @Inject constructor(
-		private val workManager: WorkManager,
+		private val workManagerProvider: Provider<WorkManager>,
 		private val settings: AppSettings,
 	) : PeriodicWorkScheduler {
 
@@ -454,24 +455,25 @@ class SuggestionsWorker @AssistedInject constructor(
 				.addTag(TAG)
 				.setBackoffCriteria(BackoffPolicy.LINEAR, 1, TimeUnit.HOURS)
 				.build()
-			workManager
+			workManagerProvider.get()
 				.enqueueUniquePeriodicWork(TAG, ExistingPeriodicWorkPolicy.UPDATE, request)
 				.await()
 		}
 
 		override suspend fun unschedule() {
-			workManager
+			workManagerProvider.get()
 				.cancelUniqueWork(TAG)
 				.await()
 		}
 
 		override suspend fun isScheduled(): Boolean {
-			return workManager
+			return workManagerProvider.get()
 				.awaitUniqueWorkInfoByName(TAG)
 				.any { !it.state.isFinished }
 		}
 
 		suspend fun startNow() {
+			val workManager = workManagerProvider.get()
 			if (workManager.awaitWorkInfosByTag(TAG_ONESHOT).any { !it.state.isFinished }) {
 				return
 			}

@@ -2,7 +2,6 @@ package org.koitharu.kotatsu.core.parser
 
 import android.content.Context
 import androidx.annotation.AnyThread
-import androidx.collection.ArrayMap
 import dagger.hilt.android.qualifiers.ApplicationContext
 import org.koitharu.kotatsu.core.cache.MemoryContentCache
 import org.koitharu.kotatsu.core.model.LocalMangaSource
@@ -30,7 +29,9 @@ import org.koitharu.kotatsu.parsers.model.MangaPage
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.model.SortOrder
 import java.lang.ref.WeakReference
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
+import javax.inject.Provider
 import javax.inject.Singleton
 
 interface MangaRepository {
@@ -98,11 +99,11 @@ interface MangaRepository {
 		private val contentCache: MemoryContentCache,
 		private val mihonExtensionManager: MihonExtensionManager,
 		private val lnPluginManager: LnPluginManager,
-		private val jsHost: JsHost,
+		private val jsHostProvider: Provider<JsHost>,
 		@ApplicationContext private val context: Context,
 	) {
 
-		private val cache = ArrayMap<MangaSource, WeakReference<MangaRepository>>()
+		private val cache = ConcurrentHashMap<MangaSource, WeakReference<MangaRepository>>()
 
 		@AnyThread
 		fun create(source: MangaSource): MangaRepository {
@@ -179,7 +180,7 @@ interface MangaRepository {
 			is LnMangaSource -> LnMangaRepository(
 				source = source,
 				cache = contentCache,
-				jsHost = jsHost,
+				jsHost = jsHostProvider.get(),
 				pluginManager = lnPluginManager,
 			)
 

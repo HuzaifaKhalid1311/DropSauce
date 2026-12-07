@@ -71,7 +71,7 @@ class MangaIndex(source: String?) {
 		json.put(KEY_APP_VERSION, BuildConfig.VERSION_CODE)
 	}
 
-	fun getMangaInfo(): Manga? = if (json.length() == 0) null else runCatching {
+	fun getMangaInfo(withChapters: Boolean = true): Manga? = if (json.length() == 0) null else runCatching {
 		val source = MangaSource(json.getString(KEY_SOURCE))
 		Manga(
 			id = json.getLong(KEY_ID),
@@ -97,7 +97,7 @@ class MangaIndex(source: String?) {
 					source = source,
 				)
 			},
-			chapters = getChapters(json.getJSONObject(KEY_CHAPTERS), source),
+			chapters = if (withChapters) getChapters(json.getJSONObject(KEY_CHAPTERS), source) else null,
 		)
 	}.getOrNull()
 

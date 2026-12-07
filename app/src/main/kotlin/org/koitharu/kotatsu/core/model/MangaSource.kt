@@ -165,14 +165,14 @@ fun MangaSource.getSummary(context: Context): String? = when (val source = unwra
 	// Same info the extension manager shows under each extension: language • version • repo.
 	is MihonMangaSource -> buildString {
 		append(getExternalExtensionLanguageDisplayName(source.language))
-		runCatching { context.packageManager.getPackageInfo(source.pkgName, 0).versionName }
-			.getOrNull()
-			?.let { append(" • ").append(it) }
+		val versionName = runCatching {
+			context.packageManager.getPackageInfo(source.pkgName, 0).versionName
+		}.getOrNull()
+		versionName?.let { append(" • ").append(it) }
 		val settings = AppSettings(context.applicationContext)
-		val repoLabel = settings.getExtensionStoreLabel(
-			source.pkgName,
-			MihonExtensionLoader.getPackageSignatures(context, source.pkgName),
-		)
+		val repoLabel = settings.getExtensionStoreLabel(source.pkgName) {
+			MihonExtensionLoader.getPackageSignatures(context, source.pkgName)
+		}
 		repoLabel?.let { append(" • ").append(it) }
 	}
 	// language • version, mirroring the Mihon line above. Novel plugins have no repo signature.

@@ -30,7 +30,7 @@
 -keep class org.acra.sender.JobSenderService
 
 # Preference XML and FragmentManager may instantiate fragments by class name.
--keep class org.koitharu.kotatsu.**Fragment { *; }
+-keep class org.koitharu.kotatsu.**Fragment { public <init>(); }
 
 # ============================================================
 # Shizuku user service

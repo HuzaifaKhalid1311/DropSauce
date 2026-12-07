@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.os.Environment
 import androidx.annotation.WorkerThread
 import android.os.Build
+import androidx.core.content.edit
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.FragmentManager
@@ -97,15 +98,6 @@ open class BaseApp : Application(), Configuration.Provider {
 		if (ACRA.isACRASenderServiceProcess()) {
 			return
 		}
-		// Link handling is no longer a setting; re-enable the alias for users who turned it off before.
-		val linksAlias = ComponentName(this, "org.koitharu.kotatsu.details.ui.DetailsByLinkActivity")
-		if (packageManager.getComponentEnabledSetting(linksAlias) == PackageManager.COMPONENT_ENABLED_STATE_DISABLED) {
-			packageManager.setComponentEnabledSetting(
-				linksAlias,
-				PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-				PackageManager.DONT_KILL_APP,
-			)
-		}
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
 			// The system keeps it between launches; this only catches up after a restore or sync, off the main thread.
 			processLifecycleScope.launch(Dispatchers.Default) { applyNightMode(settings.theme) }
@@ -116,8 +108,11 @@ open class BaseApp : Application(), Configuration.Provider {
 		appLogger.setEnabled(settings.isVerboseLoggingEnabled)
 		// Keep default platform security provider.
 		setupActivityLifecycleCallbacks()
-		cleanupDownloadedExtensionApks()
-		processLifecycleScope.launch {
+		processLifecycleScope.launch(Dispatchers.IO) {
+			ensureLinksAliasEnabled()
+			cleanupDownloadedExtensionApks()
+		}
+		processLifecycleScope.launch(Dispatchers.Default) {
 			ACRA.errorReporter.putCustomData("isOriginalApp", appValidator.isOriginalApp.getOrNull().toString())
 			ACRA.errorReporter.putCustomData("isMiui", RomCompat.isMiui.getOrNull().toString())
 		}
@@ -183,6 +178,27 @@ open class BaseApp : Application(), Configuration.Provider {
 		})
 	}
 
+	@WorkerThread
+	private fun ensureLinksAliasEnabled() {
+		runCatching {
+			val prefs = getSharedPreferences(STARTUP_PREFS, MODE_PRIVATE)
+			if (prefs.getBoolean(KEY_LINKS_ALIAS_MIGRATED, false)) {
+				return
+			}
+			// Link handling is no longer a setting; re-enable the alias for users who turned it off before.
+			val linksAlias = ComponentName(this, "org.koitharu.kotatsu.details.ui.DetailsByLinkActivity")
+			if (packageManager.getComponentEnabledSetting(linksAlias) == PackageManager.COMPONENT_ENABLED_STATE_DISABLED) {
+				packageManager.setComponentEnabledSetting(
+					linksAlias,
+					PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+					PackageManager.DONT_KILL_APP,
+				)
+			}
+			prefs.edit { putBoolean(KEY_LINKS_ALIAS_MIGRATED, true) }
+		}
+	}
+
+	@WorkerThread
 	private fun cleanupDownloadedExtensionApks() {
 		runCatching {
 			cacheDir.listFiles()?.forEach { file ->
@@ -199,5 +215,10 @@ open class BaseApp : Application(), Configuration.Provider {
 					}
 				}
 		}
+	}
+
+	private companion object {
+		const val STARTUP_PREFS = "app_startup_state"
+		const val KEY_LINKS_ALIAS_MIGRATED = "links_alias_migrated"
 	}
 }

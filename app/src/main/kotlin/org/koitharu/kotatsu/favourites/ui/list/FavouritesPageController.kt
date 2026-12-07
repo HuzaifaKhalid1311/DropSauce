@@ -160,22 +160,32 @@ class FavouritesPageController @AssistedInject constructor(
 		pinnedCollapsedKey in favouritesCollapsedPinnedCategories
 	}
 
-	val state: StateFlow<FavouritesPageState> = combine(
+	private val baseState: Flow<FavouritesPageState> = combine(
 		observeFavorites(),
 		observeListModeWithTriggers(),
-		combine(refreshTrigger, isPinnedCollapsedFlow) { _, isPinnedCollapsed -> isPinnedCollapsed },
+		refreshTrigger,
 		pinnedIds,
-	) { slice, mode, isPinnedCollapsed, pinned ->
+	) { slice, mode, _, pinned ->
 		val canLoadMore = slice.limit != Int.MAX_VALUE && slice.items.size >= slice.limit
 		slice.items.toPageState(
 			mode = mode,
 			filters = slice.appliedFilters,
 			pinned = pinned.takeIfDefaultState(slice.effectiveFilters),
-			isPinnedCollapsed = isPinnedCollapsed,
 			canLoadMore = canLoadMore,
 		)
 	}.onEach {
 		isPaginationReady.set(true)
+	}
+
+	val state: StateFlow<FavouritesPageState> = combine(
+		baseState,
+		isPinnedCollapsedFlow.distinctUntilChanged(),
+	) { pageState, isPinnedCollapsed ->
+		if (pageState.isPinnedCollapsed == isPinnedCollapsed) {
+			pageState
+		} else {
+			pageState.copy(isPinnedCollapsed = isPinnedCollapsed)
+		}
 	}.distinctUntilChanged().catch {
 		emit(FavouritesPageState(isLoading = false, error = it.toErrorState(canRetry = false)))
 	}.stateIn(scope + Dispatchers.Default, SharingStarted.WhileSubscribed(60_000L), FavouritesPageState(isLoading = true))
@@ -293,7 +303,6 @@ class FavouritesPageController @AssistedInject constructor(
 		mode: ListMode,
 		filters: Set<ListFilterOption>,
 		pinned: List<Long>,
-		isPinnedCollapsed: Boolean,
 		canLoadMore: Boolean,
 	): FavouritesPageState {
 		if (isEmpty()) {
@@ -310,7 +319,6 @@ class FavouritesPageController @AssistedInject constructor(
 			isLoading = false,
 			quickFilter = quickFilter.filterItem(filters),
 			pinnedItems = pinnedModels,
-			isPinnedCollapsed = isPinnedCollapsed,
 			items = regularModels,
 			canLoadMore = canLoadMore,
 		)

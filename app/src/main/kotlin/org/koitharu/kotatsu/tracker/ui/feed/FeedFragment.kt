@@ -12,7 +12,6 @@ import androidx.appcompat.view.ActionMode
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +21,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.viewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewbinding.ViewBinding
 import coil3.ImageLoader
@@ -105,11 +106,11 @@ class FeedFragment :
 		)
 
 		binding.host.composeView.setContent {
-			val items by viewModel.content.collectAsState()
-			val workState by viewModel.workState.collectAsState()
-			val lastCheckTimeMillis by viewModel.lastCheckTimeMillis.collectAsState()
-			val undoEpoch by viewModel.undoEpoch.collectAsState()
-			val isSwipeEnabled by viewModel.isSwipeGesturesEnabled.collectAsState()
+			val items by viewModel.content.collectAsStateWithLifecycle()
+			val workState by viewModel.workState.collectAsStateWithLifecycle()
+			val lastCheckTimeMillis by viewModel.lastCheckTimeMillis.collectAsStateWithLifecycle()
+			val undoEpoch by viewModel.undoEpoch.collectAsStateWithLifecycle()
+			val isSwipeEnabled by viewModel.isSwipeGesturesEnabled.collectAsStateWithLifecycle()
 			val state = rememberLazyListState().also { lazyListState = it }
 			// Must use Compose's rememberCoroutineScope (carries MonotonicFrameClock) for animateScrollToItem.
 			val scope = rememberCoroutineScope().also { composeScope = it }
@@ -148,7 +149,7 @@ class FeedFragment :
 		addMenuProvider(FeedMenuProvider(binding.host.composeView, viewModel, router))
 
 		var seenIds = emptySet<Long>()
-		viewModel.content.observe(viewLifecycleOwner) {
+		viewModel.content.observe(viewLifecycleOwner, Lifecycle.State.STARTED) {
 			val validIds = viewModel.allLoadedFeedIds().toSet()
 			val controller = selectionController
 			if (controller != null) {
@@ -164,9 +165,9 @@ class FeedFragment :
 		}
 		viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(binding.host.composeView, this))
 		viewModel.onActionDone.observeEvent(viewLifecycleOwner, ReversibleActionObserver(binding.host.composeView))
-		viewModel.isRunning.observe(viewLifecycleOwner) { activity?.invalidateMenu() }
-		viewModel.unreadCount.observe(viewLifecycleOwner) { activity?.invalidateMenu() }
-		viewModel.totalCount.observe(viewLifecycleOwner) { activity?.invalidateMenu() }
+		viewModel.isRunning.observe(viewLifecycleOwner, Lifecycle.State.STARTED) { activity?.invalidateMenu() }
+		viewModel.unreadCount.observe(viewLifecycleOwner, Lifecycle.State.STARTED) { activity?.invalidateMenu() }
+		viewModel.totalCount.observe(viewLifecycleOwner, Lifecycle.State.STARTED) { activity?.invalidateMenu() }
 	}
 
 	/** Back to the top of Feed (and re-expands a hidden top bar), for tab switches and reselecting its nav item. */

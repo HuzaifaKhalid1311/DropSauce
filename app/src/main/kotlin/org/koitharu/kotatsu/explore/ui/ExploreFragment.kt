@@ -12,7 +12,6 @@ import androidx.appcompat.view.ActionMode
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -23,6 +22,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.viewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewbinding.ViewBinding
 import coil3.ImageLoader
@@ -120,13 +121,13 @@ class ExploreFragment :
 			callback = this,
 		)
 		binding.host.composeView.setContent {
-			val suggestions by viewModel.suggestions.collectAsState()
-			val sources by viewModel.sources.collectAsState()
-			val layout by viewModel.layout.collectAsState()
-			val gridColumns by viewModel.gridColumns.collectAsState()
-			val isNovelFirst by viewModel.novelTabFirst.collectAsState()
-			val isSingleKind by viewModel.singleKind.collectAsState()
-			val hasUpdates by viewModel.hasExtensionUpdates.collectAsState()
+			val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
+			val sources by viewModel.sources.collectAsStateWithLifecycle()
+			val layout by viewModel.layout.collectAsStateWithLifecycle()
+			val gridColumns by viewModel.gridColumns.collectAsStateWithLifecycle()
+			val isNovelFirst by viewModel.novelTabFirst.collectAsStateWithLifecycle()
+			val isSingleKind by viewModel.singleKind.collectAsStateWithLifecycle()
+			val hasUpdates by viewModel.hasExtensionUpdates.collectAsStateWithLifecycle()
 			val state = rememberScrollState().also { scrollState = it }
 			val scope = rememberCoroutineScope().also { composeScope = it }
 			DisposableEffect(scope) {
@@ -169,7 +170,7 @@ class ExploreFragment :
 		}
 		addMenuProvider(ExploreMenuProvider(router, ::showLanguageFilterDialog))
 		var seenIds = emptySet<Long>()
-		viewModel.sources.observe(viewLifecycleOwner) { content ->
+		viewModel.sources.observe(viewLifecycleOwner, Lifecycle.State.STARTED) { content ->
 			val validIds = buildSet {
 				for (item in content.manga) if (item is MangaSourceItem) add(item.id)
 				for (item in content.novel) if (item is MangaSourceItem) add(item.id)

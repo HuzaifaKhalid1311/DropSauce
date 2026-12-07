@@ -110,7 +110,7 @@ class SearchViewModel @Inject constructor(
 		_localOnly,
 	) { cache, pinned, local ->
 		cache.toUiState(pinnedOnly = pinned, localOnly = local)
-	}.stateIn(viewModelScope, SharingStarted.Eagerly, SearchScopeState())
+	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, SearchScopeState())
 
 	val novelState: StateFlow<SearchScopeState> = combine(
 		_novelCache,
@@ -118,7 +118,7 @@ class SearchViewModel @Inject constructor(
 		_localOnly,
 	) { cache, pinned, local ->
 		cache.toUiState(pinnedOnly = pinned, localOnly = local)
-	}.stateIn(viewModelScope, SharingStarted.Eagerly, SearchScopeState())
+	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, SearchScopeState())
 
 	private var mangaParentJob: Job = SupervisorJob(viewModelScope.coroutineContext[Job])
 	private var novelParentJob: Job = SupervisorJob(viewModelScope.coroutineContext[Job])

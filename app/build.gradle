@@ -189,6 +189,10 @@ kotlin {
 	}
 }
 
+composeCompiler {
+	stabilityConfigurationFiles.add(layout.projectDirectory.file('compose_compiler_config.conf'))
+}
+
 dependencies {
 	coreLibraryDesugaring libs.desugar.jdk.libs
 	implementation libs.kotlinx.coroutines.android

@@ -1,6 +1,7 @@
 package org.koitharu.kotatsu.history.data
 
 import android.database.DatabaseUtils.sqlEscapeString
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
@@ -11,7 +12,9 @@ import androidx.room.Upsert
 import androidx.sqlite.db.SupportSQLiteQuery
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.isActive
 import org.koitharu.kotatsu.core.db.MangaQueryBuilder
 import org.koitharu.kotatsu.core.db.TABLE_HISTORY
@@ -59,6 +62,7 @@ abstract class HistoryDao : MangaQueryBuilder.ConditionCallback {
 		limit: Int
 	): Flow<List<HistoryWithManga>> = observeAllImpl(
 		MangaQueryBuilder(TABLE_HISTORY, this)
+			.select("history.*")
 			.join("LEFT JOIN manga ON history.manga_id = manga.manga_id")
 			.where("history.deleted_at = 0")
 			.filters(filterOptions)
@@ -69,7 +73,6 @@ abstract class HistoryDao : MangaQueryBuilder.ConditionCallback {
 					progress = "history.percent",
 				),
 			)
-			.groupBy("history.manga_id")
 			.limit(limit)
 			.build(),
 	)
@@ -81,7 +84,6 @@ abstract class HistoryDao : MangaQueryBuilder.ConditionCallback {
 			.join("LEFT JOIN manga ON history.manga_id = manga.manga_id")
 			.where("history.deleted_at = 0")
 			.filters(filterOptions)
-			.groupBy("history.manga_id")
 			.build(),
 	)
 
@@ -115,16 +117,72 @@ abstract class HistoryDao : MangaQueryBuilder.ConditionCallback {
 	@Query("SELECT * FROM history WHERE manga_id = :id AND deleted_at = 0")
 	abstract fun observe(id: Long): Flow<HistoryEntity?>
 
+	data class HistoryProgress(
+		@ColumnInfo(name = "manga_id") val mangaId: Long,
+		@ColumnInfo(name = "percent") val percent: Float,
+		@ColumnInfo(name = "chapters") val chaptersCount: Int,
+	)
+
+	data class HistoryChapterId(
+		@ColumnInfo(name = "manga_id") val mangaId: Long,
+		@ColumnInfo(name = "chapter_id") val chapterId: Long,
+	)
+
+	@Query("SELECT manga_id, percent, chapters FROM history WHERE manga_id IN (:mangaIds) AND deleted_at = 0")
+	protected abstract suspend fun findProgressRaw(mangaIds: Collection<Long>): List<HistoryProgress>
+
+	suspend fun findProgressMap(mangaIds: Collection<Long>): Map<Long, HistoryProgress> {
+		if (mangaIds.isEmpty()) return emptyMap()
+		val result = HashMap<Long, HistoryProgress>(mangaIds.size)
+		for (chunk in mangaIds.chunked(SQL_IN_CHUNK_SIZE)) {
+			for (row in findProgressRaw(chunk)) {
+				result[row.mangaId] = row
+			}
+		}
+		return result
+	}
+
+	@Query("SELECT manga_id, chapter_id FROM history WHERE manga_id IN (:mangaIds) AND deleted_at = 0")
+	protected abstract suspend fun findChapterIdsRaw(mangaIds: Collection<Long>): List<HistoryChapterId>
+
+	suspend fun findChapterIds(mangaIds: Collection<Long>): Map<Long, Long> {
+		if (mangaIds.isEmpty()) return emptyMap()
+		val result = HashMap<Long, Long>(mangaIds.size)
+		for (chunk in mangaIds.chunked(SQL_IN_CHUNK_SIZE)) {
+			for (row in findChapterIdsRaw(chunk)) {
+				result[row.mangaId] = row.chapterId
+			}
+		}
+		return result
+	}
+
+	@Query("SELECT manga_id, chapter_id FROM history WHERE manga_id IN (:mangaIds) AND deleted_at = 0 ORDER BY manga_id ASC")
+	protected abstract fun observeChapterIdsRaw(mangaIds: Collection<Long>): Flow<List<HistoryChapterId>>
+
+	fun observeChapterIds(mangaIds: Collection<Long>): Flow<List<HistoryChapterId>> {
+		if (mangaIds.isEmpty()) return flowOf(emptyList())
+		if (mangaIds.size <= SQL_IN_CHUNK_SIZE) return observeChapterIdsRaw(mangaIds)
+		val flows = mangaIds.chunked(SQL_IN_CHUNK_SIZE).map { observeChapterIdsRaw(it) }
+		return combine(flows) { arrays -> arrays.flatMap { it } }
+	}
+
+	@Transaction
+	@Query("SELECT * FROM history WHERE deleted_at = 0 ORDER BY manga_id ASC LIMIT :limit")
+	protected abstract suspend fun findDumpFirst(limit: Int): List<HistoryWithManga>
+
+	@Transaction
+	@Query("SELECT * FROM history WHERE deleted_at = 0 AND manga_id > :lastMangaId ORDER BY manga_id ASC LIMIT :limit")
+	protected abstract suspend fun findDumpAfter(lastMangaId: Long, limit: Int): List<HistoryWithManga>
+
 	fun dump(): Flow<HistoryWithManga> = flow {
-		val window = 10
-		var offset = 0
-		while (currentCoroutineContext().isActive) {
-			val list = findAll(offset, window)
-			if (list.isEmpty()) {
+		val window = DUMP_PAGE_SIZE
+		var list = findDumpFirst(window)
+		while (currentCoroutineContext().isActive && list.isNotEmpty()) {
+			list.forEach { emit(it) }
+			if (list.size < window) {
 				break
 			}
-			offset += window
-			list.forEach { emit(it) }
+			list = findDumpAfter(list.last().history.mangaId, window)
 		}
 	}
 
@@ -243,5 +301,10 @@ abstract class HistoryDao : MangaQueryBuilder.ConditionCallback {
 		}
 		is ListFilterOption.State -> option.state?.let { "manga.state = ${sqlEscapeString(it.name)}" }
 		else -> null
+	}
+
+	private companion object {
+		const val SQL_IN_CHUNK_SIZE = 500
+		const val DUMP_PAGE_SIZE = 200
 	}
 }

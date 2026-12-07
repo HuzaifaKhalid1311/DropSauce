@@ -46,8 +46,7 @@ class CheckNewChaptersUseCase @Inject constructor(
 		if (!settings.isTrackerEnabled) {
 			return@withLock MangaUpdates.Failure(manga = manga, error = null)
 		}
-		repository.updateTracks()
-		val tracking = repository.getTrackOrNull(manga) ?: return@withLock MangaUpdates.Failure(
+		val tracking = repository.ensureTrack(manga) ?: return@withLock MangaUpdates.Failure(
 			manga = manga,
 			error = null,
 		)
@@ -65,8 +64,7 @@ class CheckNewChaptersUseCase @Inject constructor(
 			} else {
 				null
 			}
-			repository.updateTracks()
-			var track = repository.getTrackOrNull(manga) ?: return@withLock
+			var track = repository.ensureTrack(manga) ?: return@withLock
 			val details = getFullManga(manga, remoteManga).withMergedBranches(mangaDataRepository.getScanlatorMerge(manga.id))
 			val branch = checkNotNull(details.chapters?.findById(currentChapterId)).branch
 			val chapters = details.getChapters(branch)

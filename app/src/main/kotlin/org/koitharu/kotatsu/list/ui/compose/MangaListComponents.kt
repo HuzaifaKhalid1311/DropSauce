@@ -48,6 +48,7 @@ import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -145,11 +146,12 @@ fun MangaListCell(
 	host: MovingContainerComposeHost,
 	item: MangaListModel,
 	index: Int,
-	sectionItems: List<MangaListModel>,
+	sectionCount: Int,
 	columns: Int,
 	gridCoverWidthPx: Int,
 	isCompactCover: Boolean,
-	selectedIds: Set<Long>,
+	isSelected: Boolean,
+	selectionMask: Int,
 	isSelecting: Boolean,
 	canDragSelected: Boolean,
 	isTitleTapToReadEnabled: Boolean,
@@ -157,8 +159,6 @@ fun MangaListCell(
 	actions: MangaItemActions,
 	modifier: Modifier = Modifier,
 ) {
-	val isSelected = item.id in selectedIds
-
 	when (item) {
 		is MangaGridModel -> MangaGridCard(
 			host = host,
@@ -178,9 +178,9 @@ fun MangaListCell(
 			host = host,
 			item = item,
 			index = index,
-			count = sectionItems.size,
+			count = sectionCount,
 			columns = columns,
-			selection = selectionMask(sectionItems, index, columns, selectedIds),
+			selection = selectionMask,
 			isSelecting = isSelecting,
 			canDrag = canDragSelected,
 			isTitleTapToReadEnabled = isTitleTapToReadEnabled,
@@ -193,8 +193,8 @@ fun MangaListCell(
 			host = host,
 			item = item,
 			index = index,
-			count = sectionItems.size,
-			selection = selectionMask(sectionItems, index, 1, selectedIds),
+			count = sectionCount,
+			selection = selectionMask,
 			isSelecting = isSelecting,
 			canDrag = canDragSelected,
 			isTitleTapToReadEnabled = isTitleTapToReadEnabled,
@@ -323,7 +323,7 @@ private fun Modifier.mangaItemInteraction(
 }
 
 @Composable
-private fun rememberSelectionDip(isSelected: Boolean): Float {
+private fun rememberSelectionDipState(isSelected: Boolean): State<Float> {
 	val scale = remember { Animatable(1f) }
 	val isFirst = remember { booleanArrayOf(true) }
 	LaunchedEffect(isSelected) {
@@ -337,7 +337,7 @@ private fun rememberSelectionDip(isSelected: Boolean): Float {
 			spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
 		)
 	}
-	return scale.value
+	return scale.asState()
 }
 
 @Composable
@@ -359,13 +359,12 @@ fun MangaGridCard(
 	val motion = MaterialTheme.motionScheme
 	val interactionSource = remember { MutableInteractionSource() }
 	val isPressed by interactionSource.collectIsPressedAsState()
-	val pressScale by animateFloatAsState(
+	val pressScaleState = animateFloatAsState(
 		targetValue = if (isPressed) 0.97f else 1f,
 		animationSpec = motion.fastSpatialSpec(),
 		label = "coverPressScale",
 	)
-	val selectDip = rememberSelectionDip(isSelected)
-	val combinedScale = pressScale * selectDip
+	val selectDipState = rememberSelectionDipState(isSelected)
 
 	val coverRadius = dimensionResource(R.dimen.cover_corner_large)
 	val coverShape = RoundedCornerShape(coverRadius)
@@ -419,6 +418,7 @@ fun MangaGridCard(
 			.fillMaxWidth()
 			.mangaItemInteraction(host, item, isSelected, canDrag, interactionSource, actions)
 			.graphicsLayer {
+				val combinedScale = pressScaleState.value * selectDipState.value
 				scaleX = combinedScale
 				scaleY = combinedScale
 			}
@@ -774,7 +774,7 @@ fun MangaCompactCard(
 	val interactionSource = remember { MutableInteractionSource() }
 	val isSelected = selection != 0
 	val shape = joinedGridShape(index, count, columns, pressedSeam(interactionSource), selection)
-	val selectDip = rememberSelectionDip(isSelected)
+	val selectDipState = rememberSelectionDipState(isSelected)
 	val baseContainer = colors.surfaceContainer
 	val selectedContainer = lerp(baseContainer, colors.primary, 0.20f)
 	val fill by animateColorAsState(
@@ -793,8 +793,9 @@ fun MangaCompactCard(
 			.height(rowHeight)
 			.mangaItemInteraction(host, item, isSelected, canDrag, interactionSource, actions)
 			.graphicsLayer {
-				scaleX = selectDip
-				scaleY = selectDip
+				val scale = selectDipState.value
+				scaleX = scale
+				scaleY = scale
 			}
 			.then(if (isSelected) Modifier.mergedSelection(selection, shape, fill, colors.primary) else Modifier)
 			.clip(shape)
@@ -885,7 +886,7 @@ fun MangaDetailedCard(
 	val interactionSource = remember { MutableInteractionSource() }
 	val isSelected = selection != 0
 	val shape = joinedGridShape(index, count, 1, pressedSeam(interactionSource), selection)
-	val selectDip = rememberSelectionDip(isSelected)
+	val selectDipState = rememberSelectionDipState(isSelected)
 	val baseContainer = colors.surfaceContainer
 	val selectedContainer = lerp(baseContainer, colors.primary, 0.20f)
 	val fill by animateColorAsState(
@@ -911,8 +912,9 @@ fun MangaDetailedCard(
 			.fillMaxWidth()
 			.mangaItemInteraction(host, item, isSelected, canDrag, interactionSource, actions)
 			.graphicsLayer {
-				scaleX = selectDip
-				scaleY = selectDip
+				val scale = selectDipState.value
+				scaleX = scale
+				scaleY = scale
 			}
 			.then(if (isSelected) Modifier.mergedSelection(selection, shape, fill, colors.primary) else Modifier)
 			.clip(shape)
@@ -1094,7 +1096,7 @@ private fun joinedGridShape(index: Int, count: Int, columns: Int, inner: Dp, sel
 	)
 }
 
-private fun selectionMask(items: List<MangaListModel>, index: Int, columns: Int, selectedIds: Set<Long>): Int {
+fun selectionMask(items: List<MangaListModel>, index: Int, columns: Int, selectedIds: Set<Long>): Int {
 	if (items[index].id !in selectedIds) return 0
 	val row = index / columns
 	val column = index % columns

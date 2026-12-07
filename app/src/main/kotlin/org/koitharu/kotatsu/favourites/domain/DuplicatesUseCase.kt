@@ -4,7 +4,7 @@ import dagger.Reusable
 import org.koitharu.kotatsu.core.db.MangaDatabase
 import org.koitharu.kotatsu.core.model.isLocal
 import org.koitharu.kotatsu.core.parser.MangaRepository
-import org.koitharu.kotatsu.favourites.data.FavouriteManga
+import org.koitharu.kotatsu.favourites.data.FavouriteMangaWithCategories
 import org.koitharu.kotatsu.favourites.data.toManga
 import org.koitharu.kotatsu.list.domain.ReadingProgress.Companion.PROGRESS_NONE
 import org.koitharu.kotatsu.local.data.isEpub
@@ -51,7 +51,7 @@ class DuplicatesUseCase @Inject constructor(
 
 	suspend operator fun invoke(manga: Manga): List<MangaDuplicate> {
 		val titles = manga.allTitles()
-		val found = HashMap<Long, MutableList<FavouriteManga>>()
+		val found = HashMap<Long, MutableList<FavouriteMangaWithCategories>>()
 		val favouritesDao = db.getFavouritesDao()
 		for (title in titles) {
 			val query = title.lowercase()
@@ -65,7 +65,7 @@ class DuplicatesUseCase @Inject constructor(
 		val normalizedTitles = titles.mapNotNullTo(HashSet()) {
 			it.normalizeTitle().takeIf { s -> s.length >= MIN_NORMALIZED_LENGTH }
 		}
-		val matched = HashMap<Long, List<FavouriteManga>>(found.size)
+		val matched = HashMap<Long, List<FavouriteMangaWithCategories>>(found.size)
 		for ((id, rows) in found) {
 			if (rows.first().toManga().matchesAnyOf(normalizedTitles)) {
 				matched[id] = rows
