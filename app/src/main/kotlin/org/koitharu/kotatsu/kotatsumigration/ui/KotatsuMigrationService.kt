@@ -168,7 +168,7 @@ class KotatsuMigrationService : CoroutineIntentService() {
 
 		private const val TAG = "kotatsu_migration"
 		private const val CHANNEL_ID = "kotatsu_migration"
-		private const val FOREGROUND_NOTIFICATION_ID = 42
+		private const val FOREGROUND_NOTIFICATION_ID = 43
 
 		fun start(context: Context): Boolean = try {
 			ContextCompat.startForegroundService(
