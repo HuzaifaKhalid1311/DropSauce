@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.2.3 (2026-12-08)
+
 ### New
 - Turn a PDF into an EPUB to read it like a book, without pages
 - Pick the title language for tracker results, defaulting to English

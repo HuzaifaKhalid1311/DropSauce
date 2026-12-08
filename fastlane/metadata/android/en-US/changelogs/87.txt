@@ -1,0 +1,8 @@
+- Turn a PDF into an EPUB to read it like a book, without pages
+- Pick the title language for tracker results, defaulting to English
+- Filter installed extensions by manga or novel
+- Hold a favourite category tab to check that tab for new chapters
+- Start over button in Link your library to cancel and reset a run
+- Faster app startup and lower background battery and CPU usage
+- Faster reader page loading
+- Faster library loading, downloads and backups
