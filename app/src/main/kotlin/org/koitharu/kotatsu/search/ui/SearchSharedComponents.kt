@@ -73,6 +73,7 @@ internal val SearchGroupOuterCorner = 24.dp
 internal val SearchGroupInnerCorner = 4.dp
 internal val SearchGroupGap = 2.dp
 internal val SearchBarPillHeight = 54.dp
+internal val ActiveSearchBarHeight = 64.dp
 
 /**
  * Wraps a Compose text input so IME personalised learning is disabled while incognito mode is on,

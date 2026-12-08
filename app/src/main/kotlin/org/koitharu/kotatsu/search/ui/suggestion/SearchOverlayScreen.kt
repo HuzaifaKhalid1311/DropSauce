@@ -177,7 +177,7 @@ import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.search.domain.SearchKind
 import org.koitharu.kotatsu.search.ui.IncognitoTextInput
-import org.koitharu.kotatsu.search.ui.SearchBarPillHeight
+import org.koitharu.kotatsu.search.ui.ActiveSearchBarHeight
 import org.koitharu.kotatsu.search.ui.SearchGroupGap
 import org.koitharu.kotatsu.search.ui.SearchSectionHeader
 import org.koitharu.kotatsu.search.ui.SourceFavicon
@@ -362,7 +362,7 @@ fun SearchOverlayScreen(
 	val predictiveShape = remember { RoundedCornerShape(28.dp) }
 	val predictiveShiftPx = with(density) { 16.dp.toPx() }
 	val contentRisePx = with(density) { 14.dp.toPx() }
-	val pillHeightPx = with(density) { SearchBarPillHeight.toPx() }
+	val pillHeightPx = with(density) { ActiveSearchBarHeight.toPx() }
 	val barHorizontalPadPx = with(density) { 12.dp.toPx() }
 	val barTopPadPx = with(density) { 8.dp.toPx() }
 	val maxColumnWidthPx = with(density) { SearchOverlayMaxWidth.toPx() }
@@ -1173,7 +1173,7 @@ private fun ActiveSearchInputBar(
 
 	Row(
 		modifier = modifier
-			.height(SearchBarPillHeight)
+			.height(ActiveSearchBarHeight)
 			.clip(CircleShape)
 			.padding(start = 4.dp, end = 6.dp),
 		verticalAlignment = Alignment.CenterVertically,
