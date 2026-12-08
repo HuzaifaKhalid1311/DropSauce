@@ -229,6 +229,8 @@
 		<item name="liftOnScrollColor">?android:attr/colorBackground</item>
 	</style>
 
+	<!-- scale lays the big title out at the small bar's width, so a long one gets "…" under the icons;
+	     FitTitleCollapsingToolbarLayout draws it whole instead. -->
 	<style name="Widget.Kotatsu.CollapsingToolbar" parent="Widget.Material3.CollapsingToolbar">
 		<item name="contentScrim">?android:attr/colorBackground</item>
 		<item name="statusBarScrim">?android:attr/colorBackground</item>
@@ -254,13 +256,15 @@
 	</style>
 
 	<!-- Top-bar header styles (expanded & collapsed). Both use the same baked static
-	     Google Sans Flex heading font (`wght` 900, `wdth` 112.5, `ROND` 35) so the scale
-	     transition doesn't snap typefaces mid-flight, while keeping the exact same sizes
-	     and leaving body/in-page headings untouched. -->
+	     Google Sans Flex heading font (`wght` 900, `wdth` 112.5, `ROND` 35), leaving
+	     body/in-page headings untouched. -->
 	<style name="TextAppearance.Kotatsu.ExpandedTitle" parent="TextAppearance.Kotatsu.HeadlineSmall">
 		<item name="android:fontFamily">@font/gflex_topbar</item>
 		<item name="fontFamily">@font/gflex_topbar</item>
 		<item name="android:textFontWeight" tools:targetApi="p">900</item>
+		<item name="android:textSize">26sp</item>
+		<item name="android:lineHeight" tools:targetApi="p">32sp</item>
+		<item name="lineHeight">32sp</item>
 	</style>
 
 	<style name="TextAppearance.Kotatsu.ExpandedTitle.Large" parent="TextAppearance.Kotatsu.HeadlineMedium">

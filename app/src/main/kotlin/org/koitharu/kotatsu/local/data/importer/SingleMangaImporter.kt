@@ -196,18 +196,6 @@ class SingleMangaImporter @Inject constructor(
 		return target
 	}
 
-	private fun uniqueFile(dir: File, name: String): File {
-		val base = name.substringBeforeLast('.')
-		val ext = name.substringAfterLast('.', "")
-		var file = File(dir, name)
-		var i = 1
-		while (file.exists()) {
-			file = File(dir, "${base}_$i.$ext")
-			i++
-		}
-		return file
-	}
-
 	/**
 	 * Re-importing the same folder keeps merging into it, as it always has. Only a batch import
 	 * sidesteps a folder that is already taken, so two same-named titles do not end up merged.
@@ -249,4 +237,17 @@ class SingleMangaImporter @Inject constructor(
 	private companion object {
 		private val ZIP_MAGIC = "504b0304".decodeHex()
 	}
+}
+
+/** [name] in [dir], or `name_1`, `name_2`… when it is taken. */
+fun uniqueFile(dir: File, name: String): File {
+	val base = name.substringBeforeLast('.')
+	val ext = name.substringAfterLast('.', "")
+	var file = File(dir, name)
+	var i = 1
+	while (file.exists()) {
+		file = File(dir, "${base}_$i.$ext")
+		i++
+	}
+	return file
 }

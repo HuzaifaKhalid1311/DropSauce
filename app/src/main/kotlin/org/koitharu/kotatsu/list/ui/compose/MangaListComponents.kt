@@ -755,7 +755,7 @@ fun NewChaptersBadge(
 
 @Composable
 fun MangaCompactCard(
-	host: MovingContainerComposeHost,
+	host: MovingContainerComposeHost?,
 	item: MangaCompactListModel,
 	index: Int,
 	count: Int,

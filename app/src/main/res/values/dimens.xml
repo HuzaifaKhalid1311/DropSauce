@@ -54,8 +54,8 @@
 	<dimen name="top_bar_action_segment_width">42dp</dimen>
 	<dimen name="top_bar_action_segment_spacing">2dp</dimen>
 	<dimen name="top_bar_action_segment_inner_corner">8dp</dimen>
-	<!-- Start margin (16) + button (46) + 16 gap, so the title keeps the same rhythm as the edges. -->
-	<dimen name="top_bar_title_inset_with_navigation">78dp</dimen>
+	<!-- Start margin (16) + button (46) + 10 gap, so the title sits close to the back button. -->
+	<dimen name="top_bar_title_inset_with_navigation">72dp</dimen>
 	<!-- Five per row on every phone width -->
 	<dimen name="reader_corner_margin">16dp</dimen>
 	<dimen name="chapter_grid_width">80dp</dimen>

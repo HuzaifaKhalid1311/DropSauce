@@ -143,6 +143,11 @@ object PdfPages {
 		Content(links, page.selectAll()?.selectedTextContents?.flatMap { it.bounds }.orEmpty())
 	}
 
+	/** The plain text of page [index]; null when the phone can't read text. */
+	@Blocking
+	@SuppressLint("NewApi") // the platform text classes are only touched inside withTextPage
+	fun text(file: File, index: Int): String? = withTextPage(file, index) { page -> page.text().joinToString("") { it.text } }
+
 	/** The text from [start] to [stop]; both at the same point picks the word there. */
 	@Blocking
 	@SuppressLint("NewApi") // the platform text classes are only touched inside withTextPage

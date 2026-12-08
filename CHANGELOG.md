@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### New
+- Turn a PDF into an EPUB to read it like a book, without pages
 - Pick the title language for tracker results, defaulting to English
 - Filter installed extensions by manga or novel
 - Hold a favourite category tab to check that tab for new chapters
@@ -14,7 +15,8 @@
 - Faster library loading, downloads and backups
 - Faster extension updates and catalog browsing
 - Better novel formatting, with fewer unwanted jumps and your saved positions and highlights preserved
-- Redesigned search and search results, with live search progress and instant source filtering
+- Novel TTS button turns into a mini player with play, pause and skip
+- Redesigned search, with live progress, instant source filtering and searching only favourites or history
 - Redesigned theme switcher with Black built in, plus faster, smoother switching
 - Lighter, smoother scrolling across favourites, history, feed and explore
 - Feed has one category popup, a manga/novel filter and an on-device filter
@@ -22,7 +24,7 @@
 - Better touch feedback across covers, menus and buttons
 - Bottom bar blur fades out cleanly at the end of lists
 - Static app icon set as the default for everyone
-- F-Droid build explains why Google Drive sync is GitHub-only
+- F-Droid build explains why Google sync is GitHub-only
 
 ### Fixed
 - SFW only mode still showing titles from Mixed extensions

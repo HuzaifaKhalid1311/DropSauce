@@ -326,7 +326,7 @@
     <string name="chapters_will_removed_background">Chapters will be removed in the background</string>
     <string name="canceled">Canceled</string>
     <string name="back">Back</string>
-    <string name="google_drive_sync">Google Drive sync</string>
+    <string name="google_drive_sync">Google sync</string>
     <string name="sync_in_progress">Syncing with Google Drive…</string>
     <string name="sync_sign_in">Sign in with Google</string>
     <string name="sync_sign_in_required">Sync paused — Google sign-in required</string>
@@ -600,6 +600,12 @@
 	<string name="export_epub_done">Exported as EPUB</string>
 	<string name="export_epub_nothing">Download the chapters first — only downloaded chapters can be exported</string>
 	<string name="export_epub_failed">Export failed</string>
+	<string name="convert_to_epub">Convert to EPUB</string>
+	<string name="convert_to_epub_no_text">This PDF has no text to convert, it may be scanned pages</string>
+	<string name="convert_to_epub_remove_pdf">Remove the PDF?</string>
+	<string name="convert_to_epub_remove_pdf_message">The EPUB is ready. Remove the original PDF so only one copy stays in your library?</string>
+	<string name="remove_pdf">Remove PDF</string>
+	<string name="keep_both">Keep both</string>
 	<string name="epub_paged_tap_gestures">Paged tap zones</string>
 	<string name="epub_paged_tap_gestures_summary">Left: previous · Center: controls · Right: next</string>
 	<string name="epub_paged_tap_gestures_unavailable">Only works in paged read mode</string>
@@ -985,7 +991,7 @@
     <string name="minutes_seconds_short">%1$d m %2$d s</string>
     <string name="fix">Fix</string>
     <string name="migration_in_progress">Migrating…</string>
-    <string name="migrate_extensions">Migration</string>
+    <string name="migrate_extensions">Migrate extensions</string>
     <string name="migrate_extensions_summary">Move favorites and history from one extension to others</string>
     <string name="migrate_extensions_description">First pick the extensions to move away from, then the ones to search in. Drag those into the order you prefer: every manga moves to the first one that has it and works.\n\nWith review on, you can check and change every match before anything is migrated. Otherwise the migration runs in the background.\n\nRecommended extensions are no longer available or installed through the extension store and are the most likely to need migration.</string>
     <string name="migrate_search_in">Search in</string>
@@ -1231,7 +1237,7 @@
 	<string name="no_highlights_summary">Hold and select any text while reading to highlight it</string>
 	<string name="highlights_removed">Highlights removed</string>
     <string name="restoring_backup">Restoring backup</string>
-    <string name="reader_controls_in_bottom_bar">Reader bar</string>
+    <string name="reader_controls_in_bottom_bar">Reader dock</string>
     <string name="reader_controls_in_bottom_bar_summary">Choose the buttons and their order</string>
     <string name="customize">Customize</string>
     <string name="chapters_and_pages">Chapters and pages</string>
@@ -1417,14 +1423,14 @@
 	<string name="deselect_all">Deselect all</string>
 	<string name="expand_all">Expand all</string>
 	<string name="collapse_all">Collapse all</string>
-    <string name="bulk_track">Link library</string>
+    <string name="bulk_track">Link your library</string>
     <string name="bulk_track_summary">Link all your titles to your trackers in one go</string>
     <string name="bulk_track_information">How it works</string>
     <string name="bulk_track_reset">Start over</string>
     <string name="bulk_track_reset_title">Cancel setup?</string>
     <string name="bulk_track_reset_message">This stops the current run and starts over from the beginning. Anything already linked will stay linked.</string>
     <string name="sync_fdroid_summary">Available in the GitHub release</string>
-    <string name="sync_fdroid_title">Google Drive sync isn\'t available in the F-Droid build</string>
+    <string name="sync_fdroid_title">Google sync isn\'t available in the F-Droid build</string>
     <string name="sync_fdroid_message">Google Drive sign-in relies on Google Play Services, which F-Droid\'s policy doesn\'t allow. Download the GitHub release instead if you want cloud sync.</string>
     <string name="sync_fdroid_action">Get GitHub release</string>
     <string name="bulk_track_info">Pick a tracker and the categories to link, then scan. The scan only searches the tracker, so nothing changes on your list yet. Titles with the exact same name are ticked for you; everything else waits in Needs you, where you can tap a title to pick the right entry. When you\'re happy, link the ticked titles. Both steps keep going in the background, at the pace the tracker allows. You can link another tracker afterwards</string>

@@ -97,10 +97,7 @@ class LocalNovelEpubOutput(
 		isFinished = true
 		runInterruptible(Dispatchers.IO) {
 			output.use { zip ->
-				zip.put(ENTRY_MIMETYPE, MIMETYPE_EPUB)
-				zip.put(ENTRY_CONTAINER, containerXml())
-				zip.put("$DIR_CONTENT/$FILE_OPF", contentOpf())
-				zip.put("$DIR_CONTENT/$FILE_NCX", tocNcx())
+				zip.putEpubPackage(manga.id.toString(), manga.title, manga.authors, manga.description, coverEntry, spine)
 				zip.put(ENTRY_NAME_INDEX, index.toString())
 				zip.finish()
 			}
@@ -153,67 +150,9 @@ class LocalNovelEpubOutput(
 		}
 	}
 
-	private fun wrapXhtml(title: String, body: String) = buildString {
-		append("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n")
-		append("<html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>")
-		append(title.escapeXml())
-		append("</title></head><body>")
-		append(body)
-		append("</body></html>")
-	}
-
-	private fun containerXml() = """<?xml version="1.0" encoding="utf-8"?>
-<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
-	<rootfiles><rootfile full-path="$DIR_CONTENT/$FILE_OPF" media-type="application/oebps-package+xml"/></rootfiles>
-</container>"""
-
-	private fun contentOpf() = buildString {
-		append("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n")
-		append("<package xmlns=\"http://www.idpf.org/2007/opf\" version=\"2.0\" unique-identifier=\"bookid\">")
-		append("<metadata xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:opf=\"http://www.idpf.org/2007/opf\">")
-		append("<dc:identifier id=\"bookid\">").append(manga.id.toString()).append("</dc:identifier>")
-		append("<dc:title>").append(manga.title.escapeXml()).append("</dc:title>")
-		append("<dc:language>und</dc:language>")
-		manga.authors.forEach { append("<dc:creator>").append(it.escapeXml()).append("</dc:creator>") }
-		manga.description?.let { append("<dc:description>").append(it.escapeXml()).append("</dc:description>") }
-		if (coverEntry != null) append("<meta name=\"cover\" content=\"cover-image\"/>")
-		append("</metadata><manifest>")
-		append("<item id=\"ncx\" href=\"$FILE_NCX\" media-type=\"application/x-dtbncx+xml\"/>")
-		coverEntry?.let {
-			val media = MimeTypes.getMimeTypeFromExtension(it.substringAfterLast('.'))?.toString() ?: "image/jpeg"
-			append("<item id=\"cover-image\" href=\"").append(it.substringAfterLast('/'))
-				.append("\" media-type=\"").append(media).append("\" properties=\"cover-image\"/>")
-		}
-		spine.keys.forEachIndexed { i, entry ->
-			append("<item id=\"c$i\" href=\"").append(entry.substringAfterLast('/'))
-				.append("\" media-type=\"application/xhtml+xml\"/>")
-		}
-		append("</manifest><spine toc=\"ncx\">")
-		spine.keys.indices.forEach { append("<itemref idref=\"c").append(it.toString()).append("\"/>") }
-		append("</spine></package>")
-	}
-
-	private fun tocNcx() = buildString {
-		append("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n")
-		append("<ncx xmlns=\"http://www.daisy.org/z3986/2005/ncx/\" version=\"2005-1\">")
-		append("<head><meta name=\"dtb:uid\" content=\"").append(manga.id.toString()).append("\"/></head>")
-		append("<docTitle><text>").append(manga.title.escapeXml()).append("</text></docTitle><navMap>")
-		spine.entries.forEachIndexed { i, (entry, title) ->
-			append("<navPoint id=\"n$i\" playOrder=\"").append((i + 1).toString()).append("\">")
-			append("<navLabel><text>").append(title.escapeXml()).append("</text></navLabel>")
-			append("<content src=\"").append(entry.substringAfterLast('/')).append("\"/></navPoint>")
-		}
-		append("</navMap></ncx>")
-	}
-
-	private fun String.escapeXml() = replace("&", "&amp;")
-		.replace("<", "&lt;")
-		.replace(">", "&gt;")
-		.replace("\"", "&quot;")
-
 	companion object {
 
-		private const val DIR_CONTENT = "OEBPS"
+		const val DIR_CONTENT = "OEBPS"
 		private const val FILE_OPF = "content.opf"
 		private const val FILE_NCX = "toc.ncx"
 		private const val ENTRY_MIMETYPE = "mimetype"
@@ -224,6 +163,93 @@ class LocalNovelEpubOutput(
 		private const val ENTRY_PATTERN = "%08d_%05d"
 
 		private val GENERATED_ENTRIES = setOf(ENTRY_MIMETYPE, ENTRY_CONTAINER, ENTRY_NAME_INDEX)
+
+		fun wrapXhtml(title: String, body: String) = buildString {
+			append("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n")
+			append("<html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>")
+			append(title.escapeXml())
+			append("</title></head><body>")
+			append(body)
+			append("</body></html>")
+		}
+
+		/** Writes the files that make [spine] (entry name to title, in reading order) an EPUB; the caller finishes the zip. */
+		@WorkerThread
+		fun ZipOutput.putEpubPackage(
+			id: String,
+			title: String,
+			authors: Collection<String>,
+			description: String?,
+			coverEntry: String?,
+			spine: Map<String, String>,
+			images: Collection<String> = emptyList(),
+		) {
+			put(ENTRY_MIMETYPE, MIMETYPE_EPUB)
+			put(ENTRY_CONTAINER, containerXml())
+			put("$DIR_CONTENT/$FILE_OPF", contentOpf(id, title, authors, description, coverEntry, spine, images))
+			put("$DIR_CONTENT/$FILE_NCX", tocNcx(id, title, spine))
+		}
+
+		private fun containerXml() = """<?xml version="1.0" encoding="utf-8"?>
+<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
+	<rootfiles><rootfile full-path="$DIR_CONTENT/$FILE_OPF" media-type="application/oebps-package+xml"/></rootfiles>
+</container>"""
+
+		private fun contentOpf(
+			id: String,
+			title: String,
+			authors: Collection<String>,
+			description: String?,
+			coverEntry: String?,
+			spine: Map<String, String>,
+			images: Collection<String>,
+		) = buildString {
+			append("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n")
+			append("<package xmlns=\"http://www.idpf.org/2007/opf\" version=\"2.0\" unique-identifier=\"bookid\">")
+			append("<metadata xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:opf=\"http://www.idpf.org/2007/opf\">")
+			append("<dc:identifier id=\"bookid\">").append(id).append("</dc:identifier>")
+			append("<dc:title>").append(title.escapeXml()).append("</dc:title>")
+			append("<dc:language>und</dc:language>")
+			authors.forEach { append("<dc:creator>").append(it.escapeXml()).append("</dc:creator>") }
+			description?.let { append("<dc:description>").append(it.escapeXml()).append("</dc:description>") }
+			if (coverEntry != null) append("<meta name=\"cover\" content=\"cover-image\"/>")
+			append("</metadata><manifest>")
+			append("<item id=\"ncx\" href=\"$FILE_NCX\" media-type=\"application/x-dtbncx+xml\"/>")
+			coverEntry?.let {
+				val media = MimeTypes.getMimeTypeFromExtension(it.substringAfterLast('.'))?.toString() ?: "image/jpeg"
+				append("<item id=\"cover-image\" href=\"").append(it.substringAfterLast('/'))
+					.append("\" media-type=\"").append(media).append("\" properties=\"cover-image\"/>")
+			}
+			spine.keys.forEachIndexed { i, entry ->
+				append("<item id=\"c$i\" href=\"").append(entry.substringAfterLast('/'))
+					.append("\" media-type=\"application/xhtml+xml\"/>")
+			}
+			images.forEachIndexed { i, entry ->
+				append("<item id=\"i$i\" href=\"").append(entry.substringAfterLast('/'))
+					.append("\" media-type=\"image/jpeg\"/>")
+			}
+			append("</manifest><spine toc=\"ncx\">")
+			spine.keys.indices.forEach { append("<itemref idref=\"c").append(it.toString()).append("\"/>") }
+			append("</spine></package>")
+		}
+
+		private fun tocNcx(id: String, title: String, spine: Map<String, String>) = buildString {
+			append("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n")
+			append("<ncx xmlns=\"http://www.daisy.org/z3986/2005/ncx/\" version=\"2005-1\">")
+			append("<head><meta name=\"dtb:uid\" content=\"").append(id).append("\"/></head>")
+			append("<docTitle><text>").append(title.escapeXml()).append("</text></docTitle><navMap>")
+			spine.entries.forEachIndexed { i, (entry, name) ->
+				append("<navPoint id=\"n$i\" playOrder=\"").append((i + 1).toString()).append("\">")
+				append("<navLabel><text>").append(name.escapeXml()).append("</text></navLabel>")
+				append("<content src=\"").append(entry.substringAfterLast('/')).append("\"/></navPoint>")
+			}
+			append("</navMap></ncx>")
+		}
+
+		fun String.escapeXml() = replace("&", "&amp;")
+			.replace("<", "&lt;")
+			.replace(">", "&gt;")
+			.replace("\"", "&quot;")
 
 		/**
 		 * Removes chapters from a downloaded novel by rebuilding the epub without their entries.

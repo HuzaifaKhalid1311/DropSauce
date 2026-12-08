@@ -22,11 +22,15 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
@@ -162,7 +166,13 @@ import org.koitharu.kotatsu.core.util.ext.coverCrossfade
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
 import org.koitharu.kotatsu.core.util.ext.stableMangaCoverKey
+import org.koitharu.kotatsu.core.prefs.NavItem
+import org.koitharu.kotatsu.list.ui.compose.MangaCardJoinedGap
+import org.koitharu.kotatsu.list.ui.compose.MangaCompactCard
+import org.koitharu.kotatsu.list.ui.compose.MangaItemActions
 import org.koitharu.kotatsu.list.ui.compose.rememberFilterChipHeightPx
+import org.koitharu.kotatsu.list.ui.model.MangaCompactListModel
+import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.search.domain.SearchKind
@@ -215,6 +225,7 @@ interface SearchOverlayActions {
 	fun onSourceClick(source: MangaSource)
 	fun onSourceSettingsClick(source: MangaSource)
 	fun onSourceHideClick(source: MangaSource)
+	fun onScopeClick(tab: NavItem)
 	fun onOpenFinished()
 	fun onCloseRequest()
 	fun onCloseFinished()
@@ -235,6 +246,9 @@ fun SearchOverlayScreen(
 	query: String,
 	emptyUiState: SearchOverlayUiState,
 	typingUiState: SearchOverlayUiState,
+	scopeTab: NavItem?,
+	searchScope: NavItem?,
+	scopedResults: List<MangaListModel>?,
 	isIncognito: Boolean,
 	anchorBoundsInWindow: AndroidRect,
 	startInset: Dp,
@@ -562,6 +576,12 @@ fun SearchOverlayScreen(
 			) {
 				ActiveSearchInputBar(
 					value = textFieldValue,
+					scopeTab = scopeTab,
+					scope = searchScope,
+					onScopeClick = { tab ->
+						haptic(if (searchScope == tab) HapticEffect.TOGGLE_OFF else HapticEffect.TOGGLE_ON)
+						actions.onScopeClick(tab)
+					},
 					isIncognito = isIncognito,
 					focusRequester = focusRequester,
 					onValueChange = { next ->
@@ -592,6 +612,8 @@ fun SearchOverlayScreen(
 							haptic(HapticEffect.CONFIRM)
 							if (MangaLinkResolver.isValidLink(q)) {
 								actions.onOpenLink(q)
+							} else if (searchScope != null) {
+								keyboardController?.hide() // matches are already listed below
 							} else {
 								actions.onSubmitQuery(q, SearchKind.SIMPLE)
 							}
@@ -618,13 +640,13 @@ fun SearchOverlayScreen(
 							translationY = (1f - b) * contentRisePx
 						},
 				) {
-					val hasSelectedGenres = !isTyping && emptyUiState.selectedTags.isNotEmpty()
+					val hasSelectedGenres = !isTyping && searchScope == null && emptyUiState.selectedTags.isNotEmpty()
 					val bottomListPad = bottomInsetDp + if (hasSelectedGenres) 88.dp else 20.dp
 
 					// Separate LazyColumns for empty vs typing state with an M3E fade-through so
 					// clearing text always returns straight to the top with Quick Genres visible.
 					AnimatedContent(
-						targetState = isTyping,
+						targetState = if (searchScope != null) null else isTyping,
 						transitionSpec = {
 							(fadeIn(tween(durationMillis = 180, delayMillis = 40, easing = EmphasizedDecelerate)) +
 								slideInVertically(tween(durationMillis = 200, easing = EmphasizedDecelerate)) { it / 28 }) togetherWith
@@ -632,7 +654,14 @@ fun SearchOverlayScreen(
 						},
 						label = "searchOverlayMode",
 					) { typing ->
-						if (!typing) {
+						if (typing == null) {
+							ScopedResultsList(
+								items = scopedResults,
+								bottomListPad = bottomInsetDp + 20.dp,
+								imageLoader = imageLoader,
+								onMangaClick = actions::onMangaClick,
+							)
+						} else if (!typing) {
 							EmptySuggestionsList(
 								listState = emptyListState,
 								uiState = emptyUiState,
@@ -1116,6 +1145,9 @@ private fun TypingSuggestionsList(
 @Composable
 private fun ActiveSearchInputBar(
 	value: TextFieldValue,
+	scopeTab: NavItem?,
+	scope: NavItem?,
+	onScopeClick: (NavItem) -> Unit,
 	isIncognito: Boolean,
 	focusRequester: FocusRequester,
 	onValueChange: (TextFieldValue) -> Unit,
@@ -1159,6 +1191,11 @@ private fun ActiveSearchInputBar(
 		}
 
 		Spacer(Modifier.width(2.dp))
+
+		// Favourites / History button of the tab search was opened from: tapping it limits the search to that tab.
+		if (scopeTab != null) {
+			ScopeTag(tab = scopeTab, isActive = scope == scopeTab, onClick = { onScopeClick(scopeTab) })
+		}
 
 		Box(
 			modifier = Modifier
@@ -1634,6 +1671,119 @@ private fun HomeStyleFilterChip(
 				softWrap = false,
 			)
 			Spacer(Modifier.width(endPad))
+		}
+	}
+}
+
+/** Small outlined icon button that grows into a filled "Favourites ✕" tag while the search is limited to [tab]. */
+@Composable
+private fun ScopeTag(
+	tab: NavItem,
+	isActive: Boolean,
+	onClick: () -> Unit,
+) {
+	val colors = MaterialTheme.colorScheme
+	val fill by animateColorAsState(
+		targetValue = if (isActive) colors.secondaryContainer else Color.Transparent,
+		animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+		label = "scopeTagFill",
+	)
+	val outline by animateColorAsState(
+		targetValue = if (isActive) Color.Transparent else colors.outlineVariant,
+		animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+		label = "scopeTagOutline",
+	)
+	Row(
+		verticalAlignment = Alignment.CenterVertically,
+		modifier = Modifier
+			.padding(end = 6.dp)
+			.height(32.dp)
+			.clip(CircleShape)
+			.background(fill)
+			.border(1.dp, outline, CircleShape)
+			.clickable(onClick = onClick)
+			.padding(horizontal = 8.dp),
+	) {
+		Icon(
+			painter = painterResource(if (tab == NavItem.FAVORITES) R.drawable.ic_heart else R.drawable.ic_history),
+			contentDescription = stringResource(tab.title),
+			tint = if (isActive) colors.onSecondaryContainer else colors.onSurfaceVariant,
+			modifier = Modifier.size(16.dp),
+		)
+		androidx.compose.animation.AnimatedVisibility(
+			visible = isActive,
+			enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()) +
+				expandHorizontally(MaterialTheme.motionScheme.fastSpatialSpec()),
+			exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
+				shrinkHorizontally(MaterialTheme.motionScheme.fastSpatialSpec()),
+		) {
+			Row(verticalAlignment = Alignment.CenterVertically) {
+				Spacer(Modifier.width(6.dp))
+				Text(
+					text = stringResource(tab.title),
+					style = MaterialTheme.typography.labelLarge,
+					color = colors.onSecondaryContainer,
+					maxLines = 1,
+				)
+				Spacer(Modifier.width(4.dp))
+				Icon(
+					painter = painterResource(R.drawable.ic_close_small),
+					contentDescription = stringResource(R.string.clear),
+					tint = colors.onSecondaryContainer,
+					modifier = Modifier.size(18.dp),
+				)
+			}
+		}
+	}
+}
+
+/** Library matches while the search is limited to Favourites or History, as the pages' own list cards. */
+@Composable
+private fun ScopedResultsList(
+	items: List<MangaListModel>?,
+	bottomListPad: Dp,
+	imageLoader: ImageLoader,
+	onMangaClick: (Manga) -> Unit,
+) {
+	if (items?.isEmpty() == true) {
+		Text(
+			text = stringResource(R.string.nothing_found),
+			style = MaterialTheme.typography.bodyLarge,
+			color = MaterialTheme.colorScheme.onSurfaceVariant,
+			textAlign = TextAlign.Center,
+			modifier = Modifier
+				.fillMaxWidth()
+				.padding(top = 48.dp),
+		)
+		return
+	}
+	val actions = remember(onMangaClick) {
+		object : MangaItemActions {
+			override fun onItemClick(item: MangaListModel) = onMangaClick(item.manga)
+			override fun onItemLongClick(item: MangaListModel) = Unit
+			override fun onReadClick(manga: Manga) = onMangaClick(manga)
+		}
+	}
+	val list = items.orEmpty()
+	LazyColumn(
+		modifier = Modifier.fillMaxSize(),
+		contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = bottomListPad),
+		verticalArrangement = Arrangement.spacedBy(MangaCardJoinedGap),
+	) {
+		itemsIndexed(list, key = { _, item -> item.id }) { index, item ->
+			MangaCompactCard(
+				host = null,
+				item = item as MangaCompactListModel,
+				index = index,
+				count = list.size,
+				columns = 1,
+				selection = 0,
+				isSelecting = false,
+				canDrag = false,
+				isTitleTapToReadEnabled = false,
+				imageLoader = imageLoader,
+				actions = actions,
+			)
 		}
 	}
 }

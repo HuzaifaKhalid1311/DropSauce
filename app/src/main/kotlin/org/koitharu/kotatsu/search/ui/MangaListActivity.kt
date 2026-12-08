@@ -6,6 +6,7 @@ import android.text.TextPaint
 import android.text.TextUtils
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnLayout
@@ -150,7 +151,8 @@ class MangaListActivity :
 		button.translationY = viewBinding.buttonOrder.translationY
 		val row = button.parent as View
 		val titlePaint = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply {
-			typeface = ctl.expandedTitleTypeface
+			// The toolbar loads its title font async (default font until the first frame), so measure with the real one.
+			typeface = ResourcesCompat.getFont(this@MangaListActivity, R.font.gflex_topbar)
 			textSize = ctl.expandedTitleTextSize
 		}
 		// Wrap the name exactly like the expanded title does (up to two lines), so the button goes

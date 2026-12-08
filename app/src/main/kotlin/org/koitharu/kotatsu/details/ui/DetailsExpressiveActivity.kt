@@ -28,6 +28,7 @@ import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.os.AppShortcutManager
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.ui.BaseActivity
+import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
 import org.koitharu.kotatsu.core.ui.util.MenuInvalidator
 import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
 import org.koitharu.kotatsu.core.util.ext.getThemeColor
@@ -130,6 +131,26 @@ class DetailsExpressiveActivity :
 				),
 			)
 		viewModel.onMangaRemoved.observeEvent(this) { finishAfterTransition() }
+		viewModel.onPdfConverted.observeEvent(this) { book ->
+			if (book == null) {
+				Snackbar.make(viewBinding.composeView, R.string.convert_to_epub_no_text, Snackbar.LENGTH_LONG).show()
+			} else {
+				showConfirmDialog(
+					context = this,
+					icon = R.drawable.ic_delete,
+					title = getString(R.string.convert_to_epub_remove_pdf),
+					message = getString(R.string.convert_to_epub_remove_pdf_message),
+					confirmLabel = getString(R.string.remove_pdf),
+					destructive = true,
+					secondaryLabel = getString(R.string.keep_both),
+					onSecondary = { router.openDetails(book) },
+					onCancel = { router.openDetails(book) },
+				) {
+					router.openDetails(book)
+					viewModel.deleteLocal() // finishes this screen once the PDF is gone
+				}
+			}
+		}
 		viewModel.onQuickFavouriteBlocked.observeEvent(this) { hasCategories ->
 			if (hasCategories) {
 				// First use: ask for the default category, then finish the add.

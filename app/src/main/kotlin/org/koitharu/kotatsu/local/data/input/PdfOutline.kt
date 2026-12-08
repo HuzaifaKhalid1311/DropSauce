@@ -17,8 +17,8 @@ import java.util.zip.Inflater
  */
 class PdfOutline private constructor(private val file: RandomAccessFile) {
 
-	/** A top-level entry of the contents and the page index it opens at. */
-	class Entry(val title: String, val pageIndex: Int)
+	/** An entry of the contents, how deep it sits (0 = top level) and the page index it opens at. */
+	class Entry(val title: String, val pageIndex: Int, val level: Int)
 
 	private data class Ref(val num: Int)
 	private data class Name(val value: String)
@@ -37,17 +37,23 @@ class PdfOutline private constructor(private val file: RandomAccessFile) {
 		if (trailer.containsKey("Encrypt")) return emptyList() // titles would be scrambled
 		val catalog = resolve(trailer["Root"]) as? Map<*, *> ?: return emptyList()
 		val outlines = resolve(catalog["Outlines"]) as? Map<*, *> ?: return emptyList()
-		var level = siblings(outlines["First"])
+		var top = siblings(outlines["First"])
 		// a lone top entry is usually the book's own title wrapping the real chapters
-		if (level.size == 1) siblings(level.single()["First"]).takeIf { it.isNotEmpty() }?.let { level = it }
+		if (top.size == 1) siblings(top.single()["First"]).takeIf { it.isNotEmpty() }?.let { top = it }
 		val pages = pageIndexes(catalog["Pages"])
 		val names = namedDestinations(catalog)
-		return level.mapNotNull { item ->
-			val action = resolve(item["A"]) as? Map<*, *>
-			val dest = item["Dest"] ?: action?.takeIf { (resolve(it["S"]) as? Name)?.value == "GoTo" }?.get("D")
-			val page = destinationPage(dest, pages, names, 0) ?: return@mapNotNull null
-			Entry(decodeText(resolve(item["Title"])), page)
+		val result = ArrayList<Entry>()
+		fun collect(items: List<Map<*, *>>, level: Int) {
+			for (item in items) {
+				if (result.size >= MAX_ITEMS) return
+				val action = resolve(item["A"]) as? Map<*, *>
+				val dest = item["Dest"] ?: action?.takeIf { (resolve(it["S"]) as? Name)?.value == "GoTo" }?.get("D")
+				destinationPage(dest, pages, names, 0)?.let { result += Entry(decodeText(resolve(item["Title"])), it, level) }
+				if (level < MAX_LEVEL) collect(siblings(item["First"]), level + 1)
+			}
 		}
+		collect(top, 0)
+		return result
 	}
 
 	private fun siblings(first: Any?): List<Map<*, *>> {
@@ -559,14 +565,19 @@ class PdfOutline private constructor(private val file: RandomAccessFile) {
 		private const val MAX_OBJECT_SIZE = 4 * 1024 * 1024
 		private const val MAX_DEPTH = 64
 		private const val MAX_ITEMS = 5000
+		private const val MAX_LEVEL = 3
 
 		private var cachedKey: Triple<String, Long, Long>? = null
 		private var cachedEntries: List<Entry> = emptyList()
 
 		/** The top-level contents of [file]; empty when it has none or can't be read. */
 		@Blocking
+		fun read(file: File): List<Entry> = readAll(file).filter { it.level == 0 }
+
+		/** Every entry of the contents of [file], sub-entries after their parent; empty when it has none. */
+		@Blocking
 		@Synchronized
-		fun read(file: File): List<Entry> {
+		fun readAll(file: File): List<Entry> {
 			val key = Triple(file.absolutePath, file.lastModified(), file.length())
 			if (key == cachedKey) return cachedEntries
 			val entries = runCatching {

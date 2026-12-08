@@ -91,6 +91,11 @@ val File.isEpubFile: Boolean
  * its chapters point inside one) or a novel source, whose "pages" are prose fetched over the network
  * rather than images.
  */
+/** A local book read from PDF files: one PDF, or a folder of them (chapter url = folder, then `#file.pdf`). */
+val Manga.isPdf: Boolean
+	get() = hasPdfExtension(url.substringBefore('#')) ||
+		chapters?.firstOrNull()?.url?.let { hasPdfExtension(it.substringBefore('#')) || hasPdfExtension(it.substringAfter('#', "")) } == true
+
 val Manga.isEpub: Boolean
 	get() = source.isNovelSource ||
 		hasEpubExtension(url.substringBefore('#')) ||

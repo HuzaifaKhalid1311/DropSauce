@@ -11,7 +11,7 @@
 		android:layout_height="wrap_content"
 		android:fitsSystemWindows="false">
 
-		<com.google.android.material.appbar.CollapsingToolbarLayout
+		<org.koitharu.kotatsu.core.ui.widgets.FitTitleCollapsingToolbarLayout
 			style="?attr/collapsingToolbarLayoutMediumStyle"
 			android:layout_width="match_parent"
 			android:layout_height="?attr/collapsingToolbarLayoutMediumSize"
@@ -24,7 +24,7 @@
 				android:layout_height="?attr/actionBarSize"
 				app:layout_collapseMode="pin" />
 
-		</com.google.android.material.appbar.CollapsingToolbarLayout>
+		</org.koitharu.kotatsu.core.ui.widgets.FitTitleCollapsingToolbarLayout>
 
 	</com.google.android.material.appbar.AppBarLayout>
 

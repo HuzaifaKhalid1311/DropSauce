@@ -141,6 +141,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 	private var latestSearchPillBounds = Rect()
 	private val openSearchAnchorBounds = mutableStateOf(Rect())
 	private val isSearchOverlayActive = mutableStateOf(false)
+	private val searchScopeTab = mutableStateOf<NavItem?>(null)
 	private val settingsCenterX = mutableFloatStateOf(0f)
 
 	override val appBar: AppBarLayout
@@ -456,6 +457,10 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 				}
 			}
 
+			override fun onScopeClick(tab: NavItem) = with(searchSuggestionViewModel.scope) {
+				value = tab.takeIf { value != it }
+			}
+
 			override fun onCloseRequest() {
 				closeSearch()
 			}
@@ -466,6 +471,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 					viewBinding.searchOverlay.isVisible = false
 					searchSuggestionViewModel.onQueryChanged("")
 					searchSuggestionViewModel.clearTags()
+					searchSuggestionViewModel.scope.value = null
 					adjustSearchUI(isOpened = false)
 				}
 			}
@@ -483,6 +489,8 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 			val query by searchSuggestionViewModel.query.collectAsStateWithLifecycle()
 			val emptyUiState by searchSuggestionViewModel.emptyOverlayState.collectAsStateWithLifecycle()
 			val typingUiState by searchSuggestionViewModel.typingOverlayState.collectAsStateWithLifecycle()
+			val scope by searchSuggestionViewModel.scope.collectAsStateWithLifecycle()
+			val scopedResults by searchSuggestionViewModel.scopedResults.collectAsStateWithLifecycle()
 			val isIncognito by viewModel.isIncognitoModeEnabled.collectAsStateWithLifecycle()
 			val anchorBounds = openSearchAnchorBounds.value
 			val rememberedActions = remember { overlayActions }
@@ -493,6 +501,9 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 					query = query,
 					emptyUiState = emptyUiState,
 					typingUiState = typingUiState,
+					scopeTab = searchScopeTab.value,
+					searchScope = scope,
+					scopedResults = scopedResults,
 					isIncognito = isIncognito,
 					anchorBoundsInWindow = anchorBounds,
 					startInset = startDp,
@@ -517,9 +528,15 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		if (wasClosing) {
 			searchSuggestionViewModel.onQueryChanged("")
 			searchSuggestionViewModel.clearTags()
+			searchSuggestionViewModel.scope.value = null
 		}
 		viewBinding.searchOverlay.isVisible = true
 		if (!isSearchOpen.value) {
+			searchScopeTab.value = when (navigationDelegate.primaryFragment) {
+				is FavouritesContainerFragment -> NavItem.FAVORITES
+				is HistoryListFragment -> NavItem.HISTORY
+				else -> null
+			}
 			isSearchOpen.value = true
 		}
 	}

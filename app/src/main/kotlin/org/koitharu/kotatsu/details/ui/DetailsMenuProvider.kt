@@ -25,6 +25,7 @@ import org.koitharu.kotatsu.core.os.AppShortcutManager
 import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
 import org.koitharu.kotatsu.core.util.ext.isHttpUrl
 import org.koitharu.kotatsu.core.util.ext.toFileNameSafe
+import org.koitharu.kotatsu.local.data.input.PdfPages
 import org.koitharu.kotatsu.local.data.isEpub
 
 class DetailsMenuProvider(
@@ -64,6 +65,7 @@ class DetailsMenuProvider(
 		menu.findItem(R.id.action_stats).isVisible = viewModel.isStatsAvailable.value
 		// Novels and local books only — there is nothing to put in an epub for an image manga.
 		menu.findItem(R.id.action_export_epub).isVisible = manga?.isEpub == true
+		menu.findItem(R.id.action_convert_epub).isVisible = PdfPages.isTextSupported && viewModel.getLocalPdfManga() != null
 	}
 
 	override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
@@ -128,6 +130,8 @@ class DetailsMenuProvider(
 					exportEpubLauncher.launch("${manga.title.toFileNameSafe()}.epub")
 				}
 			}
+
+			R.id.action_convert_epub -> viewModel.convertPdfToEpub()
 
 			R.id.action_edit_override -> {
 				// Pass the pristine source manga so the editor always shows the true original

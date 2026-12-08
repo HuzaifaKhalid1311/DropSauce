@@ -90,4 +90,12 @@
 		android:visible="false"
 		app:showAsAction="never" />
 
+	<item
+		android:id="@+id/action_convert_epub"
+		android:icon="@drawable/ic_convert_to_text"
+		android:orderInCategory="60"
+		android:title="@string/convert_to_epub"
+		android:visible="false"
+		app:showAsAction="never" />
+
 </menu>

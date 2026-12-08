@@ -12,17 +12,59 @@
 		android:layout_height="match_parent"
 		tools:background="@color/grey" />
 
-	<com.google.android.material.button.MaterialButton
-		android:id="@+id/button_timer_fab"
-		style="?materialIconButtonOutlinedStyle"
+	<!-- One pill: the TTS buttons show only while speech is loaded, the last button is always there. -->
+	<LinearLayout
+		android:id="@+id/group_timer_fab"
 		android:layout_width="wrap_content"
 		android:layout_height="wrap_content"
 		android:layout_gravity="bottom|end"
 		android:layout_margin="16dp"
+		android:animateLayoutChanges="true"
+		android:background="@drawable/bg_reader_panel"
+		android:elevation="4dp"
+		android:orientation="horizontal"
+		android:padding="4dp"
 		android:visibility="gone"
-		app:icon="@drawable/ic_timelapse"
 		app:layout_insetEdge="bottom"
-		tools:visibility="visible" />
+		tools:visibility="visible">
+
+		<com.google.android.material.button.MaterialButton
+			android:id="@+id/button_tts_previous"
+			style="?materialIconButtonStyle"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:contentDescription="@string/tts_previous_sentence"
+			android:tooltipText="@string/tts_previous_sentence"
+			android:visibility="gone"
+			app:icon="@drawable/ic_skip_previous" />
+
+		<com.google.android.material.button.MaterialButton
+			android:id="@+id/button_tts_play"
+			style="?materialIconButtonStyle"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:contentDescription="@string/resume"
+			android:visibility="gone"
+			app:icon="@drawable/ic_play" />
+
+		<com.google.android.material.button.MaterialButton
+			android:id="@+id/button_tts_next"
+			style="?materialIconButtonStyle"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:contentDescription="@string/tts_next_sentence"
+			android:tooltipText="@string/tts_next_sentence"
+			android:visibility="gone"
+			app:icon="@drawable/ic_skip_next" />
+
+		<com.google.android.material.button.MaterialButton
+			android:id="@+id/button_timer_fab"
+			style="?materialIconButtonStyle"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			app:icon="@drawable/ic_timelapse" />
+
+	</LinearLayout>
 
 	<org.koitharu.kotatsu.core.ui.widgets.ZoomControl
 		android:id="@+id/zoomControl"

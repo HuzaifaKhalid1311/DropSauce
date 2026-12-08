@@ -194,7 +194,9 @@ class ReaderActivity :
         controlDelegate = ReaderControlDelegate(resources, settings, tapGridSettings, this)
         viewBinding.zoomControl.listener = this
         viewBinding.actionsView.listener = this
-        viewBinding.buttonTimerFab?.setOnClickListener(this)
+        listOfNotNull(
+            viewBinding.buttonTimerFab, viewBinding.buttonTtsPrevious, viewBinding.buttonTtsPlay, viewBinding.buttonTtsNext,
+        ).forEach { it.setOnClickListener(this) }
         viewBinding.spreadControl.root.setOnClickListener { readerManager.currentReader?.toggleWholeSpread() }
         viewBinding.spreadControl.root.magnifyWhilePressed()
         idlingDetector.bindToLifecycle(this)
@@ -212,8 +214,14 @@ class ReaderActivity :
         viewBinding.timerControl.attach(scrollTimer, this)
         viewBinding.ttsControl.onVisibilityChangeListener = this
         viewBinding.ttsControl.attach(tts, this)
+        // position also flips on stop() while paused, which isPlaying alone misses
+        tts.position.observe(this) { updateScrollTimerButton() }
         tts.isPlaying.observe(this) {
             updateScrollTimerButton()
+            viewBinding.buttonTtsPlay?.run {
+                setIconResource(if (it) R.drawable.ic_pause else R.drawable.ic_play)
+                contentDescription = getString(if (it) R.string.pause else R.string.resume)
+            }
             if (it) {
                 scrollTimer.setActive(false)
                 ReaderTtsService.start(this, viewModel.getMangaOrNull())
@@ -438,6 +446,9 @@ class ReaderActivity :
             } else {
                 onScrollTimerClick(isLongClick = false)
             }
+            R.id.button_tts_play -> tts.toggle()
+            R.id.button_tts_previous -> tts.skip(-1)
+            R.id.button_tts_next -> tts.skip(1)
         }
     }
 
@@ -1117,7 +1128,7 @@ class ReaderActivity :
         val panels = listOfNotNull<View>(
             viewBinding.timerControl,
             viewBinding.ttsControl,
-            viewBinding.buttonTimerFab,
+            viewBinding.groupTimerFab,
             viewBinding.spreadControl.root,
         )
         // Hiding the system bars makes insets settle over several frames, and every one of those
@@ -1130,6 +1141,11 @@ class ReaderActivity :
             0f
         }
         panels.forEach { it.animate().cancel() }
+        // That cancel also drops the floating button's fade, which left it stuck see-through: finish it.
+        viewBinding.groupTimerFab?.run {
+            alpha = 1f
+            isVisible = isTimerFabShown
+        }
         if (animate && isAnimationsEnabled) {
             isPanelOffsetAnimating = true
             panels.forEach { panel ->
@@ -1148,13 +1164,16 @@ class ReaderActivity :
     }
 
     private fun updateScrollTimerButton() {
-        val button = viewBinding.buttonTimerFab ?: return
+        val button = viewBinding.groupTimerFab ?: return
         val isTts = isTtsFab()
         val isButtonVisible = (scrollTimer.isActive.value || isTts)
             && settings.isReaderAutoscrollFabVisible
             && !viewBinding.timerControl.isVisible
             && !viewBinding.ttsControl.isVisible
-        button.setIconResource(if (isTts) R.drawable.ic_voice_over else R.drawable.ic_timelapse)
+        viewBinding.buttonTimerFab?.setIconResource(if (isTts) R.drawable.ic_voice_over else R.drawable.ic_timelapse)
+        // Expands into a pill with the playback buttons while speech is loaded.
+        listOfNotNull(viewBinding.buttonTtsPrevious, viewBinding.buttonTtsPlay, viewBinding.buttonTtsNext)
+            .forEach { it.isVisible = tts.isAttached }
         // Compare against where the button is heading, not isVisible: mid fade-out it is still
         // visible, so a "show" arriving then was dropped and the fade finished hiding it for good.
         if (isTimerFabShown == isButtonVisible) {

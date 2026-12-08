@@ -31,6 +31,8 @@ import androidx.core.net.toUri
 import org.koitharu.kotatsu.core.model.LocalMangaSource
 import org.koitharu.kotatsu.core.model.getPreferredBranch
 import org.koitharu.kotatsu.local.data.isEpubFile
+import org.koitharu.kotatsu.local.data.isPdf
+import org.koitharu.kotatsu.local.data.output.PdfToEpubConverter
 import java.io.File
 import org.koitharu.kotatsu.core.nav.MangaIntent
 import org.koitharu.kotatsu.core.os.AppShortcutManager
@@ -99,6 +101,7 @@ class DetailsViewModel @Inject constructor(
 	@ApplicationContext private val context: Context,
 	private val shortcutManager: AppShortcutManager,
 	private val favouritesRepository: FavouritesRepository,
+	private val pdfToEpubConverter: PdfToEpubConverter,
 ) : ChaptersPagesViewModel(
 	settings = settings,
 	interactor = interactor,
@@ -252,6 +255,20 @@ class DetailsViewModel @Inject constructor(
 	override fun reload() {
 		loadingJob.cancel()
 		loadingJob = doLoad(force = true)
+	}
+
+	/** The local PDF book this entry reads from, with its chapters; null for anything else. */
+	fun getLocalPdfManga(): Manga? = (mangaDetails.value?.local?.manga ?: getMangaOrNull())
+		?.takeIf { it.source == LocalMangaSource && it.isPdf && !it.chapters.isNullOrEmpty() }
+
+	/** Emits the new book, or null when the PDF had no text to take. */
+	val onPdfConverted = MutableEventFlow<Manga?>()
+
+	fun convertPdfToEpub() {
+		val manga = getLocalPdfManga() ?: return
+		launchLoadingJob(Dispatchers.Default) {
+			onPdfConverted.call(pdfToEpubConverter.convert(manga)?.manga)
+		}
 	}
 
 	/**

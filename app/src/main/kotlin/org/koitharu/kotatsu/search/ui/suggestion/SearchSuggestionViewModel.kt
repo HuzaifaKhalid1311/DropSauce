@@ -20,14 +20,21 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.plus
 import org.koitharu.kotatsu.core.prefs.AppSettings
+import org.koitharu.kotatsu.core.prefs.ListMode
+import org.koitharu.kotatsu.core.prefs.NavItem
 import org.koitharu.kotatsu.core.prefs.SearchSuggestionType
 import org.koitharu.kotatsu.core.prefs.observeAsFlow
 import org.koitharu.kotatsu.core.ui.BaseViewModel
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
+import org.koitharu.kotatsu.favourites.domain.FavouritesRepository
+import org.koitharu.kotatsu.history.data.HistoryRepository
+import org.koitharu.kotatsu.list.domain.MangaListMapper
+import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import org.koitharu.kotatsu.search.domain.MangaSearchRepository
+import org.koitharu.kotatsu.search.domain.SearchKind
 import javax.inject.Inject
 
 private const val DEBOUNCE_TIMEOUT = 220L
@@ -59,6 +66,9 @@ class SearchSuggestionViewModel @Inject constructor(
 	private val savedStateHandle: SavedStateHandle,
 	private val repository: MangaSearchRepository,
 	private val settings: AppSettings,
+	private val favouritesRepository: FavouritesRepository,
+	private val historyRepository: HistoryRepository,
+	private val mangaListMapper: MangaListMapper,
 ) : BaseViewModel() {
 
 	private val _query = MutableStateFlow(savedStateHandle.get<String>(KEY_SUGGESTION_QUERY).orEmpty())
@@ -120,6 +130,29 @@ class SearchSuggestionViewModel @Inject constructor(
 		started = SharingStarted.WhileSubscribed(5000),
 		initialValue = SearchOverlayUiState(query = _query.value.trim()),
 	)
+
+	/** Tab the search is limited to (Favourites or History); null searches everywhere. */
+	val scope = MutableStateFlow<NavItem?>(null)
+
+	/** Matches inside [scope]; null until there's a query to look for. */
+	val scopedResults: StateFlow<List<MangaListModel>?> = combine(
+		_query.debounce { if (it.isBlank()) 0L else DEBOUNCE_TIMEOUT },
+		scope,
+	) { q, s -> q.trim() to s }
+		.distinctUntilChanged()
+		.mapLatest { (q, s) ->
+			if (s == null || q.isEmpty()) return@mapLatest null
+			val manga = runCatchingCancellable {
+				if (s == NavItem.FAVORITES) {
+					favouritesRepository.search(q, SearchKind.SIMPLE, Int.MAX_VALUE)
+				} else {
+					historyRepository.search(q, SearchKind.SIMPLE, Int.MAX_VALUE)
+				}
+			}.onFailure { it.printStackTraceDebug() }.getOrDefault(emptyList())
+			mangaListMapper.toListModelList(manga.distinctBy { it.id }, ListMode.LIST)
+		}
+		.flowOn(Dispatchers.Default)
+		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.WhileSubscribed(5000), null)
 
 	fun onQueryChanged(newQuery: String) {
 		_query.value = newQuery
