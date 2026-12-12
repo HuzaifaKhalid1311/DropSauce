@@ -63,7 +63,8 @@ fun ListSettingsItem(
 		iconColors = iconColors,
 		shape = shape,
 		enabled = enabled,
-		onClick = { showDialog = true },	)
+		onClick = { showDialog = true },
+	)
 
 	if (showDialog) {
 		ChoiceDialog(

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### New
+- Hold to enlarge speech bubbles, including connected groups and ones cut off by panels
+
 ## 1.2.3 (2026-12-08)
 
 ### New

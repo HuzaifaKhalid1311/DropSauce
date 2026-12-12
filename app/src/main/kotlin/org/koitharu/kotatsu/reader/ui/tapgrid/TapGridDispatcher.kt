@@ -1,8 +1,10 @@
 package org.koitharu.kotatsu.reader.ui.tapgrid
 
+import android.os.SystemClock
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.hapticFeedback
 import org.koitharu.kotatsu.reader.domain.TapGridArea
@@ -15,21 +17,91 @@ class TapGridDispatcher(
 
 	private val detector = GestureDetector(rootView.context, this)
 	private var isDispatching = false
+	private var pendingHold: Runnable? = null
+	private var holding = false
+	private val slop = ViewConfiguration.get(rootView.context).scaledTouchSlop
+	private var downX = 0f
+	private var downY = 0f
+	private var draggingBubble = false
 
 	init {
 		detector.setIsLongpressEnabled(true)
 		detector.setOnDoubleTapListener(this)
 	}
 
-	fun dispatchTouchEvent(event: MotionEvent) {
-		if (event.actionMasked == MotionEvent.ACTION_DOWN) {
-			isDispatching = listener.onProcessTouch(event.rawX.toInt(), event.rawY.toInt())
+	// Once a bubble opens, the rest of that drag belongs to it, not the pager.
+	fun dispatchTouchEvent(event: MotionEvent, bubbleVisible: Boolean): Boolean {
+		when (event.actionMasked) {
+			MotionEvent.ACTION_DOWN -> {
+				cancelHold()
+				isDispatching = listener.onProcessTouch(event.rawX.toInt(), event.rawY.toInt())
+			}
+			MotionEvent.ACTION_MOVE -> if (holding && bubbleVisible) {
+				// GestureDetector stops reporting scrolls after Android's long press.
+				val dx = event.rawX - downX
+				val dy = event.rawY - downY
+				if (dx * dx + dy * dy > slop * slop) draggingBubble = true
+				return true
+			}
+			MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_CANCEL -> cancelHold()
+			MotionEvent.ACTION_UP -> {
+				val confirmed = event.eventTime - event.downTime >= HOLD_MS
+				if (confirmed) pendingHold?.run()
+				clearPendingHold()
+				if (holding && (!confirmed || draggingBubble)) listener.onBubbleCancel()
+				draggingBubble = false
+				val consumed = holding && confirmed
+				holding = false
+				if (consumed) {
+					isDispatching = false
+					val cancel = MotionEvent.obtain(event)
+					cancel.action = MotionEvent.ACTION_CANCEL
+					detector.onTouchEvent(cancel)
+					cancel.recycle()
+					return true
+				}
+			}
 		}
 		detector.onTouchEvent(event)
+		return false
+	}
+
+	override fun onDown(e: MotionEvent): Boolean {
+		// Android calls onDoubleTapEvent first on the second down.
+		if (!isDispatching) return false
+		downX = e.rawX
+		downY = e.rawY
+		val downTime = e.downTime
+		val hold = Runnable {
+			clearPendingHold()
+			// Prepare early, but leave short taps available to the normal gesture detector.
+			holding = isDispatching && listener.onBubbleHold(downX, downY, downTime + HOLD_MS)
+		}
+		pendingHold = hold
+		rootView.postDelayed(hold, downTime + PREPARE_MS - SystemClock.uptimeMillis())
+		return false
+	}
+
+	override fun onScroll(e1: MotionEvent?, e2: MotionEvent, distanceX: Float, distanceY: Float): Boolean {
+		cancelHold()
+		return false
+	}
+
+	private fun clearPendingHold() {
+		pendingHold?.let(rootView::removeCallbacks)
+		pendingHold = null
+	}
+
+	fun cancelHold() {
+		clearPendingHold()
+		isDispatching = false
+		draggingBubble = false
+		if (holding) listener.onBubbleCancel()
+		holding = false
 	}
 
 	override fun onSingleTapConfirmed(event: MotionEvent): Boolean {
-		if (!isDispatching) {
+		if (!isDispatching || holding) {
 			return true
 		}
 		if (listener.onContentTap(event.rawX, event.rawY)) {
@@ -48,7 +120,8 @@ class TapGridDispatcher(
 	}
 
 	override fun onLongPress(event: MotionEvent) {
-		if (isDispatching) {
+		pendingHold?.run()
+		if (isDispatching && !holding) {
 			if (listener.onContentLongPress(event.rawX, event.rawY)) {
 				rootView.hapticFeedback(HapticEffect.LONG_PRESS)
 				return
@@ -109,10 +182,19 @@ class TapGridDispatcher(
 
 		fun onProcessTouch(rawX: Int, rawY: Int): Boolean
 
+		fun onBubbleHold(rawX: Float, rawY: Float, showAt: Long): Boolean
+
+		fun onBubbleCancel()
+
 		/** A tap on something in the page itself, such as a link, which wins over the tap zones. */
 		fun onContentTap(rawX: Float, rawY: Float): Boolean = false
 
 		/** A long-press on something in the page itself, such as text, which wins over the tap zones. */
 		fun onContentLongPress(rawX: Float, rawY: Float): Boolean = false
+	}
+
+	private companion object {
+		const val PREPARE_MS = 150L
+		const val HOLD_MS = 250L
 	}
 }

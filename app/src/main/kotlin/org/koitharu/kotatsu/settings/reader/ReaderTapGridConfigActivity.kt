@@ -21,14 +21,22 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.ColorUtils
 import androidx.core.text.bold
 import androidx.core.text.buildSpannedString
+import androidx.core.text.color
 import androidx.core.view.WindowInsetsCompat
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.combine
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.ui.BaseActivity
 import org.koitharu.kotatsu.core.ui.dialog.DialogCornerAction
 import org.koitharu.kotatsu.core.ui.dialog.ExpressiveDialogCard
@@ -43,6 +51,7 @@ import org.koitharu.kotatsu.databinding.ActivityReaderTapActionsBinding
 import org.koitharu.kotatsu.reader.data.TapGridSettings
 import org.koitharu.kotatsu.reader.domain.TapGridArea
 import org.koitharu.kotatsu.reader.ui.tapgrid.TapAction
+import org.koitharu.kotatsu.settings.compose.SettingsSearchHighlight
 import com.google.android.material.color.MaterialColors
 import java.util.EnumMap
 
@@ -73,7 +82,8 @@ class ReaderTapGridConfigActivity : BaseActivity<ActivityReaderTapActionsBinding
 			view.setOnLongClickListener(this)
 		}
 
-		viewModel.content.observe(this, ::onContentChanged)
+		val bubbleSettings = entryPoint.settings.observe(AppSettings.KEY_SPEECH_BUBBLE_ZOOM)
+		viewModel.content.combine(bubbleSettings) { actions, _ -> actions }.observe(this, ::onContentChanged)
 	}
 
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
@@ -120,11 +130,52 @@ class ReaderTapGridConfigActivity : BaseActivity<ActivityReaderTapActionsBinding
 
 	override fun onLongClick(v: View?): Boolean {
 		val area = controls.findKeyByValue(v) ?: return false
-		showActionSelector(area, isLongTap = true)
+		if (entryPoint.settings.isSpeechBubbleZoomEnabled) {
+			showLongTapUnavailable()
+		} else {
+			showActionSelector(area, isLongTap = true)
+		}
 		return true
 	}
 
+	private fun showLongTapUnavailable() {
+		showComposeDialog(this) { dismiss ->
+			val title = stringResource(R.string.speech_bubble_zoom)
+			val message = stringResource(R.string.bubble_zoom_grid_explanation, title)
+			val colors = MaterialTheme.colorScheme
+			ExpressiveDialogCard(
+				icon = painterResource(R.drawable.ic_speech_bubble),
+				title = stringResource(R.string.long_tap_action),
+				cornerAction = DialogCornerAction(
+					icon = painterResource(R.drawable.ic_close),
+					label = stringResource(R.string.close),
+					onClick = dismiss,
+				),
+			) {
+				Text(
+					text = buildAnnotatedString {
+						append(message)
+						val start = message.indexOf(title)
+						val link = LinkAnnotation.Clickable(
+							tag = AppSettings.KEY_SPEECH_BUBBLE_ZOOM,
+							styles = TextLinkStyles(SpanStyle(color = colors.primary, textDecoration = TextDecoration.Underline)),
+						) {
+							dismiss()
+							// The grid opens from Reader settings. Highlight the switch on return.
+							SettingsSearchHighlight.request(title)
+							finish()
+						}
+						if (start >= 0) addLink(link, start, start + title.length)
+					},
+					style = MaterialTheme.typography.bodyMedium,
+					color = colors.onSurfaceVariant,
+				)
+			}
+		}
+	}
+
 	private fun onContentChanged(content: Map<TapGridArea, ReaderTapGridConfigViewModel.TapActions>) {
+		val reserved = entryPoint.settings.isSpeechBubbleZoomEnabled
 		controls.forEach { (area, view) ->
 			val actions = content[area]
 			view.text = buildSpannedString {
@@ -133,9 +184,10 @@ class ReaderTapGridConfigActivity : BaseActivity<ActivityReaderTapActionsBinding
 					appendLine(actions?.tapAction.getText())
 				}
 				appendLine()
-				appendLine(getString(R.string.long_tap_action))
-				bold {
-					appendLine(actions?.longTapAction.getText())
+				val textColor = view.currentTextColor
+				color(if (reserved) ColorUtils.setAlphaComponent(textColor, 97) else textColor) {
+					appendLine(getString(R.string.long_tap_action))
+					bold { append(if (reserved) getString(R.string.not_available) else actions?.longTapAction.getText()) }
 				}
 			}
 			view.background = createBackground(area, actions?.tapAction)

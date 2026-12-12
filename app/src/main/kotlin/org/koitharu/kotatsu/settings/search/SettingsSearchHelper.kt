@@ -178,6 +178,7 @@ class SettingsSearchHelper @Inject constructor(
 			group(sectionCrumbs, "Zoom") { crumbs ->
 				addItem(AppSettings.KEY_ZOOM_MODE, R.string.scale_mode, breadcrumbs = crumbs, fragmentClass = ReaderSettingsFragment::class.java, keywordArrayRes = intArrayOf(R.array.zoom_modes))
 				addItem(AppSettings.KEY_READER_DOUBLE_TAP_FILL, R.string.double_tap_zoom, R.string.double_tap_zoom_summary, crumbs, ReaderSettingsFragment::class.java)
+				addItem(AppSettings.KEY_SPEECH_BUBBLE_ZOOM, R.string.speech_bubble_zoom, R.string.bubble_zoom_summary, crumbs, ReaderSettingsFragment::class.java, keywordRes = intArrayOf(R.string.long_tap_action))
 				addItem(AppSettings.KEY_READER_ZOOM_BUTTONS, R.string.reader_zoom_buttons, R.string.reader_zoom_buttons_summary, crumbs, ReaderSettingsFragment::class.java)
 				addItem(AppSettings.KEY_WEBTOON_ZOOM, R.string.webtoon_zoom, R.string.webtoon_zoom_summary, crumbs, ReaderSettingsFragment::class.java)
 				addItem(AppSettings.KEY_WEBTOON_ZOOM_OUT, R.string.default_webtoon_zoom_out, breadcrumbs = crumbs, fragmentClass = ReaderSettingsFragment::class.java)

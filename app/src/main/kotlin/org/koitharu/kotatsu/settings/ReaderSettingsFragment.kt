@@ -124,6 +124,7 @@ private fun ReaderScreen(
 	var zoomMode by rememberStringPref(AppSettings.KEY_ZOOM_MODE, ZoomMode.FIT_CENTER.name)
 	var readerZoomButtons by rememberBooleanPref(AppSettings.KEY_READER_ZOOM_BUTTONS, false)
 	var doubleTapFill by rememberBooleanPref(AppSettings.KEY_READER_DOUBLE_TAP_FILL, false)
+	var bubbleZoom by rememberBooleanPref(AppSettings.KEY_SPEECH_BUBBLE_ZOOM, true)
 	var webtoonZoom by rememberBooleanPref(AppSettings.KEY_WEBTOON_ZOOM, true)
 	var webtoonZoomOut by rememberIntPref(AppSettings.KEY_WEBTOON_ZOOM_OUT, 0)
 	var webtoonGaps by rememberBooleanPref(AppSettings.KEY_WEBTOON_GAPS, false)
@@ -247,6 +248,16 @@ private fun ReaderScreen(
 						icon = R.drawable.ic_fit_screen,
 						shape = pos.shape,
 						enabled = !isWebtoonMode,
+					)
+				}
+				item { pos ->
+					SwitchSettingsItem(
+						title = stringResource(R.string.speech_bubble_zoom),
+						subtitle = stringResource(R.string.bubble_zoom_summary),
+						checked = bubbleZoom,
+						onCheckedChange = { bubbleZoom = it },
+						icon = R.drawable.ic_speech_bubble,
+						shape = pos.shape,
 					)
 				}
 				item { pos ->

@@ -46,6 +46,7 @@ import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.R as materialR
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -111,6 +112,7 @@ import org.koitharu.kotatsu.reader.ui.tts.ReaderTtsService
 import org.koitharu.kotatsu.reader.ui.pager.PdfPageLayer
 import org.koitharu.kotatsu.reader.ui.pager.ReaderPage
 import org.koitharu.kotatsu.reader.ui.pager.ReaderUiState
+import org.koitharu.kotatsu.reader.ui.pager.SpeechBubbleZoom
 import org.koitharu.kotatsu.reader.ui.tapgrid.TapGridDispatcher
 import java.io.File
 import java.util.concurrent.TimeUnit
@@ -162,6 +164,8 @@ class ReaderActivity :
     lateinit var httpClient: OkHttpClient
     private lateinit var pageSaveHelper: PageSaveHelper
     private lateinit var touchHelper: TapGridDispatcher
+    private var bubbleZoom: SpeechBubbleZoom? = null
+    private var bubbleJob: Job? = null
     private lateinit var controlDelegate: ReaderControlDelegate
     private var gestureInsets: Insets = Insets.NONE
     private var dockedToolbarHeight = 0
@@ -361,6 +365,8 @@ class ReaderActivity :
                         isTtsPausedByEyeReminder = tts.isPlaying.value
                         scrollTimer.setActive(false)
                         tts.pause()
+                        touchHelper.cancelHold()
+                        dismissBubble(animate = false)
                         viewModel.isEyeReminderVisible.value = true
                     }
                 } finally {
@@ -392,6 +398,8 @@ class ReaderActivity :
     }
 
     override fun onPause() {
+        touchHelper.cancelHold()
+        dismissBubble(animate = false)
         super.onPause()
         viewModel.onPause()
     }
@@ -500,6 +508,30 @@ class ReaderActivity :
         invalidateOptionsMenu()
     }
 
+    override fun onBubbleHold(rawX: Float, rawY: Float, showAt: Long): Boolean {
+        if (readerMode == null || readerManager.isEpub || !isReaderResumed() || !settings.isSpeechBubbleZoomEnabled) return false
+        if (pdfLayerAt(rawX, rawY) != null || viewModel.getCurrentPage()?.url?.toUri()?.isPdfUri() == true) return false
+        val zoom = bubbleZoom ?: SpeechBubbleZoom(viewBinding.root, viewBinding.container).also {
+            onBackPressedDispatcher.addCallback(this, it)
+            bubbleZoom = it
+        }
+        bubbleJob = lifecycleScope.launch {
+            if (zoom.show(rawX, rawY, showAt)) viewBinding.root.hapticFeedback(HapticEffect.LONG_PRESS)
+        }
+        // A miss must not fall through to a tap zone or its long-press action.
+        return true
+    }
+
+    override fun onBubbleCancel() {
+        dismissBubble()
+    }
+
+    private fun dismissBubble(animate: Boolean = true): Boolean {
+        bubbleJob?.cancel()
+        bubbleJob = null
+        return bubbleZoom?.dismiss(animate) == true
+    }
+
     override fun onGridTouch(area: TapGridArea, horizontalFraction: Float): Boolean {
         if (!isReaderResumed()) return false
         return if (readerManager.isEpub) {
@@ -521,6 +553,7 @@ class ReaderActivity :
     }
 
     override fun onGridLongTouch(area: TapGridArea): Boolean {
+        if (settings.isSpeechBubbleZoomEnabled) return false
         val handled = !readerManager.isEpub && isReaderResumed() && controlDelegate.onGridLongTouch(area)
         // The finger is still down when the long-press action fires (e.g. the config sheet opens),
         // and the ongoing gesture keeps feeding the pager underneath — any drift after the
@@ -532,6 +565,7 @@ class ReaderActivity :
     }
 
     override fun onProcessTouch(rawX: Int, rawY: Int): Boolean {
+        if (dismissBubble()) return false
         // the gesture insets are window-relative, raw coordinates are screen-relative (split-screen)
         val location = IntArray(2)
         viewBinding.root.getLocationOnScreen(location)
@@ -559,11 +593,12 @@ class ReaderActivity :
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         if (viewModel.isEyeReminderVisible.value) return super.dispatchTouchEvent(ev)
         if (dispatchPdfHandleDrag(ev)) return true
-        touchHelper.dispatchTouchEvent(ev)
+        val held = touchHelper.dispatchTouchEvent(ev, bubbleZoom?.isEnabled == true)
         if (!viewBinding.timerControl.hasGlobalPoint(ev.rawX.toInt(), ev.rawY.toInt())) {
             scrollTimer.onTouchEvent(ev)
         }
-        if (isTouchCancelled) {
+        if (held && ev.actionMasked == MotionEvent.ACTION_MOVE) return true
+        if (held || isTouchCancelled) {
             if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) {
                 isTouchCancelled = false
             }
