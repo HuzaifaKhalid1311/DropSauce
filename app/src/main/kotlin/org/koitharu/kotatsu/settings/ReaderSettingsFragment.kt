@@ -127,6 +127,7 @@ private fun ReaderScreen(
 	var doubleTapFill by rememberBooleanPref(AppSettings.KEY_READER_DOUBLE_TAP_FILL, false)
 	var bubbleZoom by rememberBooleanPref(AppSettings.KEY_SPEECH_BUBBLE_ZOOM, true)
 	var bubbleSize by rememberIntPref(AppSettings.KEY_SPEECH_BUBBLE_SIZE, 1)
+	var guidedReading by rememberBooleanPref(AppSettings.KEY_GUIDED_READING, false)
 	var webtoonZoom by rememberBooleanPref(AppSettings.KEY_WEBTOON_ZOOM, true)
 	var webtoonZoomOut by rememberIntPref(AppSettings.KEY_WEBTOON_ZOOM_OUT, 0)
 	var webtoonGaps by rememberBooleanPref(AppSettings.KEY_WEBTOON_GAPS, false)
@@ -316,6 +317,16 @@ private fun ReaderScreen(
 					)
 				}
 				item { pos ->
+					SwitchSettingsItem(
+						title = stringResource(R.string.guided_reading),
+						subtitle = stringResource(R.string.guided_hint),
+						checked = guidedReading,
+						onCheckedChange = { guidedReading = it },
+						icon = R.drawable.ic_guided_reading,
+						shape = pos.shape,
+					)
+				}
+				item { pos ->
 					val sizes = stringArrayResource(R.array.speech_bubble_sizes)
 					SliderSettingsItem(
 						title = stringResource(R.string.speech_bubble_size),
@@ -327,7 +338,7 @@ private fun ReaderScreen(
 						onValueChange = { bubbleSize = it },
 						icon = R.drawable.ic_zoom_out_map,
 						shape = pos.shape,
-						enabled = bubbleZoom,
+						enabled = bubbleZoom || guidedReading,
 					)
 				}
 			}

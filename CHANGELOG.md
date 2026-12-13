@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### New
-- Hold speech bubbles or captions to enlarge them, with adjustable zoom in Reader settings
+- Hold speech bubbles to zoom or try Guided reading from the reader menu
 
 ## 1.2.3 (2026-12-08)
 

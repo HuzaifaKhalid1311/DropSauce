@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Floating pill matching the TTS mini-player pill: previous, overview/counter, next. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto"
+	android:layout_width="wrap_content"
+	android:layout_height="wrap_content"
+	android:layout_gravity="bottom|end"
+	android:layout_margin="16dp"
+	android:animateLayoutChanges="true"
+	android:background="@drawable/bg_reader_panel"
+	android:elevation="4dp"
+	android:gravity="center_vertical"
+	android:orientation="horizontal"
+	android:padding="4dp"
+	android:visibility="gone"
+	app:layout_insetEdge="bottom">
+
+	<com.google.android.material.button.MaterialButton
+		android:id="@+id/previous"
+		style="?materialIconButtonStyle"
+		android:layout_width="wrap_content"
+		android:layout_height="wrap_content"
+		android:contentDescription="@string/guided_previous"
+		android:tooltipText="@string/guided_previous"
+		app:icon="@drawable/ic_skip_previous" />
+
+	<com.google.android.material.button.MaterialButton
+		android:id="@+id/position"
+		style="?materialIconButtonStyle"
+		android:layout_width="wrap_content"
+		android:layout_height="wrap_content"
+		android:accessibilityLiveRegion="polite"
+		android:contentDescription="@string/guided_overview"
+		android:minWidth="48dp"
+		android:paddingHorizontal="8dp"
+		android:singleLine="true"
+		android:textAppearance="?textAppearanceLabelLarge"
+		android:tooltipText="@string/guided_overview" />
+
+	<com.google.android.material.button.MaterialButton
+		android:id="@+id/next"
+		style="?materialIconButtonStyle"
+		android:layout_width="wrap_content"
+		android:layout_height="wrap_content"
+		android:contentDescription="@string/guided_next"
+		android:tooltipText="@string/guided_next"
+		app:icon="@drawable/ic_skip_next" />
+
+</LinearLayout>

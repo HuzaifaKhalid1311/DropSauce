@@ -165,6 +165,7 @@ class ReaderActivity :
     private lateinit var pageSaveHelper: PageSaveHelper
     private lateinit var touchHelper: TapGridDispatcher
     private var bubbleZoom: SpeechBubbleZoom? = null
+    private var guide: SpeechBubbleZoom.Guide? = null
     private var bubbleJob: Job? = null
     private lateinit var controlDelegate: ReaderControlDelegate
     private var gestureInsets: Insets = Insets.NONE
@@ -216,6 +217,9 @@ class ReaderActivity :
         }
         viewBinding.timerControl.onVisibilityChangeListener = this
         viewBinding.timerControl.attach(scrollTimer, this)
+        settings.observeAsFlow(AppSettings.KEY_GUIDED_READING) { isGuidedReadingEnabled }.observe(this) {
+            syncGuidedReading(resetMode = true)
+        }
         viewBinding.ttsControl.onVisibilityChangeListener = this
         viewBinding.ttsControl.attach(tts, this)
         // position also flips on stop() while paused, which isPlaying alone misses
@@ -399,6 +403,7 @@ class ReaderActivity :
 
     override fun onPause() {
         touchHelper.cancelHold()
+        guide?.overview()
         dismissBubble(animate = false)
         super.onPause()
         viewModel.onPause()
@@ -410,6 +415,8 @@ class ReaderActivity :
     }
 
     override fun onDestroy() {
+        guide?.close()
+        guide = null
         // Backgrounding the reader keeps speaking; leaving it does not. A rotation is neither.
         if (isFinishing) {
             tts.stop()
@@ -480,6 +487,7 @@ class ReaderActivity :
         if (readerManager.currentMode != mode) {
             readerManager.replace(mode)
         }
+        syncGuidedReading(resetMode = true)
         invalidateOptionsMenu()
         if (viewBinding.appbarTop.isVisible) {
             lifecycle.postDelayed(TimeUnit.SECONDS.toMillis(1), hideUiRunnable)
@@ -488,6 +496,39 @@ class ReaderActivity :
             if (readerManager.isEpub) settings.isEpubRtl else mode == ReaderMode.REVERSED,
         )
         viewBinding.timerControl.onReaderModeChanged(mode)
+    }
+
+    /**
+     * Keeps Guided Reading strictly driven by the persisted app-wide toggle.
+     * On EPUB/PDF pages it simply stays dormant without flipping the user's setting off.
+     */
+    private fun syncGuidedReading(resetMode: Boolean = false) {
+        val mode = readerMode
+        val isPdf = viewModel.getCurrentPage()?.url?.toUri()?.isPdfUri() == true
+        val active = settings.isGuidedReadingEnabled && !readerManager.isEpub && mode != null && mode != ReaderMode.WEBTOON && !isPdf
+        if (active) {
+            val current = guide
+            if (current == null) {
+                dismissBubble(false)
+                guide = zoomController().Guide(
+                    viewBinding.guidedReading,
+                    lifecycleScope,
+                    { settings.speechBubbleSize },
+                    ::switchPageBy,
+                    onStep = {
+                        scrollTimer.setActive(false)
+                        viewBinding.timerControl.hide()
+                    },
+                ).apply { reset(viewModel.uiState.value?.chapter?.id, mode, viewModel.getMangaOrNull()?.tags) }
+                updateTimerPanelOffset(animate = false)
+            } else if (resetMode) {
+                current.reset(viewModel.uiState.value?.chapter?.id, mode, viewModel.getMangaOrNull()?.tags)
+            }
+        } else {
+            guide?.close()
+            guide = null
+        }
+        updateScrollTimerButton()
     }
 
     private fun onLoadingStateChanged(value: Pair<Boolean, Boolean>) {
@@ -508,13 +549,15 @@ class ReaderActivity :
         invalidateOptionsMenu()
     }
 
+    private fun zoomController() = bubbleZoom ?: SpeechBubbleZoom(viewBinding.root, viewBinding.container).also {
+        onBackPressedDispatcher.addCallback(this, it)
+        bubbleZoom = it
+    }
+
     override fun onBubbleHold(rawX: Float, rawY: Float, showAt: Long): Boolean {
         if (readerMode == null || readerManager.isEpub || !isReaderResumed() || !settings.isSpeechBubbleZoomEnabled) return false
         if (pdfLayerAt(rawX, rawY) != null || viewModel.getCurrentPage()?.url?.toUri()?.isPdfUri() == true) return false
-        val zoom = bubbleZoom ?: SpeechBubbleZoom(viewBinding.root, viewBinding.container).also {
-            onBackPressedDispatcher.addCallback(this, it)
-            bubbleZoom = it
-        }
+        val zoom = zoomController()
         bubbleJob = lifecycleScope.launch {
             if (zoom.show(rawX, rawY, showAt, settings.speechBubbleSize)) {
                 viewBinding.root.hapticFeedback(HapticEffect.LONG_PRESS)
@@ -567,6 +610,8 @@ class ReaderActivity :
     }
 
     override fun onProcessTouch(rawX: Int, rawY: Int): Boolean {
+        if (viewBinding.guidedReading.root.hasGlobalPoint(rawX, rawY)) return false
+        // Guided Reading keeps its place on this page: the next arrow continues after the last stop.
         dismissBubble()
         // the gesture insets are window-relative, raw coordinates are screen-relative (split-screen)
         val location = IntArray(2)
@@ -896,6 +941,11 @@ class ReaderActivity :
         gestureInsets = insets.getInsets(WindowInsetsCompat.Type.systemGestures())
         val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
         val tappableInsets = insets.getInsets(WindowInsetsCompat.Type.tappableElement())
+        val screenPadding = resources.getDimensionPixelSize(R.dimen.screen_padding)
+        viewBinding.guidedReading.root.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+            bottomMargin = tappableInsets.bottom + screenPadding
+            marginEnd = systemBars.right + screenPadding
+        }
         viewBinding.toolbar.updateLayoutParams<ViewGroup.MarginLayoutParams> {
             topMargin = systemBars.top
             rightMargin = systemBars.right
@@ -991,6 +1041,7 @@ class ReaderActivity :
     }
 
     override fun onScrollTimerClick(isLongClick: Boolean) {
+        guide?.overview()
         viewBinding.ttsControl.hide()
         if (isLongClick) {
             scrollTimer.setActive(!scrollTimer.isActive.value)
@@ -1112,6 +1163,9 @@ class ReaderActivity :
 
     private fun onUiStateChanged(pair: Pair<ReaderUiState?, ReaderUiState?>) {
         val (previous: ReaderUiState?, uiState: ReaderUiState?) = pair
+        if (previous?.currentPage != uiState?.currentPage || previous?.chapter?.id != uiState?.chapter?.id) {
+            syncGuidedReading(resetMode = true)
+        }
         title = uiState?.mangaName ?: getString(R.string.loading_)
         viewBinding.infoBar.update(uiState)
         if (uiState == null) {
@@ -1166,6 +1220,7 @@ class ReaderActivity :
             viewBinding.timerControl,
             viewBinding.ttsControl,
             viewBinding.groupTimerFab,
+            viewBinding.guidedReading.root,
             viewBinding.spreadControl.root,
         )
         // Hiding the system bars makes insets settle over several frames, and every one of those
@@ -1207,6 +1262,7 @@ class ReaderActivity :
             && settings.isReaderAutoscrollFabVisible
             && !viewBinding.timerControl.isVisible
             && !viewBinding.ttsControl.isVisible
+            && (guide == null || isTts)
         viewBinding.buttonTimerFab?.setIconResource(if (isTts) R.drawable.ic_voice_over else R.drawable.ic_timelapse)
         // Expands into a pill with the playback buttons while speech is loaded.
         listOfNotNull(viewBinding.buttonTtsPrevious, viewBinding.buttonTtsPlay, viewBinding.buttonTtsNext)

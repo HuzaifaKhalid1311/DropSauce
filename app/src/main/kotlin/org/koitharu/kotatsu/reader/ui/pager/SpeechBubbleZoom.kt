@@ -19,17 +19,27 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.ancestors
 import androidx.core.view.descendants
+import androidx.core.view.isVisible
 import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.prefs.ReaderMode
+import org.koitharu.kotatsu.databinding.ViewGuidedReadingBinding
+import org.koitharu.kotatsu.parsers.model.MangaTag
 import org.koitharu.kotatsu.reader.ui.pager.webtoon.WebtoonImageView
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /** A temporary close-up. The pager, scroll position and the user's own zoom never move. */
+private val LTR_TAGS = setOf("manhwa", "manhua", "webtoon", "webtoons", "comic", "comics", "western", "манхва", "маньхуа", "комикс", "комиксы")
+
 internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader: ViewGroup) : OnBackPressedCallback(false) {
 	private var animation: ValueAnimator? = null
 
@@ -39,15 +49,233 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 
 	fun dismiss(animate: Boolean = true) {
 		val motion = animation ?: return
+		// Detached: it shrinks back on its own while the next close-up opens.
+		animation = null
 		val wasOpen = isEnabled
 		isEnabled = false
 		if (animate && wasOpen) motion.reverse() else motion.end()
 	}
 
+	private fun pages() = reader.descendants.filterIsInstance<SubsamplingScaleImageView>()
+		.filter { it.isShown && it.isReady && it.getTag(R.id.tag_pdf_layer) == null }
+		.mapNotNull { it.visiblePage() }.toList()
+
+	private fun room(): RectF? {
+		val insets = ViewCompat.getRootWindowInsets(root)?.getInsets(
+			WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
+		) ?: return null
+		val margin = 12 * root.resources.displayMetrics.density
+		return RectF(
+			insets.left.toFloat(), insets.top.toFloat(),
+			(root.width - insets.right).toFloat(), (root.height - insets.bottom).toFloat(),
+		).apply { inset(margin, margin) }
+	}
+
+	private fun List<Page>.sample(patch: RectF, scale: Float, w: Int, h: Int): IntArray? {
+		val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+		return try {
+			draw(Canvas(bitmap), patch, scale, unfiltered = true)
+			IntArray(w * h).also { bitmap.getPixels(it, 0, w, 0, 0, w, h) }
+		} catch (_: IllegalArgumentException) {
+			// Hardware-only tiles cannot be sampled with a software canvas.
+			null
+		} finally {
+			bitmap.recycle()
+		}
+	}
+
+	private class Stop(val sources: List<Page>, val target: Target)
+
+	/** Steps through speech bubbles on the visible page(s) using the floating pill. */
+	inner class Guide(
+		private val dock: ViewGuidedReadingBinding,
+		private val scope: CoroutineScope,
+		private val size: () -> Int,
+		private val turn: (Int) -> Unit,
+		private val onStep: () -> Unit = {},
+	) : ViewTreeObserver.OnPreDrawListener {
+		private val worker = Dispatchers.Default.limitedParallelism(1)
+		private var job: Job? = null
+		private var visible = emptyList<Page>()
+		private var stops = emptyList<Stop>()
+		private var index = 0
+		private var pendingMove = 0
+		// Set when the arrows turned the page: open its first (or, going back, last) bubble once scanned.
+		private var entering = 0
+		private var enteredAt = 0L
+		private var chapter: Long? = null
+		private var memory = LetterBank()
+		private var mode: ReaderMode? = null
+		private var tagRtl: Boolean? = null
+		private var greyPages = 0
+		private var colourPages = 0
+
+		init {
+			// Holding the number goes back to the whole page; a stray tap does nothing.
+			dock.position.setOnLongClickListener {
+				overview()
+				true
+			}
+			root.viewTreeObserver.addOnPreDrawListener(this)
+			dock.root.isVisible = true
+			updatePositionButton()
+		}
+
+		fun close() {
+			root.viewTreeObserver.removeOnPreDrawListener(this)
+			job?.cancel()
+			pendingMove = 0
+			dismiss(false)
+			dock.root.isVisible = false
+			dock.previous.setOnClickListener(null)
+			dock.next.setOnClickListener(null)
+			dock.position.setOnLongClickListener(null)
+		}
+
+		fun reset(id: Long?, readerMode: ReaderMode?, tags: Collection<MangaTag>?) {
+			if (chapter != id) {
+				memory = LetterBank()
+				greyPages = 0
+				colourPages = 0
+			}
+			chapter = id
+			mode = readerMode
+			// Right-to-left pages move forward with the left arrow.
+			val forward = if (readerMode == ReaderMode.REVERSED) -1 else 1
+			dock.previous.setOnClickListener { move(-forward) }
+			dock.next.setOnClickListener { move(forward) }
+			dock.previous.contentDescription = root.resources.getString(if (forward < 0) R.string.guided_next else R.string.guided_previous)
+			dock.next.contentDescription = root.resources.getString(if (forward < 0) R.string.guided_previous else R.string.guided_next)
+			// Bubble order follows the comic, not the page-turn direction.
+			val names = tags.orEmpty().mapTo(HashSet()) { it.title.trim().lowercase() }
+			tagRtl = when {
+				names.any { it in LTR_TAGS } -> false
+				"manga" in names || "манга" in names -> true
+				else -> null
+			}
+			visible = emptyList()
+			job?.cancel()
+			pendingMove = 0
+			stops = emptyList()
+			overview()
+			root.invalidate()
+		}
+
+		fun overview() {
+			dismiss()
+			index = 0
+			updatePositionButton()
+		}
+
+		private fun updatePositionButton() {
+			val scanning = visible.isEmpty() || job?.isActive == true
+			dock.position.text = root.resources.getString(
+				R.string.guided_position,
+				if (index > 0 && stops.isNotEmpty()) index.toString() else "–",
+				if (scanning) "–" else stops.size.toString(),
+			)
+			dock.position.alpha = if (scanning) 0.55f else 1f
+		}
+
+		private fun move(delta: Int) {
+			onStep()
+			if (job?.isActive == true || visible.isEmpty()) {
+				pendingMove = delta
+				return
+			}
+			pendingMove = 0
+			val next = index + delta
+			if (next == 0) return overview()
+			if (next !in 1..stops.size) {
+				overview()
+				entering = delta
+				enteredAt = SystemClock.uptimeMillis()
+				turn(delta)
+				return
+			}
+			val stop = stops[next - 1]
+			val page = stop.sources.first()
+			val room = availableRoom() ?: return
+			dismiss()
+			if (enlarge(stop.sources, stop.target, page, page.image.getCenter(), room, size())) {
+				index = next
+				updatePositionButton()
+			}
+		}
+
+		private fun availableRoom(): RectF? {
+			val density = root.resources.displayMetrics.density
+			return room()?.apply {
+				val dockTop = dock.root.y
+				if (dock.root.isVisible && dockTop > top + 120 * density) {
+					bottom = minOf(bottom, dockTop - 8 * density)
+				}
+			}?.takeIf { it.height() > 0 }
+		}
+
+		override fun onPreDraw(): Boolean {
+			val current = pages()
+			if (current == visible) return true
+			visible = current
+			job?.cancel()
+			pendingMove = 0
+			stops = emptyList()
+			job = scope.launch {
+				// Wait for page turns, pans and pinches to settle before reading the tiles.
+				delay(160)
+				val space = availableRoom() ?: return@launch
+				val reversed = mode == ReaderMode.REVERSED
+				val result = ArrayList<Stop>()
+				for (page in current.sortedBy { if (reversed) -it.bounds.left else it.bounds.left }) {
+					val sources = listOf(page)
+					val patch = RectF(page.bounds)
+					if (patch.width() < 50 || patch.height() < 30) continue
+					val resolution = if (patch.width() > patch.height()) 1200f else 760f
+					val scale = minOf(2f, resolution / patch.width(), 1620f / patch.height())
+					val w = ceil(patch.width() * scale).toInt()
+					val h = ceil(patch.height() * scale).toInt()
+					val pixels = sources.sample(patch, scale, w, h) ?: continue
+					// Black-and-white chapters are almost always manga; colour ones follow the page mode.
+					val colourful = (pixels.indices step 31).count {
+						val p = pixels[it]
+						val r = p shr 16 and 255; val g = p shr 8 and 255; val b = p and 255
+						maxOf(r, g, b) - minOf(r, g, b) > 48
+					} * 31 > pixels.size / 100
+					if (colourful) colourPages++ else greyPages++
+					val order = if (tagRtl ?: (reversed || greyPages > colourPages)) BubbleOrder.RTL else BubbleOrder.LTR
+					val bank = memory
+					val hits = withContext(worker) {
+						GuidedPage(pixels, w, h).scan(order, { it.width < w * .92 && it.height < 1200 }, bank) {
+							ensureActive()
+						}
+					}
+					for (hit in hits) {
+						val origin = RectF(patch).apply { offset(hit.x / scale, hit.y / scale) }
+						val target = Target(origin, hit.bubble, scale)
+						if (target.fit(space) >= 1.1f) result.add(Stop(sources, target))
+					}
+				}
+				stops = result
+				job = null
+				val queued = pendingMove
+				val entered = entering.takeIf { SystemClock.uptimeMillis() - enteredAt < 3000 && stops.isNotEmpty() } ?: 0
+				pendingMove = 0
+				entering = 0
+				overview()
+				if (queued != 0) {
+					move(queued)
+				} else if (entered != 0) {
+					if (entered < 0) index = stops.size + 1
+					move(entered)
+				}
+			}
+			overview()
+			return true
+		}
+	}
+
 	suspend fun show(rawX: Float, rawY: Float, showAt: Long, size: Int): Boolean {
-		val pages = reader.descendants.filterIsInstance<SubsamplingScaleImageView>()
-			.filter { it.isShown && it.isReady && it.getTag(R.id.tag_pdf_layer) == null }
-			.mapNotNull { it.visiblePage() }.toList()
+		val pages = pages()
 		val page = pages.firstOrNull { it.bounds.contains(rawX, rawY) } ?: return false
 		val center = page.image.getCenter()
 		// A webtoon balloon can straddle two image files. A two-page spread cannot.
@@ -56,15 +284,7 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 		for (source in sources) viewport.union(source.bounds)
 		if (viewport.width() < 50) return false
 		val density = root.resources.displayMetrics.density
-		val margin = 12 * density
-		val insets = ViewCompat.getRootWindowInsets(root)?.getInsets(
-			WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
-		) ?: return false
-		val room = RectF(
-			insets.left.toFloat(), insets.top.toFloat(),
-			(root.width - insets.right).toFloat(), (root.height - insets.bottom).toFloat(),
-		)
-		room.inset(margin, margin)
+		val room = room() ?: return false
 
 		var clipped = false
 		var hasInk = false
@@ -86,17 +306,7 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 			patch.intersect(viewport.left - pad, viewport.top - pad, viewport.right + pad, viewport.bottom + pad)
 			val w = ceil(patch.width() * scale).toInt()
 			val h = ceil(patch.height() * scale).toInt()
-			val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-			val pixels = IntArray(w * h)
-			try {
-				sources.draw(Canvas(bitmap), patch, scale, unfiltered = true)
-				bitmap.getPixels(pixels, 0, w, 0, 0, w, h)
-			} catch (_: IllegalArgumentException) {
-				// Hardware-only tiles cannot be sampled with a software canvas.
-				return null
-			} finally {
-				bitmap.recycle()
-			}
+			val pixels = sources.sample(patch, scale, w, h) ?: return null
 			val tapRadius = (24 * density * scale).roundToInt()
 			val detector = SpeechBubbleDetector(pixels, w, h)
 			detector.pageBounds = BubbleBounds(
@@ -116,13 +326,28 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 			return result?.let { Target(patch, it, scale) }
 		}
 
+		// Last resort: the Guided Reading scan of the whole view also finds balloons that touch a gutter or
+		// have no outline. Only the stop under the finger counts.
+		suspend fun guided(): Target? {
+			val scale = minOf(2f, (if (viewport.width() > viewport.height()) 1200f else 760f) / viewport.width(), 1620f / viewport.height())
+			val w = ceil(viewport.width() * scale).toInt()
+			val h = ceil(viewport.height() * scale).toInt()
+			val pixels = sources.sample(viewport, scale, w, h) ?: return null
+			val x = ((rawX - viewport.left) * scale).toInt()
+			val y = ((rawY - viewport.top) * scale).toInt()
+			val hit = withContext(Dispatchers.Default) {
+				GuidedPage(pixels, w, h).scan(BubbleOrder.LTR, { it.width < w * .92 && it.height < 1200 }, LetterBank())
+			}.firstOrNull { it.includes(x, y) } ?: return null
+			return Target(RectF(viewport).apply { offset(hit.x / scale, hit.y / scale) }, hit.bubble, scale)
+		}
+
 		val first = sample(0.33f, 760f, padEdges = true)
 		val found = first ?: when {
 			clipped -> sample(0.71f, 450f, wide = true)
 			retryDetail -> sample(0.25f, 1240f)
 			hasInk -> sample(0.19f, 1240f)
 			else -> null
-		} ?: return false
+		} ?: guided() ?: return false
 		// Centre the retry on the balloon so a hold near one end can still
 		// include the other. Small, complete first hits already have room.
 		val box = found.bubble.bounds
@@ -183,8 +408,7 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 			strokeJoin = Paint.Join.ROUND
 			strokeWidth = 3 * density * zoom
 		}
-		// A slow system animation may still be closing the previous bubble.
-		animation?.end()
+		dismiss()
 		val cover = object : View(root.context) {
 			override fun onDraw(canvas: Canvas) {
 				canvas.translate(crop.left - location[0], crop.top - location[1])
@@ -203,16 +427,16 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 		}
 		view.layout(x, y, x + ceil(w).toInt(), y + ceil(h).toInt())
 		root.overlay.add(view)
+		val motion = ValueAnimator.ofFloat(0f, 1f)
 		val positionCheck = ViewTreeObserver.OnPreDrawListener {
 			// If the page moves, there is no longer a valid position to return to.
 			if (!page.image.isShown || page.image.getCenter() != center || page.image.visiblePage() != page) {
-				dismiss(animate = false)
+				if (motion === animation) dismiss(animate = false) else motion.end()
 			}
 			true
 		}
 		root.viewTreeObserver.addOnPreDrawListener(positionCheck)
 		isEnabled = true
-		val motion = ValueAnimator.ofFloat(0f, 1f)
 		animation = motion
 		motion.duration = 150
 		motion.addUpdateListener {
@@ -223,11 +447,10 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 			view.translationY = (cy - y - h / 2) * remaining
 		}
 		motion.doOnEnd {
-			if (!isEnabled) {
+			if (motion !== animation) {
 				root.viewTreeObserver.removeOnPreDrawListener(positionCheck)
 				root.overlay.remove(view)
 				root.overlay.remove(cover)
-				animation = null
 			}
 		}
 		motion.start()
@@ -264,6 +487,7 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 
 	private data class Page(
 		val image: SubsamplingScaleImageView, val bounds: RectF, val left: Int, val top: Int, val scale: Float,
+		val imageScale: Float = image.scale,
 	)
 
 	private fun SubsamplingScaleImageView.visiblePage(): Page? {

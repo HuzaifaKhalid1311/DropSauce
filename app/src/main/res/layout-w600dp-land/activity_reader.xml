@@ -12,6 +12,10 @@
 		android:layout_height="match_parent"
 		tools:background="@color/grey" />
 
+	<include
+		android:id="@+id/guidedReading"
+		layout="@layout/view_guided_reading" />
+
 	<org.koitharu.kotatsu.core.ui.widgets.ZoomControl
 		android:id="@+id/zoomControl"
 		android:layout_width="wrap_content"
