@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### New
-- Hold to enlarge speech bubbles, connected groups and captions, even along panel edges
+- Hold speech bubbles or captions to enlarge them, with adjustable zoom in Reader settings
 
 ## 1.2.3 (2026-12-08)
 

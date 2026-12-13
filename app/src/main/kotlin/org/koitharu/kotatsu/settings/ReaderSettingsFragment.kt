@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dagger.hilt.android.AndroidEntryPoint
@@ -125,6 +126,7 @@ private fun ReaderScreen(
 	var readerZoomButtons by rememberBooleanPref(AppSettings.KEY_READER_ZOOM_BUTTONS, false)
 	var doubleTapFill by rememberBooleanPref(AppSettings.KEY_READER_DOUBLE_TAP_FILL, false)
 	var bubbleZoom by rememberBooleanPref(AppSettings.KEY_SPEECH_BUBBLE_ZOOM, true)
+	var bubbleSize by rememberIntPref(AppSettings.KEY_SPEECH_BUBBLE_SIZE, 1)
 	var webtoonZoom by rememberBooleanPref(AppSettings.KEY_WEBTOON_ZOOM, true)
 	var webtoonZoomOut by rememberIntPref(AppSettings.KEY_WEBTOON_ZOOM_OUT, 0)
 	var webtoonGaps by rememberBooleanPref(AppSettings.KEY_WEBTOON_GAPS, false)
@@ -252,16 +254,6 @@ private fun ReaderScreen(
 				}
 				item { pos ->
 					SwitchSettingsItem(
-						title = stringResource(R.string.speech_bubble_zoom),
-						subtitle = stringResource(R.string.bubble_zoom_summary),
-						checked = bubbleZoom,
-						onCheckedChange = { bubbleZoom = it },
-						icon = R.drawable.ic_speech_bubble,
-						shape = pos.shape,
-					)
-				}
-				item { pos ->
-					SwitchSettingsItem(
 						title = stringResource(R.string.reader_zoom_buttons),
 						subtitle = stringResource(R.string.reader_zoom_buttons_summary),
 						checked = readerZoomButtons,
@@ -306,6 +298,36 @@ private fun ReaderScreen(
 						icon = R.drawable.ic_move_horizontal,
 
 						shape = pos.shape,
+					)
+				}
+			}
+		}
+		item { Spacer(Modifier.height(8.dp).fillMaxWidth()) }
+		item {
+			SettingsGroup {
+				item { pos ->
+					SwitchSettingsItem(
+						title = stringResource(R.string.speech_bubble_zoom),
+						subtitle = stringResource(R.string.bubble_zoom_summary),
+						checked = bubbleZoom,
+						onCheckedChange = { bubbleZoom = it },
+						icon = R.drawable.ic_speech_bubble,
+						shape = pos.shape,
+					)
+				}
+				item { pos ->
+					val sizes = stringArrayResource(R.array.speech_bubble_sizes)
+					SliderSettingsItem(
+						title = stringResource(R.string.speech_bubble_size),
+						value = bubbleSize.coerceIn(sizes.indices),
+						valueFrom = 0,
+						valueTo = sizes.lastIndex,
+						stepSize = 1,
+						valueLabel = { sizes[it] },
+						onValueChange = { bubbleSize = it },
+						icon = R.drawable.ic_zoom_out_map,
+						shape = pos.shape,
+						enabled = bubbleZoom,
 					)
 				}
 			}

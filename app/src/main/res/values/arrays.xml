@@ -5,6 +5,11 @@
 		<item>@string/light</item>
 		<item>@string/dark</item>
 	</string-array>
+	<string-array name="speech_bubble_sizes" translatable="false">
+		<item>@string/bubble_size_small</item>
+		<item>@string/ui_scale_default</item>
+		<item>@string/bubble_size_large</item>
+	</string-array>
 	<string-array name="zoom_modes" translatable="false">
 		<item>@string/zoom_mode_fit_center</item>
 		<item>@string/zoom_mode_fit_height</item>

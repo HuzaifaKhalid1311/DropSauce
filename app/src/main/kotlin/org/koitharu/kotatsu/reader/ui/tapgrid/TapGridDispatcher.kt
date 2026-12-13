@@ -23,6 +23,7 @@ class TapGridDispatcher(
 	private var downX = 0f
 	private var downY = 0f
 	private var draggingBubble = false
+	private var dismissedBubble = false
 
 	init {
 		detector.setIsLongpressEnabled(true)
@@ -34,6 +35,8 @@ class TapGridDispatcher(
 		when (event.actionMasked) {
 			MotionEvent.ACTION_DOWN -> {
 				cancelHold()
+				// A tap just closes the previous bubble. A hold can still open another.
+				dismissedBubble = bubbleVisible
 				isDispatching = listener.onProcessTouch(event.rawX.toInt(), event.rawY.toInt())
 			}
 			MotionEvent.ACTION_MOVE -> if (holding && bubbleVisible) {
@@ -101,7 +104,7 @@ class TapGridDispatcher(
 	}
 
 	override fun onSingleTapConfirmed(event: MotionEvent): Boolean {
-		if (!isDispatching || holding) {
+		if (!isDispatching || holding || dismissedBubble) {
 			return true
 		}
 		if (listener.onContentTap(event.rawX, event.rawY)) {

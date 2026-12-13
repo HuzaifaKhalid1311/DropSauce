@@ -67,7 +67,7 @@ import javax.inject.Singleton
 import kotlin.coroutines.EmptyCoroutineContext
 
 @Singleton
-class AppSettings @Inject constructor(@ApplicationContext private val context: Context) {
+class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 
 	private val prefs = PreferenceManager.getDefaultSharedPreferences(context)
 	private val json = Json { ignoreUnknownKeys = true }
@@ -555,6 +555,9 @@ class AppSettings @Inject constructor(@ApplicationContext private val context: C
 
 	val isSpeechBubbleZoomEnabled: Boolean
 		get() = prefs.getBoolean(KEY_SPEECH_BUBBLE_ZOOM, true)
+
+	val speechBubbleSize: Int
+		get() = prefs.getInt(KEY_SPEECH_BUBBLE_SIZE, 1).coerceIn(0, 2)
 
 	val isReaderZoomButtonsEnabled: Boolean
 		get() = prefs.getBoolean(KEY_READER_ZOOM_BUTTONS, false)
@@ -1642,6 +1645,7 @@ class AppSettings @Inject constructor(@ApplicationContext private val context: C
 		const val KEY_READER_WIDE_SPLIT_MANUAL = "reader_wide_split_manual"
 		const val KEY_READER_DOUBLE_TAP_FILL = "reader_double_tap_fill"
 		const val KEY_SPEECH_BUBBLE_ZOOM = "speech_bubble_zoom_enabled"
+		const val KEY_SPEECH_BUBBLE_SIZE = "speech_bubble_size"
 		const val KEY_PROTECT_APP = "protect_app"
 		const val KEY_PROTECT_APP_TIMEOUT = "protect_app_timeout"
 		const val KEY_APP_PASSWORD = "app_password"

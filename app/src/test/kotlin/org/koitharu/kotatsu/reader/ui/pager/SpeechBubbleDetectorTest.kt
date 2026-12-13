@@ -229,6 +229,20 @@ class SpeechBubbleDetectorTest {
 	}
 
 	@Test
+	fun `bubble sizes keep short replies and joined dialogue inside the reader`() {
+		for ((width, height) in listOf(10f to 10f, 120f to 241f, 720f to 1060f)) {
+			val base = bubbleZoomFactor(width, height, 1200f, 2600f, joined = true)
+			val small = adjustBubbleZoom(base, 0)
+			val normal = adjustBubbleZoom(base, 1)
+			val large = adjustBubbleZoom(base, 2)
+			assertEquals(base, small, 0.001f)
+			assertEquals(base * 1.15f, normal, 0.001f)
+			assertEquals(base * 1.25f, large, 0.001f)
+			assertTrue(width * large <= 1200f * 0.9f && height * large <= 2600f * 0.9f)
+		}
+	}
+
+	@Test
 	fun `vertical lettering in a rectangular caption`() {
 		val box = checkNotNull(detect(137, 134) {
 			color = Color.BLACK
@@ -265,6 +279,55 @@ class SpeechBubbleDetectorTest {
 		assertNull(tap(94, 120, busy = true))
 		assertNull(tap(76, 120))
 		assertNull(tap(95, 53))
+	}
+
+	@Test
+	fun `holding blank paper above the lettering opens the same balloon`() {
+		fun tap(y: Int) = detect(140, y) {
+			color = Color.BLACK
+			drawOval(56, 45, 168, 150)
+			drawString("HELLO", 110, 115)
+			drawString("THERE!", 107, 138)
+		}
+		val text = checkNotNull(tap(110))
+		assertEquals(text.bounds, tap(62)?.bounds)
+		assertNull(tap(37))
+	}
+
+	@Test
+	fun `a tinted panel cannot borrow a white balloon's lettering`() {
+		fun tap(x: Int) = detect(x, 120) {
+			color = Color(205, 205, 205)
+			fillRect(50, 60, 180, 120)
+			color = Color.WHITE
+			fillOval(86, 80, 108, 80)
+			color = Color.BLACK
+			drawString("WELCOME", 94, 126)
+		}
+		assertNull(tap(71))
+		assertTrue(checkNotNull(tap(140)).bounds.width < 120)
+	}
+
+	@Test
+	fun `scattered marks in a panel are not sparse dialogue`() {
+		assertNull(detect(140, 120) {
+			color = Color.BLACK
+			drawOval(50, 40, 180, 160)
+			for (x in 92..182 step 30) {
+				for (y in 82..152 step 35) fillRect(x, y, 6, 6)
+			}
+		})
+	}
+
+	@Test
+	fun `short rows of punctuation still count as dialogue`() {
+		checkNotNull(detect(140, 98) {
+			color = Color.BLACK
+			drawOval(80, 60, 120, 120)
+			for (x in 117..157 step 20) {
+				for (y in listOf(95, 139)) fillRect(x, y, 6, 6)
+			}
+		})
 	}
 
 	@Test

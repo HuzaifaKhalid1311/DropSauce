@@ -37,15 +37,14 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 		dismiss()
 	}
 
-	fun dismiss(animate: Boolean = true): Boolean {
-		val motion = animation ?: return false
+	fun dismiss(animate: Boolean = true) {
+		val motion = animation ?: return
 		val wasOpen = isEnabled
 		isEnabled = false
 		if (animate && wasOpen) motion.reverse() else motion.end()
-		return wasOpen
 	}
 
-	suspend fun show(rawX: Float, rawY: Float, showAt: Long): Boolean {
+	suspend fun show(rawX: Float, rawY: Float, showAt: Long, size: Int): Boolean {
 		val pages = reader.descendants.filterIsInstance<SubsamplingScaleImageView>()
 			.filter { it.isShown && it.isReady && it.getTag(R.id.tag_pdf_layer) == null }
 			.mapNotNull { it.visiblePage() }.toList()
@@ -90,7 +89,7 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 			val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
 			val pixels = IntArray(w * h)
 			try {
-				sources.draw(Canvas(bitmap), patch, scale)
+				sources.draw(Canvas(bitmap), patch, scale, unfiltered = true)
 				bitmap.getPixels(pixels, 0, w, 0, 0, w, h)
 			} catch (_: IllegalArgumentException) {
 				// Hardware-only tiles cannot be sampled with a software canvas.
@@ -118,45 +117,48 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 		}
 
 		val first = sample(0.33f, 760f, padEdges = true)
-		// A divider can fit while the next body is cut off. Recenter on the group
-		// and keep the same pixel grid so thin dividers survive the wider look.
-		val retry = when {
-			clipped && first != null -> {
-				val box = first.bubble.bounds
-				sample(
-					0.42f, 760f, padEdges = true,
-					centerX = first.patch.left + (box.left + box.right) / (2 * first.scale),
-					centerY = first.patch.top + (box.top + box.bottom) / (2 * first.scale),
-				)
-			}
+		val found = first ?: when {
 			clipped -> sample(0.71f, 450f, wide = true)
 			retryDetail -> sample(0.25f, 1240f)
-			first == null && hasInk -> sample(0.19f, 1240f)
+			hasInk -> sample(0.19f, 1240f)
 			else -> null
-		}
-		val target = retry?.takeIf { first == null || it.bubble.bodies > first.bubble.bodies } ?: first ?: return false
+		} ?: return false
+		// Centre the retry on the balloon so a hold near one end can still
+		// include the other. Small, complete first hits already have room.
+		val box = found.bubble.bounds
+		val target = if (first == null || clipped || retryDetail ||
+			maxOf(box.width, box.height) >= viewport.width() * found.scale * 0.33f
+		) {
+			sample(
+				0.42f, 760f, padEdges = true,
+				centerX = found.patch.left + (box.left + box.right) / (2 * found.scale),
+				centerY = found.patch.top + (box.top + box.bottom) / (2 * found.scale),
+			)?.takeIf { it.bubble.bodies >= found.bubble.bodies && it.fit(room) >= 1.1f } ?: found
+		} else found
 		// Count detection time toward the hold. A slow result can open immediately.
 		delay(showAt - SystemClock.uptimeMillis())
 		return page.image.isShown && page.image.getCenter() == center && page.image.visiblePage() == page &&
-			enlarge(sources, target, page, center, room)
+			enlarge(sources, target, page, center, room, size)
 	}
 
-	private class Target(val patch: RectF, val bubble: DetectedBubble, val scale: Float)
-
-	private fun enlarge(pages: List<Page>, target: Target, page: Page, center: PointF?, room: RectF): Boolean {
-		val density = root.resources.displayMetrics.density
-		fun fit(bubble: DetectedBubble) = bubbleZoomFactor(
-			bubble.bounds.width / target.scale, bubble.bounds.height / target.scale,
+	private class Target(val patch: RectF, val bubble: DetectedBubble, val scale: Float) {
+		fun fit(room: RectF, bubble: DetectedBubble = this.bubble) = bubbleZoomFactor(
+			bubble.bounds.width / scale, bubble.bounds.height / scale,
 			room.width(), room.height(), bubble.joined,
 		)
+	}
+
+	private fun enlarge(pages: List<Page>, target: Target, page: Page, center: PointF?, room: RectF, size: Int): Boolean {
+		val density = root.resources.displayMetrics.density
 		// If the page is already zoomed in too far to enlarge both, keep the held one usable.
 		var bubble = target.bubble
-		var zoom = fit(bubble)
+		var zoom = target.fit(room)
 		if (zoom < 1.1f) {
 			bubble = bubble.single ?: return false
-			zoom = fit(bubble)
+			zoom = target.fit(room, bubble)
 			if (zoom < 1.1f) return false
 		}
+		zoom = adjustBubbleZoom(zoom, size)
 		val box = bubble.bounds
 		val crop = RectF(
 			target.patch.left + box.left / target.scale, target.patch.top + box.top / target.scale,
@@ -176,10 +178,13 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 		// that bubble with its own paper colour, underneath the moving close-up.
 		val paper = Paint(Paint.ANTI_ALIAS_FLAG).apply {
 			color = bubble.paperColor
+			colorFilter = page.image.colorFilter
 			style = Paint.Style.FILL_AND_STROKE
 			strokeJoin = Paint.Join.ROUND
 			strokeWidth = 3 * density * zoom
 		}
+		// A slow system animation may still be closing the previous bubble.
+		animation?.end()
 		val cover = object : View(root.context) {
 			override fun onDraw(canvas: Canvas) {
 				canvas.translate(crop.left - location[0], crop.top - location[1])
@@ -283,7 +288,7 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 		return Page(this, bounds, location[0], location[1], factor)
 	}
 
-	private fun List<Page>.draw(canvas: Canvas, crop: RectF, zoom: Float) {
+	private fun List<Page>.draw(canvas: Canvas, crop: RectF, zoom: Float, unfiltered: Boolean = false) {
 		canvas.scale(zoom, zoom)
 		canvas.translate(-crop.left, -crop.top)
 		for (page in this) {
@@ -292,7 +297,18 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 				clipRect(page.bounds)
 				translate(page.left.toFloat(), page.top.toFloat())
 				scale(page.scale, page.scale)
-				page.image.draw(this)
+				// Sample the original ink even when the reader dims or inverts the page.
+				val filter = page.image.colorFilter
+				if (unfiltered && filter != null) {
+					page.image.colorFilter = null
+					try {
+						page.image.draw(this)
+					} finally {
+						page.image.colorFilter = filter
+					}
+				} else {
+					page.image.draw(this)
+				}
 			}
 		}
 	}

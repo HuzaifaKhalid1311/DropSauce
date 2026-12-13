@@ -1070,6 +1070,9 @@
     <string name="double_tap_zoom_standard">Standard</string>
     <string name="double_tap_zoom_fill">Fill screen</string>
     <string name="speech_bubble_zoom">Speech bubble zoom</string>
+    <string name="speech_bubble_size">Bubble size</string>
+    <string name="bubble_size_small">Small</string>
+    <string name="bubble_size_large">Large</string>
     <string name="bubble_zoom_summary">Hold a speech bubble to enlarge it. Replaces long tap actions.</string>
     <string name="bubble_zoom_grid_explanation">Turn off %1$s to use long tap actions again. Your saved actions will be restored.</string>
     <string name="rotate_wide_pages">Fit wide pages</string>
