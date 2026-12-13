@@ -78,24 +78,41 @@ internal class SpeechBubbleDetector(private val pixels: IntArray, private val wi
 			}
 		if (!hasInk) return null
 		val paper = peak * 8 + 4
+		val paperColor = colors[peak]
 		queue = IntArray(pixels.size)
 		for (i in pixels.indices) {
 			val color = pixels[i]
-			pixels[i] = if (color ushr 24 < 224) 256 else abs(lightness(color) - paper)
+			val delta = abs(lightness(color) - paper)
+			if (wide) queue[i] = color
+			// Only stop at abrupt colour changes. Tinted paper often fades
+			// to white over several pixels within the same balloon.
+			pixels[i] = when {
+				color ushr 24 < 224 -> 256
+				wide && delta <= 22 && color != paperColor && colorDistance(color, paperColor) > 36 &&
+					(i >= width && colorDistance(color, queue[i - width]) > 12 ||
+						i + width < width * height && colorDistance(color, pixels[i + width]) > 12 ||
+						i % width > 0 && colorDistance(color, queue[i - 1]) > 12 ||
+						i % width + 1 < width && colorDistance(color, pixels[i + 1]) > 12) -> 43
+				else -> delta
+			}
 		}
 
 		// Separate dark paper from black borders, but let pale gradients fade into white.
 		val contrast = minOf(paper, 255 - paper)
 		val tolerance = if (contrast in 18..44 && paper < 236) contrast - 6 else if (wide) 22 else 32
 		// Sealing a downsampled grey scan also seals the spaces between letters.
-		if (wide && paper >= 236) closeGutters(x, y)
+		if (wide && (paper >= 236 || paper <= 20)) closeGutters(x, y)
 		if (wide && !isTonedPaper(paper)) sealGaps(tolerance)
 		// Allow up to 8dp beyond the rim on plain margins. Artwork keeps its normal gestures.
 		val slop = if ((histogram[peak] + adjacent) * 4 >= samples * 3) minOf(tapRadius / 3, FRAME_MARGIN) else 0
 		val (region, distance) = findPaper(x, y, tolerance, slop, wide) ?: return null
+		if (wide && cutByPatch(region)) {
+			clipped = true
+			return null
+		}
 		val area = if (fits(region)) region else heldBody(region, x, y) ?: return null
 		val small = minOf(area.width, area.height) <= 2 * tapRadius && maxOf(area.width, area.height) <= 4 * tapRadius
-		val bubble = detect(area, frameFor(area), tolerance, colors[peak], x, y, small, distance <= slop)
+		val bubble = detect(area, frameFor(area), tolerance, paperColor, x, y, small, distance <= slop)
 		// A failed fill against the transparent page margin can still need the wider gutter check.
 		if (bubble == null && (area.left == 1 || area.top == 1 || area.right == width - 1 || area.bottom == height - 1)) {
 			clipped = true
@@ -106,11 +123,19 @@ internal class SpeechBubbleDetector(private val pixels: IntArray, private val wi
 		while (next < neighbors.size) {
 			val other = neighbor(neighbors[next++], tolerance) ?: continue
 			val frame = frameFor(other.union(group.bounds))
-			val joined = detect(other, frame, tolerance, colors[peak], first = group)
+			val joined = detect(other, frame, tolerance, paperColor, first = group)
 			if (joined == null) restore(frame, GAP) else group = joined
 		}
 		return group
 	}
+
+	// Wide probes seal the outermost pixels. Only a real page edge may
+	// serve as the missing wall of a balloon.
+	var pageBounds = BubbleBounds(0, 0, width, height)
+
+	private fun cutByPatch(box: BubbleBounds): Boolean =
+		box.left <= 1 && pageBounds.left < 0 || box.top <= 1 && pageBounds.top < 0 ||
+			box.right >= width - 1 && pageBounds.right > width || box.bottom >= height - 1 && pageBounds.bottom > height
 
 	private fun frameFor(area: BubbleBounds): BubbleBounds {
 		// Give a tapered pointer room to continue after its white centre disappears.
@@ -143,6 +168,8 @@ internal class SpeechBubbleDetector(private val pixels: IntArray, private val wi
 		var ink = 0
 		var bold = 0
 		var largest = 0
+		var junk = 0
+		var totalInk = 0
 		var sumX = 0
 		var sumY = 0
 		var perimeter = 0
@@ -161,11 +188,16 @@ internal class SpeechBubbleDetector(private val pixels: IntArray, private val wi
 				if (value == SHADE || value in 16..tolerance) shaded++
 				if (value <= inkThreshold) continue
 				val mark = fill(i, area, INK) { it in inkThreshold + 1..256 }
+				totalInk += count
+				if (count < 3 || strong < 2 || strong * 6 < count) continue
+				if (mark.width > 100 || mark.height > 100 || mark.width * mark.height > count * 9) {
+					junk += count
+					for (j in 0 until count) pixels[queue[j]] = FAINT
+					continue
+				}
 				ink += count
 				bold += strong
 				largest = maxOf(largest, count)
-				if (count < 3 || strong < 2 || strong * 6 < count) continue
-				if (mark.width > 100 || mark.height > 100 || mark.width * mark.height > count * 9) continue
 				marks.add(mark)
 				if (marks.size > 500) return null
 			}
@@ -173,7 +205,8 @@ internal class SpeechBubbleDetector(private val pixels: IntArray, private val wi
 
 		// Judge all the lettering together. A short reply can share its balloon with
 		// a longer paragraph, and the tail can skew the bounding box considerably.
-		if (marks.isEmpty() || ink * 100 < size || ink * 5 > size * 2 || bold * 3 < ink) return null
+		if (marks.isEmpty() || ink * 100 < size || totalInk * 5 > size * 2 || bold * 3 < ink) return null
+		if (junk > ink || marks.size < 10 && (totalInk - ink) * 3 > ink) return null
 		if (first == null && !small && marks.none { it.distance(x, y) <= 24 }) return null
 		val text = marks.reduce(BubbleBounds::union)
 		val offset = maxOf(
@@ -191,7 +224,7 @@ internal class SpeechBubbleDetector(private val pixels: IntArray, private val wi
 		val boxArea = area.width * area.height
 		val n = marks.size
 		val textArea = text.width * text.height
-		val faint = bold * 5 < ink * 3
+		val faint = bold * 5 < totalInk * 3
 		// A dense block of dialogue can have just one pixel of margin on the wide retry.
 		if (padding < 1 || padding == 1 && (n < 20 || faint)) return null
 		// Long pointers skew the box area. Dense lettering still identifies the body.
@@ -206,8 +239,9 @@ internal class SpeechBubbleDetector(private val pixels: IntArray, private val wi
 		val aligned = alignment(marks)
 		// A shaded face can look like paper with a few aligned marks. Require
 		// stronger evidence of type on textured surfaces and irregular outlines.
-		val textured = shaded * 4 > size - ink || shaded * 5 > size - ink && faint
-		if (textured && n < 10 || (textured || complexity > 28) && aligned * 5 < n * 4) return null
+		val textured = shaded * 4 > size - totalInk || shaded * 5 > size - totalInk && faint
+		if (textured && (n < 10 || aligned * 5 < n * 4)) return null
+		if (complexity > 28 && aligned * 5 < n * (if (n >= 20) 3 else 4)) return null
 		if (n < 10 && offset > 10 && padding * 4 < letterSize) return null
 
 		// A tiny word or one complex character can be a single connected shape.
@@ -224,7 +258,7 @@ internal class SpeechBubbleDetector(private val pixels: IntArray, private val wi
 			val compact = offset <= 15 && n >= 2 && aligned == n && ink * 3 >= textArea
 			if (!compact && !hasStrokes(text) && marks.none { hasStrokes(it) }) return null
 		} else {
-			if (aligned * 2 < n && padding < 6) return null
+			if (aligned * 2 < n && (padding < 6 || n >= 10)) return null
 			// At page scale a word can fuse into one mark while punctuation stays separate.
 			if (largest * 3 > ink * 2) {
 				if (offset > 16 || complexity > 26 || padding < 6 ||
@@ -292,7 +326,8 @@ internal class SpeechBubbleDetector(private val pixels: IntArray, private val wi
 		) {
 			val boxArea = other.width * other.height
 			if (count * 5 >= boxArea * 2) {
-				if (other.left > 0 && other.top > 0 && other.right < width && other.bottom < height) return other
+				if (other.left > 0 && other.top > 0 && other.right < width && other.bottom < height &&
+					!cutByPatch(other)) return other
 				clipped = true
 			} else if (side >= 32 && count * 3 >= boxArea) retryDetail = true
 		}
@@ -357,7 +392,7 @@ internal class SpeechBubbleDetector(private val pixels: IntArray, private val wi
 		scan(start, width, 1, height - y, x, width - x)
 	}
 
-	// Only on the wider retry, close single-pixel breaks in downsampled lines.
+	// Only on the wider retry, close small breaks in downsampled lines.
 	// A balloon can also end flush with the page. Ignore the outermost row and
 	// column here, then reject any fill that swallowed most of the sample.
 	private fun sealGaps(tolerance: Int) {
@@ -369,7 +404,19 @@ internal class SpeechBubbleDetector(private val pixels: IntArray, private val wi
 		}
 		for (i in width + 1 until pixels.size - width - 1) {
 			if (pixels[i] > tolerance) continue
-			if (pixels[i - 1] > tolerance && pixels[i + 1] > tolerance ||
+			// Bridge two missing pixels only along a continuing stroke.
+			if (pixels[i - 1] > 64 && i % width in 2 until width - 3 && pixels[i - 2] > 64 &&
+				pixels[i + 1] in 0..tolerance && pixels[i + 2] > 64 && pixels[i + 3] > 64
+			) {
+				pixels[i] = GAP
+				pixels[i + 1] = GAP
+			} else if (i >= 2 * width && i < (height - 3) * width && pixels[i - width] > 64 &&
+				pixels[i - 2 * width] > 64 && pixels[i + width] in 0..tolerance &&
+				pixels[i + 2 * width] > 64 && pixels[i + 3 * width] > 64
+			) {
+				pixels[i] = GAP
+				pixels[i + width] = GAP
+			} else if (pixels[i - 1] > tolerance && pixels[i + 1] > tolerance ||
 				pixels[i - width] > tolerance && pixels[i + width] > tolerance ||
 				pixels[i - width - 1] > tolerance && pixels[i + width + 1] > tolerance ||
 				pixels[i - width + 1] > tolerance && pixels[i + width - 1] > tolerance
@@ -409,10 +456,10 @@ internal class SpeechBubbleDetector(private val pixels: IntArray, private val wi
 				val b = marks[j]
 				val h = minOf(a.height, b.height)
 				val w = minOf(a.width, b.width)
-				val row = h >= 3 && abs(a.top + a.bottom - b.top - b.bottom) <= h &&
-					maxOf(a.height, b.height) <= h * 2
-				val column = w >= 3 && abs(a.left + a.right - b.left - b.right) <= w &&
-					maxOf(a.width, b.width) <= w * 2
+				val row = h >= 3 && maxOf(a.left - b.right, b.left - a.right) in -3..h * 2 &&
+					abs(a.top + a.bottom - b.top - b.bottom) <= h && maxOf(a.height, b.height) <= h * 2
+				val column = w >= 3 && maxOf(a.top - b.bottom, b.top - a.bottom) in -3..w * 2 &&
+					abs(a.left + a.right - b.left - b.right) <= w && maxOf(a.width, b.width) <= w * 2
 				if (row || column) {
 					aligned++
 					break
@@ -682,11 +729,18 @@ internal class SpeechBubbleDetector(private val pixels: IntArray, private val wi
 		queue[count++] = i
 	}
 
+	private fun colorDistance(a: Int, b: Int) = maxOf(
+		abs((a shr 16 and 255) - (b shr 16 and 255)),
+		abs((a shr 8 and 255) - (b shr 8 and 255)),
+		abs((a and 255) - (b and 255)),
+	)
+
 	private fun isTonedPaper(lightness: Int) = lightness in 150..223
 
 	// Pale coloured paper often fades to white. Give the brightest channel some
 	// weight there so both ends of the gradient read as the same background.
 	private fun lightness(color: Int): Int {
+		if (color and 0xffffff == 0xffffff) return 255
 		val r = color shr 16 and 255
 		val g = color shr 8 and 255
 		val b = color and 255

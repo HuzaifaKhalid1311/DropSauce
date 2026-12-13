@@ -491,6 +491,58 @@ class SpeechBubbleDetectorTest {
 		}
 	}
 
+	@Test
+	fun `the wide retry only seals real page edges`() {
+		val page = drawPage {
+			color = Color.BLACK
+			drawOval(184, 65, 112, 108)
+			drawString("WAIT!", 209, 124)
+		}
+		fun detector() = SpeechBubbleDetector(page.getRGB(0, 0, 280, 240, null, 0, 280), 280, 240)
+		assertTrue(checkNotNull(detector().find(233, 121, wide = true)).bounds.right >= 278)
+		val cropped = detector().apply { pageBounds = BubbleBounds(0, 0, 400, 240) }
+		assertNull(cropped.find(233, 121, wide = true))
+		assertTrue(cropped.clipped)
+	}
+
+	@Test
+	fun `a break in a straight rim closes without including the sound effect`() {
+		val result = checkNotNull(detect(110, 120, wide = true) {
+			color = Color.BLACK
+			drawRect(44, 80, 132, 73)
+			drawString("REALLY?", 72, 122)
+			drawString("BOOM", 196, 116)
+			color = Color.WHITE
+			fillRect(174, 98, 5, 2)
+		})
+		assertTrue(result.bounds.right in 175..179)
+	}
+
+	@Test
+	fun `a balloon on a pale sky keeps its shape through a missing section of rim`() {
+		val result = checkNotNull(detect(136, 118, wide = true) {
+			color = Color(255, 215, 205)
+			fillRect(0, 0, 280, 240)
+			color = Color.WHITE
+			fillOval(62, 80, 150, 76)
+			color = Color.BLACK
+			drawString("WELCOME", 92, 124)
+		})
+		assertTrue("${result.bounds}", result.bounds.left in 59..65 && result.bounds.right in 209..215)
+	}
+
+	@Test
+	fun `dark captions can open into a black gutter`() {
+		val box = checkNotNull(detect(172, 118, wide = true) {
+			color = Color.BLACK
+			fillRect(216, 0, 64, 240)
+			fillRect(94, 76, 128, 80)
+			color = Color.WHITE
+			drawString("HELLO", 128, 121)
+		})
+		assertTrue("${box.bounds}", box.bounds.right in 214..218)
+	}
+
 	private fun detect(
 		x: Int, y: Int, wide: Boolean = false, tapRadius: Int = 24, draw: Graphics2D.() -> Unit,
 	): DetectedBubble? {

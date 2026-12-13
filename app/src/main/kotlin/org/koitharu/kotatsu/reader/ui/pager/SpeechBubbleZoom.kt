@@ -100,6 +100,10 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 			}
 			val tapRadius = (24 * density * scale).roundToInt()
 			val detector = SpeechBubbleDetector(pixels, w, h)
+			detector.pageBounds = BubbleBounds(
+				((viewport.left - patch.left) * scale).roundToInt(), ((viewport.top - patch.top) * scale).roundToInt(),
+				((viewport.right - patch.left) * scale).roundToInt(), ((viewport.bottom - patch.top) * scale).roundToInt(),
+			)
 			val result = withContext(Dispatchers.Default) {
 				val x = ((rawX - patch.left) * scale).toInt()
 				val y = ((rawY - patch.top) * scale).toInt()
