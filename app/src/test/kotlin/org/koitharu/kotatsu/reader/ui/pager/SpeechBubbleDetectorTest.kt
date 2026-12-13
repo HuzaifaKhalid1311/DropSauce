@@ -426,6 +426,30 @@ class SpeechBubbleDetectorTest {
 	}
 
 	@Test
+	fun `holding either section of a stepped caption closes the offset opening at the gutter`() {
+		// Chapter 278, image 7. From the longer text block the first ledge is solid.
+		val image = drawPage {
+			color = Color.BLACK
+			stroke = BasicStroke(2f)
+			drawPolyline(
+				intArrayOf(0, 90, 90, 132, 132, 216, 216, 155, 155, 280),
+				intArrayOf(177, 177, 88, 88, 20, 20, 148, 148, 177, 177), 10,
+			)
+			drawString("WE", 160, 59)
+			drawString("MET", 155, 84)
+			drawString("THEN", 149, 109)
+			drawString("AND", 103, 123)
+			drawString("RAN", 103, 149)
+			drawLine(0, 198, 280, 198)
+		}
+		for ((x, y) in listOf(172 to 55, 185 to 82, 118 to 142)) {
+			val pixels = image.getRGB(0, 0, 280, 240, null, 0, 280)
+			val box = checkNotNull(SpeechBubbleDetector(pixels, 280, 240).find(x, y, wide = true)) { "$x,$y" }.bounds
+			assertTrue("$box", box.left in 87..91 && box.top in 17..21 && box.right in 216..219 && box.bottom in 176..180)
+		}
+	}
+
+	@Test
 	fun `an open balloon stops at the panel edge without absorbing the gutter`() {
 		for (mirror in listOf(false, true)) {
 			val b = checkNotNull(detect(if (mirror) 105 else 175, 120, wide = true) {

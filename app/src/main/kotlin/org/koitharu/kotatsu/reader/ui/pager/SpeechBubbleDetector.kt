@@ -305,6 +305,11 @@ internal class SpeechBubbleDetector(private val pixels: IntArray, private val wi
 	private fun closeGutters(x: Int, y: Int) {
 		fun scan(start: Int, step: Int, across: Int, distance: Int, before: Int, after: Int) {
 			if (before < 12 || after < 12) return
+			// A stepped caption can have a solid ledge directly under the hold.
+			// Defer drawing it so it can't hide a wider panel edge one row farther out.
+			var ledge = -1
+			var left = 0
+			var right = 0
 			for (d in 8 until distance - 2) {
 				val p = start + d * step
 				if (pixels[p] > 16 || pixels[p + step] > 16) continue
@@ -324,9 +329,26 @@ internal class SpeechBubbleDetector(private val pixels: IntArray, private val wi
 				if (a < 0) continue
 				val b = end(across, after)
 				if (b < 0 || a + b < 36) continue
-				for (i in -a..b) pixels[p + i * across] = 256
-				break
+				if (ledge >= 0 && a + b < 2 * (left + right)) continue
+				// Only extend the search past a solid line for a real opening between anchors.
+				var gap = 0
+				for (i in -a..b) {
+					val q = p + i * across
+					if (pixels[q - step] > 64 || pixels[q - 2 * step] > 64) gap = 0
+					else if (++gap >= 8) break
+				}
+				if (gap >= 8) {
+					for (i in -a..b) pixels[p + i * across] = 256
+					break
+				}
+				if (ledge < 0) {
+					ledge = p
+					left = a
+					right = b
+					if (a + b >= minOf(240, before) / 2 + minOf(240, after) / 2) break
+				}
 			}
+			if (ledge >= 0) for (i in -left..right) pixels[ledge + i * across] = 256
 		}
 		val start = y * width + x
 		scan(start, -1, width, x, y, height - y)
