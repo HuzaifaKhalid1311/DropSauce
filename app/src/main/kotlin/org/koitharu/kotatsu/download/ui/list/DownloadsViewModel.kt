@@ -323,13 +323,17 @@ class DownloadsViewModel @Inject constructor(
 
 	private fun observeChapters(manga: Manga, workId: UUID): StateFlow<List<DownloadChapter>?> = flow {
 		val chapterIds = workScheduler.getTask(workId)?.chaptersIds
-		val chapters = (tryLoad(manga) ?: manga).chapters ?: return@flow
+		val savedInitial = localMangaRepository.findSavedManga(manga)?.manga
+		var chapters = manga.chapters?.takeIf { it.isNotEmpty() } ?: savedInitial?.chapters
 
-		suspend fun mapChapters(): List<DownloadChapter> {
-			val size = chapterIds?.size ?: chapters.size
-			val localChapters =
-				localMangaRepository.findSavedManga(manga)?.manga?.chapters?.mapToSet { it.id }.orEmpty()
-			return chapters.mapNotNullTo(ArrayList(size)) {
+		suspend fun mapChapters(
+			sourceChapters: List<org.koitharu.kotatsu.parsers.model.MangaChapter>,
+			savedManga: Manga? = null,
+		): List<DownloadChapter> {
+			val size = chapterIds?.size ?: sourceChapters.size
+			val localChapters = (savedManga ?: localMangaRepository.findSavedManga(manga)?.manga)
+				?.chapters?.mapToSet { it.id }.orEmpty()
+			return sourceChapters.mapNotNullTo(ArrayList(size)) {
 				if (chapterIds == null || it.id in chapterIds) {
 					DownloadChapter(
 						number = it.numberString(),
@@ -341,10 +345,26 @@ class DownloadsViewModel @Inject constructor(
 				}
 			}
 		}
-		emit(mapChapters())
+
+		// Emit locally cached chapters right away so the expand arrow appears immediately
+		// instead of waiting on a remote network fetch.
+		if (!chapters.isNullOrEmpty()) {
+			emit(mapChapters(chapters, savedInitial))
+		}
+		val needsRemote = chapters.isNullOrEmpty() || (
+			chapterIds != null && chapterIds.any { reqId -> chapters.none { it.id == reqId } }
+		)
+		if (needsRemote) {
+			val remoteChapters = tryLoad(manga)?.chapters
+			if (!remoteChapters.isNullOrEmpty()) {
+				chapters = remoteChapters
+				emit(mapChapters(remoteChapters))
+			}
+		}
+		val resolvedChapters = chapters ?: return@flow
 		localStorageChanges.collect {
 			if (it?.manga?.id == manga.id) {
-				emit(mapChapters())
+				emit(mapChapters(resolvedChapters))
 			}
 		}
 	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, null)

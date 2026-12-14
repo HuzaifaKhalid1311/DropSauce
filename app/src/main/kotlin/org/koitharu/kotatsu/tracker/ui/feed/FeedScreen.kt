@@ -25,7 +25,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -109,6 +111,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp as lerpFloat
 import androidx.lifecycle.Lifecycle
@@ -226,22 +230,45 @@ fun FeedScreen(
 	val isSelecting = selectedIds.isNotEmpty()
 	val isTrackerRunning = workState.isRunning
 	var isFastScrolling by remember { mutableStateOf(false) }
+	var isSwipingRow by remember { mutableStateOf(false) }
 	var viewportHeightPx by remember { mutableIntStateOf(0) }
 
-	// Prevent PullToRefreshBox from pulling while selecting, fast-scrolling, or while the top bar is still collapsed.
-	val blockRefreshConnection = remember(host, isSelecting, isFastScrolling) {
+	// If a slightly diagonal row swipe nudged pull-to-refresh before horizontal lock kicked in,
+	// immediately snap the pull indicator back so lifting the finger can't trigger a refresh.
+	LaunchedEffect(isSwipingRow) {
+		if (isSwipingRow && !isTrackerRunning && pullRefreshState.distanceFraction > 0f) {
+			pullRefreshState.snapTo(0f)
+		}
+	}
+
+	// Prevent PullToRefreshBox from pulling while selecting, fast-scrolling, swiping a row, or while the top bar is still collapsed.
+	val blockRefreshConnection = remember(host, isSelecting, isFastScrolling, isSwipingRow) {
 		object : NestedScrollConnection {
+			override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+				if (isSwipingRow && source == NestedScrollSource.UserInput) {
+					return Offset(0f, available.y)
+				}
+				return Offset.Zero
+			}
+
 			override fun onPostScroll(
 				consumed: Offset,
 				available: Offset,
 				source: NestedScrollSource,
 			): Offset {
 				if (source == NestedScrollSource.UserInput && available.y > 0f) {
-					if (isSelecting || isFastScrolling || !host.isAppBarFullyExpanded()) {
+					if (isSelecting || isFastScrolling || isSwipingRow || !host.isAppBarFullyExpanded()) {
 						return Offset(0f, available.y)
 					}
 				}
 				return Offset.Zero
+			}
+
+			override suspend fun onPreFling(available: Velocity): Velocity {
+				if (isSwipingRow) {
+					return available
+				}
+				return Velocity.Zero
 			}
 		}
 	}
@@ -375,6 +402,7 @@ fun FeedScreen(
 								bottomGap = bottomGap,
 								isSelecting = isSelecting,
 								isSwipeEnabled = isSwipeEnabled && !isSelecting,
+								onSwipeDraggingChanged = { isSwipingRow = it },
 								undoEpoch = undoEpoch,
 								imageLoader = imageLoader,
 								actions = actions,
@@ -662,6 +690,7 @@ private fun FeedEntryRow(
 	bottomGap: Dp,
 	isSelecting: Boolean,
 	isSwipeEnabled: Boolean,
+	onSwipeDraggingChanged: (Boolean) -> Unit,
 	undoEpoch: Int,
 	imageLoader: ImageLoader,
 	actions: FeedActions,
@@ -675,6 +704,7 @@ private fun FeedEntryRow(
 	val scope = rememberCoroutineScope()
 	val currentItem by rememberUpdatedState(item)
 	val currentActions by rememberUpdatedState(actions)
+	val currentOnSwipeDraggingChanged by rememberUpdatedState(onSwipeDraggingChanged)
 
 	val errorDotColor = remember(context, LocalConfiguration.current.uiMode) {
 		Color(context.getThemeColor(appcompatR.attr.colorError))
@@ -712,6 +742,14 @@ private fun FeedEntryRow(
 			if (isDismissed || rawDragX.value != 0f) {
 				isDismissed = false
 				rawDragX.animateTo(0f, swipeSettleSpec)
+			}
+		}
+	}
+
+	DisposableEffect(Unit) {
+		onDispose {
+			if (isDraggingSwipe) {
+				currentOnSwipeDraggingChanged(false)
 			}
 		}
 	}
@@ -899,36 +937,81 @@ private fun FeedEntryRow(
 				if (isSwipeEnabled) {
 					Modifier.pointerInput(Unit) {
 						val velocityTracker = VelocityTracker()
-						detectHorizontalDragGestures(
-							onDragStart = {
-								if (isDismissed) return@detectHorizontalDragGestures
-								velocityTracker.resetTracking()
-								wasUnreadAtDragStart = currentItem.isNew
-								confirmHapticFired = false
-								rejectHapticFired = false
-								isDraggingSwipe = true
-								scope.launch {
-									badgePop.snapTo(0f)
-									rejectShake.snapTo(0f)
+						val touchSlop = viewConfiguration.touchSlop
+						awaitEachGesture {
+							val down = awaitFirstDown(requireUnconsumed = false)
+							if (isDismissed) return@awaitEachGesture
+							var totalDx = 0f
+							var totalDy = 0f
+							var lockedHorizontal = false
+							var cancelled = false
+							var lastPos = down.position
+							while (true) {
+								val event = awaitPointerEvent()
+								val change = event.changes.firstOrNull { it.id == down.id } ?: run {
+									cancelled = true
+									break
 								}
-							},
-							onHorizontalDrag = { change, dragAmount ->
-								if (isDismissed) return@detectHorizontalDragGestures
-								change.consume()
-								velocityTracker.addPosition(change.uptimeMillis, change.position)
-								scope.launch {
-									rawDragX.snapTo(rawDragX.value + dragAmount)
+								if (!change.pressed) {
+									break
 								}
-							},
-							onDragCancel = {
+								val step = change.position - lastPos
+								lastPos = change.position
+								totalDx += step.x
+								totalDy += step.y
+								val absX = abs(totalDx)
+								val absY = abs(totalDy)
+								if (absX >= touchSlop * 0.6f && absX > absY * 1.15f) {
+									lockedHorizontal = true
+									change.consume()
+									velocityTracker.resetTracking()
+									velocityTracker.addPosition(change.uptimeMillis, change.position)
+									wasUnreadAtDragStart = currentItem.isNew
+									confirmHapticFired = false
+									rejectHapticFired = false
+									isDraggingSwipe = true
+									currentOnSwipeDraggingChanged(true)
+									scope.launch {
+										badgePop.snapTo(0f)
+										rejectShake.snapTo(0f)
+										rawDragX.snapTo(rawDragX.value + totalDx)
+									}
+									break
+								} else if (absY >= touchSlop && absY >= absX) {
+									// Vertical scroll won: hand off cleanly to LazyColumn.
+									return@awaitEachGesture
+								}
+							}
+							if (!lockedHorizontal) return@awaitEachGesture
+							try {
+								while (true) {
+									val event = awaitPointerEvent()
+									val change = event.changes.firstOrNull { it.id == down.id } ?: run {
+										cancelled = true
+										break
+									}
+									if (!change.pressed) {
+										change.consume()
+										break
+									}
+									val dragAmount = change.position.x - lastPos.x
+									lastPos = change.position
+									change.consume()
+									velocityTracker.addPosition(change.uptimeMillis, change.position)
+									scope.launch {
+										rawDragX.snapTo(rawDragX.value + dragAmount)
+									}
+								}
+							} finally {
 								isDraggingSwipe = false
+								currentOnSwipeDraggingChanged(false)
+							}
+							if (cancelled) {
 								scope.launch {
 									launch { badgePop.animateTo(0f, spring(stiffness = 900f)) }
 									rawDragX.animateTo(0f, swipeSettleSpec)
 								}
-							},
-							onDragEnd = {
-								isDraggingSwipe = false
+							} else {
 								val width = rowWidthPx
 								val dx = rawDragX.value
 								val vx = velocityTracker.calculateVelocity().x.coerceIn(-5000f, 5000f)
@@ -958,8 +1041,8 @@ private fun FeedEntryRow(
 										rawDragX.animateTo(0f, swipeSettleSpec, initialVelocity = vx * 0.4f)
 									}
 								}
-							},
-						)
+							}
+						}
 					}
 				} else {
 					Modifier
@@ -1310,7 +1393,11 @@ private fun FeedChaptersBlock(
 								onLongClick = onLongPress,
 							)
 							.drawBehind {
-								val x = 4.dp.toPx()
+								val x = if (layoutDirection == LayoutDirection.Rtl) {
+									size.width - 4.dp.toPx()
+								} else {
+									4.dp.toPx()
+								}
 								val strokeW = 2.dp.toPx()
 								drawLine(
 									color = railColor,

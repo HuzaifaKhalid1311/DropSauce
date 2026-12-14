@@ -228,7 +228,12 @@ class ReaderConfigSheet : BaseAdaptiveSheet<SheetReaderConfigBinding>() {
         savedInstanceState: Bundle?,
     ) {
         super.onViewBindingCreated(binding, savedInstanceState)
-        binding.headerBar.setCompactDragHandle()
+        if (viewModel.getMangaOrNull()?.isEpub == true) {
+            val padPx = (10 * resources.displayMetrics.density).roundToInt()
+            binding.headerBar.setCompactDragHandle(topPaddingPx = padPx, bottomPaddingPx = padPx)
+        } else {
+            binding.headerBar.setCompactDragHandle()
+        }
         binding.composeView.setViewCompositionStrategy(
             ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed,
         )
@@ -928,7 +933,7 @@ class ReaderConfigSheet : BaseAdaptiveSheet<SheetReaderConfigBinding>() {
 						.alpha(if (enabled) 1f else 0.38f),
 				)
 				Spacer(Modifier.width(8.dp))
-				Box(modifier = Modifier.width(176.dp)) {
+				Box(modifier = Modifier.width(216.dp)) {
 					SegmentedRow(
 						labels = choices.map { it.second },
 						selectedIndex = choices.indexOfFirst { it.first == selected },

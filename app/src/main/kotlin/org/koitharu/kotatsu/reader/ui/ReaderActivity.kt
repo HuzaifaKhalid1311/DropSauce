@@ -2,7 +2,9 @@ package org.koitharu.kotatsu.reader.ui
 
 import android.app.assist.AssistContent
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.content.res.Configuration
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
@@ -171,6 +173,7 @@ class ReaderActivity :
     private var gestureInsets: Insets = Insets.NONE
     private var dockedToolbarHeight = 0
     private var isPanelOffsetAnimating = false
+    private var isTtsPillPickMode = false
     // Set when a long-press action consumed the gesture; the remainder of the touch stream is
     // delivered to the content as ACTION_CANCEL so the pager doesn't scroll under the opened sheet.
     private var isTouchCancelled = false
@@ -209,7 +212,14 @@ class ReaderActivity :
         viewModel.isBookmarkAdded.observe(this) { viewBinding.actionsView.isBookmarkAdded = it }
         viewModel.isHighlightPicking.observe(this) {
             viewBinding.actionsView.isHighlightPicking = it
-            if (it) viewBinding.toastView.show(R.string.tap_sentence_to_highlight) else viewBinding.toastView.hide()
+            if (it) {
+                if (isTtsPillPickMode) setTtsPillPickMode(false)
+                viewBinding.toastView.show(R.string.tap_sentence_to_highlight)
+            } else if (isTtsPillPickMode) {
+                viewBinding.toastView.show(R.string.tts_tap_hint)
+            } else {
+                viewBinding.toastView.hide()
+            }
         }
         scrollTimer.isActive.observe(this) {
             updateScrollTimerButton()
@@ -223,7 +233,13 @@ class ReaderActivity :
         viewBinding.ttsControl.onVisibilityChangeListener = this
         viewBinding.ttsControl.attach(tts, this)
         // position also flips on stop() while paused, which isPlaying alone misses
-        tts.position.observe(this) { updateScrollTimerButton() }
+        tts.position.observe(this) {
+            if (!tts.isAttached && isTtsPillPickMode) {
+                setTtsPillPickMode(false)
+            } else {
+                updateScrollTimerButton()
+            }
+        }
         tts.isPlaying.observe(this) {
             updateScrollTimerButton()
             viewBinding.buttonTtsPlay?.run {
@@ -441,8 +457,12 @@ class ReaderActivity :
         // Set the offset before the panel's own slide captures its end value, so it slides in at
         // the right height instead of appearing at the bottom edge and jumping up afterwards.
         updateTimerPanelOffset(animate = false)
+        if (viewBinding.ttsControl.isVisible && isTtsPillPickMode) {
+            isTtsPillPickMode = false
+            if (!viewModel.isHighlightPicking.value) viewBinding.toastView.hide()
+        }
         updateScrollTimerButton()
-        (readerManager.currentReader as? EpubReaderFragment)?.setTtsPickMode(viewBinding.ttsControl.isVisible)
+        syncTtsPickMode()
     }
 
     override fun onZoomIn() {
@@ -455,16 +475,35 @@ class ReaderActivity :
 
     override fun onClick(v: View) {
         when (v.id) {
-            // One floating button for both: whichever of the two is running owns it.
-            R.id.button_timer_fab -> if (isTtsFab()) {
-                onTextToSpeechClick()
-            } else {
-                onScrollTimerClick(isLongClick = false)
+            // One floating button for both: in active TTS mode it toggles tap-to-pick position.
+            R.id.button_timer_fab -> when {
+                tts.isAttached -> setTtsPillPickMode(!isTtsPillPickMode)
+                isTtsFab() -> onTextToSpeechClick()
+                else -> onScrollTimerClick(isLongClick = false)
             }
             R.id.button_tts_play -> tts.toggle()
             R.id.button_tts_previous -> tts.skip(-1)
             R.id.button_tts_next -> tts.skip(1)
         }
+    }
+
+    private fun setTtsPillPickMode(enabled: Boolean) {
+        val active = enabled && tts.isAttached && !viewBinding.ttsControl.isVisible
+        if (isTtsPillPickMode == active) return
+        isTtsPillPickMode = active
+        if (active) {
+            if (viewModel.isHighlightPicking.value) viewModel.isHighlightPicking.value = false
+            viewBinding.toastView.show(R.string.tts_tap_hint)
+        } else if (!viewModel.isHighlightPicking.value) {
+            viewBinding.toastView.hide()
+        }
+        updateScrollTimerButton()
+        syncTtsPickMode()
+    }
+
+    private fun syncTtsPickMode() {
+        val active = viewBinding.ttsControl.isVisible || (tts.isAttached && isTtsPillPickMode)
+        (readerManager.currentReader as? EpubReaderFragment)?.setTtsPickMode(active)
     }
 
     /** [isWhole] is null when the current page isn't a split wide page. */
@@ -543,6 +582,8 @@ class ReaderActivity :
             viewBinding.toastView.show(R.string.loading_)
         } else if (viewModel.isHighlightPicking.value) {
             viewBinding.toastView.show(R.string.tap_sentence_to_highlight)
+        } else if (isTtsPillPickMode) {
+            viewBinding.toastView.show(R.string.tts_tap_hint)
         } else {
             viewBinding.toastView.hide()
         }
@@ -688,7 +729,11 @@ class ReaderActivity :
             return true
         }
         if (!isReaderResumed()) return false
+        val wasPillPicking = isTtsPillPickMode
         if ((readerManager.currentReader as? EpubReaderFragment)?.onContentTap(rawX, rawY) == true) {
+            if (wasPillPicking) {
+                setTtsPillPickMode(false)
+            }
             return true
         }
         return pdfLayerAt(rawX, rawY)?.onTap(rawX, rawY) == true
@@ -1263,7 +1308,32 @@ class ReaderActivity :
             && !viewBinding.timerControl.isVisible
             && !viewBinding.ttsControl.isVisible
             && (guide == null || isTts)
-        viewBinding.buttonTimerFab?.setIconResource(if (isTts) R.drawable.ic_voice_over else R.drawable.ic_timelapse)
+        viewBinding.buttonTimerFab?.run {
+            when {
+                tts.isAttached -> {
+                    setIconResource(R.drawable.ic_tts_pick)
+                    setContentDescriptionAndTooltip(R.string.tts_pick_position)
+                }
+                isTts -> {
+                    setIconResource(R.drawable.ic_voice_over)
+                    setContentDescriptionAndTooltip(R.string.text_to_speech)
+                }
+                else -> {
+                    setIconResource(R.drawable.ic_timelapse)
+                    setContentDescriptionAndTooltip(R.string.automatic_scroll)
+                }
+            }
+            val pickActive = tts.isAttached && isTtsPillPickMode
+            isActivated = pickActive
+            backgroundTintList = ColorStateList.valueOf(
+                if (pickActive) getThemeColor(materialR.attr.colorSecondaryContainer) else Color.TRANSPARENT,
+            )
+            iconTint = ColorStateList.valueOf(
+                getThemeColor(
+                    if (pickActive) materialR.attr.colorOnSecondaryContainer else materialR.attr.colorOnSurfaceVariant,
+                ),
+            )
+        }
         // Expands into a pill with the playback buttons while speech is loaded.
         listOfNotNull(viewBinding.buttonTtsPrevious, viewBinding.buttonTtsPlay, viewBinding.buttonTtsNext)
             .forEach { it.isVisible = tts.isAttached }

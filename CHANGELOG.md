@@ -4,6 +4,18 @@
 
 ### New
 - Hold speech bubbles to zoom or try Guided reading from the reader menu
+- Tap-to-jump button on the novel TTS pill to change reading position
+
+### Improved
+- Global search lists failed extensions at the end once searching finishes
+- Scrollbars only move when dragged instead of jumping on edge taps
+- Eye health reminders include quick rest tips at the bottom
+
+### Fixed
+- RTL layout glitches across Manage Extensions, toolbars and lists
+- Swiping entries in Feed accidentally triggering pull-to-refresh
+- Downloads expand arrows waiting to appear until extensions respond
+- Other small bug fixes
 
 ## 1.2.3 (2026-12-08)
 

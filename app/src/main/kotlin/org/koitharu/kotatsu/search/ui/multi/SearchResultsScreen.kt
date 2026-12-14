@@ -5,12 +5,15 @@ import android.view.View
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
@@ -20,6 +23,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,6 +35,7 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -37,6 +43,8 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -65,6 +73,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
@@ -82,6 +91,7 @@ import coil3.ImageLoader
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.LocalMangaSource
 import org.koitharu.kotatsu.core.model.UnknownMangaSource
+import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.ui.compose.RollingNumber
 import org.koitharu.kotatsu.core.ui.compose.topBarIconColor
 import org.koitharu.kotatsu.core.ui.menu.MenuPopup
@@ -730,22 +740,49 @@ private fun SearchResultsPage(
 		}
 
 		state.isEmpty -> {
-			Box(
+			BoxWithConstraints(
 				modifier = Modifier
 					.fillMaxSize()
 					.padding(bottom = bottomInset),
-				contentAlignment = Alignment.Center,
 			) {
-				ExpressiveEmptyState(
-					state = EmptyState(
-						icon = R.drawable.ic_empty_common,
-						textPrimary = R.string.nothing_found,
-						textSecondary = R.string.text_search_holder_secondary,
-						actionStringRes = if (hasActiveFilters) R.string.clear_filters else R.string.retry,
-					),
-					onActionClick = if (hasActiveFilters) onClearFilters else onRetry,
-					modifier = Modifier.fillMaxSize(),
-				)
+				val emptyMinHeight = if (state.failedSources.isNotEmpty()) {
+					(maxHeight - 88.dp).coerceAtLeast(240.dp)
+				} else {
+					maxHeight
+				}
+				Column(
+					modifier = Modifier
+						.fillMaxSize()
+						.verticalScroll(rememberScrollState()),
+					horizontalAlignment = Alignment.CenterHorizontally,
+				) {
+					Box(
+						modifier = Modifier
+							.fillMaxWidth()
+							.heightIn(min = emptyMinHeight),
+						contentAlignment = Alignment.Center,
+					) {
+						ExpressiveEmptyState(
+							state = EmptyState(
+								icon = R.drawable.ic_empty_common,
+								textPrimary = R.string.nothing_found,
+								textSecondary = R.string.text_search_holder_secondary,
+								actionStringRes = if (hasActiveFilters) R.string.clear_filters else R.string.retry,
+							),
+							onActionClick = if (hasActiveFilters) onClearFilters else onRetry,
+							modifier = Modifier.fillMaxWidth(),
+						)
+					}
+					if (state.failedSources.isNotEmpty()) {
+						SearchFailedSourcesFooter(
+							failedSources = state.failedSources,
+							onSourceClick = { source ->
+								onSourceMoreClick(SearchResultsListModel(0, source, null, null, emptyList(), null))
+							},
+							modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+						)
+					}
+				}
 			}
 		}
 
@@ -801,37 +838,122 @@ private fun SearchResultsPage(
 					}
 				}
 
-				if (state.isSearching) {
-					item(key = "loading_footer") {
-						Box(
+				if (!state.isSearching && state.hasSearched && state.failedSources.isNotEmpty()) {
+					item(key = "failed_sources_footer") {
+						SearchFailedSourcesFooter(
+							failedSources = state.failedSources,
+							onSourceClick = { source ->
+								onSourceMoreClick(SearchResultsListModel(0, source, null, null, emptyList(), null))
+							},
 							modifier = Modifier
-								.fillMaxWidth()
-								.padding(vertical = 12.dp),
-							contentAlignment = Alignment.Center,
+								.padding(horizontal = 16.dp, vertical = 8.dp)
+								.animateItem(),
+						)
+					}
+				}
+			}
+		}
+	}
+}
+
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun SearchFailedSourcesFooter(
+	failedSources: List<org.koitharu.kotatsu.parsers.model.MangaSource>,
+	onSourceClick: (org.koitharu.kotatsu.parsers.model.MangaSource) -> Unit,
+	modifier: Modifier = Modifier,
+) {
+	val context = LocalContext.current
+	val colors = MaterialTheme.colorScheme
+	val haptic = rememberHapticEffect()
+	var expanded by rememberSaveable { mutableStateOf(false) }
+	val chevronRotation by animateFloatAsState(
+		targetValue = if (expanded) 180f else 0f,
+		animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+		label = "failedChevron",
+	)
+	Column(
+		modifier = modifier.fillMaxWidth(),
+		horizontalAlignment = Alignment.CenterHorizontally,
+	) {
+		Surface(
+			shape = RoundedCornerShape(20.dp),
+			color = colors.surfaceContainer,
+			modifier = Modifier.fillMaxWidth(),
+		) {
+			Column(modifier = Modifier.fillMaxWidth()) {
+				Row(
+					modifier = Modifier
+						.fillMaxWidth()
+						.clickable {
+							haptic(HapticEffect.LIGHT_CLICK)
+							expanded = !expanded
+						}
+						.padding(horizontal = 16.dp, vertical = 12.dp),
+					verticalAlignment = Alignment.CenterVertically,
+					horizontalArrangement = Arrangement.spacedBy(10.dp),
+				) {
+					Icon(
+						painter = painterResource(R.drawable.ic_alert_outline),
+						contentDescription = null,
+						tint = colors.error,
+						modifier = Modifier.size(18.dp),
+					)
+					Text(
+						text = stringResource(R.string.search_sources_failed, failedSources.size),
+						style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+						color = colors.onSurfaceVariant,
+						modifier = Modifier.weight(1f),
+					)
+					Icon(
+						painter = painterResource(R.drawable.ic_expand_more),
+						contentDescription = null,
+						tint = colors.onSurfaceVariant,
+						modifier = Modifier
+							.size(20.dp)
+							.rotate(chevronRotation),
+					)
+				}
+				AnimatedVisibility(
+					visible = expanded,
+					enter = expandVertically(MaterialTheme.motionScheme.fastSpatialSpec()) + fadeIn(),
+					exit = shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec()) + fadeOut(),
+				) {
+					Column(
+						modifier = Modifier
+							.fillMaxWidth()
+							.padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+						verticalArrangement = Arrangement.spacedBy(10.dp),
+					) {
+						Text(
+							text = stringResource(R.string.search_sources_failed_hint),
+							style = MaterialTheme.typography.bodySmall,
+							color = colors.onSurfaceVariant,
+						)
+						FlowRow(
+							modifier = Modifier.fillMaxWidth(),
+							horizontalArrangement = Arrangement.spacedBy(8.dp),
+							verticalArrangement = Arrangement.spacedBy(8.dp),
 						) {
-							Surface(
-								shape = CircleShape,
-								color = colors.surfaceContainer,
-							) {
-								Row(
-									modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-									verticalAlignment = Alignment.CenterVertically,
-									horizontalArrangement = Arrangement.spacedBy(10.dp),
+							failedSources.forEach { source ->
+								val title = remember(context, source) { source.getTitle(context) }
+								Surface(
+									shape = RoundedCornerShape(12.dp),
+									color = colors.surfaceContainerHigh,
+									modifier = Modifier
+										.clip(RoundedCornerShape(12.dp))
+										.clickable {
+											haptic(HapticEffect.LIGHT_CLICK)
+											onSourceClick(source)
+										},
 								) {
-									LoadingIndicator(modifier = Modifier.size(22.dp))
-									val text = if (state.totalSources > 0) {
-										stringResource(
-											R.string.search_progress,
-											state.completedSources,
-											state.totalSources,
-										)
-									} else {
-										stringResource(R.string.search)
-									}
 									Text(
-										text = text,
-										style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-										color = colors.onSurfaceVariant,
+										text = title,
+										style = MaterialTheme.typography.labelMedium,
+										color = colors.onSurface,
+										maxLines = 1,
+										overflow = TextOverflow.Ellipsis,
+										modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
 									)
 								}
 							}

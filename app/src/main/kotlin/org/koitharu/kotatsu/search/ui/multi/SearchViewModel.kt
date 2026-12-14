@@ -4,6 +4,7 @@ import androidx.collection.ArraySet
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -50,6 +51,7 @@ private const val SOURCE_SEARCH_TIMEOUT_MS = 15_000L
 data class SearchScopeState(
 	val exactSections: List<SearchResultsListModel> = emptyList(),
 	val fallbackSections: List<SearchResultsListModel> = emptyList(),
+	val failedSources: List<MangaSource> = emptyList(),
 	val isSearching: Boolean = false,
 	val hasSearched: Boolean = false,
 	val completedSources: Int = 0,
@@ -304,7 +306,7 @@ class SearchViewModel @Inject constructor(
 						if (currentCoroutineContext().isActive && isCurrentGeneration()) {
 							localDone.await()
 							if (isCurrentGeneration()) {
-								recordRemoteResult(cacheFlow, source.name, result)
+								recordRemoteResult(cacheFlow, source, result)
 							}
 						} else if (isCurrentGeneration()) {
 							cacheFlow.update { it.copy(inflightRemoteSources = it.inflightRemoteSources - source.name) }
@@ -341,26 +343,36 @@ class SearchViewModel @Inject constructor(
 
 	private fun recordRemoteResult(
 		cacheFlow: MutableStateFlow<ScopeCache>,
-		sourceName: String,
+		source: MangaSource,
 		item: SearchResultsListModel?,
 	) {
+		val sourceName = source.name
 		cacheFlow.update { current ->
 			val nextCompleted = current.completedRemoteSources + sourceName
 			val nextInflight = current.inflightRemoteSources - sourceName
 			when {
+				item?.error != null -> current.copy(
+					failedRemoteSources = current.failedRemoteSources + (sourceName to source),
+					completedRemoteSources = nextCompleted,
+					inflightRemoteSources = nextInflight,
+				)
+
 				item == null || item.list.isEmpty() -> current.copy(
+					failedRemoteSources = current.failedRemoteSources - sourceName,
 					completedRemoteSources = nextCompleted,
 					inflightRemoteSources = nextInflight,
 				)
 
 				item.isGenreFallback -> current.copy(
 					remoteFallbackBySource = current.remoteFallbackBySource + (sourceName to item),
+					failedRemoteSources = current.failedRemoteSources - sourceName,
 					completedRemoteSources = nextCompleted,
 					inflightRemoteSources = nextInflight,
 				)
 
 				else -> current.copy(
 					remoteExactBySource = current.remoteExactBySource + (sourceName to item),
+					failedRemoteSources = current.failedRemoteSources - sourceName,
 					completedRemoteSources = nextCompleted,
 					inflightRemoteSources = nextInflight,
 				)
@@ -375,6 +387,7 @@ class SearchViewModel @Inject constructor(
 		val localSections: List<SearchResultsListModel> = emptyList(),
 		val remoteExactBySource: Map<String, SearchResultsListModel> = emptyMap(),
 		val remoteFallbackBySource: Map<String, SearchResultsListModel> = emptyMap(),
+		val failedRemoteSources: Map<String, MangaSource> = emptyMap(),
 		val completedRemoteSources: Set<String> = emptySet(),
 		val inflightRemoteSources: Set<String> = emptySet(),
 		val enabledSources: List<MangaSource> = emptyList(),
@@ -418,10 +431,12 @@ class SearchViewModel @Inject constructor(
 			val total = relevantRemoteSources.size
 			val completed = relevantRemoteSources.count { it.name in completedRemoteSources }
 			val anyRelevantInflight = relevantRemoteSources.any { it.name in inflightRemoteSources }
+			val visibleFailed = relevantRemoteSources.filter { it.name in failedRemoteSources }
 
 			return SearchScopeState(
 				exactSections = visibleExact,
 				fallbackSections = visibleFallback,
+				failedSources = visibleFailed,
 				isSearching = localSearching || anyRelevantInflight,
 				hasSearched = true,
 				completedSources = completed,
@@ -444,18 +459,29 @@ class SearchViewModel @Inject constructor(
 		val worker = viewModelScope.launch(Dispatchers.IO) {
 			try {
 				resultDeferred.complete(searchSource(source, query, kind))
-			} catch (_: Throwable) {
-				resultDeferred.complete(null)
+			} catch (e: CancellationException) {
+				throw e
+			} catch (e: Throwable) {
+				resultDeferred.complete(SearchResultsListModel(0, source, null, null, emptyList(), e))
 			}
 		}
-		return try {
+		var timedOut = false
+		val result = try {
 			withTimeoutOrNull(SOURCE_SEARCH_TIMEOUT_MS) {
 				resultDeferred.await()
+			} ?: run {
+				timedOut = !resultDeferred.isCompleted
+				null
 			}
 		} finally {
 			if (!resultDeferred.isCompleted) {
 				worker.cancel()
 			}
+		}
+		return if (timedOut) {
+			SearchResultsListModel(0, source, null, null, emptyList(), RuntimeException("Timed out"))
+		} else {
+			result
 		}
 	}
 

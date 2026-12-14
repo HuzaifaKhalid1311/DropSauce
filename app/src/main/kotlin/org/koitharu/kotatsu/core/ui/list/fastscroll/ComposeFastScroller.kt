@@ -495,7 +495,25 @@ private fun ComposeFastScrollerImpl(
 							return@awaitEachGesture
 						}
 						grabOffsetInThumb = (down.position.y - thumbTop).coerceIn(0f, handleHeightPx)
-						down.consume()
+						val dragSlop = touchSlopPx * 0.5f
+						var startedDrag = false
+						var firstDragY = down.position.y
+						while (true) {
+							val event = awaitPointerEvent()
+							val change = event.changes.firstOrNull { it.id == down.id } ?: break
+							if (!change.pressed) {
+								break
+							}
+							if (kotlin.math.abs(change.position.y - down.position.y) >= dragSlop) {
+								startedDrag = true
+								firstDragY = change.position.y
+								change.consume()
+								break
+							}
+						}
+						if (!startedDrag) {
+							return@awaitEachGesture
+						}
 						view.parent?.requestDisallowInterceptTouchEvent(true)
 						isGrabbed = true
 						currentOnDragStateChanged(true)
@@ -507,7 +525,7 @@ private fun ComposeFastScrollerImpl(
 								HapticFeedbackConstants.VIRTUAL_KEY
 							},
 						)
-						applyTouchY(down.position.y)
+						applyTouchY(firstDragY)
 
 						try {
 							while (true) {

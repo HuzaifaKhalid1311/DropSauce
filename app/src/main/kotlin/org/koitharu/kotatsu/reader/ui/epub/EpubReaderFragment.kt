@@ -1763,12 +1763,12 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 			icon = R.drawable.ic_info_outline,
 			title = title,
 			message = footnote.text,
-			confirmLabel = getString(R.string.close),
-			secondaryLabel = if (anchorOffset != null) getString(R.string.epub_go_to_note) else null,
-			onSecondary = anchorOffset?.let { offset ->
-				{ goTo(Locator(targetChapter, offset), smooth = true, centerEnd = offset + 1) }
+			confirmLabel = if (anchorOffset != null) getString(R.string.epub_go_to_note) else null,
+			onConfirm = {
+				anchorOffset?.let { offset ->
+					goTo(Locator(targetChapter, offset), smooth = true, centerEnd = offset + 1)
+				}
 			},
-			onConfirm = {},
 		)
 	}
 

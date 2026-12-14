@@ -58,9 +58,10 @@ import org.koitharu.kotatsu.core.ui.util.RoundedTopShape
 import org.koitharu.kotatsu.core.model.FavouriteCategory
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.core.util.ext.stableMangaCoverKey
+import org.koitharu.kotatsu.list.ui.compose.dropSauceChipBorder
+import org.koitharu.kotatsu.list.ui.compose.dropSauceFilterChipShapes
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.util.format
-import org.koitharu.kotatsu.settings.compose.asHero
 import org.koitharu.kotatsu.stats.domain.ReadingStats
 import org.koitharu.kotatsu.stats.domain.StatsPeriod
 import org.koitharu.kotatsu.stats.domain.StatsRecord
@@ -148,6 +149,8 @@ fun StatsScreen(
 							selected = entry == period,
 							onClick = { onPeriodChange(entry) },
 							label = { Text(stringResource(entry.titleResId)) },
+							shapes = dropSauceFilterChipShapes(),
+							border = dropSauceChipBorder(selected = entry == period),
 						)
 					}
 				}
@@ -175,7 +178,8 @@ fun StatsScreen(
 					Spacer(Modifier.height(4.dp))
 					Text(
 						text = formatDurationShort(resources, bucket?.duration ?: stats.totalDuration),
-						style = MaterialTheme.typography.displaySmall.asHero(tabularNumbers = true),
+						style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
+						fontWeight = FontWeight.Bold,
 						color = MaterialTheme.colorScheme.onSurface,
 					)
 					Text(
@@ -472,6 +476,8 @@ private fun CategoryDropdownChip(
 			selected = selected.isNotEmpty(),
 			onClick = { expanded = true },
 			label = { Text(label) },
+			shapes = dropSauceFilterChipShapes(),
+			border = dropSauceChipBorder(selected = selected.isNotEmpty()),
 			trailingIcon = {
 				Icon(
 					painter = painterResource(R.drawable.ic_expand_more),

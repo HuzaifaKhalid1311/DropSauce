@@ -24,8 +24,6 @@ import com.google.android.material.R as materialR
  * but stays whole: Material lays the big title out at the small bar's width, so a long one got "…" under
  * the icons with room to spare. Here it keeps its size under the icons and, in the top bar, shrinks just
  * enough to fit. Material still lays everything out; its own title is drawn transparent and this one over it.
- *
- * shortcut: single-line, left-to-right titles only; MangaListActivity keeps Material's two-line title.
  */
 class FitTitleCollapsingToolbarLayout @JvmOverloads constructor(
 	context: Context,
@@ -72,8 +70,15 @@ class FitTitleCollapsingToolbarLayout @JvmOverloads constructor(
 		paint.textSize = expandedTitleTextSize
 		paint.color = textColor
 		val f = fraction
+		val isRtl = layoutDirection == View.LAYOUT_DIRECTION_RTL
+		paint.textAlign = if (isRtl) Paint.Align.RIGHT else Paint.Align.LEFT
 		// both ends as Material places them: the top bar end is where the pinned toolbar sits fully collapsed
-		val collapsedLeft = toolbar.left + anchor.left + toolbar.titleMarginStart
+		val expandedX = if (isRtl) (width - expandedTitleMarginStart).toFloat() else expandedTitleMarginStart.toFloat()
+		val collapsedX = if (isRtl) {
+			(toolbar.left + anchor.right - toolbar.titleMarginStart).toFloat()
+		} else {
+			(toolbar.left + anchor.left + toolbar.titleMarginStart).toFloat()
+		}
 		// the extra end gap matches the one after the back button, so the title doesn't touch the icon pill
 		val collapsedRoom = anchor.width - toolbar.titleMarginStart - toolbar.titleMarginEnd - endGap
 		val collapsedCenter = height - toolbar.marginBottom - toolbar.height + anchor.top + anchor.height / 2f
@@ -90,7 +95,7 @@ class FitTitleCollapsingToolbarLayout @JvmOverloads constructor(
 		}
 		val scale = lerp(1f, collapsedScale, sizeInterpolator.getInterpolation(f))
 		val metrics = paint.fontMetrics
-		val x = lerp(expandedTitleMarginStart.toFloat(), collapsedLeft.toFloat(), f)
+		val x = lerp(expandedX, collapsedX, f)
 		val y = lerp(
 			height - expandedTitleMarginBottom - metrics.descent,
 			collapsedCenter - (metrics.ascent + metrics.descent) * collapsedScale / 2f,

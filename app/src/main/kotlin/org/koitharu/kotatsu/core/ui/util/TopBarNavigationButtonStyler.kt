@@ -6,6 +6,7 @@ import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
 import android.graphics.drawable.RippleDrawable
 import android.view.Gravity
 import android.view.View
@@ -156,13 +157,19 @@ private fun ActionMenuView.applyTonalPillStyle() {
 		background = null
 		clipToOutline = false
 		gravity = Gravity.CENTER_VERTICAL
-		// The gap between segments has to be a divider, not a child margin: ActionMenuView.onMeasure
-		// resets every child's left/right margin to 0 whenever it is measured with a non-EXACTLY width
-		// spec — which is always the case inside a Toolbar — so margins are wiped on each pass and the
-		// segments end up touching. The LinearLayoutCompat divider it inherits is untouched by that.
-		dividerDrawable = spacerDrawable(metrics.segmentSpacing)
-		showDividers = LinearLayoutCompat.SHOW_DIVIDER_MIDDLE
-		dividerPadding = 0
+		// Gaps between segments are baked into each cell's InsetDrawable rather than LinearLayoutCompat
+		// dividers, because AppCompat's LinearLayoutCompat.layoutHorizontal misplaces SHOW_DIVIDER_MIDDLE
+		// in RTL (putting the gap outside the last child and leaving adjacent cells touching).
+		dividerDrawable = null
+		showDividers = LinearLayoutCompat.SHOW_DIVIDER_NONE
+		addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
+			val menuView = view as? ActionMenuView ?: return@addOnLayoutChangeListener
+			if (menuView.isInLayout) {
+				menuView.post { menuView.applyTonalPillStyle() }
+			} else {
+				menuView.applyTonalPillStyle()
+			}
+		}
 	}
 
 	// Pin the container to exactly the navigation-button height, center it vertically, push it to the
@@ -177,7 +184,11 @@ private fun ActionMenuView.applyTonalPillStyle() {
 
 	// Only the icon-only items form the connected group, so first/last are computed over those alone.
 	val segments = children.filter { it.isPillActionItem() }.toList()
-	val isRtl = layoutDirection == View.LAYOUT_DIRECTION_RTL
+	val isRtl = if (isAttachedToWindow) {
+		layoutDirection == View.LAYOUT_DIRECTION_RTL
+	} else {
+		resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+	}
 	segments.forEachIndexed { index, child ->
 		val isFirst = index == 0
 		val isLast = index == segments.lastIndex
@@ -230,17 +241,19 @@ private fun View.applyTonalActionCell(
 		minimumWidth = 0
 		minimumHeight = 0
 	}
+	val insetLeft = if (!roundLeft) metrics.segmentSpacing / 2 else 0
+	val insetRight = if (!roundRight) metrics.segmentSpacing - metrics.segmentSpacing / 2 else 0
 	// The shape depends on the segment's position, which changes whenever the menu is rebound, so
 	// rebuild the background only when that position actually changed.
 	val shapeKey = (if (roundLeft) 1 else 0) or (if (roundRight) 2 else 0)
 	if (getTag(R.id.tag_tonal_action_shape) != shapeKey) {
 		setTag(R.id.tag_tonal_action_shape, shapeKey)
-		background = context.createSegmentBackground(metrics, roundLeft, roundRight)
+		background = context.createSegmentBackground(metrics, roundLeft, roundRight, insetLeft, insetRight)
 	}
 	// A lone action has both outer edges rounded, so give it the navigation button's full width: it
 	// then renders as an identical circle instead of a slightly squashed stadium.
 	val isOnlySegment = roundLeft && roundRight
-	val width = if (isOnlySegment) metrics.cellSize else metrics.segmentWidth
+	val width = (if (isOnlySegment) metrics.cellSize else metrics.segmentWidth) + insetLeft + insetRight
 	val insetX = if (isOnlySegment) metrics.iconInset else metrics.segmentIconInsetX
 	updateLayoutSize(width, metrics.cellSize)
 	when (this) {
@@ -249,14 +262,14 @@ private fun View.applyTonalActionCell(
 			if (scaleType != ImageView.ScaleType.FIT_CENTER) {
 				scaleType = ImageView.ScaleType.FIT_CENTER
 			}
-			updatePaddingTo(insetX, metrics.segmentIconInsetY)
+			updatePaddingTo(insetX + insetLeft, metrics.segmentIconInsetY, insetX + insetRight, metrics.segmentIconInsetY)
 			forceImageIconTint(metrics)
 		}
 		// Icon-only ActionMenuItemView: the icon is a *left compound drawable*, which a TextView always
 		// draws at paddingLeft (gravity centers the text, not the drawable). So symmetric padding —
 		// not gravity — is what actually centers the icon in the cell.
 		is TextView -> {
-			updatePaddingTo(insetX, metrics.segmentIconInsetY)
+			updatePaddingTo(insetX + insetLeft, metrics.segmentIconInsetY, insetX + insetRight, metrics.segmentIconInsetY)
 			if (gravity != Gravity.CENTER) {
 				gravity = Gravity.CENTER
 			}
@@ -335,11 +348,14 @@ private fun ImageView.forceImageIconTint(metrics: TonalBarMetrics) {
 
 // region small idempotent view helpers
 
-private fun View.updatePaddingTo(horizontal: Int, vertical: Int = horizontal) {
-	if (paddingLeft != horizontal || paddingTop != vertical ||
-		paddingRight != horizontal || paddingBottom != vertical
-	) {
-		setPadding(horizontal, vertical, horizontal, vertical)
+private fun View.updatePaddingTo(
+	left: Int,
+	top: Int = left,
+	right: Int = left,
+	bottom: Int = top,
+) {
+	if (paddingLeft != left || paddingTop != top || paddingRight != right || paddingBottom != bottom) {
+		setPadding(left, top, right, bottom)
 	}
 }
 
@@ -435,23 +451,23 @@ private fun Context.createSegmentBackground(
 	metrics: TonalBarMetrics,
 	roundLeft: Boolean,
 	roundRight: Boolean,
-): RippleDrawable {
+	insetLeft: Int,
+	insetRight: Int,
+): Drawable {
 	val left = if (roundLeft) metrics.outerCornerRadius else metrics.innerCornerRadius
 	val right = if (roundRight) metrics.outerCornerRadius else metrics.innerCornerRadius
 	// topLeft, topRight, bottomRight, bottomLeft — each as an x/y pair.
 	val radii = floatArrayOf(left, left, right, right, right, right, left, left)
-	return RippleDrawable(
+	val ripple = RippleDrawable(
 		ColorStateList.valueOf(getThemeColor(android.R.attr.colorControlHighlight)),
 		roundRect(tonalSurfaceColor(), radii),
 		roundRect(Color.WHITE, radii),
 	)
-}
-
-/** A transparent, fixed-width divider used purely as the gap between two segments. */
-private fun spacerDrawable(widthPx: Int): Drawable = GradientDrawable().apply {
-	shape = GradientDrawable.RECTANGLE
-	setColor(Color.TRANSPARENT)
-	setSize(widthPx, 1)
+	return if (insetLeft > 0 || insetRight > 0) {
+		InsetDrawable(ripple, insetLeft, 0, insetRight, 0)
+	} else {
+		ripple
+	}
 }
 
 private fun roundRect(color: Int, radii: FloatArray): GradientDrawable = GradientDrawable().apply {

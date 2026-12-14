@@ -10,8 +10,7 @@
 	<item
 		android:id="@+id/action_edit"
 		android:icon="@drawable/ic_edit"
-		android:title="@string/edit_category"
-		android:titleCondensed="@string/edit" />
+		android:title="@string/edit" />
 
 	<item
 		android:id="@+id/action_delete"

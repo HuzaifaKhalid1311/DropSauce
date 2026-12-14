@@ -809,14 +809,36 @@ fun showConfirmDialog(
 	@DrawableRes icon: Int,
 	title: String,
 	message: String? = null,
-	confirmLabel: String = context.getString(android.R.string.ok),
+	confirmLabel: String? = context.getString(android.R.string.ok),
 	destructive: Boolean = false,
 	secondaryLabel: String? = null,
 	onSecondary: (() -> Unit)? = null,
 	cancelable: Boolean = true,
 	onCancel: (() -> Unit)? = null,
-	onConfirm: () -> Unit,
+	onConfirm: () -> Unit = {},
 ): ComponentDialog = showComposeDialog(context, cancelable = cancelable, onCancel = onCancel) { dismiss ->
+	val buttons = listOfNotNull(
+		confirmLabel?.let {
+			DialogButtonSpec(
+				label = it,
+				primary = true,
+				destructive = destructive,
+				onClick = {
+					dismiss()
+					onConfirm()
+				},
+			)
+		},
+		secondaryLabel?.let {
+			DialogButtonSpec(
+				label = it,
+				onClick = {
+					dismiss()
+					onSecondary?.invoke()
+				},
+			)
+		},
+	)
 	ExpressiveDialogCard(
 		icon = rememberAnyDrawablePainter(icon),
 		title = title,
@@ -830,29 +852,10 @@ fun showConfirmDialog(
 				onCancel?.invoke()
 			},
 		),
-		footer = {
-			ExpressiveButtonGrid(
-				buttons = listOfNotNull(
-					DialogButtonSpec(
-						label = confirmLabel,
-						primary = true,
-						destructive = destructive,
-						onClick = {
-							dismiss()
-							onConfirm()
-						},
-					),
-					secondaryLabel?.let {
-						DialogButtonSpec(
-							label = it,
-							onClick = {
-								dismiss()
-								onSecondary?.invoke()
-							},
-						)
-					},
-				),
-			)
+		footer = if (buttons.isNotEmpty()) {
+			{ ExpressiveButtonGrid(buttons = buttons) }
+		} else {
+			null
 		},
 	)
 }

@@ -21,13 +21,20 @@ class ScrollbarAnimator(
 	private var animator: ViewPropertyAnimator? = null
 	private var isHiding = false
 
+	private val hiddenTranslationX: Float
+		get() = if (scrollbar.layoutDirection == View.LAYOUT_DIRECTION_RTL) {
+			-scrollbarPaddingEnd
+		} else {
+			scrollbarPaddingEnd
+		}
+
 	fun show() {
 		if (scrollbar.isVisible && !isHiding) {
 			return
 		}
 		isHiding = false
 		animator?.cancel()
-		scrollbar.translationX = scrollbarPaddingEnd
+		scrollbar.translationX = hiddenTranslationX
 		scrollbar.isVisible = true
 		animator = scrollbar
 			.animate()
@@ -44,7 +51,7 @@ class ScrollbarAnimator(
 		animator?.cancel()
 		isHiding = true
 		animator = scrollbar.animate().apply {
-			translationX(scrollbarPaddingEnd)
+			translationX(hiddenTranslationX)
 			alpha(0f)
 			duration = animationDuration
 			setListener(HideListener(this))

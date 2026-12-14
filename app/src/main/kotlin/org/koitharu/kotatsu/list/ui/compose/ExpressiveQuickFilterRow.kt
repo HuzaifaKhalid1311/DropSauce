@@ -10,6 +10,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -25,6 +26,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ChipShapes
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -122,6 +127,28 @@ private fun measureFilterChipHeightPx(context: Context): Int {
 	}
 	return probe.measuredHeight
 }
+
+/**
+ * Official M3 Expressive [FilterChip] morphing shapes (`12dp` unselected -> `8dp` pressed -> pill selected)
+ * matching M3E's `ChipsTokens`, unaffected by DropSauce's `16dp` `Shapes.medium`.
+ */
+@Composable
+fun dropSauceFilterChipShapes(): ChipShapes = FilterChipDefaults.shapes(
+	shape = RoundedCornerShape(UnselectedCorner),
+	selectedShape = CircleShape,
+	pressedShape = RoundedCornerShape(PressedCorner),
+)
+
+@Composable
+fun dropSauceChipBorder(
+	selected: Boolean,
+	enabled: Boolean = true,
+): BorderStroke = FilterChipDefaults.filterChipBorder(
+	enabled = enabled,
+	selected = selected,
+	borderColor = MaterialTheme.colorScheme.outlineVariant,
+	selectedBorderWidth = 0.dp,
+)
 
 @Composable
 fun rememberFilterChipHeightPx(): Int {
@@ -331,7 +358,8 @@ private const val KEY_CATEGORY_FILTER = "category_filter"
 private val MinChipWidth = 48.dp
 private val IconOnlyRestWidth = 32.dp
 private val ChipSpacing = 8.dp
-private val SquareCorner = 8.dp
+private val UnselectedCorner = 12.dp
+private val PressedCorner = 8.dp
 private val LeadingSlot = 24.dp
 private val ClickExpandWidth = 12.dp
 
@@ -408,15 +436,15 @@ private fun QuickFilterChip(
 	val pillCorner = chipHeight / 2
 	val corner by animateDpAsState(
 		targetValue = when {
+			isPressed -> PressedCorner
 			isChecked -> pillCorner
-			isPressed -> (SquareCorner + pillCorner) / 2
-			else -> SquareCorner
+			else -> UnselectedCorner
 		},
 		animationSpec = morphSpring(),
 		label = "corner",
 	)
 	val tint = if (model.tint != 0) colorResource(model.tint) else null
-	val baseOutline = tint ?: colors.outline
+	val baseOutline = tint ?: colors.outlineVariant
 	val container by animateColorAsState(
 		if (isChecked) colors.secondaryContainer else colors.surface,
 		ChipColorSpec,

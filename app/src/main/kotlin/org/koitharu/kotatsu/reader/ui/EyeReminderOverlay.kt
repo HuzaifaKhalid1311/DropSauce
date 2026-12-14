@@ -24,10 +24,12 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -35,6 +37,8 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -56,6 +60,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -120,7 +125,10 @@ fun EyeReminderOverlay(
 		val title = rememberEntrance(560, tween(550, easing = EmphasizedDecelerate))
 		val body = rememberEntrance(700, tween(600, easing = EmphasizedDecelerate))
 		val button = rememberEntrance(880, spring(0.55f, Spring.StiffnessMediumLow))
-		Box(
+		val tipEntrance = rememberEntrance(1020, tween(550, easing = EmphasizedDecelerate))
+		val tips = stringArrayResource(R.array.eye_reminder_tips)
+		val tipText = remember { tips.randomOrNull().orEmpty() }
+		BoxWithConstraints(
 			modifier = Modifier
 				.fillMaxSize()
 				.background(
@@ -132,60 +140,92 @@ fun EyeReminderOverlay(
 				// Swallow touches so the page underneath doesn't turn.
 				.clickable(interactionSource = null, indication = null, onClick = {})
 				.windowInsetsPadding(WindowInsets.safeDrawing)
-				.padding(horizontal = 32.dp),
-			contentAlignment = Alignment.Center,
+				.padding(horizontal = 32.dp)
+				.animateEnterExit(
+					enter = EnterTransition.None,
+					exit = scaleOut(tween(300), targetScale = 0.92f) + fadeOut(tween(250)),
+				),
 		) {
+			val isCompactHeight = maxHeight < 520.dp
 			Column(
-				modifier = Modifier
-					.widthIn(max = 420.dp)
-					.animateEnterExit(
-						enter = EnterTransition.None,
-						exit = scaleOut(tween(300), targetScale = 0.92f) + fadeOut(tween(250)),
-					),
+				modifier = if (isCompactHeight) {
+					Modifier
+						.fillMaxSize()
+						.verticalScroll(rememberScrollState())
+						.padding(vertical = 24.dp)
+				} else {
+					Modifier.fillMaxSize()
+				},
 				horizontalAlignment = Alignment.CenterHorizontally,
 			) {
-				EyeBadge(pop = shapePop, morph = shapeMorph, eyeOpen = eyeOpen)
-				Spacer(Modifier.height(40.dp))
-				Text(
-					text = stringResource(R.string.eye_reminder_title),
-					style = MaterialTheme.typography.headlineMedium.asHero(),
-					color = colors.onSurface,
-					textAlign = TextAlign.Center,
-					modifier = Modifier.graphicsLayer {
-						alpha = title.value
-						translationY = (1f - title.value) * 32.dp.toPx()
-					},
-				)
-				Spacer(Modifier.height(12.dp))
-				Text(
-					text = stringResource(
-						R.string.eye_reminder_text,
-						eyeReminderDuration(context.resources, intervalSeconds),
-					),
-					style = MaterialTheme.typography.bodyLarge,
-					color = colors.onSurfaceVariant,
-					textAlign = TextAlign.Center,
-					modifier = Modifier.graphicsLayer {
-						alpha = body.value
-						translationY = (1f - body.value) * 20.dp.toPx()
-					},
-				)
-				Spacer(Modifier.height(40.dp))
-				Button(
-					onClick = onDismiss,
-					shapes = ButtonDefaults.shapes(),
-					contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MediumContainerHeight),
-					modifier = Modifier
-						.heightIn(ButtonDefaults.MediumContainerHeight)
-						.graphicsLayer {
-							alpha = button.value.coerceIn(0f, 1f)
-							scaleX = 0.7f + 0.3f * button.value
-							scaleY = scaleX
-						},
+				if (!isCompactHeight) Spacer(Modifier.weight(0.75f))
+				Column(
+					modifier = Modifier.widthIn(max = 420.dp),
+					horizontalAlignment = Alignment.CenterHorizontally,
 				) {
+					EyeBadge(pop = shapePop, morph = shapeMorph, eyeOpen = eyeOpen)
+					Spacer(Modifier.height(36.dp))
 					Text(
-						text = stringResource(R.string.dismiss),
-						style = ButtonDefaults.textStyleFor(ButtonDefaults.MediumContainerHeight),
+						text = stringResource(R.string.eye_reminder_title),
+						style = MaterialTheme.typography.headlineMedium.asHero(),
+						color = colors.onSurface,
+						textAlign = TextAlign.Center,
+						modifier = Modifier.graphicsLayer {
+							alpha = title.value
+							translationY = (1f - title.value) * 32.dp.toPx()
+						},
+					)
+					Spacer(Modifier.height(12.dp))
+					Text(
+						text = stringResource(
+							R.string.eye_reminder_text,
+							eyeReminderDuration(context.resources, intervalSeconds),
+						),
+						style = MaterialTheme.typography.bodyLarge,
+						color = colors.onSurfaceVariant,
+						textAlign = TextAlign.Center,
+						modifier = Modifier.graphicsLayer {
+							alpha = body.value
+							translationY = (1f - body.value) * 20.dp.toPx()
+						},
+					)
+					Spacer(Modifier.height(36.dp))
+					Button(
+						onClick = onDismiss,
+						shapes = ButtonDefaults.shapes(),
+						contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MediumContainerHeight),
+						modifier = Modifier
+							.heightIn(ButtonDefaults.MediumContainerHeight)
+							.graphicsLayer {
+								alpha = button.value.coerceIn(0f, 1f)
+								scaleX = 0.7f + 0.3f * button.value
+								scaleY = scaleX
+							},
+					) {
+						Text(
+							text = stringResource(R.string.dismiss),
+							style = ButtonDefaults.textStyleFor(ButtonDefaults.MediumContainerHeight),
+						)
+					}
+				}
+				if (isCompactHeight) {
+					Spacer(Modifier.height(28.dp))
+				} else {
+					Spacer(Modifier.weight(1.25f))
+				}
+				if (tipText.isNotEmpty()) {
+					Text(
+						text = tipText,
+						style = MaterialTheme.typography.bodySmall,
+						color = colors.onSurfaceVariant.copy(alpha = 0.85f),
+						textAlign = TextAlign.Center,
+						modifier = Modifier
+							.widthIn(max = 320.dp)
+							.padding(bottom = if (isCompactHeight) 0.dp else 20.dp)
+							.graphicsLayer {
+								alpha = tipEntrance.value
+								translationY = (1f - tipEntrance.value) * 14.dp.toPx()
+							},
 					)
 				}
 			}

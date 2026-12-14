@@ -100,6 +100,32 @@ class ChipsView @JvmOverloads constructor(
 		}
 	}
 
+	override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+		super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+		if (!isSingleLine || childCount <= 1) return
+		var maxHeight = 0
+		for (i in 0 until childCount) {
+			val child = getChildAt(i) as? DataChip ?: continue
+			if (child.visibility != GONE && !child.isIconOnly && child.measuredHeight > maxHeight) {
+				maxHeight = child.measuredHeight
+			}
+		}
+		if (maxHeight <= 0) return
+		var adjusted = false
+		for (i in 0 until childCount) {
+			val child = getChildAt(i) as? DataChip ?: continue
+			if (child.visibility != GONE && !child.isIconOnly && child.measuredHeight < maxHeight) {
+				if (child.chipMinHeight < maxHeight.toFloat()) {
+					child.chipMinHeight = maxHeight.toFloat()
+					adjusted = true
+				}
+			}
+		}
+		if (adjusted) {
+			super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+		}
+	}
+
 	fun setChips(items: Collection<ChipModel>) {
 		suppressLayoutCompat(true)
 		try {
@@ -146,6 +172,8 @@ class ChipsView @JvmOverloads constructor(
 	private inner class DataChip(context: Context) : Chip(context) {
 
 		private var model: ChipModel? = null
+		val isIconOnly: Boolean
+			get() = model?.isIconOnly == true
 		private var imageRequest: Disposable? = null
 
 		private val defaultStrokeColor: ColorStateList?

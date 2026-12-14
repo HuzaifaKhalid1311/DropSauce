@@ -95,7 +95,11 @@ class FastScroller @JvmOverloads constructor(
 	private var hideScrollbar = true
 	private var showBubble = true
 	private var showBubbleAlways = false
-	private var isTrackTouchEnabled = true
+	private var isTrackTouchEnabled = false
+	private var isTrackingThumb = false
+	private var isDraggingThumb = false
+	private var downY = 0f
+	private var grabOffsetInThumb = 0f
 	private var bubbleSize = BubbleSize.SMALL
 	private var bubbleImage: Drawable? = null
 	private val handleImage = FastScrollThumbDrawable(
@@ -219,7 +223,7 @@ class FastScroller @JvmOverloads constructor(
 			setPadding(padding, 0, padding, 0)
 			// Grows out of the thumb it is attached to
 			addOnLayoutChangeListener { v, left, top, right, bottom, _, _, _, _ ->
-				v.pivotX = (right - left).toFloat()
+				v.pivotX = if (v.layoutDirection == View.LAYOUT_DIRECTION_RTL) 0f else (right - left).toFloat()
 				v.pivotY = (bottom - top) / 2f
 			}
 		}
@@ -250,7 +254,7 @@ class FastScroller @JvmOverloads constructor(
 	@SuppressLint("ClickableViewAccessibility")
 	override fun onTouchEvent(event: MotionEvent): Boolean {
 		val setYPositions: () -> Unit = {
-			val y = event.y - paddingTop - insetTop
+			val y = (event.y - grabOffsetInThumb + handleHeight / 2f) - paddingTop - insetTop
 			setViewPositions(y)
 			setRecyclerViewPosition(y)
 		}
@@ -264,32 +268,48 @@ class FastScroller @JvmOverloads constructor(
 					return false
 				}
 
-				requestDisallowInterceptTouchEvent(true)
-				setHandleSelected(true)
-				dragSectionText = null
-				performHapticFeedback(
-					if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-						HapticFeedbackConstants.GESTURE_START
-					} else {
-						HapticFeedbackConstants.VIRTUAL_KEY
-					},
-				)
-
-				handler.removeCallbacks(scrollbarHider)
-				showScrollbar()
-
-				fastScrollListener?.onFastScrollStart(this)
-
-				setYPositions()
+				isTrackingThumb = true
+				isDraggingThumb = false
+				downY = event.y
+				grabOffsetInThumb = (event.y - (binding.scrollbar.top + binding.thumb.y))
+					.coerceIn(0f, handleHeight.toFloat())
 				return true
 			}
 
 			MotionEvent.ACTION_MOVE -> {
+				if (!isTrackingThumb) {
+					return false
+				}
+				if (!isDraggingThumb) {
+					if (abs(event.y - downY) < touchSlop * 0.5f) {
+						return true
+					}
+					isDraggingThumb = true
+					requestDisallowInterceptTouchEvent(true)
+					setHandleSelected(true)
+					dragSectionText = null
+					performHapticFeedback(
+						if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+							HapticFeedbackConstants.GESTURE_START
+						} else {
+							HapticFeedbackConstants.VIRTUAL_KEY
+						},
+					)
+					handler.removeCallbacks(scrollbarHider)
+					showScrollbar()
+					fastScrollListener?.onFastScrollStart(this)
+				}
 				setYPositions()
 				return true
 			}
 
 			MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+				val wasDragging = isDraggingThumb
+				isTrackingThumb = false
+				isDraggingThumb = false
+				if (!wasDragging) {
+					return false
+				}
 				requestDisallowInterceptTouchEvent(false)
 				setHandleSelected(false)
 

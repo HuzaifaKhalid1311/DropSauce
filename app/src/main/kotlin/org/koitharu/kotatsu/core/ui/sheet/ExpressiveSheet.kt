@@ -53,6 +53,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.lerp
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.list.ui.compose.dropSauceChipBorder
+import org.koitharu.kotatsu.list.ui.compose.dropSauceFilterChipShapes
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
 import org.koitharu.kotatsu.settings.compose.LocalSettingsItemColor
@@ -186,6 +188,8 @@ fun SheetChips(
 			FilterChip(
 				selected = chip.isChecked,
 				onClick = { onClick(index) },
+				shapes = dropSauceFilterChipShapes(),
+				border = dropSauceChipBorder(selected = chip.isChecked),
 				label = {
 					Text(
 						text = if (chip.count == null) {

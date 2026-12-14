@@ -41,7 +41,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import org.koitharu.kotatsu.settings.compose.asHero
 import org.koitharu.kotatsu.stats.domain.StatsBucket
 import kotlin.math.max
 
@@ -152,7 +151,8 @@ internal fun StatTile(
 			Spacer(Modifier.height(12.dp))
 			Text(
 				text = value,
-				style = MaterialTheme.typography.headlineSmall.asHero(tabularNumbers = true),
+				style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
+				fontWeight = FontWeight.Bold,
 				color = MaterialTheme.colorScheme.onSurface,
 				maxLines = 1,
 				overflow = TextOverflow.Ellipsis,

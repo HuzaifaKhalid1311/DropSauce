@@ -1411,6 +1411,7 @@
     <string name="tts_previous_sentence">Previous sentence</string>
     <string name="tts_voice">Voice</string>
     <string name="tts_tap_hint">Tap any paragraph to read from there</string>
+    <string name="tts_pick_position">Change reading position</string>
     <string name="tts_pitch">Pitch</string>
     <string name="tts_speed_value">%1$.2fx</string>
     <string name="tts_customize_voices">Customize voices</string>
@@ -1431,6 +1432,13 @@
     <string name="eye_reminder_interval">Remind me after</string>
     <string name="eye_reminder_title">Time to rest your eyes</string>
     <string name="eye_reminder_text">You\'ve been reading for %s. Take a short break and give your eyes some rest.</string>
+    <string-array name="eye_reminder_tips">
+        <item>Look at something about 20 feet away for 20 seconds to relax your eyes.</item>
+        <item>Stand up, stretch your neck and shoulders, or take a short walk.</item>
+        <item>Blink slowly a few times to help soothe and refresh dry eyes.</item>
+        <item>Grab a glass of water and step away from the screen for a minute.</item>
+        <item>Look out a window at something distant to ease eye strain.</item>
+    </string-array>
     <string name="dismiss">Dismiss</string>
 	<string name="deselect_all">Deselect all</string>
 	<string name="expand_all">Expand all</string>
@@ -1503,6 +1511,8 @@
     <string name="open_link">Open link</string>
     <string name="search_matches">Matching titles</string>
     <string name="search_progress">Searching %1$d/%2$d</string>
+    <string name="search_sources_failed">%1$d failed</string>
+    <string name="search_sources_failed_hint">These extensions couldn\'t be reached or timed out. Tap one to search it directly.</string>
     <string name="clear_filters">Clear filters</string>
     <plurals name="search_results_total">
         <item quantity="one">%d result</item>

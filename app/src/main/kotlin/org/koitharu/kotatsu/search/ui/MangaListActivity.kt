@@ -203,19 +203,39 @@ class MangaListActivity :
 		val button = viewBinding.buttonOrder
 		button.maxLines = 1
 		button.ellipsize = TextUtils.TruncateAt.END
-		button.doOnLayout {
-			val maxWidth = (viewBinding.root.width * SORT_BUTTON_MAX_WIDTH_FRACTION).roundToInt()
-			button.maxWidth = maxWidth
-			val ctl = viewBinding.collapsingToolbarLayout
-			ctl.expandedTitleMarginEnd = maxWidth +
-				resources.getDimensionPixelOffset(R.dimen.toolbar_button_margin) * 2
-			// The button is bottom-gravity in the parallax row, but its own vertical padding and
-			// insets leave its label sitting above the expanded title's baseline. Nudge it down so
-			// both baselines land on the same line (applyLanguage reuses it for the language button).
-			button.translationY = (button.height - button.baseline - titleBaseMarginBottom)
-				.toFloat().coerceAtLeast(0f)
-			viewBinding.buttonLanguage.translationY = button.translationY
+		val updateSortLayout = {
+			val rootWidth = viewBinding.root.width
+			if (rootWidth > 0) {
+				val maxWidth = (rootWidth * SORT_BUTTON_MAX_WIDTH_FRACTION).roundToInt()
+				if (button.maxWidth != maxWidth) {
+					button.maxWidth = maxWidth
+				}
+				val ctl = viewBinding.collapsingToolbarLayout
+				// Reserve only the sort button's actual width (capped at maxWidth), not the full 45% ceiling,
+				// so short labels like "Popular" or "Relevance" don't force short titles onto two lines.
+				val buttonWidth = if (button.isVisible) button.width.coerceAtMost(maxWidth) else 0
+				val newMarginEnd = buttonWidth +
+					resources.getDimensionPixelOffset(R.dimen.toolbar_button_margin) * 2
+				if (ctl.expandedTitleMarginEnd != newMarginEnd) {
+					ctl.expandedTitleMarginEnd = newMarginEnd
+					if (ctl.isInLayout) {
+						ctl.post { ctl.requestLayout() }
+					}
+					val lang = activeLanguageName
+					if (!lang.isNullOrEmpty() && ctl.width > 0) {
+						applyLanguage(ctl, source.getTitle(this), lang)
+					}
+				}
+				// The button is bottom-gravity in the parallax row, but its own vertical padding and
+				// insets leave its label sitting above the expanded title's baseline. Nudge it down so
+				// both baselines land on the same line (applyLanguage reuses it for the language button).
+				button.translationY = (button.height - button.baseline - titleBaseMarginBottom)
+					.toFloat().coerceAtLeast(0f)
+				viewBinding.buttonLanguage.translationY = button.translationY
+			}
 		}
+		button.doOnLayout { updateSortLayout() }
+		button.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateSortLayout() }
 	}
 
 	/**

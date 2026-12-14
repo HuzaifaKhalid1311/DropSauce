@@ -30,8 +30,13 @@ open class StackLayout @JvmOverloads constructor(
 		val maxW = w
 		val maxH = h
 		val total = visibleChildren.size
+		val isRtl = layoutDirection == View.LAYOUT_DIRECTION_RTL
 		for ((index, child) in visibleChildren.withIndex()) {
-			var cx = paddingLeft + xStep * (total - index)
+			var cx = if (isRtl) {
+				paddingLeft + xStep * (index + 1)
+			} else {
+				paddingLeft + xStep * (total - index)
+			}
 			var cy = paddingTop + yStep * (index + 1)
 			val rx = child.measuredWidth.coerceAtMost(maxW) / 2
 			val ry = child.measuredHeight.coerceAtMost(maxH) / 2

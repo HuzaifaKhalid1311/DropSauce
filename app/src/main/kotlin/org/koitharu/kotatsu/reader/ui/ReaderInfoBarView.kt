@@ -126,17 +126,19 @@ class ReaderInfoBarView @JvmOverloads constructor(
 		computeTextHeight()
 		val h = innerHeight.toFloat()
 		val ty = h / 2f + textBounds.height() / 2f - textBounds.bottom
-		paint.textAlign = Paint.Align.LEFT
+		val isRtl = layoutDirection == View.LAYOUT_DIRECTION_RTL
+		paint.textAlign = if (isRtl) Paint.Align.RIGHT else Paint.Align.LEFT
 		paint.color = currentTextColor
 		paint.style = Paint.Style.FILL
+		val startX = if (isRtl) (width - paddingRight - insetRight).toFloat() else (paddingLeft + insetLeft).toFloat()
 		if (drawBackground) {
-			canvas.drawText(text, (paddingLeft + insetLeft).toFloat(), paddingTop + insetTop + ty, paint)
+			canvas.drawText(text, startX, paddingTop + insetTop + ty, paint)
 		} else {
-			canvas.drawTextOutline(text, (paddingLeft + insetLeft).toFloat(), paddingTop + insetTop + ty)
+			canvas.drawTextOutline(text, startX, paddingTop + insetTop + ty)
 		}
 		if (isTimeVisible) {
-			paint.textAlign = Paint.Align.RIGHT
-			var endX = (width - paddingRight - insetRight).toFloat()
+			paint.textAlign = if (isRtl) Paint.Align.LEFT else Paint.Align.RIGHT
+			var endX = if (isRtl) (paddingLeft + insetLeft).toFloat() else (width - paddingRight - insetRight).toFloat()
 			if (drawBackground) {
 				canvas.drawText(timeText, endX, paddingTop + insetTop + ty, paint)
 			} else {
@@ -144,8 +146,11 @@ class ReaderInfoBarView @JvmOverloads constructor(
 			}
 			if (batteryText.isNotEmpty()) {
 				paint.getTextBounds(timeText, 0, timeText.length, textBounds)
-				endX -= textBounds.width()
-				endX -= h * 0.6f
+				if (isRtl) {
+					endX += textBounds.width() + h * 0.6f
+				} else {
+					endX -= textBounds.width() + h * 0.6f
+				}
 				if (drawBackground) {
 					canvas.drawText(batteryText, endX, paddingTop + insetTop + ty, paint)
 				} else {
@@ -153,12 +158,16 @@ class ReaderInfoBarView @JvmOverloads constructor(
 				}
 				currentBatteryIcon?.let {
 					paint.getTextBounds(batteryText, 0, batteryText.length, textBounds)
-					endX -= textBounds.width()
 					val iconCenter = paddingTop + insetTop + textBounds.height() / 2
+					val iconLeft = if (isRtl) {
+						endX + textBounds.width()
+					} else {
+						endX - textBounds.width() - h
+					}
 					it.setBounds(
-						(endX - h).toInt(),
+						iconLeft.toInt(),
 						(iconCenter - h / 2).toInt(),
-						endX.toInt(),
+						(iconLeft + h).toInt(),
 						(iconCenter + h / 2).toInt(),
 					)
 					if (drawBackground) {

@@ -28,8 +28,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.core.nav.router
 import androidx.compose.ui.text.withStyle
@@ -77,6 +77,8 @@ import coil3.ImageLoader
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.list.ui.compose.dropSauceChipBorder
+import org.koitharu.kotatsu.list.ui.compose.dropSauceFilterChipShapes
 import org.koitharu.kotatsu.alternatives.ui.AutoFixService
 import org.koitharu.kotatsu.core.model.MangaSource
 import org.koitharu.kotatsu.core.parser.favicon.faviconUri
@@ -460,6 +462,8 @@ private fun ScopeChips(isNovel: Boolean, enabled: Boolean, onChange: (Boolean) -
 				selected = isNovel == novel,
 				onClick = { onChange(novel) },
 				enabled = enabled,
+				shapes = dropSauceFilterChipShapes(),
+				border = dropSauceChipBorder(selected = isNovel == novel, enabled = enabled),
 				label = { Text(stringResource(title)) },
 				leadingIcon = {
 					Icon(

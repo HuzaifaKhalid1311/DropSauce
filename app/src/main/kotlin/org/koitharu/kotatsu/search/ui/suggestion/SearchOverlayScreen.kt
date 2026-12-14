@@ -196,7 +196,8 @@ private val EmphasizedAccelerate = CubicBezierEasing(0.3f, 0.0f, 0.8f, 0.15f)
 
 // Exact filter-chip motion constants matching ExpressiveQuickFilterRow on the 4 home screens.
 private val GenreChipSpacing = 8.dp
-private val GenreSquareCorner = 8.dp
+private val GenreUnselectedCorner = 12.dp
+private val GenrePressedCorner = 8.dp
 private val GenreMinChipWidth = 48.dp
 private val GenreLeadingSlot = 24.dp
 private val GenreClickExpandWidth = 12.dp
@@ -330,8 +331,16 @@ fun SearchOverlayScreen(
 				launch {
 					bgReveal.animateTo(
 						targetValue = 0f,
-						animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
+						animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
 					)
+				}
+				if (backProgress.value != 0f) {
+					launch {
+						backProgress.animateTo(
+							targetValue = 0f,
+							animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+						)
+					}
 				}
 			}
 			backProgress.snapTo(0f)
@@ -368,8 +377,16 @@ fun SearchOverlayScreen(
 	val maxColumnWidthPx = with(density) { SearchOverlayMaxWidth.toPx() }
 
 	val topStatusInsetPx = WindowInsets.statusBars.getTop(density).toFloat()
-	val bottomImeOrNavInsets = WindowInsets.ime.union(WindowInsets.navigationBars)
-	val bottomInsetDp = bottomImeOrNavInsets.asPaddingValues().calculateBottomPadding()
+	// Freeze bottom inset while closing so IME dismissal doesn't recompose the overlay every frame.
+	val frozenBottomInset = remember { arrayOf(0.dp) }
+	val bottomInsetDp = if (isClosing) {
+		frozenBottomInset[0]
+	} else {
+		WindowInsets.ime.union(WindowInsets.navigationBars)
+			.asPaddingValues()
+			.calculateBottomPadding()
+			.also { frozenBottomInset[0] = it }
+	}
 	val startInsetPx = with(density) { startInset.toPx() }
 	val endInsetPx = with(density) { endInset.toPx() }
 	val leftInsetPx = if (layoutDirection == LayoutDirection.Rtl) endInsetPx else startInsetPx
@@ -738,7 +755,7 @@ fun SearchOverlayScreen(
 							fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
 						modifier = Modifier
 							.align(Alignment.BottomCenter)
-							.windowInsetsPadding(bottomImeOrNavInsets.only(WindowInsetsSides.Bottom))
+							.padding(bottom = bottomInsetDp)
 							.padding(horizontal = 20.dp, vertical = 16.dp),
 					) {
 						val count = emptyUiState.selectedTags.size.coerceAtLeast(1)
@@ -1386,7 +1403,7 @@ private fun DirectLinkBanner(
 }
 
 /**
- * Quick genres strip using the exact visual styling, height, border/fill colors, corner morph,
+ * Quick genres strip using the exact visual styling, height, border/fill colors, M3E corner morph,
  * and press-expand neighbor-push spring of `ExpressiveQuickFilterRow` on the 4 main screens.
  */
 @Composable
@@ -1562,9 +1579,9 @@ private fun HomeStyleFilterChip(
 	val pillCorner = chipHeight / 2
 	val corner by animateDpAsState(
 		targetValue = when {
+			isPressed -> GenrePressedCorner
 			checked -> pillCorner
-			isPressed -> (GenreSquareCorner + pillCorner) / 2
-			else -> GenreSquareCorner
+			else -> GenreUnselectedCorner
 		},
 		animationSpec = genreMorphSpring(),
 		label = "genreCorner",
@@ -1575,7 +1592,7 @@ private fun HomeStyleFilterChip(
 		label = "genreContainer",
 	)
 	val stroke by animateColorAsState(
-		targetValue = if (checked) colors.outline.copy(alpha = 0f) else colors.outline,
+		targetValue = if (checked) colors.outlineVariant.copy(alpha = 0f) else colors.outlineVariant,
 		animationSpec = GenreChipColorSpec,
 		label = "genreStroke",
 	)

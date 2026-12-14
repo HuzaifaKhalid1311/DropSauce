@@ -199,9 +199,12 @@ class AdaptiveSheetHeaderBar @JvmOverloads constructor(
 	}
 
 	/** Drops the handle's 48dp touch-target height for sheets that start with their own titled group. */
-	fun setCompactDragHandle() {
+	fun setCompactDragHandle(
+		topPaddingPx: Int = resources.getDimensionPixelOffset(R.dimen.margin_normal),
+		bottomPaddingPx: Int = 0,
+	) {
 		binding.shDragHandle.minimumHeight = 0
-		binding.shDragHandle.updatePadding(top = resources.getDimensionPixelOffset(R.dimen.margin_normal))
+		binding.shDragHandle.updatePadding(top = topPaddingPx, bottom = bottomPaddingPx)
 	}
 
 	/**
