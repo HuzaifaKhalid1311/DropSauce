@@ -492,6 +492,119 @@ internal class GuidedPage(private val original: IntArray, private val width: Int
 		return (0xff shl 24) or ((r / n).toInt() shl 16) or ((g / n).toInt() shl 8) or (b / n).toInt()
 	}
 
+	/** Track 3: flat rectangles of any colour holding lettering. Caption boxes have no balloon paper for the other tracks. */
+	private fun captionBoxes(checkActive: () -> Unit): List<GuidedBubble> {
+		val out = ArrayList<GuidedBubble>()
+		val n = width * height
+		labels.fill(0)
+		var id = 0
+		for (s in 0 until n) {
+			if (labels[s] != 0) continue
+			if (s % 65536 == 0) checkActive()
+			val fill = original[s]
+			labels[s] = ++id
+			var size = 1
+			var head = 0
+			queue[0] = s
+			var l = s % width; var r = l; val t = s / width; var b = t
+			while (head < size) {
+				val i = queue[head++]
+				val x = i % width; val y = i / width
+				if (x < l) l = x
+				if (x > r) r = x
+				if (y > b) b = y
+				for (o in 0..3) {
+					val j = when (o) { 0 -> if (x > 0) i - 1 else -1; 1 -> if (x + 1 < width) i + 1 else -1; 2 -> i - width; else -> i + width }
+					if (j < 0 || j >= n || labels[j] != 0 || colorDist(original[j], fill) > 22) continue
+					labels[j] = id
+					queue[size++] = j
+				}
+			}
+			if (size >= 300) captionAt(BubbleBounds(l, t, r + 1, b + 1), id, size, fill)?.let(out::add)
+		}
+		return out
+	}
+
+	private fun captionAt(box: BubbleBounds, id: Int, size: Int, fill: Int): GuidedBubble? {
+		val bw = box.width; val bh = box.height
+		val area = bw * bh
+		if (bw < 24 || bh < 16 || area > width * height / 12 || bw > width * 9 / 10 || bw > bh * 14 || bh > bw * 14) return null
+		if (size * 100 < area * 45 || size * 100 > area * 96) return null
+		fun member(x: Int, y: Int) = labels[y * width + x] == id
+		// A rectangle: nearly every row and column reaches both sides of the box.
+		val rows = (box.top until box.bottom).count { y ->
+			(member(box.left, y) || member(box.left + 1, y)) && (member(box.right - 1, y) || member(box.right - 2, y))
+		}
+		val cols = (box.left until box.right).count { x ->
+			(member(x, box.top) || member(x, box.top + 1)) && (member(x, box.bottom - 1) || member(x, box.bottom - 2))
+		}
+		if (rows * 10 < bh * 9 || cols * 10 < bw * 9) return null
+		// Crisp sides: two pixels out, the page is clearly another colour (or the page ends).
+		var sides = 0; var probes = 0
+		fun probe(x: Int, y: Int) {
+			probes++
+			if (x !in 0 until width || y !in 0 until height || colorDist(original[y * width + x], fill) > 40) sides++
+		}
+		for (x in box.left until box.right step 2) { probe(x, box.top - 2); probe(x, box.bottom + 1) }
+		for (y in box.top until box.bottom step 2) { probe(box.left - 2, y); probe(box.right + 1, y) }
+		if (sides * 10 < probes * 7) return null
+		val fl = luma(fill)
+		fun ink(x: Int, y: Int) = abs(pixels[y * width + x] - fl) >= 60
+		// Lettering: one or more lines (rows, or columns for vertical scripts) dense with letter strokes.
+		fun lettered(across: Boolean): Boolean {
+			val lo = if (across) box.top + 2 else box.left + 2
+			val hi = if (across) box.bottom - 2 else box.right - 2
+			val a0 = if (across) box.left + 2 else box.top + 2
+			val a1 = if (across) box.right - 2 else box.bottom - 2
+			var lines = 0; var lineRows = 0; var run = 0; var inkTotal = 0; var best = 0; var words = 0
+			var shortest = 999; var tallest = 0; var reach = 0
+			for (k in lo..hi) {
+				var c = 0; var flips = 0; var prev = false
+				if (k < hi) for (a in a0 until a1) {
+					val v = if (across) ink(a, k) else ink(k, a)
+					if (v) c++
+					if (v && !prev) flips++
+					prev = v
+				}
+				inkTotal += c
+				if (c >= 2) { run++; best = maxOf(best, flips) } else if (run in 1..3) {
+					run = 0; best = 0 // dots and vowel marks between lines (Arabic, Thai, Hindi)
+				} else if (run > 0 && best < 3) {
+					run = 0; best = 0 // a rule or a lone stroke, not a line of letters (joined scripts still split somewhere)
+				} else if (run > 0) {
+					if (run > 72) return false
+					// Words on this line: ink groups split by gaps of at least a third of the line height.
+					var groups = 0; var gap = run
+					for (a in a0 until a1) {
+						if ((k - run until k).any { if (across) ink(a, it) else ink(it, a) }) {
+							if (gap * 3 >= run) groups++
+							gap = 0
+						} else gap++
+					}
+					words = maxOf(words, groups)
+					val first = (a0 until a1).firstOrNull { a -> (k - run until k).any { if (across) ink(a, it) else ink(it, a) } } ?: a0
+					val last = (a1 - 1 downTo a0).firstOrNull { a -> (k - run until k).any { if (across) ink(a, it) else ink(it, a) } } ?: a0
+					reach = maxOf(reach, last - first)
+					shortest = minOf(shortest, run); tallest = maxOf(tallest, run)
+					lines++; lineRows += run; run = 0; best = 0
+				}
+			}
+			val inner = (hi - lo) * (a1 - a0)
+			// Two lines, or several words on one: a lone word in a box is a sign, label or score.
+			// One font size, and the longest line fills most of the box: a panel with a doodle and a sound effect does neither.
+			return lines in 1..14 && (lines >= 2 || words >= 2) && lineRows * 4 >= hi - lo && inkTotal * 100 in inner * 4..inner * 50 &&
+				tallest <= shortest * 5 / 2 && reach * 2 >= a1 - a0
+		}
+		if (!lettered(true) && !lettered(false)) return null
+		val pts = IntArray(4 * (bw + bh))
+		var k = 0
+		for (x in box.left until box.right) { pts[k++] = x; pts[k++] = box.top }
+		for (y in box.top until box.bottom) { pts[k++] = box.right; pts[k++] = y }
+		for (x in box.right downTo box.left + 1) { pts[k++] = x; pts[k++] = box.bottom }
+		for (y in box.bottom downTo box.top + 1) { pts[k++] = box.left; pts[k++] = y }
+		return GuidedBubble(DetectedBubble(box, pts, fill, null, 1), 0, 0)
+	}
+
 	private fun isLeakedBox(box: BubbleBounds, text: BubbleBounds, markCount: Int): Boolean {
 		val bArea = box.width.toLong() * box.height.toLong()
 		val tArea = maxOf(1L, text.width.toLong() * text.height.toLong())
@@ -507,6 +620,7 @@ internal class GuidedPage(private val original: IntArray, private val width: Int
 
 	private var isCreditsPage = false
 	private var paperWhite = 225
+	private var gutterTone = -1
 	private var profileMiss = false
 	private var lastInkMask: ByteArray? = null
 	private var lastWallMask: ByteArray? = null
@@ -1305,6 +1419,10 @@ internal class GuidedPage(private val original: IntArray, private val width: Int
 			}
 		}
 
+		for (c in captionBoxes(checkActive)) {
+			if (fits(c.bounds) && found.none { it.overlaps(c) || it.includes(c.cx, c.cy) || c.includes(it.cx, it.cy) }) found.add(c)
+		}
+
 		if (found.size <= 1) return found
 		val rtl = order == BubbleOrder.RTL
 		if (width > height && found.none { it.bounds.left < width / 2 - 14 && it.bounds.right > width / 2 + 14 }) {
@@ -1742,10 +1860,16 @@ internal class GuidedPage(private val original: IntArray, private val width: Int
 		val edge = IntArray(256)
 		for (x in 0 until width step 3) { edge[pixels[x]]++; edge[pixels[(height - 1) * width + x]]++ }
 		for (y in 0 until height step 3) { edge[pixels[y * width]]++; edge[pixels[y * width + width - 1]]++ }
-		var seen = 0; var p75 = 255
+		var seen = 0; var p75 = 255; var p50 = -1
 		val total = edge.sum()
-		for (v in 0..255) { seen += edge[v]; if (seen * 4 >= total * 3) { p75 = v; break } }
+		for (v in 0..255) {
+			seen += edge[v]
+			if (p50 < 0 && seen * 2 >= total) p50 = v
+			if (seen * 4 >= total * 3) { p75 = v; break }
+		}
 		paperWhite = if (p75 >= 190) minOf(225, p75 - 30) else 225
+		// Tinted or grey page margins (sepia scans, coloured comics) are the gutter colour too.
+		gutterTone = if (p50 in 31 until paperWhite) p50 else -1
 		labels.fill(0)
 		for (b in allBubbles) {
 			val bl = (b.bounds.left + 2).coerceIn(0, width)
@@ -1794,18 +1918,19 @@ internal class GuidedPage(private val original: IntArray, private val width: Int
 				}
 				for (i in start + margin until end - margin) {
 					val p = if (across) i * width + box.left else box.top * width + i
-					var white = 0; var black = 0; var unmasked = 0; var bad = 0
+					var white = 0; var black = 0; var tone = 0; var unmasked = 0; var bad = 0
 					val maxBad = samples / 7 + 1
 					for (j in offsets.indices) {
 						val idx = p + offsets[j]
 						if (labels[idx] == 1) continue
 						unmasked++
 						val v = pixels[idx]
-						if (v >= paperWhite) white++ else if (v <= 30) black++ else bad++
+						if (v >= paperWhite) white++ else if (v <= 30) black++ else if (gutterTone >= 0 && abs(v - gutterTone) <= 20) tone++ else bad++
 						if (bad > maxBad) break
 					}
 					if (unmasked * 3 < samples) continue
-					if (maxOf(white, black) * 100 < unmasked * 86) continue
+					if (maxOf(white, black, tone) * 100 < unmasked * 86) continue
+					val kind = if (tone > maxOf(white, black)) 2 else if (white > black) 0 else 1
 
 					fun distance(b: GuidedBubble): Int {
 						val along = if (across) b.cx - box.left else b.cy - box.top
@@ -1828,7 +1953,7 @@ internal class GuidedPage(private val original: IntArray, private val width: Int
 								val idx = baseIdx + d * k
 								if (labels[idx] == 1) break
 								val v = pixels[idx]
-								if (if (white > black) v < 200 else v > 60) {
+								if (when (kind) { 0 -> v < 200; 1 -> v > 45; else -> abs(v - gutterTone) > 35 }) {
 									hits[k]++; break
 								}
 								if (k == reach) checked++
@@ -1844,8 +1969,13 @@ internal class GuidedPage(private val original: IntArray, private val width: Int
 					// One side hidden under balloons: trust the visible border if it is clean.
 					if (e1 < 0) e1 = if (e2 >= 70) e2 else 0
 					if (e2 < 0) e2 = if (e1 >= 70) e1 else 0
-					val score = e1 + e2
-					if (score < 110 || minOf(e1, e2) < 30) continue
+					// A solid black band across the whole stretch is a gutter even when dark art hides both borders.
+					fun solid(row: Int) = row in 0 until height &&
+						(box.left until box.right step 3).none { x -> labels[row * width + x] != 1 && pixels[row * width + x] > 30 }
+					val band = across && skew == 0 && kind == 1 && black == unmasked && unmasked * 10 >= samples * 9 && solid(i - 5) && solid(i + 5)
+					val score = if (band) maxOf(e1 + e2, 140) else e1 + e2
+					// Dark artwork can fake a black gutter: those need a straighter pair of borders.
+					if (!band && (score < (if (kind == 1) 125 else 110) || minOf(e1, e2) < 30)) continue
 					val rank = score + (if (across) 22 else 0) - abs(skew) * 2
 					if (rank > best) {
 						cut = i; best = rank; horizontal = across; slope = skew
