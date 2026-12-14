@@ -148,6 +148,16 @@
 			tools:text="@tools:sample/lorem[10]" />
 
 		<com.google.android.material.button.MaterialButton
+			android:id="@+id/button_solve"
+			style="?materialButtonTonalStyle"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:text="@string/captcha_solve"
+			android:visibility="gone"
+			app:icon="@drawable/ic_bot"
+			tools:visibility="visible" />
+
+		<com.google.android.material.button.MaterialButton
 			android:id="@+id/button_pause"
 			style="?materialButtonTonalStyle"
 			android:layout_width="wrap_content"
@@ -200,7 +210,7 @@
 			android:layout_height="wrap_content"
 			android:layout_marginHorizontal="12dp"
 			android:layout_marginTop="8dp"
-			app:constraint_referenced_ids="button_pause,button_resume,button_skip,button_skip_all,button_cancel"
+			app:constraint_referenced_ids="button_solve,button_pause,button_resume,button_skip,button_skip_all,button_cancel"
 			app:flow_horizontalAlign="end"
 			app:flow_horizontalBias="1"
 			app:flow_horizontalGap="8dp"

@@ -14,6 +14,8 @@ class ChildFirstPathClassLoader(
 
 	private val systemClassLoader: ClassLoader? = getSystemClassLoader()
 
+	fun isClassLoaded(name: String): Boolean = findLoadedClass(name)?.classLoader === this
+
 	override fun loadClass(name: String, resolve: Boolean): Class<*> {
 		var loadedClass = findLoadedClass(name)
 

@@ -45,6 +45,7 @@ fun downloadItemAD(
 		override fun onClick(v: View) {
 			when (v.id) {
 				R.id.button_cancel -> listener.onCancelClick(item)
+				R.id.button_solve -> listener.onSolveCaptchaClick(item)
 				R.id.button_resume -> if (item.canRetry) listener.onRetryClick(item) else listener.onResumeClick(item)
 				R.id.button_skip -> listener.onSkipClick(item)
 				R.id.button_skip_all -> listener.onSkipAllClick(item)
@@ -63,6 +64,7 @@ fun downloadItemAD(
 
 	binding.recyclerViewChapters.adapter = chaptersAdapter
 	binding.buttonCancel.setOnClickListener(clickListener)
+	binding.buttonSolve.setOnClickListener(clickListener)
 	binding.buttonPause.setOnClickListener(clickListener)
 	binding.buttonResume.setOnClickListener(clickListener)
 	binding.buttonSkip.setOnClickListener(clickListener)
@@ -131,6 +133,7 @@ fun downloadItemAD(
 				binding.textViewPercent.isVisible = false
 				binding.textViewDetails.isVisible = false
 				binding.buttonCancel.isVisible = true
+				binding.buttonSolve.isVisible = false
 				binding.buttonResume.isVisible = false
 				binding.buttonSkip.isVisible = false
 				binding.buttonSkipAll.isVisible = false
@@ -154,6 +157,7 @@ fun downloadItemAD(
 					else -> item.getEtaString()
 				}
 				binding.buttonCancel.isVisible = true
+				binding.buttonSolve.isVisible = item.isPaused && item.isCaptchaError
 				binding.buttonResume.isVisible = item.isPaused
 				binding.buttonResume.setText(if (item.error == null) R.string.resume else R.string.retry)
 				binding.buttonSkip.isVisible = item.isPaused && item.error != null
@@ -178,6 +182,7 @@ fun downloadItemAD(
 					binding.textViewDetails.isVisible = false
 				}
 				binding.buttonCancel.isVisible = false
+				binding.buttonSolve.isVisible = false
 				binding.buttonResume.isVisible = false
 				binding.buttonSkip.isVisible = false
 				binding.buttonSkipAll.isVisible = false
@@ -192,6 +197,7 @@ fun downloadItemAD(
 				binding.textViewPercent.isVisible = false
 				binding.textViewDetails.textAndVisible = item.getErrorMessage(context)
 				binding.buttonCancel.isVisible = false
+				binding.buttonSolve.isVisible = item.isCaptchaError
 				binding.buttonResume.isVisible = true
 				binding.buttonResume.setText(R.string.retry)
 				binding.buttonSkip.isVisible = false
@@ -207,6 +213,7 @@ fun downloadItemAD(
 				binding.textViewPercent.isVisible = false
 				binding.textViewDetails.isVisible = false
 				binding.buttonCancel.isVisible = false
+				binding.buttonSolve.isVisible = false
 				binding.buttonResume.isVisible = false
 				binding.buttonSkip.isVisible = false
 				binding.buttonSkipAll.isVisible = false

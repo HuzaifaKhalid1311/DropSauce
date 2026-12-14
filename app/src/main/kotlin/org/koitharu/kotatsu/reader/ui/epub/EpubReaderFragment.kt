@@ -19,7 +19,6 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.text.Layout
-import android.text.NoCopySpan
 import android.text.Spannable
 import android.text.SpannableString
 import android.text.Spanned
@@ -31,7 +30,6 @@ import android.text.style.BackgroundColorSpan
 import android.text.style.CharacterStyle
 import android.text.style.ForegroundColorSpan
 import android.text.style.LeadingMarginSpan
-import android.text.style.LineBackgroundSpan
 import android.text.style.LineHeightSpan
 import android.text.style.StyleSpan
 import android.text.style.SuperscriptSpan
@@ -2261,7 +2259,7 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 	) {
 		var lockScroll = false
 		private val selectionBackgroundColor = highlightColor
-		private var selectionBackgroundSpan: SelectionBackgroundSpan? = null
+		private val selectionBackgroundPaint = Paint().apply { color = selectionBackgroundColor }
 		private var suppressDoubleTap = false
 		private var justifiedSource: Layout? = null
 		private var justifiedLayout: Layout? = null
@@ -2269,6 +2267,7 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		private val boxStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG)
 		private val boxRect = RectF()
 		private val boxPath = Path()
+		private val selectionClipRect = Rect()
 		private val doubleTapDetector = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
 			override fun onDown(e: MotionEvent): Boolean = true
 
@@ -2306,17 +2305,64 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 			val activeLayout = justified ?: layout
 			if (activeLayout != null) {
 				drawBoxes(canvas, this, activeLayout, boxFillPaint, boxStrokePaint, boxRect, boxPath)
+				drawSelection(canvas, activeLayout)
 			}
 			if (justified == null) {
 				super.onDraw(canvas)
 				return
 			}
 			// What TextView.onDraw does for this view (top gravity, no drawables, never scrolled), minus
-			// drawing its own unjustified layout. Selection is our LineBackgroundSpan, so it draws too.
+			// drawing its own unjustified layout. Selection is drawn above in drawSelection().
 			paint.color = currentTextColor
 			paint.drawableState = drawableState
 			canvas.withClip(compoundPaddingLeft, 0, width - compoundPaddingRight, height - extendedPaddingBottom) {
 				withTranslation(compoundPaddingLeft.toFloat(), extendedPaddingTop.toFloat()) { justified.draw(this) }
+			}
+		}
+
+		private fun drawSelection(canvas: Canvas, activeLayout: Layout) {
+			val selStart = selectionStart
+			val selEnd = selectionEnd
+			if (selStart < 0 || selEnd < 0 || selStart == selEnd) return
+			val textLength = activeLayout.text.length
+			if (textLength == 0) return
+			val start = minOf(selStart, selEnd).coerceIn(0, textLength)
+			val end = maxOf(selStart, selEnd).coerceIn(0, textLength)
+			if (start >= end) return
+			val firstLine = activeLayout.getLineForOffset(start)
+			val lastLine = activeLayout.getLineForOffset(end)
+			val padTop = extendedPaddingTop
+			val hasClip = canvas.getClipBounds(selectionClipRect)
+			val visibleFirst = if (hasClip) {
+				maxOf(firstLine, activeLayout.getLineForVertical(selectionClipRect.top - padTop))
+			} else {
+				firstLine
+			}
+			val visibleLast = if (hasClip) {
+				minOf(lastLine, activeLayout.getLineForVertical(selectionClipRect.bottom - padTop))
+			} else {
+				lastLine
+			}
+			if (visibleFirst > visibleLast) return
+			val metrics = paint.fontMetrics
+			canvas.withClip(compoundPaddingLeft, 0, width - compoundPaddingRight, height - extendedPaddingBottom) {
+				withTranslation(compoundPaddingLeft.toFloat(), padTop.toFloat()) {
+					for (line in visibleFirst..visibleLast) {
+						val rangeStart = maxOf(activeLayout.getLineStart(line), start)
+						val rangeEnd = minOf(activeLayout.getLineEnd(line), end)
+						if (rangeStart >= rangeEnd) continue
+						val x1 = correctedHorizontal(rangeStart, line)
+						val x2 = selectionEndHorizontal(rangeEnd, line)
+						val baseline = activeLayout.getLineBaseline(line)
+						drawRect(
+							minOf(x1, x2),
+							baseline + metrics.ascent,
+							maxOf(x1, x2),
+							baseline + metrics.descent,
+							selectionBackgroundPaint,
+						)
+					}
+				}
 			}
 		}
 
@@ -2376,22 +2422,15 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 
 		override fun onSelectionChanged(selStart: Int, selEnd: Int) {
 			super.onSelectionChanged(selStart, selEnd)
-			val spannable = text as? Spannable ?: return
-			selectionBackgroundSpan?.let(spannable::removeSpan)
-			selectionBackgroundSpan = null
-			if (selStart < 0 || selEnd < 0 || selStart == selEnd) return
-			val span = SelectionBackgroundSpan(this, selectionBackgroundColor, selStart, selEnd)
-			selectionBackgroundSpan = span
-			spannable.setSpan(
-				span,
-				minOf(selStart, selEnd),
-				maxOf(selStart, selEnd),
-				Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
-			)
+			// Draw selection in onDraw() instead of mutating spans here: setSpan/removeSpan triggers
+			// TextView.spanChange() -> Editor.invalidateHandlesAndActionMode() -> Selection.setSelection(),
+			// which re-enters onSelectionChanged() in an infinite loop on Android 16 (issue #206).
+			invalidate()
 		}
 
 		fun correctedHorizontal(offset: Int, line: Int): Float {
 			val textLayout = layout ?: return 0f
+			if (line !in 0 until textLayout.lineCount) return 0f
 			val horizontal = textLayout.getPrimaryHorizontal(offset)
 			if (Build.VERSION.SDK_INT < 26 || justificationMode != Layout.JUSTIFICATION_MODE_INTER_WORD) return horizontal
 			val lineStart = textLayout.getLineStart(line)
@@ -2423,51 +2462,13 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 
 		fun selectionEndHorizontal(offset: Int, line: Int): Float {
 			val textLayout = layout ?: return 0f
+			if (line !in 0 until textLayout.lineCount) return 0f
 			if (offset < textLayout.getLineEnd(line)) return correctedHorizontal(offset, line)
 			return if (textLayout.getParagraphDirection(line) == Layout.DIR_RIGHT_TO_LEFT) {
 				textLayout.getLineLeft(line)
 			} else {
 				textLayout.getLineRight(line)
 			}
-		}
-	}
-
-	private class SelectionBackgroundSpan(
-		private val textView: EpubSelectableTextView,
-		color: Int,
-		start: Int,
-		end: Int,
-	) : LineBackgroundSpan, NoCopySpan {
-		private val selectionStart = minOf(start, end)
-		private val selectionEnd = maxOf(start, end)
-		private val backgroundPaint = Paint().apply { this.color = color }
-
-		override fun drawBackground(
-			canvas: Canvas,
-			paint: Paint,
-			left: Int,
-			right: Int,
-			top: Int,
-			baseline: Int,
-			bottom: Int,
-			text: CharSequence,
-			start: Int,
-			end: Int,
-			lineNumber: Int,
-		) {
-			val rangeStart = maxOf(start, selectionStart)
-			val rangeEnd = minOf(end, selectionEnd)
-			if (rangeStart >= rangeEnd) return
-			val x1 = textView.correctedHorizontal(rangeStart, lineNumber)
-			val x2 = textView.selectionEndHorizontal(rangeEnd, lineNumber)
-			val metrics = paint.fontMetrics
-			canvas.drawRect(
-				minOf(x1, x2),
-				baseline + metrics.ascent,
-				maxOf(x1, x2),
-				baseline + metrics.descent,
-				backgroundPaint,
-			)
 		}
 	}
 

@@ -102,3 +102,15 @@ val LnPlugin.languageLabel: String
 /** The plugin's language as a BCP-47 code, for comparing against the catalog's language filter. */
 val LnPlugin.langCode: String
 	get() = getExternalExtensionLangCode(lang)
+
+/** Parses headers declared in `imageRequestInit` (e.g. cover `Referer`) into key/value pairs. */
+fun LnPlugin.parseImageRequestHeaders(): List<Pair<String, String>> {
+	val raw = imageRequestInit ?: return emptyList()
+	return runCatching { JSONObject(raw).optJSONObject("headers") }.getOrNull()?.let { headers ->
+		buildList(headers.length()) {
+			for (key in headers.keys()) {
+				add(key to headers.optString(key))
+			}
+		}
+	}.orEmpty()
+}

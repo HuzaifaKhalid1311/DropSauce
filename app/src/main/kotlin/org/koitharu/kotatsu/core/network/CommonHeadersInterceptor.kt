@@ -9,7 +9,6 @@ import org.koitharu.kotatsu.core.model.MangaSource
 import org.koitharu.kotatsu.core.network.webview.WebViewExecutor
 import org.koitharu.kotatsu.core.parser.MangaRepository
 import org.koitharu.kotatsu.parsers.model.MangaSource
-import org.koitharu.kotatsu.parsers.network.UserAgents
 import org.koitharu.kotatsu.parsers.util.mergeWith
 import org.koitharu.kotatsu.mihon.MihonMangaRepository
 import eu.kanade.tachiyomi.source.online.HttpSource
@@ -47,8 +46,7 @@ class CommonHeadersInterceptor @Inject constructor(
 			headersBuilder.mergeWith(it, replaceExisting = false)
 		}
 		if (headersBuilder[CommonHeaders.USER_AGENT] == null) {
-			headersBuilder[CommonHeaders.USER_AGENT] =
-				webViewExecutorLazy.get().defaultUserAgent ?: UserAgents.FIREFOX_MOBILE
+			headersBuilder[CommonHeaders.USER_AGENT] = webViewExecutorLazy.get().browserUserAgent
 		}
 		val newRequest = request.newBuilder().headers(headersBuilder.build()).build()
 		return chain.proceed(newRequest)

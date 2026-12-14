@@ -5,13 +5,12 @@ import coil3.network.httpHeaders
 import coil3.request.ImageResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.json.JSONObject
 import org.koitharu.kotatsu.core.model.unwrap
 import org.koitharu.kotatsu.core.network.CommonHeaders
 import org.koitharu.kotatsu.core.network.webview.WebViewExecutor
 import org.koitharu.kotatsu.core.util.ext.mangaSourceKey
 import org.koitharu.kotatsu.lnreader.model.LnMangaSource
-import org.koitharu.kotatsu.parsers.network.UserAgents
+import org.koitharu.kotatsu.lnreader.model.parseImageRequestHeaders
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Provider
 
@@ -23,10 +22,7 @@ class MangaSourceHeaderInterceptor(
 	private var cachedLnUserAgent: String? = null
 
 	private val lnUserAgent: String by lazy {
-		(webViewExecutor.get().defaultUserAgent ?: UserAgents.FIREFOX_MOBILE)
-			.replace(ANDROID_VERSION_REGEX, "; Android 10; K)")
-			.replace(WEBVIEW_VERSION_REGEX, "Chrome/")
-			.also { cachedLnUserAgent = it }
+		webViewExecutor.get().browserUserAgent.also { cachedLnUserAgent = it }
 	}
 
 	private val parsedHeaderCache = ConcurrentHashMap<String, CachedPluginHeaders>()
@@ -64,13 +60,7 @@ class MangaSourceHeaderInterceptor(
 	private fun getPluginHeaders(source: LnMangaSource): List<Pair<String, String>> {
 		val raw = source.plugin.imageRequestInit ?: return emptyList()
 		parsedHeaderCache[source.pluginId]?.takeIf { it.raw == raw }?.let { return it.headers }
-		val parsed = runCatching { JSONObject(raw).optJSONObject("headers") }.getOrNull()?.let { headers ->
-			buildList(headers.length()) {
-				for (key in headers.keys()) {
-					add(key to headers.optString(key))
-				}
-			}
-		}.orEmpty()
+		val parsed = source.plugin.parseImageRequestHeaders()
 		parsedHeaderCache[source.pluginId] = CachedPluginHeaders(raw, parsed)
 		return parsed
 	}
@@ -79,9 +69,4 @@ class MangaSourceHeaderInterceptor(
 		val raw: String,
 		val headers: List<Pair<String, String>>,
 	)
-
-	private companion object {
-		val ANDROID_VERSION_REGEX = Regex("; Android .*?\\)")
-		val WEBVIEW_VERSION_REGEX = Regex("Version/.* Chrome/")
-	}
 }

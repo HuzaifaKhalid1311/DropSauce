@@ -23,6 +23,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.LocalizedAppContext
+import org.koitharu.kotatsu.core.exceptions.CloudFlareProtectedException
 import org.koitharu.kotatsu.core.model.LocalMangaSource
 import org.koitharu.kotatsu.core.model.isNsfw
 import org.koitharu.kotatsu.core.nav.AppRouter
@@ -188,7 +189,10 @@ class DownloadNotificationFactory @AssistedInject constructor(
 				builder.setOngoing(true)
 				builder.setSmallIcon(R.drawable.ic_stat_paused)
 				builder.addAction(actionCancel)
-				if (state.errorMessage != null) {
+				if (state.error is CloudFlareProtectedException) {
+					builder.addAction(createSolveAction(state.error))
+					builder.addAction(actionSkip)
+				} else if (state.errorMessage != null) {
 					builder.addAction(actionRetry)
 					builder.addAction(actionSkip)
 				} else {
@@ -207,6 +211,9 @@ class DownloadNotificationFactory @AssistedInject constructor(
 				builder.setShowWhen(true)
 				builder.setWhen(System.currentTimeMillis())
 				builder.setStyle(NotificationCompat.BigTextStyle().bigText(state.errorMessage))
+				if (state.error is CloudFlareProtectedException) {
+					builder.addAction(createSolveAction(state.error))
+				}
 			}
 
 			else -> {
@@ -244,6 +251,18 @@ class DownloadNotificationFactory @AssistedInject constructor(
 			else -> context.getString(R.string.download_summary_pattern, percentString, etaString)
 		}
 	}
+
+	private fun createSolveAction(error: CloudFlareProtectedException) = NotificationCompat.Action(
+		R.drawable.ic_bot,
+		context.getString(R.string.captcha_solve),
+		PendingIntentCompat.getActivity(
+			context,
+			uuid.hashCode(),
+			DownloadsActivity.createSolveCaptchaIntent(context, uuid, error),
+			PendingIntent.FLAG_UPDATE_CURRENT,
+			false,
+		),
+	)
 
 	private fun createMangaIntent(context: Context, manga: Manga?) = PendingIntentCompat.getActivity(
 		context,

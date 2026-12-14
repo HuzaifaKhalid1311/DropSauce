@@ -22,6 +22,7 @@ import androidx.preference.PreferenceManager
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.util.system.WebViewUtil
 import org.koitharu.kotatsu.BuildConfig
+import org.koitharu.kotatsu.mihon.ExtensionCrashGuard
 import org.koitharu.kotatsu.mihon.MihonExtensionManager
 import java.io.BufferedWriter
 import java.io.File
@@ -265,7 +266,7 @@ class AppLogger @Inject constructor(
 		isCrashHandlerInstalled = true
 		val previous = Thread.getDefaultUncaughtExceptionHandler()
 		Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
-			if (isRecording) {
+			if (isRecording && !ExtensionCrashGuard.isExtensionBackgroundException(thread, throwable)) {
 				runCatching {
 					synchronized(fileLock) {
 						openWriterLocked()

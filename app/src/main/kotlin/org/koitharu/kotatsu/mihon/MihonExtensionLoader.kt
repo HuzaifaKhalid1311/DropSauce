@@ -70,6 +70,13 @@ class MihonExtensionLoader @Inject constructor(
 	companion object {
 		private const val TAG = "MihonExtensionLoader"
 
+		private val activeClassLoaders = ConcurrentHashMap<String, ChildFirstPathClassLoader>()
+
+		fun hasLoadedClass(className: String): Boolean =
+			activeClassLoaders.values.any { it.isClassLoaded(className) }
+
+		fun hasActiveClassLoaders(): Boolean = activeClassLoaders.isNotEmpty()
+
 		// Opening class loaders and creating sources is CPU-heavy. One coroutine per extension on the
 		// plain IO pool ran dozens at once at launch, starving the UI thread while the first screens drew.
 		private val loadDispatcher = Dispatchers.IO.limitedParallelism(
@@ -356,6 +363,7 @@ class MihonExtensionLoader @Inject constructor(
 		// Forget uninstalled (or now failing) extensions so their class loaders can be collected.
 		val loaded = results.mapNotNullTo(HashSet()) { (it as? MihonLoadResult.Success)?.pkgName }
 		loadedExtensions.keys.retainAll(loaded)
+		activeClassLoaders.keys.retainAll(loaded)
 		breadcrumb(TAG) {
 			val reused = results.count { it is MihonLoadResult.Success && previous[it.pkgName] === it }
 			"Extensions loaded (${if (privateMode) "private" else "installed"}): ${loaded.size} ok " +
@@ -537,13 +545,16 @@ class MihonExtensionLoader @Inject constructor(
 			Log.e(TAG, "Failed to create class loader for ${pkgInfo.packageName}", it)
 			return buildLoggedError(pkgInfo.packageName, "Failed to create class loader", it)
 		}
+		activeClassLoaders[pkgInfo.packageName] = classLoader
 		val sources = runCatching {
 			loadSources(pkgInfo.packageName, sourceClassNames, classLoader)
 		}.getOrElse {
+			activeClassLoaders.remove(pkgInfo.packageName, classLoader)
 			Log.e(TAG, "Failed to load sources for ${pkgInfo.packageName}", it)
 			return buildLoggedError(pkgInfo.packageName, "Failed to load sources", it)
 		}
 		if (sources.isEmpty()) {
+			activeClassLoaders.remove(pkgInfo.packageName, classLoader)
 			return buildLoggedError(pkgInfo.packageName, "No sources loaded")
 		}
 		logLoadedSources(pkgInfo.packageName, versionName, sources)
@@ -566,7 +577,9 @@ class MihonExtensionLoader @Inject constructor(
 			contentWarning = readContentWarning(metaData),
 			sources = sources,
 			isShared = isShared,
-		).also { loadedExtensions[pkgInfo.packageName] = LoadedExtension(appInfo.sourceDir, it) }
+		).also {
+			loadedExtensions[pkgInfo.packageName] = LoadedExtension(appInfo.sourceDir, it)
+		}
 	}
 
 	private fun instantiateSource(className: String, classLoader: ClassLoader): Any {

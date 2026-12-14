@@ -12,9 +12,11 @@
 - Eye health reminders include quick rest tips at the bottom
 
 ### Fixed
+- Novel reader crashing when dragging the text selection handles
+- Buggy extensions crashing the whole app, like during global search
+- Downloads failing on captchas even after solving them, with no way to solve from there
 - RTL layout glitches across Manage Extensions, toolbars and lists
 - Swiping entries in Feed accidentally triggering pull-to-refresh
-- Downloads expand arrows waiting to appear until extensions respond
 - Other small bug fixes
 
 ## 1.2.3 (2026-12-08)

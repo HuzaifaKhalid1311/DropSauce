@@ -1,6 +1,8 @@
 package org.koitharu.kotatsu.download.domain
 
 import androidx.work.Data
+import org.koitharu.kotatsu.core.exceptions.CloudFlareProtectedException
+import org.koitharu.kotatsu.core.network.CommonHeaders
 import org.koitharu.kotatsu.list.domain.ReadingProgress.Companion.PROGRESS_NONE
 import org.koitharu.kotatsu.local.domain.model.LocalManga
 import org.koitharu.kotatsu.parsers.model.Manga
@@ -47,6 +49,13 @@ data class DownloadState(
 		.putInt(DATA_CHAPTERS, downloadedChapters)
 		.putBoolean(DATA_INDETERMINATE, isIndeterminate)
 		.putBoolean(DATA_PAUSED, isPaused)
+		.apply {
+			val cfError = error as? CloudFlareProtectedException
+			if (cfError != null) {
+				putString(DATA_CAPTCHA_URL, cfError.url)
+				putString(DATA_CAPTCHA_UA, cfError.headers[CommonHeaders.USER_AGENT])
+			}
+		}
 		.build()
 
 	companion object {
@@ -59,6 +68,8 @@ data class DownloadState(
 		private const val DATA_STUCK = "stuck"
 		const val DATA_TIMESTAMP = "timestamp"
 		private const val DATA_ERROR = "error"
+		private const val DATA_CAPTCHA_URL = "captcha_url"
+		private const val DATA_CAPTCHA_UA = "captcha_ua"
 		private const val DATA_INDETERMINATE = "indeterminate"
 		private const val DATA_PAUSED = "paused"
 
@@ -71,6 +82,10 @@ data class DownloadState(
 		fun getMax(data: Data): Int = data.getInt(DATA_MAX, 0)
 
 		fun getError(data: Data): String? = data.getString(DATA_ERROR)
+
+		fun getCaptchaUrl(data: Data): String? = data.getString(DATA_CAPTCHA_URL)
+
+		fun getCaptchaUserAgent(data: Data): String? = data.getString(DATA_CAPTCHA_UA)
 
 		fun getProgress(data: Data): Int = data.getInt(DATA_PROGRESS, 0)
 

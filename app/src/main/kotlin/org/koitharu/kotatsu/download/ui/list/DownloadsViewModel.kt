@@ -5,6 +5,7 @@ import androidx.collection.LongSet
 import androidx.collection.LongSparseArray
 import androidx.collection.getOrElse
 import androidx.collection.set
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.work.WorkInfo
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -14,6 +15,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -50,6 +53,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class DownloadsViewModel @Inject constructor(
+	private val savedStateHandle: SavedStateHandle,
 	private val workScheduler: DownloadWorker.Scheduler,
 	private val mangaDataRepository: MangaDataRepository,
 	private val mangaRepositoryFactory: MangaRepository.Factory,
@@ -101,6 +105,23 @@ class DownloadsViewModel @Inject constructor(
 	fun retry(id: UUID) {
 		launchJob(Dispatchers.Default) {
 			workScheduler.retry(id)
+		}
+	}
+
+	fun setPendingCaptchaWork(id: UUID) {
+		savedStateHandle[KEY_PENDING_CAPTCHA_WORK] = id.toString()
+	}
+
+	fun onCaptchaResolved(resolved: Boolean) {
+		val idStr = savedStateHandle.remove<String>(KEY_PENDING_CAPTCHA_WORK) ?: return
+		if (!resolved) return
+		val id = runCatching { UUID.fromString(idStr) }.getOrNull() ?: return
+		launchJob(Dispatchers.Default) {
+			val work = works.filterNotNull().first().firstOrNull { it.id == id } ?: return@launchJob
+			when {
+				work.canRetry -> workScheduler.retry(id)
+				work.canResume -> workScheduler.resume(id)
+			}
 		}
 	}
 
@@ -286,6 +307,8 @@ class DownloadsViewModel @Inject constructor(
 			workState = state,
 			manga = manga,
 			error = DownloadState.getError(workData),
+			captchaUrl = DownloadState.getCaptchaUrl(workData),
+			captchaUserAgent = DownloadState.getCaptchaUserAgent(workData),
 			isIndeterminate = DownloadState.isIndeterminate(workData),
 			isPaused = DownloadState.isPaused(workData),
 			max = DownloadState.getMax(workData),
@@ -372,4 +395,9 @@ class DownloadsViewModel @Inject constructor(
 	private suspend fun tryLoad(manga: Manga) = runCatchingCancellable {
 		mangaRepositoryFactory.create(manga.source).getDetails(manga)
 	}.getOrNull()
+
+	private companion object {
+
+		const val KEY_PENDING_CAPTCHA_WORK = "pending_captcha_work"
+	}
 }

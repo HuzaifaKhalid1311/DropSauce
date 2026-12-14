@@ -45,6 +45,7 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import org.koitharu.kotatsu.local.data.LocalStorageChanges
 import org.koitharu.kotatsu.local.data.index.LocalMangaIndex
 import org.koitharu.kotatsu.local.domain.model.LocalManga
+import org.koitharu.kotatsu.mihon.ExtensionCrashGuard
 import org.koitharu.kotatsu.parsers.util.suspendlazy.getOrNull
 import org.koitharu.kotatsu.settings.work.WorkScheduleManager
 import org.koitharu.kotatsu.widget.common.WidgetThemeWatcher
@@ -143,6 +144,7 @@ open class BaseApp : Application(), Configuration.Provider {
 				reportDialogClass = CrashDialogActivity::class.java
 			}
 		}
+		ExtensionCrashGuard.install()
 	}
 
 	@WorkerThread

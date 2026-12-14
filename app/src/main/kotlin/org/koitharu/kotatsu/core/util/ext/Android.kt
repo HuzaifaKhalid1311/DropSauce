@@ -51,6 +51,7 @@ import okio.IOException
 import okio.use
 import org.jsoup.internal.StringUtil.StringJoiner
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.network.webview.WebViewExecutor
 import org.koitharu.kotatsu.main.ui.MainActivity
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import org.xmlpull.v1.XmlPullParser
@@ -213,10 +214,7 @@ fun WebView.configureForParser(userAgentOverride: String?) = with(settings) {
 	// Spoof the UA to look like a real Chrome browser. The raw Android WebView UA contains
 	// "Version/x.x" and specific device strings that sites like MangaHub detect and block.
 	// Mihon applies the same replacements in WebViewUtil.getInferredUserAgent.
-	userAgentString = userAgentOverride
-		?: (userAgentString ?: "")
-			.replace(Regex("; Android .*?\\)"), "; Android 10; K)")
-			.replace(Regex("Version/.* Chrome/"), "Chrome/")
+	userAgentString = userAgentOverride ?: WebViewExecutor.normalizeUserAgent(userAgentString ?: "")
 	val cookieManager = CookieManager.getInstance()
 	cookieManager.setAcceptCookie(true)
 	cookieManager.setAcceptThirdPartyCookies(this@configureForParser, true)

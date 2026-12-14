@@ -3,6 +3,7 @@ package org.koitharu.kotatsu.lnreader
 import eu.kanade.tachiyomi.source.model.FilterList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.Headers
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Protocol
 import okhttp3.Request
@@ -16,6 +17,7 @@ import org.koitharu.kotatsu.lnreader.js.JsException
 import org.koitharu.kotatsu.lnreader.js.JsHost
 import org.koitharu.kotatsu.lnreader.model.LnMangaSource
 import org.koitharu.kotatsu.lnreader.model.absoluteUrl
+import org.koitharu.kotatsu.lnreader.model.parseImageRequestHeaders
 import org.koitharu.kotatsu.lnreader.model.toManga
 import org.koitharu.kotatsu.lnreader.model.toMangaChapter
 import org.koitharu.kotatsu.mihon.MihonFilterHost
@@ -144,6 +146,18 @@ class LnMangaRepository(
 	)
 
 	override suspend fun getPageUrl(page: MangaPage): String = page.url
+
+	private val coverRequestHeaders: Headers? by lazy {
+		val entries = source.plugin.parseImageRequestHeaders()
+		if (entries.isEmpty()) return@lazy null
+		Headers.Builder().apply {
+			for ((key, value) in entries) {
+				runCatching { add(key, value) }
+			}
+		}.build()
+	}
+
+	override suspend fun getCoverRequestHeaders(coverUrl: String): Headers? = coverRequestHeaders
 
 	override suspend fun getChapterHtml(chapter: MangaChapter): String? =
 		call("parseChapter", listOf(chapter.url)) as? String
