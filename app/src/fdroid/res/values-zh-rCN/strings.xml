@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- F-Droid 政策要求：下载扩展时需说明其未经过 F-Droid 审核。 -->
+    <string name="add_repo_message">粘贴扩展仓库的 index.min.json 或 index.pb 链接。\n\n其中的扩展和插件均由第三方制作，未经 F-Droid 审核，请仅添加你信任的扩展仓库。</string>
+</resources>

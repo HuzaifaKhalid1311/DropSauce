@@ -1,41 +1,111 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <plurals name="new_chapters">
-        <item quantity="one">%1$d nowy rozdział</item>
-        <item quantity="few">%1$d nowe rozdziały</item>
-        <item quantity="many">%1$d nowych rozdziałów</item>
-    </plurals>
-    <plurals name="days_ago">
-        <item quantity="one">%1$d dzień temu</item>
-        <item quantity="few">%1$d dni temu</item>
-        <item quantity="many">%1$d dni temu</item>
-    </plurals>
-    <plurals name="items">
-        <item quantity="one">%1$d przedmiot</item>
-        <item quantity="few">%1$d przedmioty</item>
-        <item quantity="many">%1$d przedmiotów</item>
-    </plurals>
-    <plurals name="chapters">
-        <item quantity="one">%1$d rozdział</item>
-        <item quantity="few">%1$d rozdziały</item>
-        <item quantity="many">%1$d rozdziałów</item>
-    </plurals>
-    <plurals name="months_ago">
-        <item quantity="one">%1$d miesiąc temu</item>
-        <item quantity="few">%1$d miesiące temu</item>
-        <item quantity="many">%1$d miesięcy temu</item>
-        <item quantity="other">%1$d miesięcy temu</item>
-    </plurals>
-    <plurals name="hours">
-        <item quantity="one">%1$d godzinę</item>
-        <item quantity="few">%1$d godzin</item>
-        <item quantity="many">%1$d godzin</item>
-        <item quantity="other">%1$d godzin</item>
-    </plurals>
-    <plurals name="minutes">
-        <item quantity="one">%1$d minutę</item>
-        <item quantity="few">%1$d minuty</item>
-        <item quantity="many">%1$d minut</item>
-        <item quantity="other">%1$d minut</item>
-    </plurals>
+	<plurals name="items">
+		<item quantity="one">%1$d element</item>
+		<item quantity="few">%1$d elementy</item>
+		<item quantity="many">%1$d elementów</item>
+		<item quantity="other">%1$d elementów</item>
+	</plurals>
+	<plurals name="search_genres">
+		<item quantity="one">Szukaj %1$d gatunku</item>
+		<item quantity="few">Szukaj %1$d gatunków</item>
+		<item quantity="many">Szukaj %1$d gatunków</item>
+		<item quantity="other">Szukaj %1$d gatunków</item>
+	</plurals>
+	<plurals name="new_chapters">
+		<item quantity="one">%1$d nowy rozdział</item>
+		<item quantity="few">%1$d nowe rozdziały</item>
+		<item quantity="many">%1$d nowych rozdziałów</item>
+		<item quantity="other">%1$d nowych rozdziałów</item>
+	</plurals>
+	<plurals name="manga_failed_to_fetch_new_chapters">
+		<item quantity="one">Nie udało się pobrać nowych rozdziałów dla %1$d mangi.</item>
+		<item quantity="few">Nie udało się pobrać nowych rozdziałów dla %1$d mang.</item>
+		<item quantity="many">Nie udało się pobrać nowych rozdziałów dla %1$d mang.</item>
+		<item quantity="other">Nie udało się pobrać nowych rozdziałów dla %1$d mang.</item>
+	</plurals>
+	<plurals name="chapters">
+		<item quantity="one">%1$d rozdział</item>
+		<item quantity="few">%1$d rozdziały</item>
+		<item quantity="many">%1$d rozdziałów</item>
+		<item quantity="other">%1$d rozdziałów</item>
+	</plurals>
+	<plurals name="download_chapters_failed">
+		<item quantity="one">Nie udało się pobrać %1$d rozdziału: %2$s</item>
+		<item quantity="few">Nie udało się pobrać %1$d rozdziałów: %2$s</item>
+		<item quantity="many">Nie udało się pobrać %1$d rozdziałów: %2$s</item>
+		<item quantity="other">Nie udało się pobrać %1$d rozdziałów: %2$s</item>
+	</plurals>
+	<plurals name="days_ago">
+		<item quantity="one">%1$d dzień temu</item>
+		<item quantity="few">%1$d dni temu</item>
+		<item quantity="many">%1$d dni temu</item>
+		<item quantity="other">%1$d dni temu</item>
+	</plurals>
+	<plurals name="months_ago">
+		<item quantity="one">%1$d miesiąc temu</item>
+		<item quantity="few">%1$d miesiące temu</item>
+		<item quantity="many">%1$d miesięcy temu</item>
+		<item quantity="other">%1$d miesięcy temu</item>
+	</plurals>
+	<plurals name="hours">
+		<item quantity="one">%1$d godzina</item>
+		<item quantity="few">%1$d godziny</item>
+		<item quantity="many">%1$d godzin</item>
+		<item quantity="other">%1$d godzin</item>
+	</plurals>
+	<plurals name="minutes">
+		<item quantity="one">%1$d minuta</item>
+		<item quantity="few">%1$d minuty</item>
+		<item quantity="many">%1$d minut</item>
+		<item quantity="other">%1$d minut</item>
+	</plurals>
+	<plurals name="stats_categories_selected">
+		<item quantity="one">%1$d kategoria</item>
+		<item quantity="few">%1$d kategorie</item>
+		<item quantity="many">%1$d kategorii</item>
+		<item quantity="other">%1$d kategorii</item>
+	</plurals>
+	<plurals name="stats_pages">
+		<item quantity="one">%1$d strona</item>
+		<item quantity="few">%1$d strony</item>
+		<item quantity="many">%1$d stron</item>
+		<item quantity="other">%1$d stron</item>
+	</plurals>
+	<plurals name="stats_days">
+		<item quantity="one">%1$d dzień</item>
+		<item quantity="few">%1$d dni</item>
+		<item quantity="many">%1$d dni</item>
+		<item quantity="other">%1$d dni</item>
+	</plurals>
+	<plurals name="stats_range_months">
+		<item quantity="one">Ostatni %1$d miesiąc</item>
+		<item quantity="few">Ostatnie %1$d miesiące</item>
+		<item quantity="many">Ostatnich %1$d miesięcy</item>
+		<item quantity="other">Ostatnich %1$d miesięcy</item>
+	</plurals>
+	<plurals name="stats_titles">
+		<item quantity="one">%1$d tytuł</item>
+		<item quantity="few">%1$d tytuły</item>
+		<item quantity="many">%1$d tytułów</item>
+		<item quantity="other">%1$d tytułów</item>
+	</plurals>
+	<plurals name="duplicates_remaining">
+		<item quantity="one">Jeszcze %1$d tytuł do przejrzenia</item>
+		<item quantity="few">Jeszcze %1$d tytuły do przejrzenia</item>
+		<item quantity="many">Jeszcze %1$d tytułów do przejrzenia</item>
+		<item quantity="other">Jeszcze %1$d tytułów do przejrzenia</item>
+	</plurals>
+	<plurals name="manga_updated">
+		<item quantity="one">Zaktualizowano %1$d mangę</item>
+		<item quantity="few">Zaktualizowano %1$d mangi</item>
+		<item quantity="many">Zaktualizowano %1$d mang</item>
+		<item quantity="other">Zaktualizowano %1$d mang</item>
+	</plurals>
+	<plurals name="items_per_row">
+		<item quantity="one">%d w rzędzie</item>
+		<item quantity="few">%d w rzędzie</item>
+		<item quantity="many">%d w rzędzie</item>
+		<item quantity="other">%d w rzędzie</item>
+	</plurals>
 </resources>

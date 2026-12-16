@@ -1,59 +1,147 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <plurals name="new_chapters">
-        <item quantity="zero">لا يوجد فصل جديد</item>
-        <item quantity="one">فصل جديد</item>
-        <item quantity="two">فصلين جديدين</item>
-        <item quantity="few">%1$d فصول جديدة</item>
-        <item quantity="many">%1$d فصل جديد</item>
-        <item quantity="other">%1$d فصل جديد</item>
-    </plurals>
-    <plurals name="chapters">
-        <item quantity="zero">لا يوجد فصول</item>
-        <item quantity="one">فصل واحد</item>
-        <item quantity="two">فصلين</item>
-        <item quantity="few">%1$d فصول</item>
-        <item quantity="many">%1$d فصل</item>
-        <item quantity="other">%1$d فصل</item>
-    </plurals>
     <plurals name="items">
         <item quantity="zero">%1$d عنصر</item>
-        <item quantity="one">عنصر واحد</item>
-        <item quantity="two">عنصران</item>
+        <item quantity="one">عنصر واحد (%1$d)</item>
+        <item quantity="two">عنصران (%1$d)</item>
         <item quantity="few">%1$d عناصر</item>
-        <item quantity="many">%1$d عنصر</item>
+        <item quantity="many">%1$d عنصرًا</item>
         <item quantity="other">%1$d عنصر</item>
     </plurals>
-    <plurals name="months_ago">
-        <item quantity="zero">٠ شهر مضى</item>
-        <item quantity="one">شهر مضى</item>
-        <item quantity="two">شهرين مضت</item>
-        <item quantity="few">%1$d أشهر مضت</item>
-        <item quantity="many">%1$d شهر مضت</item>
-        <item quantity="other">%1$d شهر مضت</item>
+    <plurals name="search_genres">
+        <item quantity="zero">البحث في %1$d تصنيف</item>
+        <item quantity="one">البحث في تصنيف واحد (%1$d)</item>
+        <item quantity="two">البحث في تصنيفين (%1$d)</item>
+        <item quantity="few">البحث في %1$d تصنيفات</item>
+        <item quantity="many">البحث في %1$d تصنيفًا</item>
+        <item quantity="other">البحث في %1$d تصنيف</item>
+    </plurals>
+    <plurals name="new_chapters">
+        <item quantity="zero">%1$d فصل جديد</item>
+        <item quantity="one">فصل جديد واحد (%1$d)</item>
+        <item quantity="two">فصلان جديدان (%1$d)</item>
+        <item quantity="few">%1$d فصول جديدة</item>
+        <item quantity="many">%1$d فصلًا جديدًا</item>
+        <item quantity="other">%1$d فصل جديد</item>
+    </plurals>
+    <plurals name="manga_failed_to_fetch_new_chapters">
+        <item quantity="zero">تعذّر جلب الفصول الجديدة لـ %1$d مانجا.</item>
+        <item quantity="one">تعذّر جلب الفصول الجديدة لمانجا واحدة (%1$d).</item>
+        <item quantity="two">تعذّر جلب الفصول الجديدة لمانجتين (%1$d).</item>
+        <item quantity="few">تعذّر جلب الفصول الجديدة لـ %1$d مانجا.</item>
+        <item quantity="many">تعذّر جلب الفصول الجديدة لـ %1$d مانجا.</item>
+        <item quantity="other">تعذّر جلب الفصول الجديدة لـ %1$d مانجا.</item>
+    </plurals>
+    <plurals name="chapters">
+        <item quantity="zero">%1$d فصل</item>
+        <item quantity="one">فصل واحد (%1$d)</item>
+        <item quantity="two">فصلان (%1$d)</item>
+        <item quantity="few">%1$d فصول</item>
+        <item quantity="many">%1$d فصلًا</item>
+        <item quantity="other">%1$d فصل</item>
+    </plurals>
+    <plurals name="download_chapters_failed">
+        <item quantity="zero">فشل تنزيل %1$d فصل: %2$s</item>
+        <item quantity="one">فشل تنزيل فصل واحد (%1$d): %2$s</item>
+        <item quantity="two">فشل تنزيل فصلين (%1$d): %2$s</item>
+        <item quantity="few">فشل تنزيل %1$d فصول: %2$s</item>
+        <item quantity="many">فشل تنزيل %1$d فصلًا: %2$s</item>
+        <item quantity="other">فشل تنزيل %1$d فصل: %2$s</item>
     </plurals>
     <plurals name="days_ago">
-        <item quantity="zero">٠ يوم مضى</item>
-        <item quantity="one">يوم مضى</item>
-        <item quantity="two">يومين مضت</item>
-        <item quantity="few">%1$d أيام مضت</item>
-        <item quantity="many">%1$d يوم مضت</item>
-        <item quantity="other">%1$d يوم مضت</item>
+        <item quantity="zero">منذ %1$d يوم</item>
+        <item quantity="one">منذ يوم واحد (%1$d)</item>
+        <item quantity="two">منذ يومين (%1$d)</item>
+        <item quantity="few">منذ %1$d أيام</item>
+        <item quantity="many">منذ %1$d يومًا</item>
+        <item quantity="other">منذ %1$d يوم</item>
     </plurals>
-    <plurals name="minutes">
-        <item quantity="zero">%1$d دقيقة</item>
-        <item quantity="one">%1$d دقيقة</item>
-        <item quantity="two">%1$d دقيقتان</item>
-        <item quantity="few">%1$d دقائق</item>
-        <item quantity="many">%1$d دقيقة</item>
-        <item quantity="other">%1$d ساعة</item>
+    <plurals name="months_ago">
+        <item quantity="zero">منذ %1$d شهر</item>
+        <item quantity="one">منذ شهر واحد (%1$d)</item>
+        <item quantity="two">منذ شهرين (%1$d)</item>
+        <item quantity="few">منذ %1$d أشهر</item>
+        <item quantity="many">منذ %1$d شهرًا</item>
+        <item quantity="other">منذ %1$d شهر</item>
     </plurals>
     <plurals name="hours">
         <item quantity="zero">%1$d ساعة</item>
-        <item quantity="one">ساعة</item>
-        <item quantity="two">ساعتان</item>
+        <item quantity="one">ساعة واحدة (%1$d)</item>
+        <item quantity="two">ساعتان (%1$d)</item>
         <item quantity="few">%1$d ساعات</item>
         <item quantity="many">%1$d ساعة</item>
         <item quantity="other">%1$d ساعة</item>
+    </plurals>
+    <plurals name="minutes">
+        <item quantity="zero">%1$d دقيقة</item>
+        <item quantity="one">دقيقة واحدة (%1$d)</item>
+        <item quantity="two">دقيقتان (%1$d)</item>
+        <item quantity="few">%1$d دقائق</item>
+        <item quantity="many">%1$d دقيقة</item>
+        <item quantity="other">%1$d دقيقة</item>
+    </plurals>
+    <plurals name="stats_categories_selected">
+        <item quantity="zero">%1$d فئة</item>
+        <item quantity="one">فئة واحدة (%1$d)</item>
+        <item quantity="two">فئتان (%1$d)</item>
+        <item quantity="few">%1$d فئات</item>
+        <item quantity="many">%1$d فئة</item>
+        <item quantity="other">%1$d فئة</item>
+    </plurals>
+    <plurals name="stats_pages">
+        <item quantity="zero">%1$d صفحة</item>
+        <item quantity="one">صفحة واحدة (%1$d)</item>
+        <item quantity="two">صفحتان (%1$d)</item>
+        <item quantity="few">%1$d صفحات</item>
+        <item quantity="many">%1$d صفحة</item>
+        <item quantity="other">%1$d صفحة</item>
+    </plurals>
+    <plurals name="stats_days">
+        <item quantity="zero">%1$d يوم</item>
+        <item quantity="one">يوم واحد (%1$d)</item>
+        <item quantity="two">يومان (%1$d)</item>
+        <item quantity="few">%1$d أيام</item>
+        <item quantity="many">%1$d يومًا</item>
+        <item quantity="other">%1$d يوم</item>
+    </plurals>
+    <plurals name="stats_range_months">
+        <item quantity="zero">آخر %1$d شهر</item>
+        <item quantity="one">آخر شهر واحد (%1$d)</item>
+        <item quantity="two">آخر شهرين (%1$d)</item>
+        <item quantity="few">آخر %1$d أشهر</item>
+        <item quantity="many">آخر %1$d شهرًا</item>
+        <item quantity="other">آخر %1$d شهر</item>
+    </plurals>
+    <plurals name="stats_titles">
+        <item quantity="zero">%1$d عمل</item>
+        <item quantity="one">عمل واحد (%1$d)</item>
+        <item quantity="two">عملان (%1$d)</item>
+        <item quantity="few">%1$d أعمال</item>
+        <item quantity="many">%1$d عملًا</item>
+        <item quantity="other">%1$d عمل</item>
+    </plurals>
+    <plurals name="duplicates_remaining">
+        <item quantity="zero">%1$d عمل متبقٍ للمراجعة</item>
+        <item quantity="one">عمل واحد متبقٍ للمراجعة (%1$d)</item>
+        <item quantity="two">عملان متبقيان للمراجعة (%1$d)</item>
+        <item quantity="few">%1$d أعمال متبقية للمراجعة</item>
+        <item quantity="many">%1$d عملًا متبقيًا للمراجعة</item>
+        <item quantity="other">%1$d عمل متبقٍ للمراجعة</item>
+    </plurals>
+    <plurals name="manga_updated">
+        <item quantity="zero">تم تحديث %1$d مانجا</item>
+        <item quantity="one">تم تحديث مانجا واحدة (%1$d)</item>
+        <item quantity="two">تم تحديث مانجتين (%1$d)</item>
+        <item quantity="few">تم تحديث %1$d مانجا</item>
+        <item quantity="many">تم تحديث %1$d مانجا</item>
+        <item quantity="other">تم تحديث %1$d مانجا</item>
+    </plurals>
+    <plurals name="items_per_row">
+        <item quantity="zero">%d في الصف</item>
+        <item quantity="one">عنصر واحد في الصف (%d)</item>
+        <item quantity="two">عنصران في الصف (%d)</item>
+        <item quantity="few">%d في الصف</item>
+        <item quantity="many">%d في الصف</item>
+        <item quantity="other">%d في الصف</item>
     </plurals>
 </resources>

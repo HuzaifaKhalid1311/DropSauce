@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- F-Droid policy: downloading add-ons must say they skip F-Droid's checks. -->
+    <string name="add_repo_message">Füge den Link zu index.min.json oder index.pb des Stores ein.\n\nErweiterungen und Plugins daraus stammen von Dritten und werden nicht von F-Droid geprüft. Füge nur vertrauenswürdige Stores hinzu.</string>
+</resources>

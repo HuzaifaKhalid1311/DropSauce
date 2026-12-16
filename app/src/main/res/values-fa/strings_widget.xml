@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Continue Reading Widget -->
+    <string name="widget_continue_reading">ادامهٔ مطالعه</string>
+    <string name="widget_continue_reading_description">بازگشت به آخرین مانگای خوانده‌شده با یک لمس</string>
+    <string name="widget_continue_reading_empty">هنوز تاریخچهٔ مطالعه‌ای ندارید</string>
+    <string name="widget_continue_reading_open">باز کردن</string>
+    <string name="widget_chapter_position">%1$d / %2$d</string>
+    <string name="widget_progress_percent">%1$d%%</string>
+
+    <!-- Stats Widget -->
+    <string name="widget_stats">آمار مطالعه</string>
+    <string name="widget_stats_description">پیگیری زمان مطالعه و روند روزانه</string>
+    <string name="widget_stats_empty">برای دیدن آمار، مطالعه را شروع کنید</string>
+    <string name="widget_stats_today">امروز</string>
+    <string name="widget_stats_minutes_short">%1$d دقیقه</string>
+    <string name="widget_stats_hours_short">%1$d ساعت %2$d دقیقه</string>
+
+    <!-- Streak Widget -->
+    <string name="widget_streak">روند مطالعه</string>
+    <string name="widget_streak_description">روند روزانهٔ مطالعه و بهترین رکورد شما</string>
+    <string name="widget_streak_days">روز پیاپی</string>
+    <string name="widget_streak_best">بهترین رکورد</string>
+
+    <!-- Favorites Widget -->
+    <string name="widget_favorites">علاقه‌مندی‌ها</string>
+    <string name="widget_favorites_description">پین کردن تا ۳ مانگای محبوب به صفحهٔ اصلی</string>
+    <string name="widget_favorites_empty">برای پین کردن، یک خانه را لمس کنید</string>
+    <string name="widget_favorites_configure">انتخاب موارد پین‌شده</string>
+    <string name="widget_favorites_config_title">پین کردن علاقه‌مندی‌ها</string>
+    <string name="widget_favorites_no_favorites">هنوز علاقه‌مندی‌ای ندارید. ابتدا چند مانگا اضافه کنید.</string>
+    <string name="widget_favorites_pin_counter">%1$d / %2$d پین‌شده</string>
+    <string name="widget_favorites_limit_reached">حداکثر %1$d مورد را می‌توانید پین کنید</string>
+
+    <!-- History Widget -->
+    <string name="widget_history">اخیراً خوانده‌شده</string>
+    <string name="widget_history_description">مرور آخرین عنوان‌های خوانده‌شده و ادامهٔ سریع</string>
+    <string name="widget_history_empty">هنوز چیزی نخوانده‌اید</string>
+    <string name="widget_history_read">ادامهٔ مطالعه</string>
+    <string name="widget_history_style">نمای ویجت</string>
+    <string name="widget_history_style_icon">شبکهٔ آیکون</string>
+    <string name="widget_history_style_list">فهرست</string>
+
+    <!-- Common -->
+    <string name="widget_cover_content_description">جلد مانگا</string>
+</resources>

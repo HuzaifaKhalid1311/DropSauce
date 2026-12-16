@@ -1,24 +1,57 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <plurals name="new_chapters">
-        <item quantity="other">%1$d 個新章節</item>
-    </plurals>
-    <plurals name="chapters">
-        <item quantity="other">%1$d 個章節</item>
-    </plurals>
-    <plurals name="days_ago">
-        <item quantity="other">%1$d 天前</item>
-    </plurals>
-    <plurals name="months_ago">
-        <item quantity="other">%1$d 個月前</item>
-    </plurals>
-    <plurals name="hours">
-        <item quantity="other">%1$d 小時</item>
-    </plurals>
-    <plurals name="minutes">
-        <item quantity="other">%1$d 分鐘</item>
-    </plurals>
-    <plurals name="items">
-        <item quantity="other">%1$d 個項目</item>
-    </plurals>
+	<plurals name="items">
+		<item quantity="other">%1$d 個項目</item>
+	</plurals>
+	<plurals name="search_genres">
+		<item quantity="other">搜尋 %1$d 種類型</item>
+	</plurals>
+	<plurals name="new_chapters">
+		<item quantity="other">%1$d 個新章節</item>
+	</plurals>
+	<plurals name="manga_failed_to_fetch_new_chapters">
+		<item quantity="other">%1$d 部作品無法取得新章節。</item>
+	</plurals>
+	<plurals name="chapters">
+		<item quantity="other">%1$d 個章節</item>
+	</plurals>
+	<plurals name="download_chapters_failed">
+		<item quantity="other">%1$d 個章節下載失敗：%2$s</item>
+	</plurals>
+	<plurals name="days_ago">
+		<item quantity="other">%1$d 天前</item>
+	</plurals>
+	<plurals name="months_ago">
+		<item quantity="other">%1$d 個月前</item>
+	</plurals>
+	<plurals name="hours">
+		<item quantity="other">%1$d 小時</item>
+	</plurals>
+	<plurals name="minutes">
+		<item quantity="other">%1$d 分鐘</item>
+	</plurals>
+	<plurals name="stats_categories_selected">
+		<item quantity="other">%1$d 個分類</item>
+	</plurals>
+	<plurals name="stats_pages">
+		<item quantity="other">%1$d 頁</item>
+	</plurals>
+	<plurals name="stats_days">
+		<item quantity="other">%1$d 天</item>
+	</plurals>
+	<plurals name="stats_range_months">
+		<item quantity="other">最近 %1$d 個月</item>
+	</plurals>
+	<plurals name="stats_titles">
+		<item quantity="other">%1$d 部作品</item>
+	</plurals>
+	<plurals name="duplicates_remaining">
+		<item quantity="other">還有 %1$d 部作品待確認</item>
+	</plurals>
+	<plurals name="manga_updated">
+		<item quantity="other">已更新 %1$d 部作品</item>
+	</plurals>
+	<plurals name="items_per_row">
+		<item quantity="other">每列 %d 個</item>
+	</plurals>
 </resources>

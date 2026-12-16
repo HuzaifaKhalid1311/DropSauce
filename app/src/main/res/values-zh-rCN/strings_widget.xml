@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<!-- 继续阅读微件 -->
+	<string name="widget_continue_reading">继续阅读</string>
+	<string name="widget_continue_reading_description">一键续读上次阅读的作品</string>
+	<string name="widget_continue_reading_empty">暂无阅读记录</string>
+	<string name="widget_continue_reading_open">打开</string>
+	<string name="widget_chapter_position">%1$d / %2$d</string>
+	<string name="widget_progress_percent">%1$d%%</string>
+
+	<!-- 阅读统计微件 -->
+	<string name="widget_stats">阅读统计</string>
+	<string name="widget_stats_description">记录你的阅读时长与连续天数</string>
+	<string name="widget_stats_empty">开始阅读即可查看统计</string>
+	<string name="widget_stats_today">今日</string>
+	<string name="widget_stats_minutes_short">%1$d 分钟</string>
+	<string name="widget_stats_hours_short">%1$d 小时 %2$d 分</string>
+
+	<!-- 连续阅读微件 -->
+	<string name="widget_streak">连续阅读</string>
+	<string name="widget_streak_description">当前连续阅读天数与最佳记录</string>
+	<string name="widget_streak_days">天连续阅读</string>
+	<string name="widget_streak_best">最佳记录</string>
+
+	<!-- 收藏微件 -->
+	<string name="widget_favorites">收藏</string>
+	<string name="widget_favorites_description">在主屏幕上固定最多 3 部收藏作品</string>
+	<string name="widget_favorites_empty">点击槽位以固定收藏</string>
+	<string name="widget_favorites_configure">选择要固定的收藏</string>
+	<string name="widget_favorites_config_title">固定收藏</string>
+	<string name="widget_favorites_no_favorites">暂无收藏，请先将作品加入收藏。</string>
+	<string name="widget_favorites_pin_counter">已固定 %1$d / %2$d</string>
+	<string name="widget_favorites_limit_reached">最多只能固定 %1$d 部收藏</string>
+
+	<!-- 最近阅读微件 -->
+	<string name="widget_history">最近阅读</string>
+	<string name="widget_history_description">浏览最近阅读的作品并直接续读</string>
+	<string name="widget_history_empty">暂无阅读记录</string>
+	<string name="widget_history_read">继续阅读</string>
+	<string name="widget_history_style">微件样式</string>
+	<string name="widget_history_style_icon">图标网格</string>
+	<string name="widget_history_style_list">列表</string>
+
+	<!-- 通用 -->
+	<string name="widget_cover_content_description">作品封面</string>
+</resources>

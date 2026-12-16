@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<!-- Continue Reading Widget -->
+	<string name="widget_continue_reading">Weiterlesen</string>
+	<string name="widget_continue_reading_description">Setze deinen zuletzt gelesenen Manga mit einem Tipp fort</string>
+	<string name="widget_continue_reading_empty">Noch kein Leseverlauf</string>
+	<string name="widget_continue_reading_open">Öffnen</string>
+	<string name="widget_chapter_position">%1$d / %2$d</string>
+	<string name="widget_progress_percent">%1$d%%</string>
+
+	<!-- Stats Widget -->
+	<string name="widget_stats">Lesestatistiken</string>
+	<string name="widget_stats_description">Verfolge deine Lesezeit und Leseserien</string>
+	<string name="widget_stats_empty">Lies los, um Statistiken zu sehen</string>
+	<string name="widget_stats_today">Heute</string>
+	<string name="widget_stats_minutes_short">%1$d Min.</string>
+	<string name="widget_stats_hours_short">%1$d Std. %2$d Min.</string>
+
+	<!-- Streak Widget -->
+	<string name="widget_streak">Leseserie</string>
+	<string name="widget_streak_description">Deine aktuelle Leseserie und dein Rekord</string>
+	<string name="widget_streak_days">Tage am Stück</string>
+	<string name="widget_streak_best">Rekord</string>
+
+	<!-- Favorites Widget -->
+	<string name="widget_favorites">Favoriten</string>
+	<string name="widget_favorites_description">Pinne bis zu 3 Lieblings-Manga auf deinen Startbildschirm</string>
+	<string name="widget_favorites_empty">Tippe auf ein Feld, um einen Favoriten anzupinnen</string>
+	<string name="widget_favorites_configure">Angepinnte Favoriten wählen</string>
+	<string name="widget_favorites_config_title">Favoriten anpinnen</string>
+	<string name="widget_favorites_no_favorites">Noch keine Favoriten. Füge zuerst ein paar Manga zu deinen Favoriten hinzu.</string>
+	<string name="widget_favorites_pin_counter">%1$d / %2$d angepinnt</string>
+	<string name="widget_favorites_limit_reached">Du kannst bis zu %1$d Favoriten anpinnen</string>
+
+	<!-- History Widget -->
+	<string name="widget_history">Zuletzt gelesen</string>
+	<string name="widget_history_description">Stöbere durch deine zuletzt gelesenen Titel und lies direkt weiter</string>
+	<string name="widget_history_empty">Noch nichts gelesen</string>
+	<string name="widget_history_read">Weiterlesen</string>
+	<string name="widget_history_style">Widget-Stil</string>
+	<string name="widget_history_style_icon">Symbolraster</string>
+	<string name="widget_history_style_list">Liste</string>
+
+	<!-- Common -->
+	<string name="widget_cover_content_description">Manga-Cover</string>
+</resources>

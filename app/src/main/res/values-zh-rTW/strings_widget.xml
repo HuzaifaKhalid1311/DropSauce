@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<!-- Continue Reading Widget -->
+	<string name="widget_continue_reading">繼續閱讀</string>
+	<string name="widget_continue_reading_description">一鍵接續閱讀上次的作品</string>
+	<string name="widget_continue_reading_empty">尚無閱讀紀錄</string>
+	<string name="widget_continue_reading_open">開啟</string>
+	<string name="widget_chapter_position">%1$d / %2$d</string>
+	<string name="widget_progress_percent">%1$d%%</string>
+
+	<!-- Stats Widget -->
+	<string name="widget_stats">閱讀統計</string>
+	<string name="widget_stats_description">追蹤您的閱讀時間與連續天數</string>
+	<string name="widget_stats_empty">開始閱讀即可查看統計資料</string>
+	<string name="widget_stats_today">今日</string>
+	<string name="widget_stats_minutes_short">%1$d 分</string>
+	<string name="widget_stats_hours_short">%1$d 時 %2$d 分</string>
+
+	<!-- Streak Widget -->
+	<string name="widget_streak">連續閱讀</string>
+	<string name="widget_streak_description">顯示目前的連續閱讀天數與最佳紀錄</string>
+	<string name="widget_streak_days">天連續</string>
+	<string name="widget_streak_best">最佳紀錄</string>
+
+	<!-- Favorites Widget -->
+	<string name="widget_favorites">收藏</string>
+	<string name="widget_favorites_description">在主畫面釘選最多 3 部收藏作品</string>
+	<string name="widget_favorites_empty">輕觸欄位即可釘選收藏</string>
+	<string name="widget_favorites_configure">選擇要釘選的收藏</string>
+	<string name="widget_favorites_config_title">釘選收藏</string>
+	<string name="widget_favorites_no_favorites">尚無收藏作品，請先將作品加入收藏。</string>
+	<string name="widget_favorites_pin_counter">已釘選 %1$d / %2$d</string>
+	<string name="widget_favorites_limit_reached">最多可釘選 %1$d 部收藏</string>
+
+	<!-- History Widget -->
+	<string name="widget_history">最近閱讀</string>
+	<string name="widget_history_description">捲動瀏覽最近閱讀的作品並立即繼續閱讀</string>
+	<string name="widget_history_empty">尚無閱讀紀錄</string>
+	<string name="widget_history_read">繼續閱讀</string>
+	<string name="widget_history_style">小工具樣式</string>
+	<string name="widget_history_style_icon">圖示網格</string>
+	<string name="widget_history_style_list">清單</string>
+
+	<!-- Common -->
+	<string name="widget_cover_content_description">作品封面</string>
+</resources>

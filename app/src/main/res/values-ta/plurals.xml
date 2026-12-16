@@ -1,31 +1,75 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <plurals name="minutes">
-        <item quantity="one">%1$d மணித்துளி</item>
-        <item quantity="other">%1$d நிமிடங்கள்</item>
-    </plurals>
     <plurals name="items">
         <item quantity="one">%1$d உருப்படி</item>
         <item quantity="other">%1$d உருப்படிகள்</item>
+    </plurals>
+    <plurals name="search_genres">
+        <item quantity="one">%1$d வகையைத் தேடு</item>
+        <item quantity="other">%1$d வகைகளைத் தேடு</item>
     </plurals>
     <plurals name="new_chapters">
         <item quantity="one">%1$d புதிய அத்தியாயம்</item>
         <item quantity="other">%1$d புதிய அத்தியாயங்கள்</item>
     </plurals>
+    <plurals name="manga_failed_to_fetch_new_chapters">
+        <item quantity="one">%1$d மங்காவிற்குப் புதிய அத்தியாயங்களைப் பெற முடியவில்லை.</item>
+        <item quantity="other">%1$d மங்காக்களுக்குப் புதிய அத்தியாயங்களைப் பெற முடியவில்லை.</item>
+    </plurals>
     <plurals name="chapters">
         <item quantity="one">%1$d அத்தியாயம்</item>
         <item quantity="other">%1$d அத்தியாயங்கள்</item>
     </plurals>
+    <plurals name="download_chapters_failed">
+        <item quantity="one">%1$d அத்தியாயத்தைப் பதிவிறக்க முடியவில்லை: %2$s</item>
+        <item quantity="other">%1$d அத்தியாயங்களைப் பதிவிறக்க முடியவில்லை: %2$s</item>
+    </plurals>
     <plurals name="days_ago">
-        <item quantity="one">%1$d நாள் முன்பு</item>
-        <item quantity="other">%1$d சில நாட்களுக்கு முன்பு</item>
+        <item quantity="one">%1$d நாள் முன்</item>
+        <item quantity="other">%1$d நாட்கள் முன்</item>
     </plurals>
     <plurals name="months_ago">
-        <item quantity="one">%1$d மாதத்திற்கு முன்பு</item>
-        <item quantity="other">%1$d மாதங்களுக்கு முன்பு</item>
+        <item quantity="one">%1$d மாதம் முன்</item>
+        <item quantity="other">%1$d மாதங்கள் முன்</item>
     </plurals>
     <plurals name="hours">
-        <item quantity="one">%1$d மணி</item>
+        <item quantity="one">%1$d மணிநேரம்</item>
         <item quantity="other">%1$d மணிநேரம்</item>
+    </plurals>
+    <plurals name="minutes">
+        <item quantity="one">%1$d நிமிடம்</item>
+        <item quantity="other">%1$d நிமிடங்கள்</item>
+    </plurals>
+    <plurals name="stats_categories_selected">
+        <item quantity="one">%1$d பிரிவு</item>
+        <item quantity="other">%1$d பிரிவுகள்</item>
+    </plurals>
+    <plurals name="stats_pages">
+        <item quantity="one">%1$d பக்கம்</item>
+        <item quantity="other">%1$d பக்கங்கள்</item>
+    </plurals>
+    <plurals name="stats_days">
+        <item quantity="one">%1$d நாள்</item>
+        <item quantity="other">%1$d நாட்கள்</item>
+    </plurals>
+    <plurals name="stats_range_months">
+        <item quantity="one">கடந்த %1$d மாதம்</item>
+        <item quantity="other">கடந்த %1$d மாதங்கள்</item>
+    </plurals>
+    <plurals name="stats_titles">
+        <item quantity="one">%1$d தலைப்பு</item>
+        <item quantity="other">%1$d தலைப்புகள்</item>
+    </plurals>
+    <plurals name="duplicates_remaining">
+        <item quantity="one">பார்க்க இன்னும் %1$d தலைப்பு உள்ளது</item>
+        <item quantity="other">பார்க்க இன்னும் %1$d தலைப்புகள் உள்ளன</item>
+    </plurals>
+    <plurals name="manga_updated">
+        <item quantity="one">%1$d மங்கா புதுப்பிக்கப்பட்டது</item>
+        <item quantity="other">%1$d மங்காக்கள் புதுப்பிக்கப்பட்டன</item>
+    </plurals>
+    <plurals name="items_per_row">
+        <item quantity="one">வரிசையில் %d</item>
+        <item quantity="other">வரிசையில் %d</item>
     </plurals>
 </resources>

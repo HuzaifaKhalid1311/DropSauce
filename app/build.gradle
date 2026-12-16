@@ -43,10 +43,14 @@ android {
 				arguments '-DCMAKE_BUILD_TYPE=MinSizeRel'
 			}
 		}
-		androidResources {
-			// https://issuetracker.google.com/issues/408030127
-			generateLocaleConfig = false
-		}
+	}
+	androidResources {
+		// https://issuetracker.google.com/issues/408030127
+		generateLocaleConfig = false
+		localeFilters += [
+			'en', 'ar', 'de', 'es', 'fa', 'fil', 'fr', 'hi', 'in', 'it',
+			'ja', 'ms', 'pl', 'pt-rBR', 'ru', 'ta', 'tr', 'uk', 'vi', 'zh-rCN', 'zh-rTW'
+		]
 	}
 	signingConfigs {
 		if (project.hasProperty('RELEASE_STORE_FILE')) {

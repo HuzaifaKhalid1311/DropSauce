@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- F-Droid policy: downloading add-ons must say they skip F-Droid's checks. -->
+    <string name="add_repo_message">ஸ்டோரின் index.min.json அல்லது index.pb இணைப்பை ஒட்டவும்.\n\nஇதிலுள்ள நீட்சிகளும் பிளகின்களும் பிறரால் உருவாக்கப்பட்டவை; F-Droid சோதனைக்கு உட்பட்டவை அல்ல. நீங்கள் நம்பும் ஸ்டோர்களை மட்டும் சேர்க்கவும்.</string>
+</resources>

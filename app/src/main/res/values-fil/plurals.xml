@@ -1,31 +1,75 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <plurals name="items">
-        <item quantity="one">%1$d aytem</item>
-        <item quantity="other">%1$d (na) aytem</item>
-    </plurals>
-    <plurals name="new_chapters">
-        <item quantity="one">%1$d bagong kabanata</item>
-        <item quantity="other">%1$d mga bagong kabanata</item>
-    </plurals>
-    <plurals name="chapters">
-        <item quantity="one">"%1$d  kabanata"</item>
-        <item quantity="other">%1$d (na) kabanata</item>
-    </plurals>
-    <plurals name="days_ago">
-        <item quantity="one">%1$d araw ang nakalipas</item>
-        <item quantity="other">%1$d (na) araw ang nakalipas</item>
-    </plurals>
-    <plurals name="months_ago">
-        <item quantity="one">%1$d buwan nakakalipas</item>
-        <item quantity="other">%1$d (na) buwan nakakalipas</item>
-    </plurals>
-    <plurals name="hours">
-        <item quantity="one">%1$d oras</item>
-        <item quantity="other">%1$d (na) oras</item>
-    </plurals>
-    <plurals name="minutes">
-        <item quantity="one">%1$d minuto</item>
-        <item quantity="other">%1$d (na) minuto</item>
-    </plurals>
+	<plurals name="items">
+		<item quantity="one">%1$d item</item>
+		<item quantity="other">%1$d item</item>
+	</plurals>
+	<plurals name="search_genres">
+		<item quantity="one">Hanapin sa %1$d genre</item>
+		<item quantity="other">Hanapin sa %1$d genre</item>
+	</plurals>
+	<plurals name="new_chapters">
+		<item quantity="one">%1$d bagong kabanata</item>
+		<item quantity="other">%1$d bagong kabanata</item>
+	</plurals>
+	<plurals name="manga_failed_to_fetch_new_chapters">
+		<item quantity="one">%1$d manga ang hindi nakakuha ng mga bagong kabanata.</item>
+		<item quantity="other">%1$d manga ang hindi nakakuha ng mga bagong kabanata.</item>
+	</plurals>
+	<plurals name="chapters">
+		<item quantity="one">%1$d kabanata</item>
+		<item quantity="other">%1$d kabanata</item>
+	</plurals>
+	<plurals name="download_chapters_failed">
+		<item quantity="one">%1$d kabanata ang nabigong i-download: %2$s</item>
+		<item quantity="other">%1$d kabanata ang nabigong i-download: %2$s</item>
+	</plurals>
+	<plurals name="days_ago">
+		<item quantity="one">%1$d araw ang nakalipas</item>
+		<item quantity="other">%1$d araw ang nakalipas</item>
+	</plurals>
+	<plurals name="months_ago">
+		<item quantity="one">%1$d buwan ang nakalipas</item>
+		<item quantity="other">%1$d buwan ang nakalipas</item>
+	</plurals>
+	<plurals name="hours">
+		<item quantity="one">%1$d oras</item>
+		<item quantity="other">%1$d oras</item>
+	</plurals>
+	<plurals name="minutes">
+		<item quantity="one">%1$d minuto</item>
+		<item quantity="other">%1$d minuto</item>
+	</plurals>
+	<plurals name="stats_categories_selected">
+		<item quantity="one">%1$d kategorya</item>
+		<item quantity="other">%1$d kategorya</item>
+	</plurals>
+	<plurals name="stats_pages">
+		<item quantity="one">%1$d pahina</item>
+		<item quantity="other">%1$d pahina</item>
+	</plurals>
+	<plurals name="stats_days">
+		<item quantity="one">%1$d araw</item>
+		<item quantity="other">%1$d araw</item>
+	</plurals>
+	<plurals name="stats_range_months">
+		<item quantity="one">Nakaraang %1$d buwan</item>
+		<item quantity="other">Nakaraang %1$d buwan</item>
+	</plurals>
+	<plurals name="stats_titles">
+		<item quantity="one">%1$d pamagat</item>
+		<item quantity="other">%1$d pamagat</item>
+	</plurals>
+	<plurals name="duplicates_remaining">
+		<item quantity="one">%1$d pang pamagat ang susuriin</item>
+		<item quantity="other">%1$d pang pamagat ang susuriin</item>
+	</plurals>
+	<plurals name="manga_updated">
+		<item quantity="one">Na-update ang %1$d manga</item>
+		<item quantity="other">Na-update ang %1$d manga</item>
+	</plurals>
+	<plurals name="items_per_row">
+		<item quantity="one">%d bawat row</item>
+		<item quantity="other">%d bawat row</item>
+	</plurals>
 </resources>

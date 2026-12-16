@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Continue Reading Widget -->
+    <string name="widget_continue_reading">Продовжити читання</string>
+    <string name="widget_continue_reading_description">Повертайтеся до останньої прочитаної манґи одним дотиком</string>
+    <string name="widget_continue_reading_empty">Історія читання ще порожня</string>
+    <string name="widget_continue_reading_open">Відкрити</string>
+    <string name="widget_chapter_position">%1$d / %2$d</string>
+    <string name="widget_progress_percent">%1$d%%</string>
+
+    <!-- Stats Widget -->
+    <string name="widget_stats">Статистика читання</string>
+    <string name="widget_stats_description">Відстежуйте час читання та серію днів</string>
+    <string name="widget_stats_empty">Почніть читати, щоб побачити статистику</string>
+    <string name="widget_stats_today">Сьогодні</string>
+    <string name="widget_stats_minutes_short">%1$d хв</string>
+    <string name="widget_stats_hours_short">%1$d год %2$d хв</string>
+
+    <!-- Streak Widget -->
+    <string name="widget_streak">Серія читання</string>
+    <string name="widget_streak_description">Ваша поточна серія днів читання й особистий рекорд</string>
+    <string name="widget_streak_days">днів поспіль</string>
+    <string name="widget_streak_best">Рекорд</string>
+
+    <!-- Favorites Widget -->
+    <string name="widget_favorites">Обране</string>
+    <string name="widget_favorites_description">Закріпіть до 3 обраних манґ на головному екрані</string>
+    <string name="widget_favorites_empty">Торкніться комірки, щоб закріпити</string>
+    <string name="widget_favorites_configure">Вибрати закріплене обране</string>
+    <string name="widget_favorites_config_title">Закріпити обране</string>
+    <string name="widget_favorites_no_favorites">В обраному ще порожньо. Спочатку додайте туди манґу.</string>
+    <string name="widget_favorites_pin_counter">Закріплено %1$d / %2$d</string>
+    <string name="widget_favorites_limit_reached">Можна закріпити до %1$d творів</string>
+
+    <!-- History Widget -->
+    <string name="widget_history">Нещодавно прочитане</string>
+    <string name="widget_history_description">Гортайте останні прочитані твори й повертайтеся до читання</string>
+    <string name="widget_history_empty">Ще нічого не прочитано</string>
+    <string name="widget_history_read">Продовжити читання</string>
+    <string name="widget_history_style">Стиль віджета</string>
+    <string name="widget_history_style_icon">Сітка значків</string>
+    <string name="widget_history_style_list">Список</string>
+
+    <!-- Common -->
+    <string name="widget_cover_content_description">Обкладинка манґи</string>
+</resources>

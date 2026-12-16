@@ -3,22 +3,55 @@
     <plurals name="items">
         <item quantity="other">%1$d item</item>
     </plurals>
+    <plurals name="search_genres">
+        <item quantity="other">Cari %1$d genre</item>
+    </plurals>
     <plurals name="new_chapters">
-        <item quantity="other">%1$d Sub-bab Baru</item>
+        <item quantity="other">%1$d bab baru</item>
+    </plurals>
+    <plurals name="manga_failed_to_fetch_new_chapters">
+        <item quantity="other">%1$d manga gagal memuat bab baru.</item>
     </plurals>
     <plurals name="chapters">
         <item quantity="other">%1$d bab</item>
     </plurals>
+    <plurals name="download_chapters_failed">
+        <item quantity="other">%1$d bab gagal diunduh: %2$s</item>
+    </plurals>
     <plurals name="days_ago">
-        <item quantity="other">%1$d hari yang lalu</item>
+        <item quantity="other">%1$d hari lalu</item>
     </plurals>
     <plurals name="months_ago">
-        <item quantity="other">%1$d bulan yang lalu</item>
+        <item quantity="other">%1$d bulan lalu</item>
     </plurals>
     <plurals name="hours">
         <item quantity="other">%1$d jam</item>
     </plurals>
     <plurals name="minutes">
         <item quantity="other">%1$d menit</item>
+    </plurals>
+    <plurals name="stats_categories_selected">
+        <item quantity="other">%1$d kategori</item>
+    </plurals>
+    <plurals name="stats_pages">
+        <item quantity="other">%1$d halaman</item>
+    </plurals>
+    <plurals name="stats_days">
+        <item quantity="other">%1$d hari</item>
+    </plurals>
+    <plurals name="stats_range_months">
+        <item quantity="other">%1$d bulan terakhir</item>
+    </plurals>
+    <plurals name="stats_titles">
+        <item quantity="other">%1$d judul</item>
+    </plurals>
+    <plurals name="duplicates_remaining">
+        <item quantity="other">%1$d judul lagi perlu ditinjau</item>
+    </plurals>
+    <plurals name="manga_updated">
+        <item quantity="other">%1$d manga diperbarui</item>
+    </plurals>
+    <plurals name="items_per_row">
+        <item quantity="other">%d per baris</item>
     </plurals>
 </resources>

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Continue Reading Widget -->
+    <string name="widget_continue_reading">Продолжить чтение</string>
+    <string name="widget_continue_reading_description">Вернуться к последней прочитанной манге одним нажатием</string>
+    <string name="widget_continue_reading_empty">История чтения пока пуста</string>
+    <string name="widget_continue_reading_open">Открыть</string>
+    <string name="widget_chapter_position">%1$d / %2$d</string>
+    <string name="widget_progress_percent">%1$d%%</string>
+
+    <!-- Stats Widget -->
+    <string name="widget_stats">Статистика чтения</string>
+    <string name="widget_stats_description">Отслеживайте время чтения и серию дней</string>
+    <string name="widget_stats_empty">Начните читать, чтобы увидеть статистику</string>
+    <string name="widget_stats_today">Сегодня</string>
+    <string name="widget_stats_minutes_short">%1$d мин</string>
+    <string name="widget_stats_hours_short">%1$d ч %2$d м</string>
+
+    <!-- Streak Widget -->
+    <string name="widget_streak">Серия чтения</string>
+    <string name="widget_streak_description">Ваша текущая серия чтения и личный рекорд</string>
+    <string name="widget_streak_days">дней подряд</string>
+    <string name="widget_streak_best">Лучшая серия</string>
+
+    <!-- Favorites Widget -->
+    <string name="widget_favorites">Избранное</string>
+    <string name="widget_favorites_description">Закрепите до 3 любимых тайтлов на главном экране</string>
+    <string name="widget_favorites_empty">Нажмите на ячейку, чтобы закрепить тайтл</string>
+    <string name="widget_favorites_configure">Выбрать закреплённое</string>
+    <string name="widget_favorites_config_title">Закрепить избранное</string>
+    <string name="widget_favorites_no_favorites">В избранном пока пусто. Сначала добавьте туда мангу или новеллы.</string>
+    <string name="widget_favorites_pin_counter">Закреплено %1$d из %2$d</string>
+    <string name="widget_favorites_limit_reached">Можно закрепить не более %1$d тайтлов</string>
+
+    <!-- History Widget -->
+    <string name="widget_history">Недавнее</string>
+    <string name="widget_history_description">Пролистывайте недавно прочитанные тайтлы и сразу возвращайтесь к чтению</string>
+    <string name="widget_history_empty">Пока ничего не прочитано</string>
+    <string name="widget_history_read">Продолжить</string>
+    <string name="widget_history_style">Стиль виджета</string>
+    <string name="widget_history_style_icon">Сетка значков</string>
+    <string name="widget_history_style_list">Список</string>
+
+    <!-- Common -->
+    <string name="widget_cover_content_description">Обложка манги</string>
+</resources>

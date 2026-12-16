@@ -4,13 +4,25 @@
         <item quantity="one">%1$d élément</item>
         <item quantity="other">%1$d éléments</item>
     </plurals>
+    <plurals name="search_genres">
+        <item quantity="one">Rechercher %1$d genre</item>
+        <item quantity="other">Rechercher %1$d genres</item>
+    </plurals>
     <plurals name="new_chapters">
         <item quantity="one">%1$d nouveau chapitre</item>
         <item quantity="other">%1$d nouveaux chapitres</item>
     </plurals>
+    <plurals name="manga_failed_to_fetch_new_chapters">
+        <item quantity="one">Échec de récupération des nouveaux chapitres pour %1$d manga.</item>
+        <item quantity="other">Échec de récupération des nouveaux chapitres pour %1$d mangas.</item>
+    </plurals>
     <plurals name="chapters">
         <item quantity="one">%1$d chapitre</item>
         <item quantity="other">%1$d chapitres</item>
+    </plurals>
+    <plurals name="download_chapters_failed">
+        <item quantity="one">Échec du téléchargement de %1$d chapitre&#160;: %2$s</item>
+        <item quantity="other">Échec du téléchargement de %1$d chapitres&#160;: %2$s</item>
     </plurals>
     <plurals name="days_ago">
         <item quantity="one">Il y a %1$d jour</item>
@@ -27,5 +39,37 @@
     <plurals name="minutes">
         <item quantity="one">%1$d minute</item>
         <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <plurals name="stats_categories_selected">
+        <item quantity="one">%1$d catégorie</item>
+        <item quantity="other">%1$d catégories</item>
+    </plurals>
+    <plurals name="stats_pages">
+        <item quantity="one">%1$d page</item>
+        <item quantity="other">%1$d pages</item>
+    </plurals>
+    <plurals name="stats_days">
+        <item quantity="one">%1$d jour</item>
+        <item quantity="other">%1$d jours</item>
+    </plurals>
+    <plurals name="stats_range_months">
+        <item quantity="one">%1$d dernier mois</item>
+        <item quantity="other">%1$d derniers mois</item>
+    </plurals>
+    <plurals name="stats_titles">
+        <item quantity="one">%1$d titre</item>
+        <item quantity="other">%1$d titres</item>
+    </plurals>
+    <plurals name="duplicates_remaining">
+        <item quantity="one">Encore %1$d titre à vérifier</item>
+        <item quantity="other">Encore %1$d titres à vérifier</item>
+    </plurals>
+    <plurals name="manga_updated">
+        <item quantity="one">%1$d manga mis à jour</item>
+        <item quantity="other">%1$d mangas mis à jour</item>
+    </plurals>
+    <plurals name="items_per_row">
+        <item quantity="one">%d par ligne</item>
+        <item quantity="other">%d par ligne</item>
     </plurals>
 </resources>

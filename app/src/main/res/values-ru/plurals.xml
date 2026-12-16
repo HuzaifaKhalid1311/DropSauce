@@ -4,22 +4,43 @@
         <item quantity="one">%1$d элемент</item>
         <item quantity="few">%1$d элемента</item>
         <item quantity="many">%1$d элементов</item>
+        <item quantity="other">%1$d элементов</item>
+    </plurals>
+    <plurals name="search_genres">
+        <item quantity="one">Искать по %1$d жанру</item>
+        <item quantity="few">Искать по %1$d жанрам</item>
+        <item quantity="many">Искать по %1$d жанрам</item>
+        <item quantity="other">Искать по %1$d жанрам</item>
     </plurals>
     <plurals name="new_chapters">
         <item quantity="one">%1$d новая глава</item>
-        <item quantity="few">%1$d новых главы</item>
+        <item quantity="few">%1$d новые главы</item>
         <item quantity="many">%1$d новых глав</item>
         <item quantity="other">%1$d новых глав</item>
+    </plurals>
+    <plurals name="manga_failed_to_fetch_new_chapters">
+        <item quantity="one">Не удалось получить новые главы для %1$d тайтла.</item>
+        <item quantity="few">Не удалось получить новые главы для %1$d тайтлов.</item>
+        <item quantity="many">Не удалось получить новые главы для %1$d тайтлов.</item>
+        <item quantity="other">Не удалось получить новые главы для %1$d тайтлов.</item>
     </plurals>
     <plurals name="chapters">
         <item quantity="one">%1$d глава</item>
         <item quantity="few">%1$d главы</item>
         <item quantity="many">%1$d глав</item>
+        <item quantity="other">%1$d глав</item>
+    </plurals>
+    <plurals name="download_chapters_failed">
+        <item quantity="one">Не удалось скачать %1$d главу: %2$s</item>
+        <item quantity="few">Не удалось скачать %1$d главы: %2$s</item>
+        <item quantity="many">Не удалось скачать %1$d глав: %2$s</item>
+        <item quantity="other">Не удалось скачать %1$d глав: %2$s</item>
     </plurals>
     <plurals name="days_ago">
         <item quantity="one">%1$d день назад</item>
         <item quantity="few">%1$d дня назад</item>
         <item quantity="many">%1$d дней назад</item>
+        <item quantity="other">%1$d дней назад</item>
     </plurals>
     <plurals name="months_ago">
         <item quantity="one">%1$d месяц назад</item>
@@ -38,5 +59,53 @@
         <item quantity="few">%1$d минуты</item>
         <item quantity="many">%1$d минут</item>
         <item quantity="other">%1$d минут</item>
+    </plurals>
+    <plurals name="stats_categories_selected">
+        <item quantity="one">%1$d категория</item>
+        <item quantity="few">%1$d категории</item>
+        <item quantity="many">%1$d категорий</item>
+        <item quantity="other">%1$d категорий</item>
+    </plurals>
+    <plurals name="stats_pages">
+        <item quantity="one">%1$d страница</item>
+        <item quantity="few">%1$d страницы</item>
+        <item quantity="many">%1$d страниц</item>
+        <item quantity="other">%1$d страниц</item>
+    </plurals>
+    <plurals name="stats_days">
+        <item quantity="one">%1$d день</item>
+        <item quantity="few">%1$d дня</item>
+        <item quantity="many">%1$d дней</item>
+        <item quantity="other">%1$d дней</item>
+    </plurals>
+    <plurals name="stats_range_months">
+        <item quantity="one">Последний %1$d месяц</item>
+        <item quantity="few">Последние %1$d месяца</item>
+        <item quantity="many">Последние %1$d месяцев</item>
+        <item quantity="other">Последние %1$d месяцев</item>
+    </plurals>
+    <plurals name="stats_titles">
+        <item quantity="one">%1$d тайтл</item>
+        <item quantity="few">%1$d тайтла</item>
+        <item quantity="many">%1$d тайтлов</item>
+        <item quantity="other">%1$d тайтлов</item>
+    </plurals>
+    <plurals name="duplicates_remaining">
+        <item quantity="one">Осталось проверить %1$d тайтл</item>
+        <item quantity="few">Осталось проверить %1$d тайтла</item>
+        <item quantity="many">Осталось проверить %1$d тайтлов</item>
+        <item quantity="other">Осталось проверить %1$d тайтлов</item>
+    </plurals>
+    <plurals name="manga_updated">
+        <item quantity="one">Обновлён %1$d тайтл</item>
+        <item quantity="few">Обновлено %1$d тайтла</item>
+        <item quantity="many">Обновлено %1$d тайтлов</item>
+        <item quantity="other">Обновлено %1$d тайтлов</item>
+    </plurals>
+    <plurals name="items_per_row">
+        <item quantity="one">%d в ряд</item>
+        <item quantity="few">%d в ряд</item>
+        <item quantity="many">%d в ряд</item>
+        <item quantity="other">%d в ряд</item>
     </plurals>
 </resources>

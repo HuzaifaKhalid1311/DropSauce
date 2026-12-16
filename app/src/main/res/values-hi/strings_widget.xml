@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<!-- Continue Reading Widget -->
+	<string name="widget_continue_reading">पढ़ना जारी रखें</string>
+	<string name="widget_continue_reading_description">आखिरी पढ़ा गया मंगा एक टैप में फिर से खोलें</string>
+	<string name="widget_continue_reading_empty">अभी तक कोई इतिहास नहीं</string>
+	<string name="widget_continue_reading_open">खोलें</string>
+	<string name="widget_chapter_position">%1$d / %2$d</string>
+	<string name="widget_progress_percent">%1$d%%</string>
+
+	<!-- Stats Widget -->
+	<string name="widget_stats">पढ़ने के आंकड़े</string>
+	<string name="widget_stats_description">अपना पढ़ने का समय और स्ट्रीक ट्रैक करें</string>
+	<string name="widget_stats_empty">आंकड़े देखने के लिए पढ़ना शुरू करें</string>
+	<string name="widget_stats_today">आज</string>
+	<string name="widget_stats_minutes_short">%1$d मि</string>
+	<string name="widget_stats_hours_short">%1$d घं %2$d मि</string>
+
+	<!-- Streak Widget -->
+	<string name="widget_streak">पढ़ने की स्ट्रीक</string>
+	<string name="widget_streak_description">आपकी मौजूदा पढ़ने की स्ट्रीक और सर्वश्रेष्ठ रिकॉर्ड</string>
+	<string name="widget_streak_days">दिनों की स्ट्रीक</string>
+	<string name="widget_streak_best">सर्वश्रेष्ठ स्ट्रीक</string>
+
+	<!-- Favorites Widget -->
+	<string name="widget_favorites">पसंदीदा</string>
+	<string name="widget_favorites_description">होम स्क्रीन पर 3 पसंदीदा मंगा तक पिन करें</string>
+	<string name="widget_favorites_empty">पसंदीदा पिन करने के लिए स्लॉट पर टैप करें</string>
+	<string name="widget_favorites_configure">पिन किए गए पसंदीदा चुनें</string>
+	<string name="widget_favorites_config_title">पसंदीदा पिन करें</string>
+	<string name="widget_favorites_no_favorites">अभी तक कोई पसंदीदा नहीं है। पहले कुछ मंगा पसंदीदा में जोड़ें।</string>
+	<string name="widget_favorites_pin_counter">%1$d / %2$d पिन किए गए</string>
+	<string name="widget_favorites_limit_reached">आप अधिकतम %1$d पसंदीदा पिन कर सकते हैं</string>
+
+	<!-- History Widget -->
+	<string name="widget_history">हाल ही में पढ़ा गया</string>
+	<string name="widget_history_description">आखिरी पढ़े गए शीर्षक देखें और सीधे वहीं से शुरू करें</string>
+	<string name="widget_history_empty">अभी तक कुछ नहीं पढ़ा</string>
+	<string name="widget_history_read">पढ़ना जारी रखें</string>
+	<string name="widget_history_style">विजेट स्टाइल</string>
+	<string name="widget_history_style_icon">आइकन ग्रिड</string>
+	<string name="widget_history_style_list">सूची</string>
+
+	<!-- Common -->
+	<string name="widget_cover_content_description">मंगा कवर</string>
+</resources>

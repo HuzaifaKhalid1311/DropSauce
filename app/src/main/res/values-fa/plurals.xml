@@ -1,31 +1,75 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <plurals name="new_chapters">
-        <item quantity="one">%1$d چپتر جدید</item>
-        <item quantity="other">%1$d چپتر جدید</item>
-    </plurals>
     <plurals name="items">
         <item quantity="one">%1$d مورد</item>
         <item quantity="other">%1$d مورد</item>
     </plurals>
+    <plurals name="search_genres">
+        <item quantity="one">جستجوی %1$d ژانر</item>
+        <item quantity="other">جستجوی %1$d ژانر</item>
+    </plurals>
+    <plurals name="new_chapters">
+        <item quantity="one">%1$d فصل جدید</item>
+        <item quantity="other">%1$d فصل جدید</item>
+    </plurals>
+    <plurals name="manga_failed_to_fetch_new_chapters">
+        <item quantity="one">دریافت فصل‌های جدید برای %1$d مانگا ناموفق بود.</item>
+        <item quantity="other">دریافت فصل‌های جدید برای %1$d مانگا ناموفق بود.</item>
+    </plurals>
     <plurals name="chapters">
-        <item quantity="one">%1$d چپتر</item>
-        <item quantity="other">%1$d چپتر</item>
+        <item quantity="one">%1$d فصل</item>
+        <item quantity="other">%1$d فصل</item>
+    </plurals>
+    <plurals name="download_chapters_failed">
+        <item quantity="one">دانلود %1$d فصل ناموفق بود: %2$s</item>
+        <item quantity="other">دانلود %1$d فصل ناموفق بود: %2$s</item>
     </plurals>
     <plurals name="days_ago">
-        <item quantity="one">%1$d روز قبل</item>
-        <item quantity="other">%1$d روز قبل</item>
+        <item quantity="one">%1$d روز پیش</item>
+        <item quantity="other">%1$d روز پیش</item>
     </plurals>
     <plurals name="months_ago">
-        <item quantity="one">%1$d ماه قبل</item>
-        <item quantity="other">%1$d ماه قبل</item>
+        <item quantity="one">%1$d ماه پیش</item>
+        <item quantity="other">%1$d ماه پیش</item>
+    </plurals>
+    <plurals name="hours">
+        <item quantity="one">%1$d ساعت</item>
+        <item quantity="other">%1$d ساعت</item>
     </plurals>
     <plurals name="minutes">
         <item quantity="one">%1$d دقیقه</item>
         <item quantity="other">%1$d دقیقه</item>
     </plurals>
-    <plurals name="hours">
-        <item quantity="one">%1$d ساعت</item>
-        <item quantity="other">%1$d ساعت</item>
+    <plurals name="stats_categories_selected">
+        <item quantity="one">%1$d دسته‌بندی</item>
+        <item quantity="other">%1$d دسته‌بندی</item>
+    </plurals>
+    <plurals name="stats_pages">
+        <item quantity="one">%1$d صفحه</item>
+        <item quantity="other">%1$d صفحه</item>
+    </plurals>
+    <plurals name="stats_days">
+        <item quantity="one">%1$d روز</item>
+        <item quantity="other">%1$d روز</item>
+    </plurals>
+    <plurals name="stats_range_months">
+        <item quantity="one">%1$d ماه گذشته</item>
+        <item quantity="other">%1$d ماه گذشته</item>
+    </plurals>
+    <plurals name="stats_titles">
+        <item quantity="one">%1$d عنوان</item>
+        <item quantity="other">%1$d عنوان</item>
+    </plurals>
+    <plurals name="duplicates_remaining">
+        <item quantity="one">%1$d عنوان دیگر برای بررسی</item>
+        <item quantity="other">%1$d عنوان دیگر برای بررسی</item>
+    </plurals>
+    <plurals name="manga_updated">
+        <item quantity="one">%1$d مانگا به‌روزرسانی شد</item>
+        <item quantity="other">%1$d مانگا به‌روزرسانی شد</item>
+    </plurals>
+    <plurals name="items_per_row">
+        <item quantity="one">%d در هر ردیف</item>
+        <item quantity="other">%d در هر ردیف</item>
     </plurals>
 </resources>

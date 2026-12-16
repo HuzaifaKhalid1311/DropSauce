@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Continue Reading Widget -->
+    <string name="widget_continue_reading">Okumaya devam et</string>
+    <string name="widget_continue_reading_description">Son okuduğunuz mangaya tek dokunuşla dönün</string>
+    <string name="widget_continue_reading_empty">Henüz okuma geçmişi yok</string>
+    <string name="widget_continue_reading_open">Aç</string>
+    <string name="widget_chapter_position">%1$d / %2$d</string>
+    <string name="widget_progress_percent">%%%1$d</string>
+
+    <!-- Stats Widget -->
+    <string name="widget_stats">Okuma istatistikleri</string>
+    <string name="widget_stats_description">Okuma sürenizi ve serinizi takip edin</string>
+    <string name="widget_stats_empty">İstatistikleri görmek için okumaya başlayın</string>
+    <string name="widget_stats_today">Bugün</string>
+    <string name="widget_stats_minutes_short">%1$d dk</string>
+    <string name="widget_stats_hours_short">%1$d sa %2$d dk</string>
+
+    <!-- Streak Widget -->
+    <string name="widget_streak">Okuma serisi</string>
+    <string name="widget_streak_description">Mevcut okuma seriniz ve en iyi rekorunuz</string>
+    <string name="widget_streak_days">günlük seri</string>
+    <string name="widget_streak_best">En iyi seri</string>
+
+    <!-- Favorites Widget -->
+    <string name="widget_favorites">Favoriler</string>
+    <string name="widget_favorites_description">Ana ekranınıza en fazla 3 favori manga sabitleyin</string>
+    <string name="widget_favorites_empty">Favori sabitlemek için bir yuvaya dokunun</string>
+    <string name="widget_favorites_configure">Sabitlenen favorileri seç</string>
+    <string name="widget_favorites_config_title">Favorileri sabitle</string>
+    <string name="widget_favorites_no_favorites">Henüz favori yok. Önce favorilerinize birkaç manga ekleyin.</string>
+    <string name="widget_favorites_pin_counter">%1$d / %2$d sabitlendi</string>
+    <string name="widget_favorites_limit_reached">En fazla %1$d favori sabitleyebilirsiniz</string>
+
+    <!-- History Widget -->
+    <string name="widget_history">Son okunanlar</string>
+    <string name="widget_history_description">Son okuduğunuz eserler arasında gezinin ve hemen devam edin</string>
+    <string name="widget_history_empty">Henüz okuma yok</string>
+    <string name="widget_history_read">Okumaya devam et</string>
+    <string name="widget_history_style">Widget stili</string>
+    <string name="widget_history_style_icon">Simge ızgarası</string>
+    <string name="widget_history_style_list">Liste</string>
+
+    <!-- Common -->
+    <string name="widget_cover_content_description">Manga kapağı</string>
+</resources>

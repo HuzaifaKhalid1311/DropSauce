@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Continue Reading Widget -->
+    <string name="widget_continue_reading">Lanjut membaca</string>
+    <string name="widget_continue_reading_description">Lanjutkan manga yang terakhir dibaca dengan satu ketukan</string>
+    <string name="widget_continue_reading_empty">Belum ada riwayat baca</string>
+    <string name="widget_continue_reading_open">Buka</string>
+    <string name="widget_chapter_position">%1$d / %2$d</string>
+    <string name="widget_progress_percent">%1$d%%</string>
+
+    <!-- Stats Widget -->
+    <string name="widget_stats">Statistik membaca</string>
+    <string name="widget_stats_description">Pantau waktu baca dan hari beruntun</string>
+    <string name="widget_stats_empty">Mulai membaca untuk melihat statistik</string>
+    <string name="widget_stats_today">Hari ini</string>
+    <string name="widget_stats_minutes_short">%1$d mnt</string>
+    <string name="widget_stats_hours_short">%1$dj %2$dm</string>
+
+    <!-- Streak Widget -->
+    <string name="widget_streak">Hari beruntun</string>
+    <string name="widget_streak_description">Jumlah hari beruntun saat ini dan rekor terbaik</string>
+    <string name="widget_streak_days">hari beruntun</string>
+    <string name="widget_streak_best">Rekor terbaik</string>
+
+    <!-- Favorites Widget -->
+    <string name="widget_favorites">Favorit</string>
+    <string name="widget_favorites_description">Sematkan hingga 3 manga favorit ke layar utama</string>
+    <string name="widget_favorites_empty">Ketuk slot untuk menyematkan favorit</string>
+    <string name="widget_favorites_configure">Pilih favorit yang disematkan</string>
+    <string name="widget_favorites_config_title">Sematkan favorit</string>
+    <string name="widget_favorites_no_favorites">Belum ada favorit. Tambahkan manga ke favorit terlebih dahulu.</string>
+    <string name="widget_favorites_pin_counter">%1$d / %2$d disematkan</string>
+    <string name="widget_favorites_limit_reached">Maksimal %1$d favorit bisa disematkan</string>
+
+    <!-- History Widget -->
+    <string name="widget_history">Baru dibaca</string>
+    <string name="widget_history_description">Lihat judul yang terakhir dibaca dan langsung lanjutkan</string>
+    <string name="widget_history_empty">Belum ada yang dibaca</string>
+    <string name="widget_history_read">Lanjut membaca</string>
+    <string name="widget_history_style">Gaya widget</string>
+    <string name="widget_history_style_icon">Kisi ikon</string>
+    <string name="widget_history_style_list">Daftar</string>
+
+    <!-- Common -->
+    <string name="widget_cover_content_description">Sampul manga</string>
+</resources>

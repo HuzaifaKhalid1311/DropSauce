@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- F-Droid policy: downloading add-ons must say they skip F-Droid's checks. -->
+    <string name="add_repo_message">ストアの index.min.json または index.pb のリンクを貼り付けてください。\n\nここから追加される拡張機能やプラグインはサードパーティ製であり、F-Droid の審査を受けていません。信頼できるストアのみを追加してください。</string>
+</resources>

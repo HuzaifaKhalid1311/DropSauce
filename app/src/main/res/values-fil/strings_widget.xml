@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<!-- Continue Reading Widget -->
+	<string name="widget_continue_reading">Magpatuloy sa pagbabasa</string>
+	<string name="widget_continue_reading_description">Ituloy ang huling binasang manga sa isang tap</string>
+	<string name="widget_continue_reading_empty">Wala pang kasaysayan ng pagbabasa</string>
+	<string name="widget_continue_reading_open">Buksan</string>
+	<string name="widget_chapter_position">%1$d / %2$d</string>
+	<string name="widget_progress_percent">%1$d%%</string>
+
+	<!-- Stats Widget -->
+	<string name="widget_stats">Statistika sa pagbabasa</string>
+	<string name="widget_stats_description">Subaybayan ang oras ng pagbabasa at streak mo</string>
+	<string name="widget_stats_empty">Magbasa para makita ang stats</string>
+	<string name="widget_stats_today">Ngayon</string>
+	<string name="widget_stats_minutes_short">%1$d min</string>
+	<string name="widget_stats_hours_short">%1$dh %2$dm</string>
+
+	<!-- Streak Widget -->
+	<string name="widget_streak">Streak sa pagbabasa</string>
+	<string name="widget_streak_description">Kasalukuyan at pinakamahabang streak mo sa pagbabasa</string>
+	<string name="widget_streak_days">araw na streak</string>
+	<string name="widget_streak_best">Pinakamahabang streak</string>
+
+	<!-- Favorites Widget -->
+	<string name="widget_favorites">Mga paborito</string>
+	<string name="widget_favorites_description">Mag-pin ng hanggang 3 paboritong manga sa home screen</string>
+	<string name="widget_favorites_empty">Mag-tap ng slot para mag-pin ng paborito</string>
+	<string name="widget_favorites_configure">Piliin ang mga naka-pin na paborito</string>
+	<string name="widget_favorites_config_title">I-pin ang mga paborito</string>
+	<string name="widget_favorites_no_favorites">Wala pang paborito. Magdagdag muna ng manga sa mga paborito.</string>
+	<string name="widget_favorites_pin_counter">%1$d / %2$d naka-pin</string>
+	<string name="widget_favorites_limit_reached">Hanggang %1$d paborito lang ang puwedeng i-pin</string>
+
+	<!-- History Widget -->
+	<string name="widget_history">Kamakailang binasa</string>
+	<string name="widget_history_description">I-scroll ang mga huling binasang pamagat at agad ituloy</string>
+	<string name="widget_history_empty">Wala pang nababasa</string>
+	<string name="widget_history_read">Magpatuloy sa pagbabasa</string>
+	<string name="widget_history_style">Estilo ng widget</string>
+	<string name="widget_history_style_icon">Grid ng icon</string>
+	<string name="widget_history_style_list">Listahan</string>
+
+	<!-- Common -->
+	<string name="widget_cover_content_description">Cover ng manga</string>
+</resources>

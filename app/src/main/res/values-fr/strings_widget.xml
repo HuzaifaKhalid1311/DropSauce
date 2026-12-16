@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Widget Continuer la lecture -->
+    <string name="widget_continue_reading">Continuer la lecture</string>
+    <string name="widget_continue_reading_description">Reprenez votre dernier manga en un appui</string>
+    <string name="widget_continue_reading_empty">Aucun historique de lecture</string>
+    <string name="widget_continue_reading_open">Ouvrir</string>
+    <string name="widget_chapter_position">%1$d / %2$d</string>
+    <string name="widget_progress_percent">%1$d%%</string>
+
+    <!-- Widget Statistiques -->
+    <string name="widget_stats">Statistiques de lecture</string>
+    <string name="widget_stats_description">Suivez votre temps de lecture et votre série</string>
+    <string name="widget_stats_empty">Commencez à lire pour voir vos stats</string>
+    <string name="widget_stats_today">Aujourd\'hui</string>
+    <string name="widget_stats_minutes_short">%1$d min</string>
+    <string name="widget_stats_hours_short">%1$d h %2$d min</string>
+
+    <!-- Widget Série de lecture -->
+    <string name="widget_streak">Série de lecture</string>
+    <string name="widget_streak_description">Votre série actuelle et votre record personnel</string>
+    <string name="widget_streak_days">jours d\'affilée</string>
+    <string name="widget_streak_best">Meilleure série</string>
+
+    <!-- Widget Favoris -->
+    <string name="widget_favorites">Favoris</string>
+    <string name="widget_favorites_description">Épinglez jusqu\'à 3 mangas favoris sur l\'écran d\'accueil</string>
+    <string name="widget_favorites_empty">Appuyez pour épingler un favori</string>
+    <string name="widget_favorites_configure">Choisir les favoris épinglés</string>
+    <string name="widget_favorites_config_title">Épingler des favoris</string>
+    <string name="widget_favorites_no_favorites">Aucun favori pour l\'instant. Ajoutez d\'abord des mangas aux favoris.</string>
+    <string name="widget_favorites_pin_counter">%1$d / %2$d épinglés</string>
+    <string name="widget_favorites_limit_reached">Vous pouvez épingler jusqu\'à %1$d favoris</string>
+
+    <!-- Widget Historique -->
+    <string name="widget_history">Lus récemment</string>
+    <string name="widget_history_description">Parcourez vos dernières lectures et reprenez aussitôt</string>
+    <string name="widget_history_empty">Rien de lu pour l\'instant</string>
+    <string name="widget_history_read">Continuer la lecture</string>
+    <string name="widget_history_style">Style du widget</string>
+    <string name="widget_history_style_icon">Grille d\'icônes</string>
+    <string name="widget_history_style_list">Liste</string>
+
+    <!-- Commun -->
+    <string name="widget_cover_content_description">Couverture du manga</string>
+</resources>

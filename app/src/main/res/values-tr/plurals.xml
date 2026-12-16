@@ -4,13 +4,25 @@
         <item quantity="one">%1$d öge</item>
         <item quantity="other">%1$d öge</item>
     </plurals>
-    <plurals name="chapters">
-        <item quantity="one">%1$d bölüm</item>
-        <item quantity="other">%1$d bölüm</item>
+    <plurals name="search_genres">
+        <item quantity="one">%1$d tür ara</item>
+        <item quantity="other">%1$d tür ara</item>
     </plurals>
     <plurals name="new_chapters">
         <item quantity="one">%1$d yeni bölüm</item>
         <item quantity="other">%1$d yeni bölüm</item>
+    </plurals>
+    <plurals name="manga_failed_to_fetch_new_chapters">
+        <item quantity="one">%1$d manga için yeni bölümler alınamadı.</item>
+        <item quantity="other">%1$d manga için yeni bölümler alınamadı.</item>
+    </plurals>
+    <plurals name="chapters">
+        <item quantity="one">%1$d bölüm</item>
+        <item quantity="other">%1$d bölüm</item>
+    </plurals>
+    <plurals name="download_chapters_failed">
+        <item quantity="one">%1$d bölüm indirilemedi: %2$s</item>
+        <item quantity="other">%1$d bölüm indirilemedi: %2$s</item>
     </plurals>
     <plurals name="days_ago">
         <item quantity="one">%1$d gün önce</item>
@@ -27,5 +39,37 @@
     <plurals name="minutes">
         <item quantity="one">%1$d dakika</item>
         <item quantity="other">%1$d dakika</item>
+    </plurals>
+    <plurals name="stats_categories_selected">
+        <item quantity="one">%1$d kategori</item>
+        <item quantity="other">%1$d kategori</item>
+    </plurals>
+    <plurals name="stats_pages">
+        <item quantity="one">%1$d sayfa</item>
+        <item quantity="other">%1$d sayfa</item>
+    </plurals>
+    <plurals name="stats_days">
+        <item quantity="one">%1$d gün</item>
+        <item quantity="other">%1$d gün</item>
+    </plurals>
+    <plurals name="stats_range_months">
+        <item quantity="one">Son %1$d ay</item>
+        <item quantity="other">Son %1$d ay</item>
+    </plurals>
+    <plurals name="stats_titles">
+        <item quantity="one">%1$d eser</item>
+        <item quantity="other">%1$d eser</item>
+    </plurals>
+    <plurals name="duplicates_remaining">
+        <item quantity="one">İncelenecek %1$d eser daha</item>
+        <item quantity="other">İncelenecek %1$d eser daha</item>
+    </plurals>
+    <plurals name="manga_updated">
+        <item quantity="one">%1$d manga güncellendi</item>
+        <item quantity="other">%1$d manga güncellendi</item>
+    </plurals>
+    <plurals name="items_per_row">
+        <item quantity="one">Satır başına %d</item>
+        <item quantity="other">Satır başına %d</item>
     </plurals>
 </resources>

@@ -1,22 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="items">
+        <item quantity="one">%1$d елемент</item>
+        <item quantity="few">%1$d елементи</item>
+        <item quantity="many">%1$d елементів</item>
+        <item quantity="other">%1$d елементів</item>
+    </plurals>
+    <plurals name="search_genres">
+        <item quantity="one">Шукати %1$d жанр</item>
+        <item quantity="few">Шукати %1$d жанри</item>
+        <item quantity="many">Шукати %1$d жанрів</item>
+        <item quantity="other">Шукати %1$d жанрів</item>
+    </plurals>
     <plurals name="new_chapters">
         <item quantity="one">%1$d новий розділ</item>
         <item quantity="few">%1$d нові розділи</item>
         <item quantity="many">%1$d нових розділів</item>
         <item quantity="other">%1$d нових розділів</item>
     </plurals>
-    <plurals name="days_ago">
-        <item quantity="one">%1$d день тому</item>
-        <item quantity="few">%1$d дні тому</item>
-        <item quantity="many">%1$d днів тому</item>
-        <item quantity="other">%1$d днів тому</item>
-    </plurals>
-    <plurals name="items">
-        <item quantity="one">%1$d елемент</item>
-        <item quantity="few">%1$d елементи</item>
-        <item quantity="many">%1$d елементів</item>
-        <item quantity="other">%1$d елементів</item>
+    <plurals name="manga_failed_to_fetch_new_chapters">
+        <item quantity="one">Не вдалося отримати нові розділи для %1$d манґи.</item>
+        <item quantity="few">Не вдалося отримати нові розділи для %1$d манґ.</item>
+        <item quantity="many">Не вдалося отримати нові розділи для %1$d манґ.</item>
+        <item quantity="other">Не вдалося отримати нові розділи для %1$d манґ.</item>
     </plurals>
     <plurals name="chapters">
         <item quantity="one">%1$d розділ</item>
@@ -24,9 +30,21 @@
         <item quantity="many">%1$d розділів</item>
         <item quantity="other">%1$d розділів</item>
     </plurals>
+    <plurals name="download_chapters_failed">
+        <item quantity="one">Не вдалося завантажити %1$d розділ: %2$s</item>
+        <item quantity="few">Не вдалося завантажити %1$d розділи: %2$s</item>
+        <item quantity="many">Не вдалося завантажити %1$d розділів: %2$s</item>
+        <item quantity="other">Не вдалося завантажити %1$d розділів: %2$s</item>
+    </plurals>
+    <plurals name="days_ago">
+        <item quantity="one">%1$d день тому</item>
+        <item quantity="few">%1$d дні тому</item>
+        <item quantity="many">%1$d днів тому</item>
+        <item quantity="other">%1$d днів тому</item>
+    </plurals>
     <plurals name="months_ago">
         <item quantity="one">%1$d місяць тому</item>
-        <item quantity="few">%1$d місяця тому</item>
+        <item quantity="few">%1$d місяці тому</item>
         <item quantity="many">%1$d місяців тому</item>
         <item quantity="other">%1$d місяців тому</item>
     </plurals>
@@ -41,5 +59,53 @@
         <item quantity="few">%1$d хвилини</item>
         <item quantity="many">%1$d хвилин</item>
         <item quantity="other">%1$d хвилин</item>
+    </plurals>
+    <plurals name="stats_categories_selected">
+        <item quantity="one">%1$d категорія</item>
+        <item quantity="few">%1$d категорії</item>
+        <item quantity="many">%1$d категорій</item>
+        <item quantity="other">%1$d категорій</item>
+    </plurals>
+    <plurals name="stats_pages">
+        <item quantity="one">%1$d сторінка</item>
+        <item quantity="few">%1$d сторінки</item>
+        <item quantity="many">%1$d сторінок</item>
+        <item quantity="other">%1$d сторінок</item>
+    </plurals>
+    <plurals name="stats_days">
+        <item quantity="one">%1$d день</item>
+        <item quantity="few">%1$d дні</item>
+        <item quantity="many">%1$d днів</item>
+        <item quantity="other">%1$d днів</item>
+    </plurals>
+    <plurals name="stats_range_months">
+        <item quantity="one">Останній %1$d місяць</item>
+        <item quantity="few">Останні %1$d місяці</item>
+        <item quantity="many">Останні %1$d місяців</item>
+        <item quantity="other">Останні %1$d місяців</item>
+    </plurals>
+    <plurals name="stats_titles">
+        <item quantity="one">%1$d твір</item>
+        <item quantity="few">%1$d твори</item>
+        <item quantity="many">%1$d творів</item>
+        <item quantity="other">%1$d творів</item>
+    </plurals>
+    <plurals name="duplicates_remaining">
+        <item quantity="one">Залишилося перевірити ще %1$d твір</item>
+        <item quantity="few">Залишилося перевірити ще %1$d твори</item>
+        <item quantity="many">Залишилося перевірити ще %1$d творів</item>
+        <item quantity="other">Залишилося перевірити ще %1$d творів</item>
+    </plurals>
+    <plurals name="manga_updated">
+        <item quantity="one">Оновлено %1$d манґу</item>
+        <item quantity="few">Оновлено %1$d манґи</item>
+        <item quantity="many">Оновлено %1$d манґ</item>
+        <item quantity="other">Оновлено %1$d манґ</item>
+    </plurals>
+    <plurals name="items_per_row">
+        <item quantity="one">%d у рядку</item>
+        <item quantity="few">%d у рядку</item>
+        <item quantity="many">%d у рядку</item>
+        <item quantity="other">%d у рядку</item>
     </plurals>
 </resources>

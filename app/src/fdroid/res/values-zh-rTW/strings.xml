@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- F-Droid policy: downloading add-ons must say they skip F-Droid's checks. -->
+    <string name="add_repo_message">貼上倉庫的 index.min.json 或 index.pb 連結。\n\n其中的擴充功能與外掛皆由第三方提供，未經過 F-Droid 審查，請僅新增您信任的倉庫。</string>
+</resources>

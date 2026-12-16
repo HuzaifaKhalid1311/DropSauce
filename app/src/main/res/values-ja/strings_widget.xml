@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Continue Reading Widget -->
+    <string name="widget_continue_reading">続きを読む</string>
+    <string name="widget_continue_reading_description">最後に読んだマンガをワンタップで再開</string>
+    <string name="widget_continue_reading_empty">読書履歴がまだありません</string>
+    <string name="widget_continue_reading_open">開く</string>
+    <string name="widget_chapter_position">%1$d / %2$d</string>
+    <string name="widget_progress_percent">%1$d%%</string>
+
+    <!-- Stats Widget -->
+    <string name="widget_stats">読書統計</string>
+    <string name="widget_stats_description">読書時間と連続記録をチェック</string>
+    <string name="widget_stats_empty">読み始めると統計が表示されます</string>
+    <string name="widget_stats_today">今日</string>
+    <string name="widget_stats_minutes_short">%1$d分</string>
+    <string name="widget_stats_hours_short">%1$d時間%2$d分</string>
+
+    <!-- Streak Widget -->
+    <string name="widget_streak">連続読書記録</string>
+    <string name="widget_streak_description">現在の連続日数と自己ベスト</string>
+    <string name="widget_streak_days">日連続</string>
+    <string name="widget_streak_best">自己ベスト</string>
+
+    <!-- Favorites Widget -->
+    <string name="widget_favorites">お気に入り</string>
+    <string name="widget_favorites_description">お気に入りのマンガを最大3つホーム画面に固定</string>
+    <string name="widget_favorites_empty">スロットをタップしてお気に入りを固定</string>
+    <string name="widget_favorites_configure">固定するお気に入りを選択</string>
+    <string name="widget_favorites_config_title">お気に入りを固定</string>
+    <string name="widget_favorites_no_favorites">お気に入りがまだありません。先にお気に入りに追加してください。</string>
+    <string name="widget_favorites_pin_counter">%1$d / %2$d件固定中</string>
+    <string name="widget_favorites_limit_reached">最大%1$d件まで固定できます</string>
+
+    <!-- History Widget -->
+    <string name="widget_history">最近読んだ作品</string>
+    <string name="widget_history_description">最近読んだ作品をスクロールしてすぐ再開</string>
+    <string name="widget_history_empty">まだ読んだ作品がありません</string>
+    <string name="widget_history_read">続きを読む</string>
+    <string name="widget_history_style">ウィジェットのスタイル</string>
+    <string name="widget_history_style_icon">アイコングリッド</string>
+    <string name="widget_history_style_list">リスト</string>
+
+    <!-- Common -->
+    <string name="widget_cover_content_description">作品の表紙</string>
+</resources>

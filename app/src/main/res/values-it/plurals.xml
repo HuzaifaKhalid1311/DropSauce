@@ -1,16 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <plurals name="new_chapters">
-        <item quantity="one">%1$d nuovo capitolo</item>
-        <item quantity="other">%1$d nuovi capitoli</item>
-    </plurals>
     <plurals name="items">
         <item quantity="one">%1$d elemento</item>
         <item quantity="other">%1$d elementi</item>
     </plurals>
+    <plurals name="search_genres">
+        <item quantity="one">Cerca %1$d genere</item>
+        <item quantity="other">Cerca %1$d generi</item>
+    </plurals>
+    <plurals name="new_chapters">
+        <item quantity="one">%1$d nuovo capitolo</item>
+        <item quantity="other">%1$d nuovi capitoli</item>
+    </plurals>
+    <plurals name="manga_failed_to_fetch_new_chapters">
+        <item quantity="one">Impossibile recuperare i nuovi capitoli per %1$d manga.</item>
+        <item quantity="other">Impossibile recuperare i nuovi capitoli per %1$d manga.</item>
+    </plurals>
     <plurals name="chapters">
         <item quantity="one">%1$d capitolo</item>
         <item quantity="other">%1$d capitoli</item>
+    </plurals>
+    <plurals name="download_chapters_failed">
+        <item quantity="one">Download fallito per %1$d capitolo: %2$s</item>
+        <item quantity="other">Download fallito per %1$d capitoli: %2$s</item>
     </plurals>
     <plurals name="days_ago">
         <item quantity="one">%1$d giorno fa</item>
@@ -27,5 +39,37 @@
     <plurals name="minutes">
         <item quantity="one">%1$d minuto</item>
         <item quantity="other">%1$d minuti</item>
+    </plurals>
+    <plurals name="stats_categories_selected">
+        <item quantity="one">%1$d categoria</item>
+        <item quantity="other">%1$d categorie</item>
+    </plurals>
+    <plurals name="stats_pages">
+        <item quantity="one">%1$d pagina</item>
+        <item quantity="other">%1$d pagine</item>
+    </plurals>
+    <plurals name="stats_days">
+        <item quantity="one">%1$d giorno</item>
+        <item quantity="other">%1$d giorni</item>
+    </plurals>
+    <plurals name="stats_range_months">
+        <item quantity="one">Ultimo %1$d mese</item>
+        <item quantity="other">Ultimi %1$d mesi</item>
+    </plurals>
+    <plurals name="stats_titles">
+        <item quantity="one">%1$d titolo</item>
+        <item quantity="other">%1$d titoli</item>
+    </plurals>
+    <plurals name="duplicates_remaining">
+        <item quantity="one">%1$d altro titolo da rivedere</item>
+        <item quantity="other">%1$d altri titoli da rivedere</item>
+    </plurals>
+    <plurals name="manga_updated">
+        <item quantity="one">%1$d manga aggiornato</item>
+        <item quantity="other">%1$d manga aggiornati</item>
+    </plurals>
+    <plurals name="items_per_row">
+        <item quantity="one">%d per riga</item>
+        <item quantity="other">%d per riga</item>
     </plurals>
 </resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- F-Droid policy: downloading add-ons must say they skip F-Droid's checks. -->
+    <string name="add_repo_message">Dán liên kết index.min.json hoặc index.pb của kho tiện ích.\n\nCác tiện ích mở rộng và plugin từ đây do bên thứ ba cung cấp và không được F-Droid kiểm duyệt. Chỉ thêm những kho mà bạn tin tưởng.</string>
+</resources>

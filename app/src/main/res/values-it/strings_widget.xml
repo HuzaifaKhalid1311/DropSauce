@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Continue Reading Widget -->
+    <string name="widget_continue_reading">Continua a leggere</string>
+    <string name="widget_continue_reading_description">Riprendi l\'ultimo manga letto con un tocco</string>
+    <string name="widget_continue_reading_empty">Nessuna cronologia di lettura</string>
+    <string name="widget_continue_reading_open">Apri</string>
+    <string name="widget_chapter_position">%1$d / %2$d</string>
+    <string name="widget_progress_percent">%1$d%%</string>
+
+    <!-- Stats Widget -->
+    <string name="widget_stats">Statistiche di lettura</string>
+    <string name="widget_stats_description">Tieni traccia del tempo di lettura e della serie</string>
+    <string name="widget_stats_empty">Inizia a leggere per vedere le statistiche</string>
+    <string name="widget_stats_today">Oggi</string>
+    <string name="widget_stats_minutes_short">%1$d min</string>
+    <string name="widget_stats_hours_short">%1$dh %2$dm</string>
+
+    <!-- Streak Widget -->
+    <string name="widget_streak">Serie di lettura</string>
+    <string name="widget_streak_description">La tua serie di lettura attuale e il tuo record</string>
+    <string name="widget_streak_days">giorni di fila</string>
+    <string name="widget_streak_best">Record</string>
+
+    <!-- Favorites Widget -->
+    <string name="widget_favorites">Preferiti</string>
+    <string name="widget_favorites_description">Fissa fino a 3 manga preferiti sulla schermata Home</string>
+    <string name="widget_favorites_empty">Tocca uno spazio per fissare un preferito</string>
+    <string name="widget_favorites_configure">Scegli i preferiti fissati</string>
+    <string name="widget_favorites_config_title">Fissa preferiti</string>
+    <string name="widget_favorites_no_favorites">Ancora nessun preferito. Aggiungi prima qualche manga ai preferiti.</string>
+    <string name="widget_favorites_pin_counter">%1$d / %2$d fissati</string>
+    <string name="widget_favorites_limit_reached">Puoi fissare al massimo %1$d preferiti</string>
+
+    <!-- History Widget -->
+    <string name="widget_history">Letti di recente</string>
+    <string name="widget_history_description">Scorri gli ultimi titoli letti e riprendi subito</string>
+    <string name="widget_history_empty">Ancora nessuna lettura</string>
+    <string name="widget_history_read">Continua a leggere</string>
+    <string name="widget_history_style">Stile widget</string>
+    <string name="widget_history_style_icon">Griglia icone</string>
+    <string name="widget_history_style_list">Lista</string>
+
+    <!-- Common -->
+    <string name="widget_cover_content_description">Copertina manga</string>
+</resources>

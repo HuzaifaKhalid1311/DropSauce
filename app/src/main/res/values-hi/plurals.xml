@@ -1,31 +1,75 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <plurals name="items">
-        <item quantity="one">%1$d आइटम</item>
-        <item quantity="other">%1$d आइटम्स</item>
-    </plurals>
-    <plurals name="new_chapters">
-        <item quantity="one">%1$d नया अध्याय</item>
-        <item quantity="other">%1$d नए अध्याय</item>
-    </plurals>
-    <plurals name="chapters">
-        <item quantity="one">%1$d अध्याय</item>
-        <item quantity="other">%1$d अध्याय</item>
-    </plurals>
-    <plurals name="days_ago">
-        <item quantity="one">%1$d कुछ_दिन_पहले</item>
-        <item quantity="other">%1$d कुछ_दिनों_पहले</item>
-    </plurals>
-    <plurals name="months_ago">
-        <item quantity="one">%1$d महीने पहले</item>
-        <item quantity="other">%1$d महीनो पहले</item>
-    </plurals>
-    <plurals name="hours">
-        <item quantity="one">%1$d घंटा</item>
-        <item quantity="other">%1$d घंटे</item>
-    </plurals>
-    <plurals name="minutes">
-        <item quantity="one">%1$d मिनट</item>
-        <item quantity="other">%1$d मिनट</item>
-    </plurals>
+	<plurals name="items">
+		<item quantity="one">%1$d आइटम</item>
+		<item quantity="other">%1$d आइटम</item>
+	</plurals>
+	<plurals name="search_genres">
+		<item quantity="one">%1$d शैली खोजें</item>
+		<item quantity="other">%1$d शैलियां खोजें</item>
+	</plurals>
+	<plurals name="new_chapters">
+		<item quantity="one">%1$d नया अध्याय</item>
+		<item quantity="other">%1$d नए अध्याय</item>
+	</plurals>
+	<plurals name="manga_failed_to_fetch_new_chapters">
+		<item quantity="one">%1$d मंगा के नए अध्याय लाने में विफल।</item>
+		<item quantity="other">%1$d मंगा के नए अध्याय लाने में विफल।</item>
+	</plurals>
+	<plurals name="chapters">
+		<item quantity="one">%1$d अध्याय</item>
+		<item quantity="other">%1$d अध्याय</item>
+	</plurals>
+	<plurals name="download_chapters_failed">
+		<item quantity="one">%1$d अध्याय डाउनलोड नहीं हो सका: %2$s</item>
+		<item quantity="other">%1$d अध्याय डाउनलोड नहीं हो सके: %2$s</item>
+	</plurals>
+	<plurals name="days_ago">
+		<item quantity="one">%1$d दिन पहले</item>
+		<item quantity="other">%1$d दिन पहले</item>
+	</plurals>
+	<plurals name="months_ago">
+		<item quantity="one">%1$d महीना पहले</item>
+		<item quantity="other">%1$d महीने पहले</item>
+	</plurals>
+	<plurals name="hours">
+		<item quantity="one">%1$d घंटा</item>
+		<item quantity="other">%1$d घंटे</item>
+	</plurals>
+	<plurals name="minutes">
+		<item quantity="one">%1$d मिनट</item>
+		<item quantity="other">%1$d मिनट</item>
+	</plurals>
+	<plurals name="stats_categories_selected">
+		<item quantity="one">%1$d श्रेणी</item>
+		<item quantity="other">%1$d श्रेणियां</item>
+	</plurals>
+	<plurals name="stats_pages">
+		<item quantity="one">%1$d पेज</item>
+		<item quantity="other">%1$d पेज</item>
+	</plurals>
+	<plurals name="stats_days">
+		<item quantity="one">%1$d दिन</item>
+		<item quantity="other">%1$d दिन</item>
+	</plurals>
+	<plurals name="stats_range_months">
+		<item quantity="one">पिछला %1$d महीना</item>
+		<item quantity="other">पिछले %1$d महीने</item>
+	</plurals>
+	<plurals name="stats_titles">
+		<item quantity="one">%1$d शीर्षक</item>
+		<item quantity="other">%1$d शीर्षक</item>
+	</plurals>
+	<plurals name="duplicates_remaining">
+		<item quantity="one">समीक्षा के लिए %1$d और शीर्षक</item>
+		<item quantity="other">समीक्षा के लिए %1$d और शीर्षक</item>
+	</plurals>
+	<plurals name="manga_updated">
+		<item quantity="one">%1$d मंगा अपडेट हुआ</item>
+		<item quantity="other">%1$d मंगा अपडेट हुए</item>
+	</plurals>
+	<plurals name="items_per_row">
+		<item quantity="one">प्रति पंक्ति %d</item>
+		<item quantity="other">प्रति पंक्ति %d</item>
+	</plurals>
 </resources>

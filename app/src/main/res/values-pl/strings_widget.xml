@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<!-- Continue Reading Widget -->
+	<string name="widget_continue_reading">Czytaj dalej</string>
+	<string name="widget_continue_reading_description">Wznów ostatnio czytaną mangę jednym dotknięciem</string>
+	<string name="widget_continue_reading_empty">Brak historii czytania</string>
+	<string name="widget_continue_reading_open">Otwórz</string>
+	<string name="widget_chapter_position">%1$d / %2$d</string>
+	<string name="widget_progress_percent">%1$d%%</string>
+
+	<!-- Stats Widget -->
+	<string name="widget_stats">Statystyki czytania</string>
+	<string name="widget_stats_description">Śledź swój czas czytania i serię dni</string>
+	<string name="widget_stats_empty">Zacznij czytać, aby zobaczyć statystyki</string>
+	<string name="widget_stats_today">Dzisiaj</string>
+	<string name="widget_stats_minutes_short">%1$d min</string>
+	<string name="widget_stats_hours_short">%1$dh %2$dm</string>
+
+	<!-- Streak Widget -->
+	<string name="widget_streak">Seria czytania</string>
+	<string name="widget_streak_description">Twoja bieżąca seria czytania i rekord</string>
+	<string name="widget_streak_days">dni z rzędu</string>
+	<string name="widget_streak_best">Najlepsza seria</string>
+
+	<!-- Favorites Widget -->
+	<string name="widget_favorites">Ulubione</string>
+	<string name="widget_favorites_description">Przypnij do 3 ulubionych mang do ekranu głównego</string>
+	<string name="widget_favorites_empty">Dotknij pola, aby przypiąć tytuł</string>
+	<string name="widget_favorites_configure">Wybierz przypięte tytuły</string>
+	<string name="widget_favorites_config_title">Przypnij ulubione</string>
+	<string name="widget_favorites_no_favorites">Brak ulubionych. Dodaj najpierw kilka mang do ulubionych.</string>
+	<string name="widget_favorites_pin_counter">Przypięto %1$d / %2$d</string>
+	<string name="widget_favorites_limit_reached">Możesz przypiąć maksymalnie %1$d pozycji</string>
+
+	<!-- History Widget -->
+	<string name="widget_history">Ostatnio czytane</string>
+	<string name="widget_history_description">Przewijaj ostatnio czytane tytuły i wróć do lektury</string>
+	<string name="widget_history_empty">Nic jeszcze nie czytano</string>
+	<string name="widget_history_read">Czytaj dalej</string>
+	<string name="widget_history_style">Styl widżetu</string>
+	<string name="widget_history_style_icon">Siatka ikon</string>
+	<string name="widget_history_style_list">Lista</string>
+
+	<!-- Common -->
+	<string name="widget_cover_content_description">Okładka mangi</string>
+</resources>

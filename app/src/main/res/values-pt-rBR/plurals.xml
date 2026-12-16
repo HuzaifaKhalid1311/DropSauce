@@ -1,31 +1,75 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <plurals name="items">
-        <item quantity="one">%1$d item</item>
-        <item quantity="other">%1$d itens</item>
-    </plurals>
-    <plurals name="chapters">
-        <item quantity="one">%1$d capítulo</item>
-        <item quantity="other">%1$d capítulos</item>
-    </plurals>
-    <plurals name="new_chapters">
-        <item quantity="one">%1$d capítulo novo</item>
-        <item quantity="other">%1$d capítulos novos</item>
-    </plurals>
-    <plurals name="days_ago">
-        <item quantity="one">%1$d dia atrás</item>
-        <item quantity="other">%1$d dias atrás</item>
-    </plurals>
-    <plurals name="months_ago">
-        <item quantity="one">%1$d mês atrás</item>
-        <item quantity="other">%1$d meses atrás</item>
-    </plurals>
-    <plurals name="hours">
-        <item quantity="one">%1$d hora</item>
-        <item quantity="other">%1$d horas</item>
-    </plurals>
-    <plurals name="minutes">
-        <item quantity="one">%1$d minuto</item>
-        <item quantity="other">%1$d minutos</item>
-    </plurals>
+	<plurals name="items">
+		<item quantity="one">%1$d item</item>
+		<item quantity="other">%1$d itens</item>
+	</plurals>
+	<plurals name="search_genres">
+		<item quantity="one">Buscar %1$d gênero</item>
+		<item quantity="other">Buscar %1$d gêneros</item>
+	</plurals>
+	<plurals name="new_chapters">
+		<item quantity="one">%1$d novo capítulo</item>
+		<item quantity="other">%1$d novos capítulos</item>
+	</plurals>
+	<plurals name="manga_failed_to_fetch_new_chapters">
+		<item quantity="one">Falha ao buscar novos capítulos de %1$d mangá.</item>
+		<item quantity="other">Falha ao buscar novos capítulos de %1$d mangás.</item>
+	</plurals>
+	<plurals name="chapters">
+		<item quantity="one">%1$d capítulo</item>
+		<item quantity="other">%1$d capítulos</item>
+	</plurals>
+	<plurals name="download_chapters_failed">
+		<item quantity="one">Falha ao baixar %1$d capítulo: %2$s</item>
+		<item quantity="other">Falha ao baixar %1$d capítulos: %2$s</item>
+	</plurals>
+	<plurals name="days_ago">
+		<item quantity="one">Há %1$d dia</item>
+		<item quantity="other">Há %1$d dias</item>
+	</plurals>
+	<plurals name="months_ago">
+		<item quantity="one">Há %1$d mês</item>
+		<item quantity="other">Há %1$d meses</item>
+	</plurals>
+	<plurals name="hours">
+		<item quantity="one">%1$d hora</item>
+		<item quantity="other">%1$d horas</item>
+	</plurals>
+	<plurals name="minutes">
+		<item quantity="one">%1$d minuto</item>
+		<item quantity="other">%1$d minutos</item>
+	</plurals>
+	<plurals name="stats_categories_selected">
+		<item quantity="one">%1$d categoria</item>
+		<item quantity="other">%1$d categorias</item>
+	</plurals>
+	<plurals name="stats_pages">
+		<item quantity="one">%1$d página</item>
+		<item quantity="other">%1$d páginas</item>
+	</plurals>
+	<plurals name="stats_days">
+		<item quantity="one">%1$d dia</item>
+		<item quantity="other">%1$d dias</item>
+	</plurals>
+	<plurals name="stats_range_months">
+		<item quantity="one">Último %1$d mês</item>
+		<item quantity="other">Últimos %1$d meses</item>
+	</plurals>
+	<plurals name="stats_titles">
+		<item quantity="one">%1$d título</item>
+		<item quantity="other">%1$d títulos</item>
+	</plurals>
+	<plurals name="duplicates_remaining">
+		<item quantity="one">Mais %1$d título para revisar</item>
+		<item quantity="other">Mais %1$d títulos para revisar</item>
+	</plurals>
+	<plurals name="manga_updated">
+		<item quantity="one">%1$d mangá atualizado</item>
+		<item quantity="other">%1$d mangás atualizados</item>
+	</plurals>
+	<plurals name="items_per_row">
+		<item quantity="one">%d por linha</item>
+		<item quantity="other">%d por linha</item>
+	</plurals>
 </resources>

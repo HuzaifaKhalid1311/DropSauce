@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<!-- Continue Reading Widget -->
+	<string name="widget_continue_reading">Đọc tiếp</string>
+	<string name="widget_continue_reading_description">Mở nhanh truyện bạn đọc gần nhất chỉ với một chạm</string>
+	<string name="widget_continue_reading_empty">Chưa có lịch sử đọc</string>
+	<string name="widget_continue_reading_open">Mở</string>
+	<string name="widget_chapter_position">%1$d / %2$d</string>
+	<string name="widget_progress_percent">%1$d%%</string>
+
+	<!-- Stats Widget -->
+	<string name="widget_stats">Thống kê đọc</string>
+	<string name="widget_stats_description">Theo dõi thời gian đọc và chuỗi ngày đọc của bạn</string>
+	<string name="widget_stats_empty">Bắt đầu đọc để xem thống kê</string>
+	<string name="widget_stats_today">Hôm nay</string>
+	<string name="widget_stats_minutes_short">%1$d phút</string>
+	<string name="widget_stats_hours_short">%1$d giờ %2$d phút</string>
+
+	<!-- Streak Widget -->
+	<string name="widget_streak">Chuỗi ngày đọc</string>
+	<string name="widget_streak_description">Chuỗi ngày đọc hiện tại và kỷ lục của bạn</string>
+	<string name="widget_streak_days">ngày liên tiếp</string>
+	<string name="widget_streak_best">Kỷ lục</string>
+
+	<!-- Favorites Widget -->
+	<string name="widget_favorites">Yêu thích</string>
+	<string name="widget_favorites_description">Ghim tối đa 3 truyện yêu thích lên màn hình chính</string>
+	<string name="widget_favorites_empty">Chạm vào ô để ghim truyện</string>
+	<string name="widget_favorites_configure">Chọn truyện đã ghim</string>
+	<string name="widget_favorites_config_title">Ghim truyện yêu thích</string>
+	<string name="widget_favorites_no_favorites">Chưa có truyện yêu thích nào. Hãy thêm truyện vào Yêu thích trước.</string>
+	<string name="widget_favorites_pin_counter">Đã ghim %1$d / %2$d</string>
+	<string name="widget_favorites_limit_reached">Chỉ có thể ghim tối đa %1$d truyện yêu thích</string>
+
+	<!-- History Widget -->
+	<string name="widget_history">Đọc gần đây</string>
+	<string name="widget_history_description">Lướt xem các truyện đọc gần nhất và mở lại ngay</string>
+	<string name="widget_history_empty">Chưa đọc truyện nào</string>
+	<string name="widget_history_read">Đọc tiếp</string>
+	<string name="widget_history_style">Kiểu tiện ích</string>
+	<string name="widget_history_style_icon">Lưới biểu tượng</string>
+	<string name="widget_history_style_list">Danh sách</string>
+
+	<!-- Common -->
+	<string name="widget_cover_content_description">Ảnh bìa truyện</string>
+</resources>

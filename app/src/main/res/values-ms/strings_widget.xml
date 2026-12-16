@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Continue Reading Widget -->
+    <string name="widget_continue_reading">Sambung membaca</string>
+    <string name="widget_continue_reading_description">Sambung manga terakhir yang dibaca dengan satu ketikan</string>
+    <string name="widget_continue_reading_empty">Tiada sejarah bacaan lagi</string>
+    <string name="widget_continue_reading_open">Buka</string>
+    <string name="widget_chapter_position">%1$d / %2$d</string>
+    <string name="widget_progress_percent">%1$d%%</string>
+
+    <!-- Stats Widget -->
+    <string name="widget_stats">Statistik bacaan</string>
+    <string name="widget_stats_description">Jejak masa membaca dan rentetan hari anda</string>
+    <string name="widget_stats_empty">Mula membaca untuk melihat statistik</string>
+    <string name="widget_stats_today">Hari ini</string>
+    <string name="widget_stats_minutes_short">%1$d min</string>
+    <string name="widget_stats_hours_short">%1$dj %2$dm</string>
+
+    <!-- Streak Widget -->
+    <string name="widget_streak">Rentetan bacaan</string>
+    <string name="widget_streak_description">Rentetan bacaan semasa dan rekod terbaik anda</string>
+    <string name="widget_streak_days">hari berturut-turut</string>
+    <string name="widget_streak_best">Rentetan terbaik</string>
+
+    <!-- Favorites Widget -->
+    <string name="widget_favorites">Kegemaran</string>
+    <string name="widget_favorites_description">Semat sehingga 3 manga kegemaran pada skrin utama anda</string>
+    <string name="widget_favorites_empty">Ketik slot untuk menyemat kegemaran</string>
+    <string name="widget_favorites_configure">Pilih kegemaran yang disemat</string>
+    <string name="widget_favorites_config_title">Semat kegemaran</string>
+    <string name="widget_favorites_no_favorites">Tiada kegemaran lagi. Tambah manga ke kegemaran anda dahulu.</string>
+    <string name="widget_favorites_pin_counter">%1$d / %2$d disemat</string>
+    <string name="widget_favorites_limit_reached">Anda boleh menyemat sehingga %1$d kegemaran</string>
+
+    <!-- History Widget -->
+    <string name="widget_history">Baru dibaca</string>
+    <string name="widget_history_description">Tatal tajuk yang terakhir dibaca dan terus sambung membaca</string>
+    <string name="widget_history_empty">Belum ada yang dibaca</string>
+    <string name="widget_history_read">Sambung membaca</string>
+    <string name="widget_history_style">Gaya widget</string>
+    <string name="widget_history_style_icon">Grid ikon</string>
+    <string name="widget_history_style_list">Senarai</string>
+
+    <!-- Common -->
+    <string name="widget_cover_content_description">Kulit manga</string>
+</resources>

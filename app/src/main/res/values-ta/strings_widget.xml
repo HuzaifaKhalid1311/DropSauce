@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Continue Reading Widget -->
+    <string name="widget_continue_reading">தொடர்ந்து வாசி</string>
+    <string name="widget_continue_reading_description">கடைசியாகப் படித்த மங்காவை ஒரே தட்டலில் தொடருங்கள்</string>
+    <string name="widget_continue_reading_empty">வாசிப்பு வரலாறு இன்னும் இல்லை</string>
+    <string name="widget_continue_reading_open">திற</string>
+    <string name="widget_chapter_position">%1$d / %2$d</string>
+    <string name="widget_progress_percent">%1$d%%</string>
+
+    <!-- Stats Widget -->
+    <string name="widget_stats">வாசிப்புப் புள்ளிவிவரங்கள்</string>
+    <string name="widget_stats_description">உங்கள் வாசிப்பு நேரத்தையும் தொடர்ச்சியையும் பின்தொடருங்கள்</string>
+    <string name="widget_stats_empty">புள்ளிவிவரங்களைப் பார்க்க வாசிக்கத் தொடங்குங்கள்</string>
+    <string name="widget_stats_today">இன்று</string>
+    <string name="widget_stats_minutes_short">%1$d நிமி</string>
+    <string name="widget_stats_hours_short">%1$dம %2$dநி</string>
+
+    <!-- Streak Widget -->
+    <string name="widget_streak">வாசிப்புத் தொடர்ச்சி</string>
+    <string name="widget_streak_description">உங்கள் தற்போதைய வாசிப்புத் தொடர்ச்சி மற்றும் சிறந்த சாதனை</string>
+    <string name="widget_streak_days">நாள் தொடர்ச்சி</string>
+    <string name="widget_streak_best">சிறந்த தொடர்ச்சி</string>
+
+    <!-- Favorites Widget -->
+    <string name="widget_favorites">பிடித்தவை</string>
+    <string name="widget_favorites_description">முகப்புத் திரையில் 3 பிடித்த மங்கா வரை பின் செய்யுங்கள்</string>
+    <string name="widget_favorites_empty">பிடித்ததைப் பின் செய்ய ஒரு இடத்தைத் தட்டவும்</string>
+    <string name="widget_favorites_configure">பின் செய்த பிடித்தவற்றைத் தேர்ந்தெடு</string>
+    <string name="widget_favorites_config_title">பிடித்தவற்றைப் பின் செய்</string>
+    <string name="widget_favorites_no_favorites">பிடித்தவை இன்னும் இல்லை. முதலில் சில மங்காக்களைப் பிடித்தவற்றில் சேர்க்கவும்.</string>
+    <string name="widget_favorites_pin_counter">%1$d / %2$d பின் செய்யப்பட்டது</string>
+    <string name="widget_favorites_limit_reached">அதிகபட்சம் %1$d பிடித்தவற்றை மட்டுமே பின் செய்ய முடியும்</string>
+
+    <!-- History Widget -->
+    <string name="widget_history">சமீபத்தில் படித்தவை</string>
+    <string name="widget_history_description">கடைசியாகப் படித்தவற்றைப் பார்த்து நேரடியாகத் தொடருங்கள்</string>
+    <string name="widget_history_empty">இன்னும் எதுவும் படிக்கவில்லை</string>
+    <string name="widget_history_read">தொடர்ந்து வாசி</string>
+    <string name="widget_history_style">விட்ஜெட் பாணி</string>
+    <string name="widget_history_style_icon">ஐகான் கட்டம்</string>
+    <string name="widget_history_style_list">பட்டியல்</string>
+
+    <!-- Common -->
+    <string name="widget_cover_content_description">மங்கா அட்டைப்படம்</string>
+</resources>

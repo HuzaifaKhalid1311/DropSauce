@@ -1,24 +1,57 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <plurals name="new_chapters">
-        <item quantity="other">%1$d Chương mới</item>
-    </plurals>
-    <plurals name="chapters">
-        <item quantity="other">%1$d chương</item>
-    </plurals>
-    <plurals name="days_ago">
-        <item quantity="other">%1$d ngày trước</item>
-    </plurals>
-    <plurals name="items">
-        <item quantity="other">%1$d mục</item>
-    </plurals>
-    <plurals name="months_ago">
-        <item quantity="other">%1$d tháng trước</item>
-    </plurals>
-    <plurals name="hours">
-        <item quantity="other">%1$d giờ</item>
-    </plurals>
-    <plurals name="minutes">
-        <item quantity="other">%1$d phút</item>
-    </plurals>
+	<plurals name="items">
+		<item quantity="other">%1$d mục</item>
+	</plurals>
+	<plurals name="search_genres">
+		<item quantity="other">Tìm %1$d thể loại</item>
+	</plurals>
+	<plurals name="new_chapters">
+		<item quantity="other">%1$d chương mới</item>
+	</plurals>
+	<plurals name="manga_failed_to_fetch_new_chapters">
+		<item quantity="other">%1$d truyện không thể tải chương mới.</item>
+	</plurals>
+	<plurals name="chapters">
+		<item quantity="other">%1$d chương</item>
+	</plurals>
+	<plurals name="download_chapters_failed">
+		<item quantity="other">%1$d chương tải thất bại: %2$s</item>
+	</plurals>
+	<plurals name="days_ago">
+		<item quantity="other">%1$d ngày trước</item>
+	</plurals>
+	<plurals name="months_ago">
+		<item quantity="other">%1$d tháng trước</item>
+	</plurals>
+	<plurals name="hours">
+		<item quantity="other">%1$d giờ</item>
+	</plurals>
+	<plurals name="minutes">
+		<item quantity="other">%1$d phút</item>
+	</plurals>
+	<plurals name="stats_categories_selected">
+		<item quantity="other">%1$d danh mục</item>
+	</plurals>
+	<plurals name="stats_pages">
+		<item quantity="other">%1$d trang</item>
+	</plurals>
+	<plurals name="stats_days">
+		<item quantity="other">%1$d ngày</item>
+	</plurals>
+	<plurals name="stats_range_months">
+		<item quantity="other">%1$d tháng qua</item>
+	</plurals>
+	<plurals name="stats_titles">
+		<item quantity="other">%1$d truyện</item>
+	</plurals>
+	<plurals name="duplicates_remaining">
+		<item quantity="other">Còn %1$d truyện cần xem lại</item>
+	</plurals>
+	<plurals name="manga_updated">
+		<item quantity="other">Đã cập nhật %1$d truyện</item>
+	</plurals>
+	<plurals name="items_per_row">
+		<item quantity="other">%d mục mỗi hàng</item>
+	</plurals>
 </resources>
