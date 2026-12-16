@@ -47,6 +47,8 @@ internal class GuidedPage(private val original: IntArray, private val width: Int
 	private val labels = IntArray(pixels.size)
 	private val queue = IntArray((width + 2) * (height + 2))
 	private val ink = ArrayList<BubbleBounds>()
+	private val alternatives = ArrayList<GuidedBubble>()
+	private val typeset = ArrayList<GuidedBubble>()
 	private var greyPage = false
 	private var colourPage = false
 
@@ -319,6 +321,205 @@ internal class GuidedPage(private val original: IntArray, private val width: Int
 
 	// ---- Stage 1: Multi-threshold enclosed paper pass ----
 
+	// All traced contours have one vertex per pixel. Store scanline crossings in
+	// the idle flood queue so each pixel is visited once, even on a long caption.
+	private inline fun paint(b: GuidedBubble, visit: (Int, Int, Int) -> Unit) {
+		val box = b.bounds
+		val w = box.width
+		val p = b.bubble.points
+		queue.fill(0, 0, w * box.height)
+		var prev = p.last()
+		for (i in p.indices step 2) {
+			val y = p[i + 1]
+			val x = p[i] + b.x - box.left
+			if (prev != y && x < w) {
+				val j = (minOf(y, prev) + b.y - box.top) * w + x
+				queue[j] = queue[j] xor 1
+			}
+			prev = y
+		}
+		for (y in 0 until box.height) {
+			var inside = false
+			val off = (box.top + y) * width + box.left
+			for (x in 0 until w) {
+				val j = y * w + x
+				if (queue[j] != 0) inside = !inside
+				queue[j] = 0
+				if (inside) visit(x, y, off + x)
+			}
+		}
+	}
+
+	// Probing both ends of A–B–C can produce A+B and B+C. Keep the first frame
+	// and trace just the unseen part of the second, provided it stays in one piece.
+	private fun withoutRepeats(ordered: List<GuidedBubble>): List<GuidedBubble> {
+		if (ordered.none { it.bubble.bodies > 1 }) return ordered
+		labels.fill(0)
+		val shown = ArrayList<GuidedBubble>(ordered.size)
+		for ((index, frame) in ordered.withIndex()) {
+			val box = frame.bounds
+			if (frame.bubble.points.size < 4 * (box.width + box.height) ||
+				box.left < 0 || box.top < 0 || box.right > width || box.bottom > height
+			) {
+				shown.add(frame)
+				continue
+			}
+			val id = index + 1
+			var area = 0; var left = 0
+			paint(frame) { _, _, i ->
+				area++
+				if (labels[i] == 0) {
+					labels[i] = id
+					left++
+				}
+			}
+			if (frame.bubble.bodies == 1 || left * 5 > area * 4) {
+				shown.add(frame)
+			} else if (left * 10 > area) {
+				val rest = remainder(frame, id, left)
+				if (rest == null) shown.add(frame) else if (hasLettering(rest, Outline.TRIMMED)) shown.add(rest)
+			}
+		}
+		return shown
+	}
+
+	// Ignore detached rim pixels. If two distinct replies would be separated, keep the original.
+	private fun remainder(frame: GuidedBubble, id: Int, left: Int): GuidedBubble? {
+		val box = frame.bounds
+		for (y in box.top until box.bottom) for (x in box.left until box.right) {
+			val start = y * width + x
+			if (labels[start] != id) continue
+			var size = 0; var head = 0
+			fun add(i: Int) {
+				if (labels[i] != id) return
+				labels[i] = -1
+				queue[size++] = i
+			}
+			add(start)
+			while (head < size) {
+				val i = queue[head++]
+				if (i % width > box.left) add(i - 1)
+				if (i % width + 1 < box.right) add(i + 1)
+				if (i >= width) add(i - width)
+				if (i + width < pixels.size) add(i + width)
+			}
+			if (size * 10 >= left * 9) {
+				for (k in 0 until size) labels[queue[k]] = -id - 1
+				val rest = trace(box, frame.bubble.paperColor, -id - 1) ?: return null
+				return GuidedBubble(rest, 0, 0)
+			}
+		}
+		return null
+	}
+
+	// Two staggered caption boxes can share a single fill. Infer their corners from
+	// the four outside edges and check both words before accepting the joint outline.
+	private fun pairedCaptions(w: Int, h: Int): Boolean {
+		if (w < 90 || h < w || h > 2 * w) return false
+		val mirror = queue[3 * w + 3] != 0
+		fun at(x: Int, y: Int) = queue[y * w + if (mirror) w - 1 - x else x]
+		val l = (0 until w).firstOrNull { at(it, 3) != 0 } ?: return false
+		val r = (0 until w).lastOrNull { at(it, h - 4) != 0 } ?: return false
+		val t = (0 until h).firstOrNull { at(3, it) != 0 } ?: return false
+		val b = (0 until h).lastOrNull { at(w - 4, it) != 0 } ?: return false
+		if (l !in w / 3..w * 2 / 3 || r !in l - 4..l + w / 5 || t !in h / 4..h / 2 || b !in t..h * 3 / 4) return false
+		var errors = 0; var topInk = 0; var bottomInk = 0
+		for (y in 0 until h) for (x in 0 until w) {
+			val v = at(x, y)
+			if ((v != 0) != (x >= l && y <= b || x <= r && y >= t)) errors++
+			if (v == 2) {
+				if (x > r) topInk++ else if (x < l) bottomInk++
+			}
+		}
+		return errors * 40 < w * h && minOf(topInk, bottomInk) * 60 > w * h
+	}
+
+	private enum class Outline { DETECTED, RECOVERED, TRIMMED }
+
+	// Second moments give the centre and radii of the paper body without letting a thin tail
+	// dictate its size. Compare the ink with that body, independently of the writing system.
+	private fun hasLettering(b: GuidedBubble, source: Outline): Boolean {
+		val recovery = source == Outline.RECOVERED
+		val keepByDefault = source == Outline.DETECTED
+		val box = b.bounds
+		val w = box.width
+		val h = box.height
+		val perimeter = b.bubble.points.size * 50 / (w + h)
+		val paper = luma(b.bubble.paperColor)
+		val tint = chroma(b.bubble.paperColor)
+		if (recovery && (perimeter > 225 || paper < 190 || tint >= 30)) return false
+		// Only pixel traces have a crossing at every scanline. Leave joined and borderless
+		// frames alone. The flood queue is idle while we inspect a completed contour.
+		if (perimeter < 200 || b.bubble.bodies > 1 || w * h > 250_000 ||
+			box.left < 0 || box.top < 0 || box.right > width || box.bottom > height
+		) return keepByDefault
+		var area = 0
+		var sx = 0L; var sy = 0L; var xx = 0L; var yy = 0L
+		val contrast = maxOf(58, minOf(paper, 255 - paper) / 2 + 32)
+		paint(b) { x, y, i ->
+			area++; sx += x; sy += y; xx += x * x; yy += y * y
+			queue[y * w + x] = if (abs(pixels[i] - paper) >= contrast) 2 else 1
+		}
+		if (area == 0) return keepByDefault
+		val cx = sx.toDouble() / area
+		val cy = sy.toDouble() / area
+		val rx = 2 * sqrt(xx.toDouble() / area - cx * cx)
+		val ry = 2 * sqrt(yy.toDouble() / area - cy * cy)
+		if (rx < 1 || ry < 1) return keepByDefault
+		val compactness = area / (Math.PI * rx * ry)
+		if (recovery && compactness < .935) return paper >= 240 && pairedCaptions(w, h)
+
+		// The normal detector includes the outline, while the recovery trace starts inside it.
+		val inset = if (recovery) 2 else 5
+		val columns = IntArray(w)
+		var runs = 0; var ink = 0; var outer = 0
+		var ix = 0L; var iy = 0L
+		var l = w; var t = h; var r = 0; var bottom = 0
+		for (y in inset until h - inset) {
+			var row = 0
+			val dy = (y - cy) / ry
+			for (x in inset until w - inset) {
+				val j = y * w + x
+				if (queue[j] != 2) continue
+				fun edge(d: Int) = queue[j - d] == 0 || queue[j + d] == 0
+				if ((1..inset).any { edge(it) || edge(it * w) }) continue
+				if (!recovery && (edge(3 * w - 3) || edge(3 * w + 3))) continue
+				val dx = (x - cx) / rx
+				val radius = dx * dx + dy * dy
+				if (recovery && radius >= .85) return false
+				if (radius > .72) outer++
+				ink++; ix += x; iy += y
+				l = minOf(l, x); r = maxOf(r, x)
+				t = minOf(t, y); bottom = y
+				if (queue[j - 1] != 2) row++
+				if (queue[j - w] != 2) columns[x]++
+				runs = maxOf(runs, row, columns[x])
+			}
+		}
+		if (ink == 0) return keepByDefault
+		val shift = maxOf(abs(ix.toDouble() / ink - cx) / rx, abs(iy.toDouble() / ink - cy) / ry)
+		val density = ink.toDouble() / ((r - l + 1) * (bottom - t + 1))
+		val coverage = ink.toDouble() / area
+		// Two separated words can have low density. Count the stroke crossings
+		// rather than the empty space between them when checking the remainder.
+		if (source == Outline.TRIMMED) return runs >= 5 && coverage >= .01
+		if (recovery) {
+			// A short utterance has a clear margin on all sides. Demand more strokes
+			// on broad, non-oval backgrounds where signs and scoreboards are common.
+			return coverage in 0.025..0.20 && shift < .17 && density >= .19 &&
+				runs >= (if (h * 10 >= w * 13 || compactness >= .978) 3 else 6)
+		}
+		// Drawn features inside a face tend to trail into the rim or sit off-centre.
+		val irregular = perimeter >= 215 && area * 2 >= w * h && coverage >= .10 && runs <= 10 &&
+			(shift >= .24 || shift >= .10 && outer * 100 >= ink * 3 && density < .23)
+		val illustration = paper < 95 && minOf(r - l, bottom - t) >= 140 && runs < 12
+		val legend = area * 100 >= w * h * 95 && shift >= .30 && outer * 10 >= ink
+		// Eyes and mouths on a flat fill produce a few widely scattered strokes.
+		val sparse = runs <= 6 && density < .18 && (tint > 40 ||
+			perimeter >= 225 && w * 4 >= h * 3 && w < 150 && r - l >= 30 && bottom - t >= 24 && coverage < .08)
+		return !sparse && !irregular && !illustration && !legend && !(coverage < .02 && tint > 40)
+	}
+
 	private fun seeds(threshold: Int, probes: MutableMap<Int, Seed>, checkActive: () -> Unit): List<Seed> {
 		labels.fill(0)
 		val paper = HashMap<Int, BubbleBounds>()
@@ -372,6 +573,20 @@ internal class GuidedPage(private val original: IntArray, private val width: Int
 			val seed = seeds.getOrPut(parent) { Seed(box, parent, mark) }
 			seed.marks.add(mark)
 			seed.text = seed.text.union(mark)
+		}
+		// Keep the paper outline independently of the tap detector. A short reply
+		// can have too few separate letters for a reliable simulated tap.
+		if (threshold == 185) for (seed in seeds.values) {
+			if (alternatives.size >= 48) break
+			val b = seed.paper
+			val short = minOf(b.width, b.height)
+			if (seed.count < 2 || short < 34 || b.width > b.height && short < 55 ||
+				b.span !in 65..short * 3 || b.width * b.height > 100_000 || pixels[seed.label - 1] <= threshold
+			) continue
+			checkActive()
+			val edge = trace(b, paperRgb(b, seed.label), seed.label) ?: continue
+			val frame = GuidedBubble(edge, 0, 0)
+			if (hasLettering(frame, Outline.RECOVERED)) alternatives.add(frame)
 		}
 		return seeds.values.filter {
 			val b = it.paper
@@ -493,36 +708,92 @@ internal class GuidedPage(private val original: IntArray, private val width: Int
 	}
 
 	/** Track 3: flat rectangles of any colour holding lettering. Caption boxes have no balloon paper for the other tracks. */
-	private fun captionBoxes(checkActive: () -> Unit): List<GuidedBubble> {
+	private fun captionBoxes(checkActive: () -> Unit, peak: Boolean = false): List<GuidedBubble> {
 		val out = ArrayList<GuidedBubble>()
 		val n = width * height
-		labels.fill(0)
+		if (peak) for (i in original.indices) labels[i] = if (brightest(original[i]) >= 110) -1 else 0
+		else labels.fill(0)
 		var id = 0
 		for (s in 0 until n) {
-			if (labels[s] != 0) continue
 			if (s % 65536 == 0) checkActive()
+			val level = labels[s]
+			if (level > 0) continue
+			// Start a peak flood only on a long horizontal stretch of paper.
+			// Tiny fragments and lettering do not need their own components.
+			if (peak && (s % 8 != 0 || s % width + 32 >= width || labels[s + 8] != level ||
+					labels[s + 16] != level || labels[s + 24] != level || labels[s + 32] != level)) continue
 			val fill = original[s]
 			labels[s] = ++id
 			var size = 1
 			var head = 0
 			queue[0] = s
-			var l = s % width; var r = l; val t = s / width; var b = t
+			var l = s % width; var r = l; var t = s / width; var b = t
 			while (head < size) {
 				val i = queue[head++]
 				val x = i % width; val y = i / width
 				if (x < l) l = x
 				if (x > r) r = x
+				if (y < t) t = y
 				if (y > b) b = y
 				for (o in 0..3) {
 					val j = when (o) { 0 -> if (x > 0) i - 1 else -1; 1 -> if (x + 1 < width) i + 1 else -1; 2 -> i - width; else -> i + width }
-					if (j < 0 || j >= n || labels[j] != 0 || colorDist(original[j], fill) > 22) continue
+					if (j < 0 || j >= n || labels[j] != level || !peak && colorDist(original[j], fill) > 22) continue
 					labels[j] = id
 					queue[size++] = j
 				}
 			}
-			if (size >= 300) captionAt(BubbleBounds(l, t, r + 1, b + 1), id, size, fill)?.let(out::add)
+			if (size < 300) continue
+			val box = BubbleBounds(l, t, r + 1, b + 1)
+			val frame = if (peak) gradientCaption(box, id, size, level == -1) else captionAt(box, id, size, fill)
+			if (frame != null) out.add(frame)
 		}
 		return out
+	}
+
+	private fun brightest(c: Int) = maxOf(c shr 16 and 255, c shr 8 and 255, c and 255)
+
+	// Printed gradients can change luminance as much as the text. At least
+	// one channel stays bright across the paper while black ink absorbs all three.
+	private fun gradientCaption(b: BubbleBounds, id: Int, size: Int, light: Boolean): GuidedBubble? {
+		val w = b.width; val h = b.height
+		if (w !in 64..width / 2 || h !in 25..155 || w < h || size * 100 !in w * h * 45..w * h * 94) return null
+		val rows = (b.top until b.bottom).count { y ->
+			val i = y * width + b.left
+			labels[i + 5] == id && labels[i + w - 6] == id
+		}
+		val cols = (b.left until b.right).count { x ->
+			labels[(b.top + 2) * width + x] == id && labels[(b.bottom - 3) * width + x] == id
+		}
+		if (rows * 2 < h || cols * 4 < w) return null
+		// Sample the margins, not the lettering. Flat coloured title cards
+		// and shaded drawings can also have strong edges inside a rectangle.
+		fun margin(y: Int) = paperRgb(b.copy(top = y, bottom = y + 3), id)
+		val top = margin(b.top + 3)
+		val bottom = margin(b.bottom - 6)
+		if (light) {
+			if (abs(chroma(top) - chroma(bottom)) < 27 || minOf(brightest(top), brightest(bottom)) < 150) return null
+		} else if (brightest(top) > 60 || colorDist(top, bottom) > 12) return null
+		val paper = paperRgb(b, id)
+		val edge = trace(b, paper, id) ?: return null
+		if (edge.points.size > 5 * (w + h)) return null
+		val frame = GuidedBubble(edge, 0, 0)
+		val crossings = IntArray(h)
+		paint(frame) { x, y, i ->
+			if (x in 3 until w - 3 && y in 3 until h - 3 &&
+				(brightest(original[i]) < 110) == light && (brightest(original[i - 1]) >= 110) == light
+			) crossings[y]++
+		}
+		var lines = 0; var run = 0; var most = 0; var total = 0
+		for (c in crossings) {
+			if (c >= 3) {
+				run++; most = maxOf(most, c)
+			} else {
+				if (run >= 4 && most >= 6) { lines++; total += run }
+				run = 0; most = 0
+			}
+		}
+		if (lines < 2 || total * 3 < h || !light && total * 5 < h * 2) return null
+		return frame
 	}
 
 	private fun captionAt(box: BubbleBounds, id: Int, size: Int, fill: Int): GuidedBubble? {
@@ -538,7 +809,9 @@ internal class GuidedPage(private val original: IntArray, private val width: Int
 		val cols = (box.left until box.right).count { x ->
 			(member(x, box.top) || member(x, box.top + 1)) && (member(x, box.bottom - 1) || member(x, box.bottom - 2))
 		}
-		if (rows * 10 < bh * 9 || cols * 10 < bw * 9) return null
+		val reverse = luma(fill) < 75 && bw >= 64 && bh >= 30
+		val required = if (reverse) 7 else 9
+		if (rows * 10 < bh * required || cols * 10 < bw * required) return null
 		// Crisp sides: two pixels out, the page is clearly another colour (or the page ends).
 		var sides = 0; var probes = 0
 		fun probe(x: Int, y: Int) {
@@ -596,6 +869,11 @@ internal class GuidedPage(private val original: IntArray, private val width: Int
 				tallest <= shortest * 5 / 2 && reach * 2 >= a1 - a0
 		}
 		if (!lettered(true) && !lettered(false)) return null
+		return captionFrame(box, fill)
+	}
+
+	private fun captionFrame(box: BubbleBounds, fill: Int): GuidedBubble {
+		val bw = box.width; val bh = box.height
 		val pts = IntArray(4 * (bw + bh))
 		var k = 0
 		for (x in box.left until box.right) { pts[k++] = x; pts[k++] = box.top }
@@ -1393,7 +1671,10 @@ internal class GuidedPage(private val original: IntArray, private val width: Int
 
 		// Track 2: Van Herk Top-Hat + Exact EDT Stroke-Width CV + Orientation Entropy + ChapterFontProfile.
 		val blocks = extractTextBlocks(found, checkActive)
-		if (isCreditsPage && found.size <= 1) return emptyList()
+		if (isCreditsPage && found.size <= 1) {
+			// Dense screentones can mimic credits. Only keep substantial upright balloons here.
+			return ordered(alternatives.filter { fits(it.bounds) && it.bounds.height > it.bounds.width && it.bounds.width >= 70 }, order)
+		}
 		labels.fill(0)
 		floodGen = 10
 		val hadEnclosed = found.isNotEmpty()
@@ -1419,10 +1700,100 @@ internal class GuidedPage(private val original: IntArray, private val width: Int
 			}
 		}
 
-		for (c in captionBoxes(checkActive)) {
-			if (fits(c.bounds) && found.none { it.overlaps(c) || it.includes(c.cx, c.cy) || c.includes(it.cx, it.cy) }) found.add(c)
+		for (frame in captionBoxes(checkActive) + alternatives) {
+			if (fits(frame.bounds) && found.none { it.overlaps(frame) || it.includes(frame.cx, frame.cy) || frame.includes(it.cx, it.cy) }) {
+				found.add(frame)
+			}
 		}
+		found.removeAll { !hasLettering(it, Outline.DETECTED) || gridCell(it.bounds) }
+		for (frame in typeset) {
+			// A long tail can put the centre of the bounding box outside its
+			// own balloon and over the lettering of the next one.
+			if (fits(frame.bounds) && found.none { it.overlaps(frame) || it.includes(frame.cx, frame.cy) ||
+					frame.includes(it.cx, it.cy) && it.includes(it.cx, it.cy) }) found.add(frame)
+		}
+		// On a full page of aligned small print, an isolated heading can
+		// look like the only balloon. Check the surrounding type columns.
+		if (found.size == 1 && ink.size >= 400 && found.single().bounds.height > found.single().bounds.width * 2) {
+			val columns = IntArray(width / 8 + 1)
+			for (m in ink) if (m.width in 8..24 && m.height in 8..24) columns[m.cx / 8]++
+			if (columns.count { it >= 12 } >= 10) return emptyList()
+		}
+		if (!colourPage) return ordered(found, order)
+		val captions = captionBoxes(checkActive, peak = true)
+		for (frame in captions) {
+			if (!fits(frame.bounds)) continue
+			val prior = found.filter { it.overlaps(frame) || it.includes(frame.cx, frame.cy) || frame.includes(it.cx, it.cy) }
+			// A flat portion of a gradient may already have been read on its own.
+			if (prior.isEmpty()) found.add(frame)
+			else if (prior.size == 1) {
+				val part = prior.single().bounds
+				if (part.height * 4 <= frame.bounds.height * 3 && part.width * 10 >= frame.bounds.width * 9 &&
+					frame.bounds.overlapArea(part) * 10 >= part.width * part.height * 9) {
+					found[found.indexOf(prior.single())] = frame
+				}
+			}
+		}
+		val stops = ordered(found, order)
+		if (captions.size < 2) return stops
+		// Stacked narration boxes sharing a border are read without an
+		// intervening speech bubble, even if a nearby panel starts higher.
+		val result = stops.toMutableList()
+		for (upper in captions) {
+			val i = result.indexOf(upper)
+			if (i < 0) continue
+			val lower = captions.firstOrNull { other ->
+				val a = upper.bounds; val b = other.bounds
+				abs(a.bottom - b.top) <= 3 && maxOf(a.left, b.left) + minOf(a.width, b.width) * 3 / 4 <= minOf(a.right, b.right)
+			} ?: continue
+			val j = result.indexOf(lower)
+			if (j > i + 1) result.add(i + 1, result.removeAt(j))
+		}
+		return result
+	}
 
+	// Require two intersecting rules. Adjacent narration boxes can share a
+	// border, but their dividers do not continue into another row.
+	private fun gridCell(b: BubbleBounds): Boolean {
+		if (b.width < 55 || b.width < b.height * 3 / 2 || b.height > 110) return false
+		fun rule(y: Int, l: Int, r: Int): Boolean {
+			if (l < 0 || r > width || y < 3 || y + 3 >= height) return false
+			var hits = 0
+			for (x in l until r) {
+				val i = y * width + x
+				if (pixels[i] < 180 && pixels[i - 3 * width] > 210 && pixels[i + 3 * width] > 210) hits++
+			}
+			return hits * 5 >= (r - l) * 4
+		}
+		if (b.top < 0 || b.bottom > height || b.left < 0 || b.right > width) return false
+		for (y in b.top - 3..b.bottom + 2) {
+			if (!rule(y, b.left, b.right)) continue
+			if (y in b.top + 6..b.bottom - 6) {
+				if (verticalRule(b, b.left + 8, b.right - 8)) return true
+			} else if (y >= b.bottom - 5 && y + 18 < height) {
+				fun divider(x: Int) = (maxOf(3, x - 3)..minOf(width - 4, x + 3)).any { col ->
+					(3..18).count { d ->
+						val i = (y + d) * width + col
+						pixels[i] < 180 && pixels[i - 3] > 210 && pixels[i + 3] > 210
+					} >= 14
+				}
+				if (rule(y, b.left - 24, b.left) && divider(b.left) ||
+					rule(y, b.right, b.right + 24) && divider(b.right)) return true
+			}
+		}
+		return false
+	}
+
+	private fun verticalRule(b: BubbleBounds, from: Int, to: Int): Boolean {
+		for (x in maxOf(0, from)..minOf(width - 1, to)) {
+			var hits = 0
+			for (y in b.top until b.bottom) if (pixels[y * width + x] < 180) hits++
+			if (hits * 10 >= b.height * 9) return true
+		}
+		return false
+	}
+
+	private fun ordered(found: List<GuidedBubble>, order: BubbleOrder): List<GuidedBubble> {
 		if (found.size <= 1) return found
 		val rtl = order == BubbleOrder.RTL
 		if (width > height && found.none { it.bounds.left < width / 2 - 14 && it.bounds.right > width / 2 + 14 }) {
@@ -1430,9 +1801,9 @@ internal class GuidedPage(private val original: IntArray, private val width: Int
 			val halves = found.partition { it.cx < mid }
 			val a = orderPanels(halves.first, BubbleBounds(0, 0, mid, height), rtl, found)
 			val b = orderPanels(halves.second, BubbleBounds(mid, 0, width, height), rtl, found)
-			return if (rtl) b + a else a + b
+			return withoutRepeats(if (rtl) b + a else a + b)
 		}
-		return orderPanels(found, BubbleBounds(0, 0, width, height), rtl, found)
+		return withoutRepeats(orderPanels(found, BubbleBounds(0, 0, width, height), rtl, found))
 	}
 
 	/**
@@ -1461,6 +1832,11 @@ internal class GuidedPage(private val original: IntArray, private val width: Int
 				if (m[y * width + x] == 0.toByte()) { y++; continue }
 				var e = y
 				while (e < height && m[e * width + x] != 0.toByte()) e++
+				// A vertical gutter can pass through a caption. Match the two
+				// ruled sides before removing the gutter splits its lettering.
+				if (e - y in 96..320 && x >= 4 && alternatives.size < 48 &&
+					(pixels[(y + e) / 2 * width + x - 1] < 200 || pixels[(y + e) / 2 * width + x - 2] < 200)
+				) ruledCaption(x, y, e)?.let(alternatives::add)
 				if (e - y >= minOf(height, width * 3 / 2) * 2 / 5) for (k in y until e) gut[k * width + x] = true
 				y = e
 			}
@@ -1573,12 +1949,170 @@ internal class GuidedPage(private val original: IntArray, private val width: Int
 			for ((id, marks) in groups) {
 				val b = box[id]!!
 				if (!fits(b) || out.any { it.bounds.overlapArea(b) > 0 }) continue
-				val paper = paperOf(b, area[id], edge[id], marks, marks.reduce { a, c -> a.union(c) }, id, m) ?: continue
+				val text = marks.reduce { a, c -> a.union(c) }
+				if (marks.size in 18..160 && b.span in 100..340 && area[id] * 2 >= b.width * b.height &&
+					text.width * 4 >= b.width * 3 && text.height * 4 >= b.height * 3 &&
+					typeset.none { it.bounds.overlapArea(b) > 0 } && regularLines(marks, b.height > b.width)
+				) {
+					typesetFrame(b, text, id, m)?.let(typeset::add)
+				}
+				if (alternatives.size < 48 && area[id] * 100 >= b.width * b.height * 70 &&
+					minOf(b.width, b.height) >= 24 && b.span < 340 &&
+					abs(text.cx - b.cx) * 8 <= b.width && abs(text.cy - b.cy) * 8 <= b.height &&
+					alternatives.none { it.includes(b.cx, b.cy) } && printedCore(b, text, id, marks)
+				) {
+					trace(b, paperRgb(b, id), id)?.let { alternatives.add(GuidedBubble(it, 0, 0)) }
+				}
+				val paper = paperOf(b, area[id], edge[id], marks, text, id, m) ?: continue
 				val contour = trace(b, paper, id) ?: continue
 				out.add(GuidedBubble(contour, 0, 0))
 			}
 		}
 		return out
+	}
+
+	// Multiple baselines of equally sized type can identify dialogue even
+	// when the surrounding outline is shared or broken by another panel.
+	private fun regularLines(marks: List<BubbleBounds>, vertical: Boolean): Boolean {
+		val sizes = IntArray(42)
+		for (m in marks) {
+			val size = if (vertical) m.width else m.height
+			if (size in 8..40) sizes[size]++
+		}
+		val mode = (8..40).maxBy { sizes[it - 1] + sizes[it] + sizes[it + 1] }
+		val positions = marks.mapNotNull { m ->
+			if (abs((if (vertical) m.width else m.height) - mode) <= 2) {
+				if (vertical) m.cx else m.cy
+			} else null
+		}.sorted()
+		if (positions.size < 18 || positions.size * 4 < marks.size) return false
+		var lines = 0; var aligned = 0; var start = 0
+		while (start < positions.size) {
+			var end = start + 1
+			while (end < positions.size && positions[end] <= positions[start] + 3) end++
+			if (end - start >= 3) { lines++; aligned += end - start }
+			start = end
+		}
+		return lines >= 4 && aligned * 10 >= positions.size * 7
+	}
+
+	private fun typesetFrame(b: BubbleBounds, text: BubbleBounds, id: Int, mask: ByteArray): GuidedBubble? {
+		if (b.union(text) != b) return null
+		var strong = 0; var paper = 0; var samples = 0
+		val columns = BooleanArray(b.width)
+		for (y in b.top until b.bottom) for (x in b.left until b.right) {
+			val i = y * width + x
+			if (labels[i] != id) continue
+			if (pixels[i] < 100) { strong++; columns[x - b.left] = true }
+			if (mask[i] == 1.toByte()) { paper += pixels[i]; samples++ }
+		}
+		if (samples == 0 || strong * 30 < samples || paper < samples * 195) return null
+		var gap = 0
+		for (x in text.left until text.right) {
+			gap = if (columns[x - b.left]) 0 else gap + 1
+			if (gap * 5 > text.width) return null
+		}
+		// Letter strokes touching the rim can leave small notches in the paper.
+		// Close short gaps bracketed by this same component on both sides.
+		for (y in b.top until b.bottom) {
+			var last = -20
+			for (x in b.left until b.right) {
+				val i = y * width + x
+				if (labels[i] != id) continue
+				if (x - last in 2..16) {
+					for (j in i - (x - last) + 1 until i) if (labels[j] == 0) labels[j] = id
+				}
+				last = x
+			}
+		}
+		// The gutter mask sometimes removes the blank strip above the first
+		// line. Reconnect it down to the text only under a solid panel edge.
+		var top = b.top
+		if (text.top - top <= 3 && top >= 10) {
+			val border = (top - 1 downTo top - 10).firstOrNull { y ->
+				(b.left until b.right).count { x -> pixels[y * width + x] < 130 } * 10 >= b.width * 9
+			} ?: return null
+			top = border + 1
+			for (x in b.left until b.right) {
+				val first = (b.top until minOf(b.bottom, b.top + 16)).firstOrNull { labels[it * width + x] == id } ?: continue
+				for (y in top until first) if (labels[y * width + x] == 0) labels[y * width + x] = id
+			}
+		}
+		val clipped = b.copy(top = top, left = maxOf(b.left, text.left - 9), right = minOf(b.right, text.right + 14))
+		val edge = trace(clipped, paperRgb(b, id), id) ?: return null
+		if (edge.points.size * 10 > 53 * (b.width + b.height) || edge.bounds.union(text) != edge.bounds) return null
+		return GuidedBubble(edge, 0, 0)
+	}
+
+	private fun ruledCaption(l: Int, t: Int, bottom: Int): GuidedBubble? {
+		val h = bottom - t
+		val b = BubbleBounds(l, t, l, bottom)
+		if (!verticalRule(b, l - 3, l - 1)) return null
+		for (r in l + 42..minOf(width - 1, l + h * 2 / 3)) {
+			if (pixels[b.cy * width + r] >= 180 || pixels[b.cy * width + r - 1] < 210 ||
+				!verticalRule(b, r, r)) continue
+			val box = b.copy(right = r)
+			if (alternatives.any { it.includes(box.cx, box.cy) }) return null
+			fun closed(y: Int, delta: Int) = y !in 0 until height ||
+				(l until r).count { x -> pixels[y * width + x] < 200 || y + delta in 0 until height &&
+					pixels[(y + delta) * width + x] < 200 } * 2 >= box.width
+			if (!closed(t - 1, -1) || !closed(bottom, 1)) return null
+			var ink = 0; var strokes = 0
+			for (x in l + 2 until r - 2) {
+				var runs = 0
+				for (y in t + 3 until bottom - 3) {
+					val i = y * width + x
+					if (pixels[i] >= 180) continue
+					if (y - t < h / 12 || bottom - y < h / 12) return null
+					if (pixels[i - width] >= 180) runs++
+					ink++
+				}
+				if (runs >= 7) strokes++
+			}
+			if (strokes < 6 || ink * 100 !in h * box.width * 4..h * box.width * 28) return null
+			return captionFrame(box, -1)
+		}
+		return null
+	}
+
+	// A closed word at low resolution can become a single blob. Reslice the
+	// loosened paper at higher contrast and check its strokes and clear margins.
+	private fun printedCore(b: BubbleBounds, t: BubbleBounds, id: Int, marks: List<BubbleBounds>): Boolean {
+		if (t.width < 16 || t.height < 8) return false
+		// A pair of exclamation marks has two matching stems, each over its own dot.
+		if (marks.size == 4 && t.height >= 24 && t.height > t.width && t.height * 3 >= b.height) {
+			val (left, right, dotL, dotR) = marks.sortedWith(compareBy({ it.cy > t.cy }, { it.cx }))
+			fun bang(stem: BubbleBounds, dot: BubbleBounds) = stem.height >= stem.width * 2 &&
+				abs(stem.cx - dot.cx) <= 2 && stem.bottom < dot.top && abs(dot.width - dot.height) <= 3 &&
+				abs(dot.width - stem.width) <= 3
+			if (abs(left.top - right.top) <= 2 && abs(dotL.bottom - dotR.bottom) <= 2 &&
+				bang(left, dotL) && bang(right, dotR)) return true
+		}
+		// Both sides must terminate at real edges. The opening can otherwise
+		// carve a plausible-looking word out of a longer line or credits.
+		if (!verticalRule(b, b.left - 4, b.left) || !verticalRule(b, b.right - 1, b.right + 3)) return false
+		if (t.width < t.height * 2 || t.width * 5 < b.width * 3 || t.height > 26 ||
+			minOf(t.top - b.top, b.bottom - t.bottom, t.left - b.left, b.right - t.right) < 3
+		) return false
+		var ink = 0
+		var runs = 0
+		var rows = 0
+		for (y in b.top until b.bottom) {
+			var row = 0
+			for (x in b.left until b.right) {
+				val i = y * width + x
+				if (labels[i] != id || pixels[i] >= 120) continue
+				if (x !in t.left until t.right || y !in t.top until t.bottom) return false
+				if (labels[i - 2] != id || labels[i + 2] != id ||
+					labels[i - 2 * width] != id || labels[i + 2 * width] != id) return false
+				ink++
+				if (pixels[i - 1] >= 120) row++
+			}
+			if (row >= 4) rows++
+			runs = maxOf(runs, row)
+		}
+		if (ink * 100 !in t.width * t.height * 14..t.width * t.height * 52) return false
+		return runs >= 6 && rows * 2 >= t.height
 	}
 
 	private fun BubbleBounds.overlapArea(o: BubbleBounds) =
@@ -1635,20 +2169,10 @@ internal class GuidedPage(private val original: IntArray, private val width: Int
 		val mask = labels
 		mask.fill(0)
 		for ((idx, b) in found.withIndex()) {
-			val p = b.bubble.points
-			var y0 = p.last()
-			for (i in p.indices step 2) {
-				val y1 = p[i + 1]
-				if (y0 != y1) {
-					val y = b.y + minOf(y0, y1)
-					if (y in 0 until height) {
-						for (x in maxOf(0, b.x + p[i]) until minOf(width, b.bounds.right)) {
-							val pos = y * width + x
-							mask[pos] = mask[pos] xor (idx + 1)
-						}
-					}
+			paint(b) { x, y, i ->
+				if (b.bounds.left + x in 0 until width && b.bounds.top + y in 0 until height) {
+					mask[i] = mask[i] xor (idx + 1)
 				}
-				y0 = y1
 			}
 		}
 		val groups = Array(found.size) { ArrayList<BubbleBounds>() }
@@ -1897,6 +2421,29 @@ internal class GuidedPage(private val original: IntArray, private val width: Int
 		var horizontal = false
 		var slope = 0
 
+		// A continuous horizontal panel rule may be drawn directly over art without a white gutter.
+		if (box.width >= 160) {
+			val stride = maxOf(1, box.width / 96)
+			for (y in box.top + 3 until box.bottom - 3) {
+				var seen = 0; var darker = 0; var lighter = 0
+				for (x in box.left until box.right step stride) {
+					val i = y * width + x
+					if (labels[i] != 0) continue
+					seen++
+					val delta = pixels[i + 2 * width] - pixels[i - 2 * width]
+					if (delta >= 45) lighter++ else if (delta <= -45) darker++
+				}
+				val edge = maxOf(lighter, darker)
+				if (seen * stride * 2 < box.width || edge * 100 < seen * 65) continue
+				val rank = 110 + edge * 100 / seen
+				if (rank > best && items.any { it.cy < y - 5 } && items.any { it.cy > y + 5 } &&
+					items.none { abs(it.cy - y) * 3 < it.bounds.height }
+				) {
+					best = rank; cut = y; horizontal = true
+				}
+			}
+		}
+
 		for (across in listOf(true, false)) {
 			val start = if (across) box.top else box.left
 			val end = if (across) box.bottom else box.right
@@ -1909,7 +2456,7 @@ internal class GuidedPage(private val original: IntArray, private val width: Int
 
 			for (angle in 0..24) {
 				val skew = if (angle % 2 == 0) angle / 2 else -(angle + 1) / 2
-				if (skew != 0 && (span < 160 || best >= 205)) continue
+				if (skew != 0 && (span < 160 || best >= 225)) continue
 				val shift = span * skew / 160
 				val margin = abs(shift) + 4
 				if (start + margin >= end - margin) continue
@@ -1972,11 +2519,21 @@ internal class GuidedPage(private val original: IntArray, private val width: Int
 					// A solid black band across the whole stretch is a gutter even when dark art hides both borders.
 					fun solid(row: Int) = row in 0 until height &&
 						(box.left until box.right step 3).none { x -> labels[row * width + x] != 1 && pixels[row * width + x] > 30 }
-					val band = across && skew == 0 && kind == 1 && black == unmasked && unmasked * 10 >= samples * 9 && solid(i - 5) && solid(i + 5)
-					val score = if (band) maxOf(e1 + e2, 140) else e1 + e2
+					val band = skew == 0 && kind == 1 && black == unmasked && unmasked * 10 >= samples * 9 &&
+						if (across) solid(i - 5) && solid(i + 5) || maxOf(e1, e2) >= 45 && items.none { abs(it.cy - i) * 2 < it.bounds.height }
+						else span >= 160 && minOf(e1, e2) >= 15 && i >= 4 && i + 4 < width && items.none { i in it.bounds.left..it.bounds.right } &&
+							offsets.all { pixels[p + it - 4] <= 30 && pixels[p + it + 4] <= 30 }
+					val solidEdge = across && maxOf(e1, e2) >= 78 && unmasked * 2 > samples && abs(skew) <= 6
+					val score = if (band || solidEdge) maxOf(e1 + e2, 120) else e1 + e2
 					// Dark artwork can fake a black gutter: those need a straighter pair of borders.
-					if (!band && (score < (if (kind == 1) 125 else 110) || minOf(e1, e2) < 30)) continue
-					val rank = score + (if (across) 22 else 0) - abs(skew) * 2
+					if (!band && !solidEdge && (score < (if (kind == 1) 125 else 110) || minOf(e1, e2) < 30)) continue
+					// A tall balloon straddling a row boundary may belong to a separate column.
+					val rowBonus = when {
+						!across -> 0
+						items.any { abs(distance(it)) * 3 < it.bounds.height } -> 22
+						else -> 40
+					}
+					val rank = score + rowBonus - abs(skew) * 2
 					if (rank > best) {
 						cut = i; best = rank; horizontal = across; slope = skew
 					}
@@ -1984,10 +2541,68 @@ internal class GuidedPage(private val original: IntArray, private val width: Int
 			}
 		}
 
+		// Two inset panels can have parallel light rims over artwork instead
+		// of a full-height gutter. Vote for a shared line through both rims.
+		if (cut < 0 && items.size >= 4 && box.height >= 140 && box.width >= 220) {
+			var count = 0
+			for (y in box.top until box.bottom step 5) {
+				for (x in box.left + 10 until box.right - 10) {
+					val i = y * width + x
+					val rim = minOf(pixels[i - 5], pixels[i + 5])
+					if (rim < 165 || pixels[i] + 14 > rim || maxOf(pixels[i - 10], pixels[i + 10]) + 22 > rim) continue
+					queue[count++] = i
+				}
+			}
+			val votes = IntArray(box.width)
+			for (skew in -16..16 step 2) {
+				if (count < 19) break
+				votes.fill(0)
+				for (j in 0 until count) {
+					val i = queue[j]
+					val k = i % width - box.left - (2 * (i / width) - box.top - box.bottom) * skew / 160
+					if (k in votes.indices) votes[k]++
+				}
+				for (k in votes.indices) {
+					if (votes[k] < maxOf(19, box.height / 14)) continue
+					val line = k + box.left
+					val left = items.count { it.cx < line }
+					if (left !in 2..items.size - 2 || items.any { line + (2 * it.cy - box.top - box.bottom) * skew / 160 in
+							it.bounds.left - 5..it.bounds.right + 5 }) continue
+					cut = line; slope = skew
+					break
+				}
+				if (cut >= 0) break
+			}
+		}
+		// Staggered panels can interrupt a vertical gutter at the last row.
+		// Separate that row only when a broad black band spans most of the gap.
+		if (cut < 0 && items.size >= 3 && box.width >= 240) {
+			for (y in box.top + 8 until box.bottom - 8 step 3) {
+				if (items.any { y in it.bounds.top - 8..it.bounds.bottom + 8 } ||
+					items.none { it.cy < y } || items.none { it.cy > y }) continue
+				var run = 0
+				for (x in box.left until box.right step 3) {
+					val i = y * width + x
+					run = if (pixels[i] <= 30 && pixels[i - width * 4] <= 30 && pixels[i + width * 4] <= 30) run + 3 else 0
+					if (run * 5 >= box.width * 3) {
+						cut = y; horizontal = true
+						break
+					}
+				}
+				if (cut >= 0) break
+			}
+		}
 		if (cut >= 0) {
 			val (a, b) = items.partition {
 				if (horizontal) it.cy < cut + (2 * it.cx - box.left - box.right) * slope / 160
-				else it.cx < cut + (2 * it.cy - box.top - box.bottom) * slope / 160
+				else {
+					val line = cut + (2 * it.cy - box.top - box.bottom) * slope / 160
+					val b = it.bounds
+					// A tall caption centred on the gutter introduces the first panel.
+					if (b.height > b.width * 2 && abs(it.cx - line) * 3 < b.width &&
+						it.includes(b.left + 2, b.top + 2) && it.includes(b.right - 3, b.bottom - 3)
+					) !rtl else it.cx < line
+				}
 			}
 			if (a.isNotEmpty() && b.isNotEmpty()) {
 				val first = splitPanels(a, if (horizontal) box.copy(bottom = cut) else box.copy(right = cut), rtl)
