@@ -1,7 +1,6 @@
 package org.koitharu.kotatsu.parsers.model
 
 import org.koitharu.kotatsu.parsers.util.formatSimple
-import org.koitharu.kotatsu.parsers.util.ifNullOrEmpty
 
 public data class MangaChapter(
 	/**
@@ -41,15 +40,6 @@ public data class MangaChapter(
 	@JvmField public val branch: String?,
 	@JvmField public val source: MangaSource,
 ) {
-
-	@Deprecated("Use title instead", ReplaceWith("title"))
-	val name: String
-		get() = title.ifNullOrEmpty {
-			buildString {
-				if (volume > 0) append("Vol ").append(volume).append(' ')
-				if (number > 0) append("Chapter ").append(number.formatSimple()) else append("Unnamed")
-			}
-		}
 
 	public fun numberString(): String? = if (number > 0f) {
 		number.formatSimple()

@@ -325,10 +325,6 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 	val isNsfwContentDisabled: Boolean
 		get() = contentFilter < ContentWarning.NSFW
 
-	/** True in "SFW only" mode, where Mixed extensions and all their titles are also hidden. */
-	val isMixedContentDisabled: Boolean
-		get() = contentFilter == ContentWarning.SAFE
-
 	/** Global SFW SQL filter options matching the active [contentFilter] level. */
 	fun effectiveContentFilterOptions(
 		filter: ContentWarning = contentFilter,
@@ -1072,9 +1068,6 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 	var isExtensionStoreMigrationComplete: Boolean
 		get() = prefs.getBoolean(KEY_EXTENSION_STORE_MIGRATED, false)
 		set(value) = prefs.edit { putBoolean(KEY_EXTENSION_STORE_MIGRATED, value) }
-
-	fun getExtensionStoreLabel(packageName: String, signatures: Collection<String>): String? =
-		getExtensionStoreLabel(packageName) { signatures }
 
 	internal fun getExtensionStoreLabel(
 		packageName: String,

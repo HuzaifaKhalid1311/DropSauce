@@ -109,7 +109,6 @@
     <string name="open_in_browser">Ouvrir WebView</string>
     <string name="open_website">Ouvrir le site web</string>
     <string name="back_to_top">Haut de page</string>
-    <string name="notifications">Notifications</string>
     <string name="new_chapters">Nouveaux chapitres</string>
     <string name="download">Télécharger</string>
     <string name="notifications_settings">Paramètres des notifications</string>
@@ -170,8 +169,6 @@
     <string name="install">Installer</string>
     <string name="uninstall">Désinstaller</string>
     <string name="track_sources">Rechercher des mises à jour</string>
-    <string name="enter_password">Saisir le mot de passe</string>
-    <string name="wrong_password">Mot de passe incorrect</string>
     <string name="require_unlock">Verrouillage de l\'appli</string>
     <string name="require_unlock_summary">Verrouiller l\'appli avec la sécurité de l\'appareil ou un code PIN</string>
     <string name="require_unlock_unavailable">Définissez un verrouillage d\'écran dans les paramètres système pour activer cette option</string>
@@ -407,7 +404,6 @@
     <string name="status_on_hold">En pause</string>
     <string name="status_dropped">Abandonné</string>
     <string name="disable_all">Tout désactiver</string>
-    <string name="report">Signaler</string>
     <string name="show_reading_indicators">Indicateurs de progression</string>
     <string name="reading_indicator_disabled">@string/disabled</string>
     <string name="reading_indicator_percent">Pourcentage lu (ex. 60%)</string>
@@ -429,7 +425,6 @@
     <string name="store_index_url">URL d\'index du dépôt</string>
     <string name="store_already_added">Ce dépôt est déjà ajouté</string>
     <string name="remove_store_warning">Les extensions installées depuis ce dépôt resteront disponibles, mais ne recevront plus de mises à jour tant que vous ne l\'aurez pas réajouté ou remplacé.</string>
-    <string name="no_extension_updates">Toutes les extensions installées sont à jour.</string>
     <string name="replace_extension_store_title">Remplacer le dépôt d\'extensions&#160;?</string>
     <string name="replace_extension_store_message">%1$s est actuellement installée depuis %2$s. La remplacer par la version de %3$s&#160;?</string>
     <string name="keep_current_store">Garder l\'actuel</string>
@@ -441,13 +436,10 @@
     <string name="no_source">Aucune source</string>
     <string name="no_extension_store_found">Aucun dépôt trouvé</string>
     <string name="no_extension_store_found_summary">Appuyez sur l\'icône d\'édition pour ajouter un dépôt d\'extensions.</string>
-    <string name="add_repo">Ajouter l\'index d\'un dépôt</string>
     <string name="show_whole_page">Afficher la page entière</string>
     <string name="split_page_again">Scinder à nouveau la page</string>
     <string name="add_repo_hint">URL d\'index du dépôt</string>
     <string name="add_repo_message">Collez le lien index.min.json ou index.pb du dépôt</string>
-    <string name="change_repo">Modifier l\'index du dépôt</string>
-    <string name="remove_repo">Retirer l\'index du dépôt</string>
     <string name="no_bookmarks_yet">Aucun marque-page</string>
     <string name="no_bookmarks_summary">Vous pouvez ajouter un marque-page pendant votre lecture</string>
     <string name="bookmarks_removed">Marque-pages supprimés</string>
@@ -767,8 +759,6 @@
     <string name="content_type_other">Autre</string>
     <string name="extension_settings">Paramètres de l\'extension</string>
     <string name="extensions_repo_required">URL d\'index du dépôt requise</string>
-    <string name="no_repo_detected">Aucune URL d\'index détectée</string>
-    <string name="click_edit_icon_add_extension_repo">Appuyez sur l\'icône d\'édition pour ajouter une URL d\'index de dépôt</string>
     <string name="extensions_repo_load_error">Échec du chargement du dépôt. Vérifiez l\'URL et réessayez.</string>
     <string name="extension_install_permission_required_title">Autoriser l\'installation d\'applis</string>
     <string name="extension_install_permission_required_message">Activez «&#160;Installer des applis inconnues&#160;» pour installer ou mettre à jour des extensions.</string>
@@ -902,15 +892,12 @@
     <string name="day">Jour</string>
     <string name="three_months">Trois mois</string>
     <string name="empty_stats_text">Aucune statistique pour cette période</string>
-    <string name="pages_read_s">Pages lues&#160;: %s</string>
-    <string name="stats_activity">Activité</string>
     <string name="stats_top_manga">Top mangas</string>
     <string name="stats_categories_all">Toutes les catégories</string>
     <string name="stats_since">depuis %s</string>
     <string name="stats_chapters_read">Chapitres lus</string>
     <string name="stats_pages_read">Pages lues</string>
     <string name="stats_day_streak">Série de jours</string>
-    <string name="stats_longest_streak">Record %d</string>
     <string name="stats_daily_average">Moyenne par jour</string>
     <string name="stats_active_days">%d jours actifs</string>
     <string name="stats_active_days_short">Jours de lecture</string>
@@ -951,7 +938,6 @@
         <item quantity="other">Garde %d chapitres derrière votre position actuelle</item>
     </plurals>
     <string name="order_oldest">Plus anciens</string>
-    <string name="long_ago_read">Lus il y a longtemps</string>
     <string name="unread">Non lu</string>
     <string name="unsupported_source">Source non prise en charge</string>
     <string name="source_not_installed">Cette extension n\'est pas installée, son catalogue ne peut donc pas être ouvert. Installez-la depuis Extensions pour parcourir cette source.</string>
@@ -1085,8 +1071,6 @@
     <string name="unhide">Réafficher</string>
     <string name="extension_hidden">Extension masquée d\'Explorer</string>
     <string name="extensions_hidden">Extensions masquées d\'Explorer</string>
-    <string name="plugin_incompatible">Plugin incompatible ou erreur interne. Vérifiez que vous utilisez la dernière version du plugin et de DropSauce</string>
-    <string name="plugin_incompatible_with_cause">Erreur du plugin&#160;: %s\nVérifiez que vous utilisez la dernière version du plugin et de DropSauce</string>
     <string name="connection_ok">Connexion réussie</string>
     <string name="invalid_proxy_configuration">Configuration du proxy invalide</string>
     <string name="show_quick_filters">Filtres rapides</string>
@@ -1149,7 +1133,6 @@
     <string name="error_not_image">Format invalide&#160;: image attendue, %s reçu</string>
     <string name="start">Démarrer</string>
     <string name="start_download">Lancer le téléchargement</string>
-    <string name="save_manga">Enregistrer le manga</string>
     <string name="genre">Genre</string>
     <string name="download_added">Téléchargement ajouté</string>
     <string name="more_options">Plus d\'options</string>
@@ -1201,7 +1184,6 @@
     <string name="email">E-mail</string>
     <string name="captcha_required_message">Cette source nécessite de résoudre un captcha pour continuer</string>
     <string name="author">Auteur</string>
-    <string name="rating">Note</string>
     <string name="missing_extension_source_pattern">Extension manquante (%s)</string>
     <!-- Button label, should be as short as possible -->
     <string name="incognito">Incognito</string>
@@ -1242,12 +1224,6 @@
     <string name="chapter_number">Chapitre %s</string>
     <string name="unnamed_chapter">Chapitre sans nom</string>
     <string name="error_details">Détails de l\'erreur</string>
-    <string name="error_disclaimer_manga">Essayez d\'ouvrir le manga dans un navigateur web pour vérifier qu\'il est disponible sur la source.</string>
-    <string name="error_disclaimer_captcha_required">Ouvrez la source et n\'importe quel manga pour valider le captcha</string>
-    <string name="error_disclaimer_app_outdated">Votre version de DropSauce semble obsolète. Installez la dernière version pour profiter des correctifs.</string>
-    <string name="error_disclaimer_report">Vous pouvez envoyer un rapport de bogue aux développeurs pour nous aider à corriger le problème.</string>
-    <string name="link_to_manga_on_s">Lien vers le manga sur %s</string>
-    <string name="link_to_manga_in_app">Lien vers le manga dans DropSauce</string>
     <string name="clear_browser_data">Effacer les données du navigateur</string>
     <string name="clear_browser_data_summary">Efface le cache et les cookies du navigateur. Attention&#160;: vos connexions aux sources peuvent être réinitialisées</string>
     <string name="no_write_permission_to_file">Permission d\'écriture manquante pour ce fichier</string>
@@ -1260,8 +1236,6 @@
     <string name="pick_manga_page">Choisir une page du manga</string>
     <string name="pick_cover_url">Saisir l\'URL de l\'image</string>
     <string name="url">URL</string>
-    <string name="pick_custom_file">Choisir un fichier</string>
-    <string name="pick_from_gallery">Choisir dans la galerie</string>
     <string name="change_cover">Changer la couverture</string>
     <string name="change_info">Modifier les infos</string>
     <string name="cover_source_gallery">Depuis la galerie</string>
@@ -1359,13 +1333,10 @@
     <string name="developer_status_skipped">Ignorée</string>
     <string name="private_extensions">Extensions en sandbox</string>
     <string name="private_extensions_summary">Installe les extensions dans le stockage isolé de l\'appli. Aucune permission système requise, mises à jour automatiques et invisibles pour les autres applis.</string>
-    <string name="private_extensions_enabled">Mode sandbox activé</string>
-    <string name="private_extensions_disabled">Mode sandbox désactivé</string>
     <string name="private_extensions_migration_title">Passer en mode sandbox&#160;?</string>
     <string name="private_extensions_migration_message">Cette action téléchargera et installera %1$d extension(s) en mode sandbox. Un dépôt d\'extensions configuré est requis.</string>
     <string name="private_extensions_no_repo">Configurez un dépôt d\'extensions pour installer des extensions en sandbox.</string>
     <string name="private_extension_install_failed">Échec de l\'installation en sandbox&#160;: %1$s</string>
-    <string name="disabled_extensions">Désactivées</string>
     <string name="private_mode_auto_update_note">La mise à jour automatique est toujours active en mode sandbox. Les extensions se mettent à jour silencieusement dès qu\'une nouvelle version est détectée.</string>
     <string name="sort_unread_count">Chapitres non lus</string>
     <string name="sort_ascending">%s (croissant)</string>

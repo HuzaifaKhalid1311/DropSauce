@@ -58,7 +58,6 @@ fun ImageRequest.Builder.mangaSourceExtra(source: MangaSource?): ImageRequest.Bu
 }
 
 fun ImageRequest.Builder.mangaExtra(manga: Manga?): ImageRequest.Builder = apply {
-	extras[mangaKey] = manga
 	mangaSourceExtra(manga?.source)
 }
 
@@ -139,7 +138,6 @@ suspend fun ImageLoader.fetch(data: Any, options: Options): FetchResult? {
 	return fetcher?.fetch()
 }
 
-val mangaKey = Extras.Key<Manga?>(null)
 val bookmarkKey = Extras.Key<Bookmark?>(null)
 val mangaSourceKey = Extras.Key<MangaSource?>(null)
 

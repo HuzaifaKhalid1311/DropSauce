@@ -25,13 +25,6 @@ sealed class MihonLoadResult {
 		val message: String,
 		val exception: Throwable? = null,
 	) : MihonLoadResult()
-
-	data class Untrusted(
-		val pkgName: String,
-		val appName: String,
-		val versionCode: Long,
-		val versionName: String,
-	) : MihonLoadResult()
 }
 
 data class MihonExtensionInfo(

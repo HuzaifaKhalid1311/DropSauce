@@ -109,7 +109,6 @@
     <string name="open_in_browser">WebView\'da aç</string>
     <string name="open_website">Web sitesini aç</string>
     <string name="back_to_top">Başa dön</string>
-    <string name="notifications">Bildirimler</string>
     <string name="new_chapters">Yeni bölümler</string>
     <string name="download">İndir</string>
     <string name="notifications_settings">Bildirim ayarları</string>
@@ -170,8 +169,6 @@
     <string name="install">Yükle</string>
     <string name="uninstall">Kaldır</string>
     <string name="track_sources">Güncellemeleri denetle</string>
-    <string name="enter_password">Parola girin</string>
-    <string name="wrong_password">Yanlış parola</string>
     <string name="require_unlock">Kilit açma iste</string>
     <string name="require_unlock_summary">Uygulamayı cihaz kilidi veya özel bir PIN ile kilitle</string>
     <string name="require_unlock_unavailable">Bu seçeneği açmak için sistem ayarlarından bir ekran kilidi belirleyin</string>
@@ -407,7 +404,6 @@
     <string name="status_on_hold">Beklemede</string>
     <string name="status_dropped">Bırakıldı</string>
     <string name="disable_all">Tümünü devre dışı bırak</string>
-    <string name="report">Bildir</string>
     <string name="show_reading_indicators">Okuma ilerleme göstergelerini göster</string>
     <string name="reading_indicator_disabled">@string/disabled</string>
     <string name="reading_indicator_percent">Okuma yüzdesi (örn. %60)</string>
@@ -429,7 +425,6 @@
     <string name="store_index_url">Mağaza dizin bağlantısı</string>
     <string name="store_already_added">Bu mağaza zaten ekli</string>
     <string name="remove_store_warning">Bu mağazadan yüklenen uzantılar yüklü kalır, ancak mağazayı yeniden ekleyene veya değiştirene kadar güncelleme almazlar.</string>
-    <string name="no_extension_updates">Tüm yüklü uzantılar güncel.</string>
     <string name="replace_extension_store_title">Uzantı mağazası değiştirilsin mi?</string>
     <string name="replace_extension_store_message">%1$s şu anda %2$s üzerinden yüklü. %3$s mağazasındaki sürümle değiştirilsin mi?</string>
     <string name="keep_current_store">Mevcut kalsın</string>
@@ -441,13 +436,10 @@
     <string name="no_source">Kaynak yok</string>
     <string name="no_extension_store_found">Mağaza bulunamadı</string>
     <string name="no_extension_store_found_summary">Bir uzantı mağazası eklemek için düzenle simgesine dokunun.</string>
-    <string name="add_repo">Mağaza dizini ekle</string>
     <string name="show_whole_page">Sayfanın tamamını göster</string>
     <string name="split_page_again">Sayfayı tekrar böl</string>
     <string name="add_repo_hint">Mağaza dizin bağlantısı</string>
     <string name="add_repo_message">Mağazanın index.min.json veya index.pb bağlantısını yapıştırın</string>
-    <string name="change_repo">Mağaza dizinini değiştir</string>
-    <string name="remove_repo">Mağaza dizinini kaldır</string>
     <string name="no_bookmarks_yet">Henüz yer imi yok</string>
     <string name="no_bookmarks_summary">Manga okurken yer imi ekleyebilirsiniz</string>
     <string name="bookmarks_removed">Yer imleri kaldırıldı</string>
@@ -767,8 +759,6 @@
     <string name="content_type_other">Diğer</string>
     <string name="extension_settings">Uzantı ayarları</string>
     <string name="extensions_repo_required">Mağaza dizin bağlantısı gerekli</string>
-    <string name="no_repo_detected">Mağaza dizin bağlantısı algılanmadı</string>
-    <string name="click_edit_icon_add_extension_repo">Bir mağaza dizin bağlantısı eklemek için düzenle simgesine dokunun</string>
     <string name="extensions_repo_load_error">Mağaza dizini yüklenemedi. Bağlantıyı kontrol edip tekrar deneyin.</string>
     <string name="extension_install_permission_required_title">Uygulama yüklemelerine izin ver</string>
     <string name="extension_install_permission_required_message">Uzantıları yüklemek veya güncellemek için bu uygulamaya \"Bilinmeyen uygulamaları yükle\" izni verin.</string>
@@ -902,15 +892,12 @@
     <string name="day">Gün</string>
     <string name="three_months">Üç ay</string>
     <string name="empty_stats_text">Seçilen dönem için istatistik yok</string>
-    <string name="pages_read_s">Okunan sayfa: %s</string>
-    <string name="stats_activity">Etkinlik</string>
     <string name="stats_top_manga">En çok okunanlar</string>
     <string name="stats_categories_all">Tüm kategoriler</string>
     <string name="stats_since">%s tarihinden beri</string>
     <string name="stats_chapters_read">Okunan bölüm</string>
     <string name="stats_pages_read">Okunan sayfa</string>
     <string name="stats_day_streak">Günlük seri</string>
-    <string name="stats_longest_streak">En iyi %d</string>
     <string name="stats_daily_average">Günlük ortalama</string>
     <string name="stats_active_days">%d etkin gün</string>
     <string name="stats_active_days_short">Okunan gün</string>
@@ -951,7 +938,6 @@
         <item quantity="other">Okuma konumunuzun gerisindeki %d bölümü saklar</item>
     </plurals>
     <string name="order_oldest">En eski</string>
-    <string name="long_ago_read">Çok önce okunan</string>
     <string name="unread">Okunmamış</string>
     <string name="unsupported_source">Bu manga kaynağı desteklenmiyor</string>
     <string name="source_not_installed">Bu uzantı yüklü değil, bu yüzden kataloğu açılamıyor. Bu kaynağa göz atmak için Uzantılar\'dan yükleyin.</string>
@@ -1085,8 +1071,6 @@
     <string name="unhide">Göster</string>
     <string name="extension_hidden">Uzantı Keşfet\'ten gizlendi</string>
     <string name="extensions_hidden">Uzantılar Keşfet\'ten gizlendi</string>
-    <string name="plugin_incompatible">Uyumsuz eklenti veya dahili hata. Eklentinin ve DropSauce\'un en son sürümünü kullandığınızdan emin olun</string>
-    <string name="plugin_incompatible_with_cause">Eklenti hatası: %s\n Eklentinin ve DropSauce\'un en son sürümünü kullandığınızdan emin olun</string>
     <string name="connection_ok">Bağlantı sorunsuz</string>
     <string name="invalid_proxy_configuration">Geçersiz vekil sunucu yapılandırması</string>
     <string name="show_quick_filters">Hızlı filtreleri göster</string>
@@ -1149,7 +1133,6 @@
     <string name="error_not_image">Geçersiz biçim: görsel bekleniyordu ancak %s alındı</string>
     <string name="start">Başla</string>
     <string name="start_download">İndirmeyi başlat</string>
-    <string name="save_manga">Mangayı kaydet</string>
     <string name="genre">Tür</string>
     <string name="download_added">İndirme eklendi</string>
     <string name="more_options">Daha fazla seçenek</string>
@@ -1201,7 +1184,6 @@
     <string name="email">E-posta</string>
     <string name="captcha_required_message">Bu kaynak devam etmek için CAPTCHA çözülmesini gerektiriyor</string>
     <string name="author">Yazar</string>
-    <string name="rating">Puan</string>
     <string name="missing_extension_source_pattern">Eksik uzantı (%s)</string>
     <!-- Button label, should be as short as possible -->
     <string name="incognito">Gizli mod</string>
@@ -1242,12 +1224,6 @@
     <string name="chapter_number">Bölüm %s</string>
     <string name="unnamed_chapter">Adsız bölüm</string>
     <string name="error_details">Hata ayrıntıları</string>
-    <string name="error_disclaimer_manga">Kaynağında mevcut olup olmadığını görmek için mangayı web tarayıcısında açmayı deneyin.</string>
-    <string name="error_disclaimer_captcha_required">CAPTCHA doğrulamak için kaynağı açın ve herhangi bir mangaya girin</string>
-    <string name="error_disclaimer_app_outdated">DropSauce sürümünüz güncel değil gibi görünüyor. Tüm düzeltmeleri almak için lütfen en son sürümü yükleyin.</string>
-    <string name="error_disclaimer_report">Geliştiricilere bir hata raporu gönderebilirsiniz. Bu, sorunu incelememize ve çözmemize yardımcı olur.</string>
-    <string name="link_to_manga_on_s">%s üzerindeki manga bağlantısı</string>
-    <string name="link_to_manga_in_app">DropSauce içi manga bağlantısı</string>
     <string name="clear_browser_data">Tarayıcı verilerini temizle</string>
     <string name="clear_browser_data_summary">Önbellek ve çerezler gibi tarayıcı verilerini temizler. Uyarı: Manga kaynaklarındaki oturumlar geçersiz hâle gelebilir</string>
     <string name="no_write_permission_to_file">Dosya yazma izni yok</string>
@@ -1260,8 +1236,6 @@
     <string name="pick_manga_page">Manga sayfası seç</string>
     <string name="pick_cover_url">Görsel bağlantısı gir</string>
     <string name="url">URL</string>
-    <string name="pick_custom_file">Özel dosya seç</string>
-    <string name="pick_from_gallery">Galeriden seç</string>
     <string name="change_cover">Kapağı değiştir</string>
     <string name="change_info">Bilgileri değiştir</string>
     <string name="cover_source_gallery">Galeriden</string>
@@ -1359,13 +1333,10 @@
     <string name="developer_status_skipped">Atlandı</string>
     <string name="private_extensions">Korumalı alan uzantıları</string>
     <string name="private_extensions_summary">Uzantıları uygulamanın korumalı alan depolamasına yükler. Sistem kurulum izni gerekmez, güncellemeler otomatik yapılır ve uzantılar diğer uygulamalara görünmez.</string>
-    <string name="private_extensions_enabled">Korumalı alan modu açık</string>
-    <string name="private_extensions_disabled">Korumalı alan modu kapalı</string>
     <string name="private_extensions_migration_title">Korumalı alan moduna geçilsin mi?</string>
     <string name="private_extensions_migration_message">Bu işlem %1$d uzantıyı korumalı alan uzantısı olarak indirip yükleyecek. Yapılandırılmış bir uzantı deposu gerekir.</string>
     <string name="private_extensions_no_repo">Korumalı alan uzantılarını yüklemek için bir uzantı deposu yapılandırın.</string>
     <string name="private_extension_install_failed">Korumalı alan uzantısı yüklenemedi: %1$s</string>
-    <string name="disabled_extensions">Devre dışı</string>
     <string name="private_mode_auto_update_note">Korumalı alan modunda otomatik güncelleme her zaman açıktır. Güncellemeler algılandığında uzantılar istem göstermeden sessizce güncellenir.</string>
     <string name="sort_unread_count">Okunmamış sayısı</string>
     <string name="sort_ascending">%s (artan)</string>

@@ -43,12 +43,6 @@ inline fun <reified T : Serializable> Parcel.readSerializableCompat(): T? {
 	return ParcelCompat.readSerializable(this, T::class.java.classLoader, T::class.java)
 }
 
-inline fun <reified T : Serializable> Bundle.requireSerializable(key: String): T {
-	return checkNotNull(getSerializableCompat(key)) {
-		"Serializable of type \"${T::class.java.name}\" not found at \"$key\""
-	}
-}
-
 fun <E : Enum<E>> Parcel.writeEnumSet(set: Set<E>?) {
 	if (set == null) {
 		writeValue(null)
@@ -85,27 +79,6 @@ fun Parcel.readStringSet(): Set<String> {
 fun <T> SavedStateHandle.require(key: String): T {
 	return checkNotNull(get(key)) {
 		"Value $key not found in SavedStateHandle or has a wrong type"
-	}
-}
-
-fun Parcelable.marshall(): ByteArray {
-	val parcel = Parcel.obtain()
-	return try {
-		this.writeToParcel(parcel, 0)
-		parcel.marshall()
-	} finally {
-		parcel.recycle()
-	}
-}
-
-fun <T : Parcelable> Parcelable.Creator<T>.unmarshall(bytes: ByteArray): T {
-	val parcel = Parcel.obtain()
-	return try {
-		parcel.unmarshall(bytes, 0, bytes.size)
-		parcel.setDataPosition(0)
-		createFromParcel(parcel)
-	} finally {
-		parcel.recycle()
 	}
 }
 

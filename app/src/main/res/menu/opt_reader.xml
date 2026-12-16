@@ -23,11 +23,4 @@
 		android:title="@string/options"
 		app:showAsAction="ifRoom" />
 
-	<item
-		android:id="@+id/action_info"
-		android:icon="@drawable/ic_info_outline"
-		android:title="@string/details"
-		android:visible="false"
-		app:showAsAction="ifRoom" />
-
 </menu>

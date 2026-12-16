@@ -1,14 +1,7 @@
 package org.koitharu.kotatsu.core.model
 
 import android.content.Context
-import android.os.Build
-import android.text.SpannableStringBuilder
-import android.text.style.ImageSpan
-import android.widget.TextView
-import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.core.content.ContextCompat
-import androidx.core.text.inSpans
 import eu.kanade.tachiyomi.source.online.HttpSource
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.prefs.AppSettings
@@ -246,17 +239,4 @@ private fun MissingMangaSource.cachedDisplayNameOrNull(): String? {
 	if (!name.startsWith("MIHON_")) return null
 	val parts = name.removePrefix("MIHON_").split(':', limit = 2)
 	return parts.getOrNull(1)?.ifBlank { null }
-}
-
-fun SpannableStringBuilder.appendIcon(textView: TextView, @DrawableRes resId: Int): SpannableStringBuilder {
-	val icon = ContextCompat.getDrawable(textView.context, resId) ?: return this
-	icon.setTintList(textView.textColors)
-	val size = textView.lineHeight
-	icon.setBounds(0, 0, size, size)
-	val alignment = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-		ImageSpan.ALIGN_CENTER
-	} else {
-		ImageSpan.ALIGN_BOTTOM
-	}
-	return inSpans(ImageSpan(icon, alignment)) { append(' ') }
 }

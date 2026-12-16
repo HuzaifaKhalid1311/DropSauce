@@ -26,7 +26,6 @@ import org.koitharu.kotatsu.core.nav.ReaderIntent
 import org.koitharu.kotatsu.core.nav.dismissParentDialog
 import org.koitharu.kotatsu.core.nav.dismissParentSheetWhenCovered
 import org.koitharu.kotatsu.core.nav.router
-import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.ui.BaseFragment
 import org.koitharu.kotatsu.core.ui.list.BoundsScrollListener
 import org.koitharu.kotatsu.core.ui.list.ListSelectionController
@@ -63,9 +62,6 @@ class PagesFragment :
 	OnListItemClickListener<PageThumbnail>,
 	RecyclerViewOwner,
 	ListSelectionController.Callback {
-
-	@Inject
-	lateinit var settings: AppSettings
 
 	@Inject
 	lateinit var pageSaveHelperFactory: PageSaveHelper.Factory

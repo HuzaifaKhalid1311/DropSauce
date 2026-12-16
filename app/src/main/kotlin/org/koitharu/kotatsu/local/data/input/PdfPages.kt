@@ -154,7 +154,6 @@ object PdfPages {
 	fun select(file: File, index: Int, start: Boundary, stop: Boundary): Selection? =
 		withTextPage(file, index) { page ->
 			val selection = page.select(start.toPlatform(), stop.toPlatform()) ?: return@withTextPage null
-			val contents = selection.selectedTextContents
 			selection.toSelection()
 		}
 

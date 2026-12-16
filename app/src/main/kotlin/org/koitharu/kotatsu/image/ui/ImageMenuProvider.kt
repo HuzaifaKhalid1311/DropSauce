@@ -3,13 +3,9 @@ package org.koitharu.kotatsu.image.ui
 import android.Manifest
 import android.graphics.Bitmap
 import android.os.Build
-import android.view.Menu
-import android.view.MenuInflater
-import android.view.MenuItem
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.view.MenuProvider
 import com.google.android.material.snackbar.Snackbar
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.util.ext.isZipUri
@@ -20,7 +16,7 @@ class ImageMenuProvider(
 	private val snackbarHost: View,
 	private val viewModel: ImageViewModel,
 	private val bitmapProvider: () -> Bitmap?,
-) : MenuProvider {
+) {
 
 	private val permissionLauncher = activity.registerForActivityResult(
 		ActivityResultContracts.RequestPermission(),
@@ -37,19 +33,6 @@ class ImageMenuProvider(
 		if (uri != null && bitmap != null) {
 			viewModel.saveImage(uri, bitmap)
 		}
-	}
-
-	override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
-		menuInflater.inflate(R.menu.opt_image, menu)
-	}
-
-	override fun onMenuItemSelected(menuItem: MenuItem): Boolean = when (menuItem.itemId) {
-		R.id.action_save -> {
-			requestSave()
-			true
-		}
-
-		else -> false
 	}
 
 	/** Trigger the save flow directly (e.g. from a button rather than a menu item). */

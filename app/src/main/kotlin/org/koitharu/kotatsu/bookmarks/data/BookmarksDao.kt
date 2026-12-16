@@ -38,9 +38,6 @@ abstract class BookmarksDao {
 	@Insert
 	abstract suspend fun insert(entity: BookmarkEntity)
 
-	@Delete
-	abstract suspend fun delete(entity: BookmarkEntity)
-
 	@Query("DELETE FROM bookmarks WHERE page_id = :pageId")
 	abstract suspend fun delete(pageId: Long): Int
 

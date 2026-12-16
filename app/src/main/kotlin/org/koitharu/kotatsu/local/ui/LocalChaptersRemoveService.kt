@@ -27,16 +27,6 @@ class LocalChaptersRemoveService : CoroutineIntentService() {
 	@Inject
 	lateinit var localMangaRepository: LocalMangaRepository
 
-	override fun onCreate() {
-		super.onCreate()
-		isRunning = true
-	}
-
-	override fun onDestroy() {
-		isRunning = false
-		super.onDestroy()
-	}
-
 	override suspend fun IntentJobContext.processIntent(intent: Intent) {
 		startForeground(this)
 		val manga = intent.getParcelableExtraCompat<ParcelableManga>(EXTRA_MANGA)?.manga ?: return
@@ -89,9 +79,6 @@ class LocalChaptersRemoveService : CoroutineIntentService() {
 	}
 
 	companion object {
-
-		var isRunning: Boolean = false
-			private set
 
 		private const val CHANNEL_ID = "local_processing"
 		private const val NOTIFICATION_ID = 21

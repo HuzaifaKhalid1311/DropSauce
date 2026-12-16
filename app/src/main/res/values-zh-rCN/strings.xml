@@ -108,7 +108,6 @@
     <string name="open_in_browser">打开 WebView</string>
     <string name="open_website">打开网页</string>
     <string name="back_to_top">回到顶部</string>
-    <string name="notifications">通知</string>
     <string name="new_chapters">新章节</string>
     <string name="download">下载</string>
     <string name="notifications_settings">通知设置</string>
@@ -169,8 +168,6 @@
     <string name="install">安装</string>
     <string name="uninstall">卸载</string>
     <string name="track_sources">检查更新范围</string>
-    <string name="enter_password">输入密码</string>
-    <string name="wrong_password">密码错误</string>
     <string name="require_unlock">应用锁</string>
     <string name="require_unlock_summary">使用设备验证或自定义 PIN 码锁定应用</string>
     <string name="require_unlock_unavailable">请先在系统设置中开启屏幕锁定后再启用此选项</string>
@@ -406,7 +403,6 @@
     <string name="status_on_hold">搁置</string>
     <string name="status_dropped">弃坑</string>
     <string name="disable_all">全部禁用</string>
-    <string name="report">反馈</string>
     <string name="show_reading_indicators">显示阅读进度标识</string>
     <string name="reading_indicator_disabled">@string/disabled</string>
     <string name="reading_indicator_percent">已读百分比（如 60%）</string>
@@ -428,7 +424,6 @@
     <string name="store_index_url">仓库索引链接</string>
     <string name="store_already_added">此仓库已添加</string>
     <string name="remove_store_warning">通过此仓库安装的扩展仍会保留，但在重新添加或更换仓库前将无法接收更新。</string>
-    <string name="no_extension_updates">所有已安装扩展均为最新版本。</string>
     <string name="replace_extension_store_title">更换扩展仓库？</string>
     <string name="replace_extension_store_message">%1$s 当前安装自 %2$s，是否替换为来自 %3$s 的版本？</string>
     <string name="keep_current_store">保留当前版本</string>
@@ -440,13 +435,10 @@
     <string name="no_source">无来源</string>
     <string name="no_extension_store_found">未找到扩展仓库</string>
     <string name="no_extension_store_found_summary">点击编辑图标以添加扩展仓库。</string>
-    <string name="add_repo">添加仓库索引</string>
     <string name="show_whole_page">显示整页</string>
     <string name="split_page_again">重新拆分页面</string>
     <string name="add_repo_hint">仓库索引链接</string>
     <string name="add_repo_message">粘贴扩展仓库的 index.min.json 或 index.pb 链接</string>
-    <string name="change_repo">更改仓库索引</string>
-    <string name="remove_repo">移除仓库索引</string>
     <string name="no_bookmarks_yet">暂无书签</string>
     <string name="no_bookmarks_summary">阅读时可以随时添加书签</string>
     <string name="bookmarks_removed">书签已移除</string>
@@ -764,8 +756,6 @@
     <string name="content_type_other">其他</string>
     <string name="extension_settings">扩展设置</string>
     <string name="extensions_repo_required">需要仓库索引链接</string>
-    <string name="no_repo_detected">未检测到仓库索引链接</string>
-    <string name="click_edit_icon_add_extension_repo">点击编辑图标以添加仓库索引链接</string>
     <string name="extensions_repo_load_error">加载仓库索引失败，请检查链接后重试。</string>
     <string name="extension_install_permission_required_title">允许安装应用</string>
     <string name="extension_install_permission_required_message">请为本应用开启「安装未知应用」权限，以便安装或更新扩展。</string>
@@ -898,15 +888,12 @@
     <string name="day">日</string>
     <string name="three_months">三个月</string>
     <string name="empty_stats_text">所选时间段内暂无阅读统计数据</string>
-    <string name="pages_read_s">已读页数：%s</string>
-    <string name="stats_activity">阅读活跃度</string>
     <string name="stats_top_manga">常看作品</string>
     <string name="stats_categories_all">全部分类</string>
     <string name="stats_since">自 %s 起</string>
     <string name="stats_chapters_read">已读章节</string>
     <string name="stats_pages_read">已读页数</string>
     <string name="stats_day_streak">连续阅读天数</string>
-    <string name="stats_longest_streak">最佳 %d 天</string>
     <string name="stats_daily_average">日均</string>
     <string name="stats_active_days">活跃 %d 天</string>
     <string name="stats_active_days_short">阅读天数</string>
@@ -946,7 +933,6 @@
         <item quantity="other">在当前阅读位置前保留 %d 个已读章节</item>
     </plurals>
     <string name="order_oldest">最早</string>
-    <string name="long_ago_read">最早阅读</string>
     <string name="unread">未读</string>
     <string name="unsupported_source">不支持此图源</string>
     <string name="source_not_installed">此扩展尚未安装，无法打开其目录。请前往「扩展」安装后再浏览。</string>
@@ -1070,8 +1056,6 @@
     <string name="unhide">取消隐藏</string>
     <string name="extension_hidden">已从「发现」中隐藏此扩展</string>
     <string name="extensions_hidden">已从「发现」中隐藏这些扩展</string>
-    <string name="plugin_incompatible">插件不兼容或出现内部错误，请确保 DropSauce 与插件均为最新版本</string>
-    <string name="plugin_incompatible_with_cause">插件错误：%s\n请确保 DropSauce 与插件均为最新版本</string>
     <string name="connection_ok">连接正常</string>
     <string name="invalid_proxy_configuration">代理配置无效</string>
     <string name="show_quick_filters">显示快捷筛选</string>
@@ -1134,7 +1118,6 @@
     <string name="error_not_image">格式无效：应为图片，实际为 %s</string>
     <string name="start">开始</string>
     <string name="start_download">开始下载</string>
-    <string name="save_manga">保存作品</string>
     <string name="genre">题材</string>
     <string name="download_added">已添加到下载队列</string>
     <string name="more_options">更多选项</string>
@@ -1184,7 +1167,6 @@
     <string name="email">邮箱</string>
     <string name="captcha_required_message">此图源需要完成人机验证后才能继续</string>
     <string name="author">作者</string>
-    <string name="rating">评分</string>
     <string name="missing_extension_source_pattern">缺少扩展（%s）</string>
     <string name="incognito">无痕</string>
     <string name="error_connection_reset">连接被远程主机重置</string>
@@ -1224,12 +1206,6 @@
     <string name="chapter_number">第 %s 章</string>
     <string name="unnamed_chapter">未命名章节</string>
     <string name="error_details">错误详情</string>
-    <string name="error_disclaimer_manga">请尝试在浏览器中打开，以确认该作品在原图源仍可正常访问。</string>
-    <string name="error_disclaimer_captcha_required">请打开该图源并访问任意作品以完成人机验证</string>
-    <string name="error_disclaimer_app_outdated">你当前的 DropSauce 版本已过旧，请安装最新版本以获取最新修复。</string>
-    <string name="error_disclaimer_report">你可以向开发者提交问题报告，帮助我们排查并修复该问题。</string>
-    <string name="link_to_manga_on_s">在 %s 上打开</string>
-    <string name="link_to_manga_in_app">在 DropSauce 中打开</string>
     <string name="clear_browser_data">清除浏览器数据</string>
     <string name="clear_browser_data_summary">清除内置浏览器的缓存和 Cookies 等数据。警告：图源中的登录授权可能会随之失效</string>
     <string name="no_write_permission_to_file">没有写入文件的权限</string>
@@ -1242,8 +1218,6 @@
     <string name="pick_manga_page">选择漫画页面</string>
     <string name="pick_cover_url">输入图片链接</string>
     <string name="url">链接</string>
-    <string name="pick_custom_file">选择本地文件</string>
-    <string name="pick_from_gallery">从相册选择</string>
     <string name="change_cover">更换封面</string>
     <string name="change_info">修改信息</string>
     <string name="cover_source_gallery">从相册选择</string>
@@ -1341,13 +1315,10 @@
     <string name="developer_status_skipped">已跳过</string>
     <string name="private_extensions">沙盒扩展</string>
     <string name="private_extensions_summary">将扩展安装在应用的沙盒存储中。无需系统安装权限，自动更新，且对其他应用不可见。</string>
-    <string name="private_extensions_enabled">沙盒模式已开启</string>
-    <string name="private_extensions_disabled">沙盒模式已关闭</string>
     <string name="private_extensions_migration_title">切换到沙盒模式？</string>
     <string name="private_extensions_migration_message">这将以沙盒扩展形式下载并安装 %1$d 个扩展。需要先配置扩展仓库。</string>
     <string name="private_extensions_no_repo">请先配置扩展仓库，然后再安装沙盒扩展。</string>
     <string name="private_extension_install_failed">安装沙盒扩展失败：%1$s</string>
-    <string name="disabled_extensions">已禁用</string>
     <string name="private_mode_auto_update_note">沙盒模式下始终开启自动更新。检测到扩展更新后将直接静默更新，不会弹出提示。</string>
     <string name="sort_unread_count">未读数量</string>
     <string name="sort_ascending">%s（升序）</string>

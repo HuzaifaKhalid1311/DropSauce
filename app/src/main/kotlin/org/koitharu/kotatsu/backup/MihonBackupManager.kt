@@ -34,7 +34,6 @@ import org.koitharu.kotatsu.core.db.entity.ChapterEntity
 import org.koitharu.kotatsu.core.db.entity.MangaEntity
 import org.koitharu.kotatsu.core.db.entity.TagEntity
 import org.koitharu.kotatsu.core.exceptions.BadBackupFormatException
-import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.SourceSettings
 import org.koitharu.kotatsu.favourites.data.FavouriteCategoryEntity
 import org.koitharu.kotatsu.favourites.data.FavouriteEntity
@@ -64,7 +63,6 @@ import org.koitharu.kotatsu.core.model.isNsfw
 class MihonBackupManager @Inject constructor(
     @ApplicationContext private val context: Context,
     private val db: MangaDatabase,
-    private val settings: AppSettings,
     private val mihonExtensionManager: MihonExtensionManager,
     private val mihonExtensionLoader: MihonExtensionLoader,
     private val extensionStoreRegistry: ExtensionStoreRegistry,
@@ -286,7 +284,7 @@ class MihonBackupManager @Inject constructor(
         val now = System.currentTimeMillis()
 
         val pending = backup.backupManga.map { item ->
-            val sourceName = resolveStoredSourceName(item.source, backup.backupSources)
+            val sourceName = resolveStoredSourceName(item.source)
             // Use the same identities as the live Mihon adapter. Otherwise the first network
             // refresh replaces every restored chapter ID, losing the reading branch/checkpoint.
             val mangaId = mihonMangaId(sourceName, item.url)
@@ -529,7 +527,7 @@ class MihonBackupManager @Inject constructor(
         preferences.forEach { sourcePreferences ->
             val sourceId = parseSourceIdFromPreferenceKey(sourcePreferences.sourceKey)
                 ?: return@forEach
-            val sourceName = resolveStoredSourceName(sourceId, emptyList())
+            val sourceName = resolveStoredSourceName(sourceId)
             val prefs = context.getSharedPreferences(SourceSettings.getStorageName(sourceName), Context.MODE_PRIVATE)
             prefs.edit {
                 sourcePreferences.prefs.forEach { pref ->
@@ -567,7 +565,7 @@ class MihonBackupManager @Inject constructor(
         )
     }
 
-    private fun resolveStoredSourceName(sourceId: Long, backupSources: List<MihonBackupSource>): String {
+    private fun resolveStoredSourceName(sourceId: Long): String {
         val source = mihonExtensionManager.getMihonMangaSourceById(sourceId)
         if (source != null) {
             return source.name

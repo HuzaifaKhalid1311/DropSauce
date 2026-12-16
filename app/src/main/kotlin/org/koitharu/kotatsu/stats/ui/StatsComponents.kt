@@ -66,7 +66,7 @@ internal fun StatsCard(
 }
 
 @Composable
-internal fun StatsSectionHeader(title: String, trailing: String? = null) {
+internal fun StatsSectionHeader(title: String) {
 	Row(
 		modifier = Modifier
 			.fillMaxWidth()
@@ -80,13 +80,6 @@ internal fun StatsSectionHeader(title: String, trailing: String? = null) {
 			color = MaterialTheme.colorScheme.onSurface,
 			modifier = Modifier.weight(1f),
 		)
-		if (trailing != null) {
-			Text(
-				text = trailing,
-				style = MaterialTheme.typography.labelMedium,
-				color = MaterialTheme.colorScheme.onSurfaceVariant,
-			)
-		}
 	}
 }
 

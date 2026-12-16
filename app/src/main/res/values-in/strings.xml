@@ -108,7 +108,6 @@
     <string name="open_in_browser">Buka WebView</string>
     <string name="open_website">Buka situs web</string>
     <string name="back_to_top">Kembali ke atas</string>
-    <string name="notifications">Notifikasi</string>
     <string name="new_chapters">Bab baru</string>
     <string name="download">Unduh</string>
     <string name="notifications_settings">Pengaturan notifikasi</string>
@@ -169,8 +168,6 @@
     <string name="install">Instal</string>
     <string name="uninstall">Copot</string>
     <string name="track_sources">Cari pembaruan</string>
-    <string name="enter_password">Masukkan kata sandi</string>
-    <string name="wrong_password">Kata sandi salah</string>
     <string name="require_unlock">Kunci aplikasi</string>
     <string name="require_unlock_summary">Kunci aplikasi dengan autentikasi perangkat atau PIN khusus</string>
     <string name="require_unlock_unavailable">Atur kunci layar di pengaturan sistem untuk mengaktifkan opsi ini</string>
@@ -406,7 +403,6 @@
     <string name="status_on_hold">Ditunda</string>
     <string name="status_dropped">Dihentikan</string>
     <string name="disable_all">Matikan semua</string>
-    <string name="report">Laporkan</string>
     <string name="show_reading_indicators">Tampilkan indikator progres baca</string>
     <string name="reading_indicator_disabled">@string/disabled</string>
     <string name="reading_indicator_percent">Persentase baca (mis. 60%)</string>
@@ -428,7 +424,6 @@
     <string name="store_index_url">URL indeks toko</string>
     <string name="store_already_added">Toko ini sudah ditambahkan</string>
     <string name="remove_store_warning">Ekstensi dari toko ini tetap terinstal, tetapi tidak akan menerima pembaruan hingga toko ini ditambahkan lagi atau diganti.</string>
-    <string name="no_extension_updates">Semua ekstensi terinstal sudah mutakhir.</string>
     <string name="replace_extension_store_title">Ganti toko ekstensi?</string>
     <string name="replace_extension_store_message">%1$s saat ini terinstal dari %2$s. Ganti dengan versi dari %3$s?</string>
     <string name="keep_current_store">Pertahankan</string>
@@ -440,13 +435,10 @@
     <string name="no_source">Tanpa sumber</string>
     <string name="no_extension_store_found">Toko tidak ditemukan</string>
     <string name="no_extension_store_found_summary">Ketuk ikon edit untuk menambahkan toko ekstensi.</string>
-    <string name="add_repo">Tambah indeks toko</string>
     <string name="show_whole_page">Tampilkan halaman penuh</string>
     <string name="split_page_again">Belah halaman lagi</string>
     <string name="add_repo_hint">URL indeks toko</string>
     <string name="add_repo_message">Tempel tautan index.min.json atau index.pb milik toko</string>
-    <string name="change_repo">Ubah indeks toko</string>
-    <string name="remove_repo">Hapus indeks toko</string>
     <string name="no_bookmarks_yet">Belum ada markah</string>
     <string name="no_bookmarks_summary">Markah bisa dibuat saat membaca manga</string>
     <string name="bookmarks_removed">Markah dihapus</string>
@@ -764,8 +756,6 @@
     <string name="content_type_other">Lainnya</string>
     <string name="extension_settings">Pengaturan ekstensi</string>
     <string name="extensions_repo_required">URL indeks toko diperlukan</string>
-    <string name="no_repo_detected">Belum ada URL indeks toko</string>
-    <string name="click_edit_icon_add_extension_repo">Ketuk ikon edit untuk menambahkan URL indeks toko</string>
     <string name="extensions_repo_load_error">Gagal memuat indeks toko. Periksa URL lalu coba lagi.</string>
     <string name="extension_install_permission_required_title">Izinkan instal aplikasi</string>
     <string name="extension_install_permission_required_message">Aktifkan \"Instal aplikasi yang tidak dikenal\" untuk aplikasi ini agar bisa menginstal atau memperbarui ekstensi.</string>
@@ -898,15 +888,12 @@
     <string name="day">Hari</string>
     <string name="three_months">Tiga bulan</string>
     <string name="empty_stats_text">Belum ada statistik untuk rentang waktu ini</string>
-    <string name="pages_read_s">Halaman dibaca: %s</string>
-    <string name="stats_activity">Aktivitas</string>
     <string name="stats_top_manga">Manga teratas</string>
     <string name="stats_categories_all">Semua kategori</string>
     <string name="stats_since">sejak %s</string>
     <string name="stats_chapters_read">Bab dibaca</string>
     <string name="stats_pages_read">Halaman dibaca</string>
     <string name="stats_day_streak">Hari beruntun</string>
-    <string name="stats_longest_streak">Terbaik %d</string>
     <string name="stats_daily_average">Rata-rata harian</string>
     <string name="stats_active_days">%d hari aktif</string>
     <string name="stats_active_days_short">Hari membaca</string>
@@ -946,7 +933,6 @@
         <item quantity="other">Sisakan %d bab sebelum posisi baca saat ini</item>
     </plurals>
     <string name="order_oldest">Terlama</string>
-    <string name="long_ago_read">Sudah lama dibaca</string>
     <string name="unread">Belum dibaca</string>
     <string name="unsupported_source">Sumber manga ini tidak didukung</string>
     <string name="source_not_installed">Ekstensi ini belum terinstal, jadi katalognya tidak bisa dibuka. Instal dari Ekstensi untuk menjelajahi sumber ini.</string>
@@ -1070,8 +1056,6 @@
     <string name="unhide">Tampilkan</string>
     <string name="extension_hidden">Ekstensi disembunyikan dari Jelajahi</string>
     <string name="extensions_hidden">Ekstensi disembunyikan dari Jelajahi</string>
-    <string name="plugin_incompatible">Plugin tidak kompatibel atau terjadi error internal. Pastikan sudah menggunakan versi terbaru dari plugin dan DropSauce</string>
-    <string name="plugin_incompatible_with_cause">Error plugin: %s\nPastikan sudah menggunakan versi terbaru dari plugin dan DropSauce</string>
     <string name="connection_ok">Koneksi baik</string>
     <string name="invalid_proxy_configuration">Konfigurasi proxy tidak valid</string>
     <string name="show_quick_filters">Tampilkan filter cepat</string>
@@ -1134,7 +1118,6 @@
     <string name="error_not_image">Format tidak valid: diharapkan gambar, diterima %s</string>
     <string name="start">Mulai</string>
     <string name="start_download">Mulai unduh</string>
-    <string name="save_manga">Simpan manga</string>
     <string name="genre">Genre</string>
     <string name="download_added">Unduhan ditambahkan</string>
     <string name="more_options">Opsi lainnya</string>
@@ -1184,7 +1167,6 @@
     <string name="email">Email</string>
     <string name="captcha_required_message">Sumber ini memerlukan penyelesaian captcha untuk melanjutkan</string>
     <string name="author">Penulis</string>
-    <string name="rating">Rating</string>
     <string name="missing_extension_source_pattern">Ekstensi tidak ada (%s)</string>
     <string name="incognito">Samaran</string>
     <string name="error_connection_reset">Koneksi diputus oleh host jarak jauh</string>
@@ -1224,12 +1206,6 @@
     <string name="chapter_number">Bab %s</string>
     <string name="unnamed_chapter">Bab tanpa judul</string>
     <string name="error_details">Detail kesalahan</string>
-    <string name="error_disclaimer_manga">Coba buka manga di browser web untuk memastikan masih tersedia di sumbernya.</string>
-    <string name="error_disclaimer_captcha_required">Buka sumber lalu buka manga apa saja untuk verifikasi captcha</string>
-    <string name="error_disclaimer_app_outdated">DropSauce yang terpasang tampak sudah kedaluwarsa. Instal versi terbaru untuk mendapatkan semua perbaikan.</string>
-    <string name="error_disclaimer_report">Kirimkan laporan bug ke pengembang agar masalah ini dapat diselidiki dan diperbaiki.</string>
-    <string name="link_to_manga_on_s">Tautan manga di %s</string>
-    <string name="link_to_manga_in_app">Tautan manga di DropSauce</string>
     <string name="clear_browser_data">Hapus data browser</string>
     <string name="clear_browser_data_summary">Hapus data browser seperti cache dan cookie. Peringatan: akses masuk di sumber manga bisa batal</string>
     <string name="no_write_permission_to_file">Tidak ada izin untuk menulis file</string>
@@ -1242,8 +1218,6 @@
     <string name="pick_manga_page">Pilih halaman manga</string>
     <string name="pick_cover_url">Masukkan URL gambar</string>
     <string name="url">URL</string>
-    <string name="pick_custom_file">Pilih file khusus</string>
-    <string name="pick_from_gallery">Pilih dari galeri</string>
     <string name="change_cover">Ganti sampul</string>
     <string name="change_info">Ubah info</string>
     <string name="cover_source_gallery">Dari galeri</string>
@@ -1341,13 +1315,10 @@
     <string name="developer_status_skipped">Dilewati</string>
     <string name="private_extensions">Ekstensi sandbox</string>
     <string name="private_extensions_summary">Instal ekstensi di penyimpanan sandbox aplikasi. Tidak perlu izin instal sistem, pembaruan otomatis, dan tersembunyi dari aplikasi lain.</string>
-    <string name="private_extensions_enabled">Mode sandbox aktif</string>
-    <string name="private_extensions_disabled">Mode sandbox nonaktif</string>
     <string name="private_extensions_migration_title">Beralih ke mode sandbox?</string>
     <string name="private_extensions_migration_message">Ini akan mengunduh dan menginstal %1$d ekstensi sebagai ekstensi sandbox. Toko ekstensi harus sudah diatur.</string>
     <string name="private_extensions_no_repo">Atur toko ekstensi untuk menginstal ekstensi sandbox.</string>
     <string name="private_extension_install_failed">Gagal menginstal ekstensi sandbox: %1$s</string>
-    <string name="disabled_extensions">Dinonaktifkan</string>
     <string name="private_mode_auto_update_note">Pembaruan otomatis selalu aktif di mode sandbox. Ekstensi diperbarui diam-diam tanpa konfirmasi begitu pembaruan terdeteksi.</string>
     <string name="sort_unread_count">Jumlah belum dibaca</string>
     <string name="sort_ascending">%s (menaik)</string>

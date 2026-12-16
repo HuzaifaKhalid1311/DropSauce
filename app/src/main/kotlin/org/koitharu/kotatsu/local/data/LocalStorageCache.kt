@@ -92,13 +92,6 @@ class LocalStorageCache(
 		}
 	}
 
-	suspend fun clear() {
-		val cache = lruCache.get()
-		runInterruptible(Dispatchers.IO) {
-			cache.clearCache()
-		}
-	}
-
 	private suspend fun getAvailableSize(): Long = runCatchingCancellable {
 		val dir = cacheDir.get()
 		runInterruptible(Dispatchers.IO) {

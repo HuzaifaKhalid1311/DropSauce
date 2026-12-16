@@ -110,7 +110,6 @@
     <string name="open_in_browser">Open WebView</string>
     <string name="open_website">Open website</string>
     <string name="back_to_top">Back to top</string>
-    <string name="notifications">Notifications</string>
     <string name="new_chapters">New chapters</string>
     <string name="download">Download</string>
     <string name="notifications_settings">Notifications settings</string>
@@ -171,8 +170,6 @@
     <string name="install">Install</string>
     <string name="uninstall">Uninstall</string>
     <string name="track_sources">Look for updates</string>
-    <string name="enter_password">Enter password</string>
-    <string name="wrong_password">Wrong password</string>
     <string name="require_unlock">Require unlock</string>
     <string name="require_unlock_summary">Lock the app with device authentication or a custom PIN</string>
     <string name="require_unlock_unavailable">Set a screen lock in system settings to enable this option</string>
@@ -412,7 +409,6 @@
     <string name="status_on_hold">On hold</string>
     <string name="status_dropped">Dropped</string>
     <string name="disable_all">Disable all</string>
-    <string name="report">Report</string>
     <string name="show_reading_indicators">Show reading progress indicators</string>
     <string name="reading_indicator_disabled">@string/disabled</string>
     <string name="reading_indicator_percent">Percentage read (e.g., 60%)</string>
@@ -434,7 +430,6 @@
     <string name="store_index_url">Store index URL</string>
     <string name="store_already_added">This store is already added</string>
     <string name="remove_store_warning">Extensions installed from this store will remain installed, but they will not receive updates until you re-add the store or replace their store.</string>
-    <string name="no_extension_updates">All installed extensions are up to date.</string>
     <string name="replace_extension_store_title">Replace extension store?</string>
     <string name="replace_extension_store_message">%1$s is currently installed from %2$s. Replace it with the version from %3$s?</string>
     <string name="keep_current_store">Keep current</string>
@@ -446,13 +441,10 @@
     <string name="no_source">No source</string>
     <string name="no_extension_store_found">No store found</string>
     <string name="no_extension_store_found_summary">Tap the edit icon to add an extension store.</string>
-    <string name="add_repo">Add store index</string>
     <string name="show_whole_page">Show whole page</string>
     <string name="split_page_again">Split page again</string>
     <string name="add_repo_hint">Store index url</string>
     <string name="add_repo_message">Paste the store\'s index.min.json or index.pb link</string>
-    <string name="change_repo">Change store index</string>
-    <string name="remove_repo">Remove store index</string>
     <string name="no_bookmarks_yet">No bookmarks yet</string>
     <string name="no_bookmarks_summary">You can create bookmark while reading manga</string>
     <string name="bookmarks_removed">Bookmarks removed</string>
@@ -778,8 +770,6 @@
     <string name="content_type_other">Other</string>
     <string name="extension_settings">Extension settings</string>
     <string name="extensions_repo_required">Store index url required</string>
-    <string name="no_repo_detected">No store index url detected</string>
-    <string name="click_edit_icon_add_extension_repo">Click on the edit icon to add a store index url</string>
     <string name="extensions_repo_load_error">Failed to load store index. Check URL and try again.</string>
     <string name="extension_install_permission_required_title">Allow app installs</string>
     <string name="extension_install_permission_required_message">Enable \"Install unknown apps\" for this app to install or update extensions.</string>
@@ -916,8 +906,6 @@
     <string name="day">Day</string>
     <string name="three_months">Three months</string>
     <string name="empty_stats_text">There are no statistics for the selected period</string>
-    <string name="pages_read_s">Pages read: %s</string>
-    <string name="stats_activity">Activity</string>
     <string name="stats_top_manga">Top manga</string>
     <string name="stats_under_minute" translatable="false">&lt;1 m</string>
     <string name="stats_categories_all">All categories</string>
@@ -925,7 +913,6 @@
     <string name="stats_chapters_read">Chapters read</string>
     <string name="stats_pages_read">Pages read</string>
     <string name="stats_day_streak">Day streak</string>
-    <string name="stats_longest_streak">Best %d</string>
     <string name="stats_daily_average">Daily average</string>
     <string name="stats_active_days">%d active days</string>
     <string name="stats_active_days_short">Days read</string>
@@ -966,7 +953,6 @@
         <item quantity="other">Keeps %d chapters behind your reading position</item>
     </plurals>
     <string name="order_oldest">Oldest</string>
-    <string name="long_ago_read">Long time ago read</string>
     <string name="unread">Unread</string>
     <string name="unsupported_source">This manga source is not supported</string>
     <string name="source_not_installed">This extension is not installed, so its catalog cannot be opened. Install it from Extensions to browse this source.</string>
@@ -1104,8 +1090,6 @@
     <string name="unhide">Unhide</string>
     <string name="extension_hidden">Extension hidden from Explore</string>
     <string name="extensions_hidden">Extensions hidden from Explore</string>
-    <string name="plugin_incompatible">Incompatible plugin or internal error. Make sure you are using the latest version of the plugin and DropSauce</string>
-    <string name="plugin_incompatible_with_cause">Plugin error: %s\n Make sure you are using the latest version of the plugin and DropSauce</string>
     <string name="connection_ok">Connection is OK</string>
     <string name="invalid_proxy_configuration">Invalid proxy configuration</string>
     <string name="show_quick_filters">Show quick filters</string>
@@ -1168,7 +1152,6 @@
     <string name="error_not_image">Invalid format: expected image but got %s</string>
     <string name="start">Start</string>
     <string name="start_download">Start download</string>
-    <string name="save_manga">Save manga</string>
     <string name="genre">Genre</string>
     <string name="download_added">Download added</string>
     <string name="more_options">More options</string>
@@ -1221,7 +1204,6 @@
     <string name="email">Email</string>
     <string name="captcha_required_message">This source requires solving a captcha to continue</string>
     <string name="author">Author</string>
-    <string name="rating">Rating</string>
     <string name="missing_extension_source_pattern">Missing extension (%s)</string>
     <string name="chapters_time_pattern" translatable="false">%1$s (%2$s)</string>
     <!-- Button label, should be as short as possible -->
@@ -1263,12 +1245,6 @@
     <string name="chapter_number">Chapter %s</string>
     <string name="unnamed_chapter">Unnamed chapter</string>
     <string name="error_details">Error details</string>
-    <string name="error_disclaimer_manga">Try to open manga in a web browser to ensure it is available on its source.</string>
-    <string name="error_disclaimer_captcha_required">Open the source and open any manga to verify captcha</string>
-    <string name="error_disclaimer_app_outdated">It looks like your version of DropSauce is out of date. Please install the latest version to get all available fixes.</string>
-    <string name="error_disclaimer_report">You can submit a bug report to the developers. This will help us investigate and fix the issue.</string>
-    <string name="link_to_manga_on_s">Link to manga on %s</string>
-    <string name="link_to_manga_in_app">Link to manga in DropSauce</string>
     <string name="clear_browser_data">Clear browser data</string>
     <string name="clear_browser_data_summary">Clear browser data such as cache and cookies. Warning: Authorization in manga sources may become invalid</string>
     <string name="no_write_permission_to_file">Does not have permission to write a file</string>
@@ -1281,8 +1257,6 @@
     <string name="pick_manga_page">Pick manga page</string>
     <string name="pick_cover_url">Enter image URL</string>
     <string name="url">URL</string>
-    <string name="pick_custom_file">Pick custom file</string>
-    <string name="pick_from_gallery">Pick from gallery</string>
     <string name="change_cover">Change cover</string>
     <string name="change_info">Change info</string>
     <string name="cover_source_gallery">From gallery</string>
@@ -1381,13 +1355,10 @@
     <string name="developer_status_skipped">Skipped</string>
     <string name="private_extensions">Sandbox extensions</string>
     <string name="private_extensions_summary">Install extensions inside the app\'s sandboxed storage. No system install permissions needed, updates are automatic, and extensions are invisible to other apps.</string>
-    <string name="private_extensions_enabled">Sandbox mode is on</string>
-    <string name="private_extensions_disabled">Sandbox mode is off</string>
     <string name="private_extensions_migration_title">Switch to sandbox mode?</string>
     <string name="private_extensions_migration_message">This will download and install %1$d extension(s) as sandbox extensions. A configured extension repo is required.</string>
     <string name="private_extensions_no_repo">Configure an extension repo to install sandbox extensions.</string>
     <string name="private_extension_install_failed">Failed to install sandbox extension: %1$s</string>
-    <string name="disabled_extensions">Disabled</string>
     <string name="private_mode_auto_update_note">Auto-update is always on in sandbox mode. Extensions update silently without prompts as soon as updates are detected.</string>
     <string name="sort_unread_count">Unread count</string>
     <string name="sort_ascending">%s (ascending)</string>

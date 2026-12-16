@@ -3,10 +3,10 @@
 package org.koitharu.kotatsu.parsers.util
 
 import kotlinx.coroutines.suspendCancellableCoroutine
-import okhttp3.*
-import okhttp3.internal.toLongOrDefault
-import kotlin.contracts.InvocationKind
-import kotlin.contracts.contract
+import okhttp3.Call
+import okhttp3.Headers
+import okhttp3.HttpUrl
+import okhttp3.Response
 
 public suspend fun Call.await(): Response = suspendCancellableCoroutine { continuation ->
     val callback = ContinuationCallCallback(this, continuation)
@@ -28,28 +28,3 @@ public fun Headers.Builder.mergeWith(other: Headers, replaceExisting: Boolean): 
     }
     return this
 }
-
-public fun Response.copy(): Response = newBuilder()
-    .body(peekBody(Long.MAX_VALUE))
-    .build()
-
-public fun Response.Builder.setHeader(name: String, value: String?): Response.Builder = if (value == null) {
-    removeHeader(name)
-} else {
-    header(name, value)
-}
-
-public inline fun Response.map(mapper: (ResponseBody) -> ResponseBody): Response {
-    contract {
-        callsInPlace(mapper, InvocationKind.AT_MOST_ONCE)
-    }
-    return body.use { responseBody ->
-        newBuilder()
-            .body(mapper(responseBody))
-            .build()
-    }
-}
-
-public fun Response.headersContentLength(
-    defaultValue: Long = -1,
-): Long = headers["Content-Length"]?.toLongOrDefault(defaultValue) ?: defaultValue

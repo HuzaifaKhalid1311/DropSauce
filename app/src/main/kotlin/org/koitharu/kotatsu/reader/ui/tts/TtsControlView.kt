@@ -180,12 +180,6 @@ class TtsControlView @JvmOverloads constructor(
 		isVisible = false
 	}
 
-	fun showOrHide() {
-		setupVisibilityTransition()
-		isVisible = !isVisible
-		if (isVisible) updateVoices()
-	}
-
 	private fun setupVisibilityTransition() {
 		if (context.isAnimationsEnabled) {
 			val sceneRoot = parentView ?: return

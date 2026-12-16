@@ -639,10 +639,6 @@ class DownloadWorker @AssistedInject constructor(
 			PausingReceiver.getSkipAllIntent(context, id),
 		)
 
-		suspend fun delete(id: UUID) {
-			workManager.deleteWork(id)
-		}
-
 		/** Runs a failed download again in its place. Chapters it already saved are skipped. */
 		suspend fun retry(id: UUID) {
 			val task = getTask(id) ?: return

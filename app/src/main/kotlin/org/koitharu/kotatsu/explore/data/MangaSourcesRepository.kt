@@ -110,11 +110,6 @@ class MangaSourcesRepository @Inject constructor(
 		buildSortedSourceInfoList(mihon + ln)
 	}.distinctUntilChanged()
 
-	fun observeAll(): Flow<List<Pair<MangaSource, Boolean>>> =
-		combine(observeMihonSources(), observeLnSources()) { mihon, ln ->
-			(mihon + ln).map { it to true }
-		}
-
 	fun setIsPinned(sources: Collection<MangaSource>, isPinned: Boolean): ReversibleHandle {
 		val before = getPinnedSourceKeys()
 		val updated = before.toMutableList()

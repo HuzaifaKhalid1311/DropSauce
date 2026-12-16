@@ -109,7 +109,6 @@
     <string name="open_in_browser">WebView खोलें</string>
     <string name="open_website">वेबसाइट खोलें</string>
     <string name="back_to_top">ऊपर जाएं</string>
-    <string name="notifications">सूचनाएं</string>
     <string name="new_chapters">नए अध्याय</string>
     <string name="download">डाउनलोड</string>
     <string name="notifications_settings">सूचना सेटिंग्स</string>
@@ -170,8 +169,6 @@
     <string name="install">इंस्टॉल करें</string>
     <string name="uninstall">अनइंस्टॉल करें</string>
     <string name="track_sources">अपडेट देखें</string>
-    <string name="enter_password">पासवर्ड डालें</string>
-    <string name="wrong_password">गलत पासवर्ड</string>
     <string name="require_unlock">अनलॉक आवश्यक करें</string>
     <string name="require_unlock_summary">डिवाइस प्रमाणीकरण या कस्टम PIN से ऐप लॉक करें</string>
     <string name="require_unlock_unavailable">इस विकल्प को चालू करने के लिए सिस्टम सेटिंग्स में स्क्रीन लॉक सेट करें</string>
@@ -407,7 +404,6 @@
     <string name="status_on_hold">होल्ड पर</string>
     <string name="status_dropped">छोड़ा गया</string>
     <string name="disable_all">सभी बंद करें</string>
-    <string name="report">रिपोर्ट करें</string>
     <string name="show_reading_indicators">पढ़ने की प्रगति संकेतक दिखाएं</string>
     <string name="reading_indicator_disabled">@string/disabled</string>
     <string name="reading_indicator_percent">पढ़ा गया प्रतिशत (जैसे 60%)</string>
@@ -429,7 +425,6 @@
     <string name="store_index_url">स्टोर इंडेक्स URL</string>
     <string name="store_already_added">यह स्टोर पहले से जुड़ा हुआ है</string>
     <string name="remove_store_warning">इस स्टोर से इंस्टॉल किए गए एक्सटेंशन इंस्टॉल रहेंगे, लेकिन जब तक आप स्टोर को फिर से नहीं जोड़ते या उसका स्टोर नहीं बदलते, तब तक उन्हें अपडेट नहीं मिलेंगे।</string>
-    <string name="no_extension_updates">सभी इंस्टॉल किए गए एक्सटेंशन अप-टू-डेट हैं।</string>
     <string name="replace_extension_store_title">एक्सटेंशन स्टोर बदलें?</string>
     <string name="replace_extension_store_message">%1$s फ़िलहाल %2$s से इंस्टॉल है। क्या इसे %3$s के वर्ज़न से बदलें?</string>
     <string name="keep_current_store">मौजूदा रखें</string>
@@ -441,13 +436,10 @@
     <string name="no_source">कोई स्रोत नहीं</string>
     <string name="no_extension_store_found">कोई स्टोर नहीं मिला</string>
     <string name="no_extension_store_found_summary">एक्सटेंशन स्टोर जोड़ने के लिए संपादित करें आइकन पर टैप करें।</string>
-    <string name="add_repo">स्टोर इंडेक्स जोड़ें</string>
     <string name="show_whole_page">पूरा पेज दिखाएं</string>
     <string name="split_page_again">पेज फिर से विभाजित करें</string>
     <string name="add_repo_hint">स्टोर इंडेक्स URL</string>
     <string name="add_repo_message">स्टोर का index.min.json या index.pb लिंक पेस्ट करें</string>
-    <string name="change_repo">स्टोर इंडेक्स बदलें</string>
-    <string name="remove_repo">स्टोर इंडेक्स हटाएं</string>
     <string name="no_bookmarks_yet">अभी तक कोई बुकमार्क नहीं</string>
     <string name="no_bookmarks_summary">मंगा पढ़ते समय आप बुकमार्क जोड़ सकते हैं</string>
     <string name="bookmarks_removed">बुकमार्क हटाए गए</string>
@@ -767,8 +759,6 @@
     <string name="content_type_other">अन्य</string>
     <string name="extension_settings">एक्सटेंशन सेटिंग्स</string>
     <string name="extensions_repo_required">स्टोर इंडेक्स URL आवश्यक है</string>
-    <string name="no_repo_detected">कोई स्टोर इंडेक्स URL नहीं मिला</string>
-    <string name="click_edit_icon_add_extension_repo">स्टोर इंडेक्स URL जोड़ने के लिए संपादित करें आइकन पर टैप करें</string>
     <string name="extensions_repo_load_error">स्टोर इंडेक्स लोड नहीं हो सका। URL जांचें और फिर कोशिश करें।</string>
     <string name="extension_install_permission_required_title">ऐप इंस्टॉल की अनुमति दें</string>
     <string name="extension_install_permission_required_message">एक्सटेंशन इंस्टॉल या अपडेट करने के लिए इस ऐप के लिए \"अज्ञात ऐप इंस्टॉल करें\" चालू करें।</string>
@@ -902,15 +892,12 @@
     <string name="day">दिन</string>
     <string name="three_months">तीन महीने</string>
     <string name="empty_stats_text">चुनी गई अवधि के लिए कोई आंकड़े नहीं हैं</string>
-    <string name="pages_read_s">पढ़े गए पेज: %s</string>
-    <string name="stats_activity">गतिविधि</string>
     <string name="stats_top_manga">शीर्ष मंगा</string>
     <string name="stats_categories_all">सभी श्रेणियां</string>
     <string name="stats_since">%s से</string>
     <string name="stats_chapters_read">पढ़े गए अध्याय</string>
     <string name="stats_pages_read">पढ़े गए पेज</string>
     <string name="stats_day_streak">दिनों की स्ट्रीक</string>
-    <string name="stats_longest_streak">सर्वश्रेष्ठ %d</string>
     <string name="stats_daily_average">दैनिक औसत</string>
     <string name="stats_active_days">%d सक्रिय दिन</string>
     <string name="stats_active_days_short">पढ़े गए दिन</string>
@@ -951,7 +938,6 @@
         <item quantity="other">आपकी पढ़ने की स्थिति से %d अध्याय पीछे तक सुरक्षित रखता है</item>
     </plurals>
     <string name="order_oldest">सबसे पुराना</string>
-    <string name="long_ago_read">बहुत पहले पढ़ा था</string>
     <string name="unread">अपठित</string>
     <string name="unsupported_source">यह मंगा स्रोत समर्थित नहीं है</string>
     <string name="source_not_installed">यह एक्सटेंशन इंस्टॉल नहीं है, इसलिए इसका कैटलॉग नहीं खोला जा सकता। इस स्रोत को ब्राउज़ करने के लिए इसे एक्सटेंशन से इंस्टॉल करें।</string>
@@ -1085,8 +1071,6 @@
     <string name="unhide">फिर से दिखाएं</string>
     <string name="extension_hidden">एक्सटेंशन एक्सप्लोर से छिपाया गया</string>
     <string name="extensions_hidden">एक्सटेंशन एक्सप्लोर से छिपाए गए</string>
-    <string name="plugin_incompatible">असंगत प्लगइन या आंतरिक त्रुटि। सुनिश्चित करें कि आप प्लगइन और DropSauce के नवीनतम वर्ज़न का उपयोग कर रहे हैं</string>
-    <string name="plugin_incompatible_with_cause">प्लगइन त्रुटि: %s\n सुनिश्चित करें कि आप प्लगइन और DropSauce के नवीनतम वर्ज़न का उपयोग कर रहे हैं</string>
     <string name="connection_ok">कनेक्शन ठीक है</string>
     <string name="invalid_proxy_configuration">अमान्य प्रॉक्सी कॉन्फ़िगरेशन</string>
     <string name="show_quick_filters">त्वरित फ़िल्टर दिखाएं</string>
@@ -1149,7 +1133,6 @@
     <string name="error_not_image">अमान्य फ़ॉर्मैट: इमेज अपेक्षित थी लेकिन %s मिला</string>
     <string name="start">शुरू करें</string>
     <string name="start_download">डाउनलोड शुरू करें</string>
-    <string name="save_manga">मंगा सहेजें</string>
     <string name="genre">शैली</string>
     <string name="download_added">डाउनलोड जोड़ा गया</string>
     <string name="more_options">अधिक विकल्प</string>
@@ -1201,7 +1184,6 @@
     <string name="email">ईमेल</string>
     <string name="captcha_required_message">जारी रखने के लिए इस स्रोत पर CAPTCHA हल करना ज़रूरी है</string>
     <string name="author">लेखक</string>
-    <string name="rating">रेटिंग</string>
     <string name="missing_extension_source_pattern">एक्सटेंशन उपलब्ध नहीं (%s)</string>
     <!-- Button label, should be as short as possible -->
     <string name="incognito">इंकॉग्निटो</string>
@@ -1242,12 +1224,6 @@
     <string name="chapter_number">अध्याय %s</string>
     <string name="unnamed_chapter">बिना नाम का अध्याय</string>
     <string name="error_details">त्रुटि विवरण</string>
-    <string name="error_disclaimer_manga">यह जांचने के लिए कि मंगा अपने स्रोत पर उपलब्ध है या नहीं, इसे वेब ब्राउज़र में खोलकर देखें।</string>
-    <string name="error_disclaimer_captcha_required">CAPTCHA सत्यापित करने के लिए स्रोत खोलें और कोई भी मंगा खोलें</string>
-    <string name="error_disclaimer_app_outdated">लगता है आपका DropSauce वर्ज़न पुराना है। सभी सुधार पाने के लिए कृपया नवीनतम वर्ज़न इंस्टॉल करें।</string>
-    <string name="error_disclaimer_report">आप डेवलपर्स को बग रिपोर्ट भेज सकते हैं। इससे हमें समस्या जांचने और ठीक करने में मदद मिलेगी।</string>
-    <string name="link_to_manga_on_s">%s पर मंगा का लिंक</string>
-    <string name="link_to_manga_in_app">DropSauce में मंगा का लिंक</string>
     <string name="clear_browser_data">ब्राउज़र डेटा साफ़ करें</string>
     <string name="clear_browser_data_summary">कैश और कुकीज़ जैसा ब्राउज़र डेटा साफ़ करें। चेतावनी: मंगा स्रोतों में आपका लॉगिन अमान्य हो सकता है</string>
     <string name="no_write_permission_to_file">फ़ाइल लिखने की अनुमति नहीं है</string>
@@ -1260,8 +1236,6 @@
     <string name="pick_manga_page">मंगा पेज चुनें</string>
     <string name="pick_cover_url">इमेज URL डालें</string>
     <string name="url">URL</string>
-    <string name="pick_custom_file">कस्टम फ़ाइल चुनें</string>
-    <string name="pick_from_gallery">गैलरी से चुनें</string>
     <string name="change_cover">कवर बदलें</string>
     <string name="change_info">जानकारी बदलें</string>
     <string name="cover_source_gallery">गैलरी से</string>
@@ -1359,13 +1333,10 @@
     <string name="developer_status_skipped">छोड़ा गया</string>
     <string name="private_extensions">सैंडबॉक्स एक्सटेंशन</string>
     <string name="private_extensions_summary">ऐप के सैंडबॉक्स स्टोरेज के अंदर एक्सटेंशन इंस्टॉल करें। सिस्टम इंस्टॉल अनुमति की ज़रूरत नहीं, अपडेट अपने-आप होते हैं, और एक्सटेंशन दूसरे ऐप को नहीं दिखते।</string>
-    <string name="private_extensions_enabled">सैंडबॉक्स मोड चालू है</string>
-    <string name="private_extensions_disabled">सैंडबॉक्स मोड बंद है</string>
     <string name="private_extensions_migration_title">सैंडबॉक्स मोड पर स्विच करें?</string>
     <string name="private_extensions_migration_message">यह %1$d एक्सटेंशन को सैंडबॉक्स एक्सटेंशन के रूप में डाउनलोड और इंस्टॉल करेगा। एक सेटअप किया गया एक्सटेंशन स्टोर आवश्यक है।</string>
     <string name="private_extensions_no_repo">सैंडबॉक्स एक्सटेंशन इंस्टॉल करने के लिए एक एक्सटेंशन स्टोर सेटअप करें।</string>
     <string name="private_extension_install_failed">सैंडबॉक्स एक्सटेंशन इंस्टॉल करने में विफल: %1$s</string>
-    <string name="disabled_extensions">बंद</string>
     <string name="private_mode_auto_update_note">सैंडबॉक्स मोड में ऑटो-अपडेट हमेशा चालू रहता है। अपडेट मिलते ही एक्सटेंशन बिना किसी प्रॉम्प्ट के चुपचाप अपडेट हो जाते हैं।</string>
     <string name="sort_unread_count">अपठित गिनती</string>
     <string name="sort_ascending">%s (बढ़ता क्रम)</string>

@@ -109,7 +109,6 @@
     <string name="open_in_browser">Buksan ang WebView</string>
     <string name="open_website">Buksan ang website</string>
     <string name="back_to_top">Bumalik sa itaas</string>
-    <string name="notifications">Mga notification</string>
     <string name="new_chapters">Mga bagong kabanata</string>
     <string name="download">I-download</string>
     <string name="notifications_settings">Mga setting ng notification</string>
@@ -170,8 +169,6 @@
     <string name="install">I-install</string>
     <string name="uninstall">I-uninstall</string>
     <string name="track_sources">Maghanap ng mga update</string>
-    <string name="enter_password">Ilagay ang password</string>
-    <string name="wrong_password">Maling password</string>
     <string name="require_unlock">I-lock ang app</string>
     <string name="require_unlock_summary">I-lock ang app gamit ang lock ng device o custom na PIN</string>
     <string name="require_unlock_unavailable">Mag-set muna ng screen lock sa settings ng system para magamit ito</string>
@@ -407,7 +404,6 @@
     <string name="status_on_hold">Naka-hold</string>
     <string name="status_dropped">Itinigil</string>
     <string name="disable_all">I-disable lahat</string>
-    <string name="report">I-report</string>
     <string name="show_reading_indicators">Ipakita ang indicator ng progreso</string>
     <string name="reading_indicator_disabled">@string/disabled</string>
     <string name="reading_indicator_percent">Porsyentong nabasa (hal. 60%)</string>
@@ -429,7 +425,6 @@
     <string name="store_index_url">URL ng store index</string>
     <string name="store_already_added">Naidagdag na ang store na ito</string>
     <string name="remove_store_warning">Mananatiling naka-install ang mga extension mula sa store na ito, pero hindi sila makakatanggap ng update hanggang sa idagdag mo ulit o palitan ang store nila.</string>
-    <string name="no_extension_updates">Up to date ang lahat ng naka-install na extension.</string>
     <string name="replace_extension_store_title">Palitan ang extension store?</string>
     <string name="replace_extension_store_message">Kasalukuyang naka-install ang %1$s mula sa %2$s. Palitan ito ng bersyon mula sa %3$s?</string>
     <string name="keep_current_store">Panatilihin</string>
@@ -441,13 +436,10 @@
     <string name="no_source">Walang source</string>
     <string name="no_extension_store_found">Walang nahanap na store</string>
     <string name="no_extension_store_found_summary">I-tap ang icon ng pag-edit para magdagdag ng extension store.</string>
-    <string name="add_repo">Magdagdag ng store index</string>
     <string name="show_whole_page">Ipakita ang buong pahina</string>
     <string name="split_page_again">Hatiin ulit ang pahina</string>
     <string name="add_repo_hint">URL ng store index</string>
     <string name="add_repo_message">I-paste ang link na index.min.json o index.pb ng store</string>
-    <string name="change_repo">Palitan ang store index</string>
-    <string name="remove_repo">Alisin ang store index</string>
     <string name="no_bookmarks_yet">Wala pang bookmark</string>
     <string name="no_bookmarks_summary">Puwede kang gumawa ng bookmark habang nagbabasa ng manga</string>
     <string name="bookmarks_removed">Naalis ang mga bookmark</string>
@@ -767,8 +759,6 @@
     <string name="content_type_other">Iba pa</string>
     <string name="extension_settings">Mga setting ng extension</string>
     <string name="extensions_repo_required">Kailangan ang URL ng store index</string>
-    <string name="no_repo_detected">Walang nakitang URL ng store index</string>
-    <string name="click_edit_icon_add_extension_repo">I-tap ang icon ng pag-edit para magdagdag ng URL ng store index</string>
     <string name="extensions_repo_load_error">Nabigong i-load ang store index. Tingnan ang URL at subukan ulit.</string>
     <string name="extension_install_permission_required_title">Payagan ang pag-install ng app</string>
     <string name="extension_install_permission_required_message">I-on ang \"Mag-install ng mga hindi kilalang app\" para sa app na ito para makapag-install o makapag-update ng mga extension.</string>
@@ -902,15 +892,12 @@
     <string name="day">Araw</string>
     <string name="three_months">Tatlong buwan</string>
     <string name="empty_stats_text">Walang statistika para sa napiling panahon</string>
-    <string name="pages_read_s">Mga nabasang pahina: %s</string>
-    <string name="stats_activity">Aktibidad</string>
     <string name="stats_top_manga">Nangungunang manga</string>
     <string name="stats_categories_all">Lahat ng kategorya</string>
     <string name="stats_since">mula %s</string>
     <string name="stats_chapters_read">Mga nabasang kabanata</string>
     <string name="stats_pages_read">Mga nabasang pahina</string>
     <string name="stats_day_streak">Araw na streak</string>
-    <string name="stats_longest_streak">Pinakamataas: %d</string>
     <string name="stats_daily_average">Araw-araw na average</string>
     <string name="stats_active_days">%d aktibong araw</string>
     <string name="stats_active_days_short">Mga araw na nagbasa</string>
@@ -951,7 +938,6 @@
         <item quantity="other">Pinapanatili ang %d kabanata bago ang binabasa mo</item>
     </plurals>
     <string name="order_oldest">Pinakaluma</string>
-    <string name="long_ago_read">Matagal nang nabasa</string>
     <string name="unread">Hindi pa nababasa</string>
     <string name="unsupported_source">Hindi suportado ang manga source na ito</string>
     <string name="source_not_installed">Hindi naka-install ang extension na ito, kaya hindi mabubuksan ang catalog nito. I-install ito sa Mga extension para ma-browse ang source na ito.</string>
@@ -1085,8 +1071,6 @@
     <string name="unhide">Ipakita ulit</string>
     <string name="extension_hidden">Itinago ang extension sa Tuklasin</string>
     <string name="extensions_hidden">Itinago ang mga extension sa Tuklasin</string>
-    <string name="plugin_incompatible">Hindi tugmang plugin o internal error. Siguraduhing pinakabagong bersyon ng plugin at DropSauce ang gamit mo</string>
-    <string name="plugin_incompatible_with_cause">Error sa plugin: %s\n Siguraduhing pinakabagong bersyon ng plugin at DropSauce ang gamit mo</string>
     <string name="connection_ok">Maayos ang koneksyon</string>
     <string name="invalid_proxy_configuration">Hindi valid ang setup ng proxy</string>
     <string name="show_quick_filters">Ipakita ang mga quick filter</string>
@@ -1149,7 +1133,6 @@
     <string name="error_not_image">Hindi valid na format: inaasahan ay larawan pero nakuhang %s</string>
     <string name="start">Simulan</string>
     <string name="start_download">Simulan ang pag-download</string>
-    <string name="save_manga">I-save ang manga</string>
     <string name="genre">Genre</string>
     <string name="download_added">Naidagdag ang download</string>
     <string name="more_options">Iba pang opsyon</string>
@@ -1201,7 +1184,6 @@
     <string name="email">Email</string>
     <string name="captcha_required_message">Kailangang lutasin ang captcha sa source na ito para magpatuloy</string>
     <string name="author">May-akda</string>
-    <string name="rating">Rating</string>
     <string name="missing_extension_source_pattern">Nawawalang extension (%s)</string>
     <!-- Button label, should be as short as possible -->
     <string name="incognito">Incognito</string>
@@ -1242,12 +1224,6 @@
     <string name="chapter_number">Kabanata %s</string>
     <string name="unnamed_chapter">Walang pangalang kabanata</string>
     <string name="error_details">Mga detalye ng error</string>
-    <string name="error_disclaimer_manga">Subukang buksan ang manga sa web browser para tiyaking available pa ito sa source.</string>
-    <string name="error_disclaimer_captcha_required">Buksan ang source at magbukas ng kahit anong manga para i-verify ang captcha</string>
-    <string name="error_disclaimer_app_outdated">Mukhang luma na ang bersyon mo ng DropSauce. I-install ang pinakabagong bersyon para makuha ang lahat ng ayos.</string>
-    <string name="error_disclaimer_report">Puwede kang magpadala ng bug report sa mga developer. Makakatulong ito para maimbestigahan at maayos namin ang isyu.</string>
-    <string name="link_to_manga_on_s">Link sa manga sa %s</string>
-    <string name="link_to_manga_in_app">Link sa manga sa DropSauce</string>
     <string name="clear_browser_data">I-clear ang data ng browser</string>
     <string name="clear_browser_data_summary">I-clear ang cache at cookies ng browser. Babala: maaaring mawalan ng bisa ang pag-log in sa mga source ng manga</string>
     <string name="no_write_permission_to_file">Walang pahintulot na magsulat ng file</string>
@@ -1260,8 +1236,6 @@
     <string name="pick_manga_page">Pumili ng pahina ng manga</string>
     <string name="pick_cover_url">Ilagay ang URL ng larawan</string>
     <string name="url">URL</string>
-    <string name="pick_custom_file">Pumili ng custom na file</string>
-    <string name="pick_from_gallery">Pumili sa gallery</string>
     <string name="change_cover">Palitan ang cover</string>
     <string name="change_info">Palitan ang impormasyon</string>
     <string name="cover_source_gallery">Mula sa gallery</string>
@@ -1359,13 +1333,10 @@
     <string name="developer_status_skipped">Nilaktawan</string>
     <string name="private_extensions">Mga sandbox extension</string>
     <string name="private_extensions_summary">Mag-install ng mga extension sa loob ng sandboxed storage ng app. Hindi kailangan ng pahintulot sa pag-install ng system, awtomatiko ang mga update, at hindi nakikita ng ibang app.</string>
-    <string name="private_extensions_enabled">Naka-on ang sandbox mode</string>
-    <string name="private_extensions_disabled">Naka-off ang sandbox mode</string>
     <string name="private_extensions_migration_title">Lumipat sa sandbox mode?</string>
     <string name="private_extensions_migration_message">Ida-download at ii-install nito ang %1$d extension bilang sandbox extension. Kailangan ng naka-setup na extension repo.</string>
     <string name="private_extensions_no_repo">Mag-setup ng extension repo para makapag-install ng mga sandbox extension.</string>
     <string name="private_extension_install_failed">Nabigong i-install ang sandbox extension: %1$s</string>
-    <string name="disabled_extensions">Naka-disable</string>
     <string name="private_mode_auto_update_note">Palaging naka-on ang auto-update sa sandbox mode. Kusang nag-a-update nang tahimik ang mga extension pagkahanap ng update.</string>
     <string name="sort_unread_count">Bilang ng di-nabasa</string>
     <string name="sort_ascending">%s (pataas)</string>

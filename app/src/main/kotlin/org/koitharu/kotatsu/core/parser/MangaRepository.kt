@@ -91,11 +91,6 @@ interface MangaRepository {
 
 	suspend fun getRelated(seed: Manga): List<Manga>
 
-	suspend fun find(manga: Manga): Manga? {
-		val list = getList(0, SortOrder.RELEVANCE, MangaListFilter(query = manga.title))
-		return list.find { x -> x.id == manga.id }
-	}
-
 	@Singleton
 	class Factory @Inject constructor(
 		private val localMangaRepository: LocalMangaRepository,

@@ -59,25 +59,6 @@
 		<attr name="android:insetRight" />
 	</declare-styleable>
 
-	<declare-styleable name="TwoLinesItemView">
-		<attr name="shapeAppearance" />
-		<attr name="shapeAppearanceOverlay" />
-		<attr name="backgroundFillColor" />
-		<attr name="android:textColor" />
-		<attr name="android:drawablePadding" />
-		<attr name="android:insetTop" />
-		<attr name="android:insetBottom" />
-		<attr name="android:insetLeft" />
-		<attr name="android:insetRight" />
-		<attr name="title" />
-		<attr name="subtitle" />
-		<attr name="icon" />
-		<attr name="titleTextAppearance" />
-		<attr name="subtitleTextAppearance" />
-		<attr name="android:checked" />
-		<attr name="android:button" />
-	</declare-styleable>
-
 	<declare-styleable name="FastScrollRecyclerView">
 		<attr name="hideScrollbar" format="boolean" />
 		<attr name="showBubble" format="boolean" />
@@ -137,11 +118,6 @@
 
 	<declare-styleable name="IconsView">
 		<attr name="iconSpacing" format="dimension" />
-	</declare-styleable>
-
-	<declare-styleable name="FilterFieldLayout">
-		<attr name="title" />
-		<attr name="showMoreButton" format="boolean" />
 	</declare-styleable>
 
 	<declare-styleable name="BadgeView">

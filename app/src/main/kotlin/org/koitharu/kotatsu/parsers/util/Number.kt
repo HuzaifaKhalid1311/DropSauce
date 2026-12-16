@@ -40,15 +40,6 @@ public fun Float.toIntUp(): Int {
 	}
 }
 
-public infix fun Int.upBy(step: Int): Int {
-	val mod = this % step
-	return if (mod == 0) {
-		this
-	} else {
-		this - mod + step
-	}
-}
-
 public fun Number.formatSimple(): String {
 	val raw = toString()
 	return if (raw.endsWith(".0") || raw.endsWith(",0")) {
@@ -78,8 +69,4 @@ public inline fun Long.ifZero(defaultValue: () -> Long): Long {
 	} else {
 		this
 	}
-}
-
-public fun longOf(a: Int, b: Int): Long {
-	return a.toLong() shl 32 or (b.toLong() and 0xffffffffL)
 }

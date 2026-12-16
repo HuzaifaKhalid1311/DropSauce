@@ -985,17 +985,6 @@ class SourcesCatalogViewModel @Inject constructor(
 		}
 	}
 
-	fun onPrivateModeDisabled() {
-		isRefreshing.value = true
-		launchJob(Dispatchers.Default) {
-			try {
-				repository.reloadMihonSources()
-			} finally {
-				refreshTrigger.value++
-			}
-		}
-	}
-
 	private suspend fun emitMigrationInstallRequests() {
 		val systemInstalled = mihonExtensionLoader.getInstalledExtensions(appContext, privateMode = false)
 			.associateBy { it.pkgName }

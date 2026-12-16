@@ -34,7 +34,6 @@ import org.koitharu.kotatsu.core.model.FavouriteCategory
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.util.ext.powerManager
 import org.koitharu.kotatsu.settings.compose.ActionSettingsItem
-import org.koitharu.kotatsu.settings.compose.CategoryPalette
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
 import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import org.koitharu.kotatsu.settings.compose.ListSettingsItem
@@ -53,9 +52,6 @@ import kotlin.math.roundToInt
 
 @AndroidEntryPoint
 class TrackerSettingsFragment : BaseComposeSettingsFragment(R.string.check_for_new_chapters) {
-
-	@Inject
-	lateinit var settings: AppSettings
 
 	@Inject
 	lateinit var notificationHelper: TrackerNotificationHelper
@@ -148,7 +144,6 @@ private fun TrackerScreen(
 	onIgnoreDoze: () -> Unit,
 ) {
 	val ctx = LocalContext.current
-	val colors = CategoryPalette.forKey("tracker")
 
 	var enabled by rememberBooleanPref(AppSettings.KEY_TRACKER_ENABLED, true)
 	var wifiOnly by rememberBooleanPref(AppSettings.KEY_TRACKER_WIFI_ONLY, false)

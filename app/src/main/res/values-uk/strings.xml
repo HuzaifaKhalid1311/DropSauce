@@ -109,7 +109,6 @@
     <string name="open_in_browser">Відкрити у WebView</string>
     <string name="open_website">Відкрити вебсайт</string>
     <string name="back_to_top">Догори</string>
-    <string name="notifications">Сповіщення</string>
     <string name="new_chapters">Нові розділи</string>
     <string name="download">Завантажити</string>
     <string name="notifications_settings">Налаштування сповіщень</string>
@@ -170,8 +169,6 @@
     <string name="install">Установити</string>
     <string name="uninstall">Видалити</string>
     <string name="track_sources">Стежити за оновленнями</string>
-    <string name="enter_password">Введіть пароль</string>
-    <string name="wrong_password">Неправильний пароль</string>
     <string name="require_unlock">Вимагати розблокування</string>
     <string name="require_unlock_summary">Блокувати застосунок системним способом або власним PIN-кодом</string>
     <string name="require_unlock_unavailable">Установіть блокування екрана в налаштуваннях системи, щоб увімкнути цю функцію</string>
@@ -407,7 +404,6 @@
     <string name="status_on_hold">Відкладено</string>
     <string name="status_dropped">Кинуто</string>
     <string name="disable_all">Вимкнути все</string>
-    <string name="report">Повідомити</string>
     <string name="show_reading_indicators">Індикатори прогресу читання</string>
     <string name="reading_indicator_disabled">@string/disabled</string>
     <string name="reading_indicator_percent">Відсоток прочитаного (напр., 60%)</string>
@@ -429,7 +425,6 @@
     <string name="store_index_url">URL індексу репозиторію</string>
     <string name="store_already_added">Цей репозиторій уже додано</string>
     <string name="remove_store_warning">Установлені з цього репозиторію розширення залишаться, але не отримуватимуть оновлень, доки ви не додасте репозиторій знову або не заміните його.</string>
-    <string name="no_extension_updates">Усі встановлені розширення актуальні.</string>
     <string name="replace_extension_store_title">Замінити репозиторій розширення?</string>
     <string name="replace_extension_store_message">%1$s зараз установлено з %2$s. Замінити версією з %3$s?</string>
     <string name="keep_current_store">Залишити поточний</string>
@@ -441,13 +436,10 @@
     <string name="no_source">Немає джерела</string>
     <string name="no_extension_store_found">Репозиторіїв не знайдено</string>
     <string name="no_extension_store_found_summary">Натисніть значок редагування, щоб додати репозиторій розширень.</string>
-    <string name="add_repo">Додати індекс репозиторію</string>
     <string name="show_whole_page">Показати всю сторінку</string>
     <string name="split_page_again">Знову розділити сторінку</string>
     <string name="add_repo_hint">URL індексу репозиторію</string>
     <string name="add_repo_message">Вставте посилання на index.min.json або index.pb репозиторію</string>
-    <string name="change_repo">Змінити індекс репозиторію</string>
-    <string name="remove_repo">Вилучити індекс репозиторію</string>
     <string name="no_bookmarks_yet">Закладок ще немає</string>
     <string name="no_bookmarks_summary">Закладки можна створювати під час читання манґи</string>
     <string name="bookmarks_removed">Закладки вилучено</string>
@@ -769,8 +761,6 @@
     <string name="content_type_other">Інше</string>
     <string name="extension_settings">Налаштування розширення</string>
     <string name="extensions_repo_required">Потрібен URL індексу репозиторію</string>
-    <string name="no_repo_detected">URL індексу репозиторію не вказано</string>
-    <string name="click_edit_icon_add_extension_repo">Натисніть значок редагування, щоб додати URL індексу репозиторію</string>
     <string name="extensions_repo_load_error">Не вдалося завантажити індекс репозиторію. Перевірте посилання й спробуйте ще раз.</string>
     <string name="extension_install_permission_required_title">Дозвольте встановлення</string>
     <string name="extension_install_permission_required_message">Увімкніть «Установлення невідомих додатків» для цього застосунку, щоб установлювати та оновлювати розширення.</string>
@@ -906,15 +896,12 @@
     <string name="day">День</string>
     <string name="three_months">Три місяці</string>
     <string name="empty_stats_text">За вибраний період статистики немає</string>
-    <string name="pages_read_s">Прочитано сторінок: %s</string>
-    <string name="stats_activity">Активність</string>
     <string name="stats_top_manga">Топ манґи</string>
     <string name="stats_categories_all">Усі категорії</string>
     <string name="stats_since">з %s</string>
     <string name="stats_chapters_read">Прочитано розділів</string>
     <string name="stats_pages_read">Прочитано сторінок</string>
     <string name="stats_day_streak">Серія днів</string>
-    <string name="stats_longest_streak">Рекорд %d</string>
     <string name="stats_daily_average">У середньому за день</string>
     <string name="stats_active_days">%d активних дн.</string>
     <string name="stats_active_days_short">Днів читання</string>
@@ -957,7 +944,6 @@
         <item quantity="other">Залишати %d прочитаних розділів позаду поточної позиції</item>
     </plurals>
     <string name="order_oldest">Найдавніше</string>
-    <string name="long_ago_read">Давно прочитане</string>
     <string name="unread">Непрочитане</string>
     <string name="unsupported_source">Це джерело манґи не підтримується</string>
     <string name="source_not_installed">Це розширення не встановлено, тому його каталог недоступний. Установіть його в розділі «Розширення», щоб переглядати це джерело.</string>
@@ -1099,8 +1085,6 @@
     <string name="unhide">Показати знову</string>
     <string name="extension_hidden">Розширення приховано з «Огляду»</string>
     <string name="extensions_hidden">Розширення приховано з «Огляду»</string>
-    <string name="plugin_incompatible">Несумісний плагін або внутрішня помилка. Переконайтеся, що використовуєте актуальну версію плагіна й DropSauce</string>
-    <string name="plugin_incompatible_with_cause">Помилка плагіна: %s\nПереконайтеся, що використовуєте актуальну версію плагіна й DropSauce</string>
     <string name="connection_ok">З\'єднання в порядку</string>
     <string name="invalid_proxy_configuration">Недійсна конфігурація проксі</string>
     <string name="show_quick_filters">Швидкі фільтри</string>
@@ -1163,7 +1147,6 @@
     <string name="error_not_image">Неправильний формат: очікувалося зображення, але отримано %s</string>
     <string name="start">Почати</string>
     <string name="start_download">Почати завантаження</string>
-    <string name="save_manga">Зберегти манґу</string>
     <string name="genre">Жанр</string>
     <string name="download_added">Додано до завантажень</string>
     <string name="more_options">Більше параметрів</string>
@@ -1217,7 +1200,6 @@
     <string name="email">Ел. пошта</string>
     <string name="captcha_required_message">Це джерело вимагає пройти перевірку CAPTCHA, щоб продовжити</string>
     <string name="author">Автор</string>
-    <string name="rating">Рейтинг</string>
     <string name="missing_extension_source_pattern">Немає розширення (%s)</string>
     <!-- Button label, should be as short as possible -->
     <string name="incognito">Інкогніто</string>
@@ -1258,12 +1240,6 @@
     <string name="chapter_number">Розділ %s</string>
     <string name="unnamed_chapter">Розділ без назви</string>
     <string name="error_details">Деталі помилки</string>
-    <string name="error_disclaimer_manga">Спробуйте відкрити манґу у браузері, щоб переконатися, що вона доступна в джерелі.</string>
-    <string name="error_disclaimer_captcha_required">Відкрийте джерело та будь-яку манґу в ньому, щоб пройти перевірку CAPTCHA</string>
-    <string name="error_disclaimer_app_outdated">Схоже, ваша версія DropSauce застаріла. Установіть найновішу версію, щоб отримати всі виправлення.</string>
-    <string name="error_disclaimer_report">Ви можете надіслати розробникам звіт про помилку — це допоможе нам розібратися й усе виправити.</string>
-    <string name="link_to_manga_on_s">Посилання на манґу на %s</string>
-    <string name="link_to_manga_in_app">Посилання на манґу в DropSauce</string>
     <string name="clear_browser_data">Очистити дані браузера</string>
     <string name="clear_browser_data_summary">Очищає кеш і файли cookie браузера. Увага: авторизацію в джерелах може бути скинуто</string>
     <string name="no_write_permission_to_file">Немає дозволу на запис у файл</string>
@@ -1276,8 +1252,6 @@
     <string name="pick_manga_page">Вибрати сторінку манґи</string>
     <string name="pick_cover_url">Ввести URL зображення</string>
     <string name="url">URL</string>
-    <string name="pick_custom_file">Вибрати власний файл</string>
-    <string name="pick_from_gallery">Вибрати з галереї</string>
     <string name="change_cover">Змінити обкладинку</string>
     <string name="change_info">Змінити дані</string>
     <string name="cover_source_gallery">Із галереї</string>
@@ -1375,13 +1349,10 @@
     <string name="developer_status_skipped">Пропущено</string>
     <string name="private_extensions">Ізольовані розширення</string>
     <string name="private_extensions_summary">Установлювати розширення у внутрішнє ізольоване сховище застосунку. Не потребує системних дозволів, оновлення відбуваються автоматично, а інші застосунки їх не бачать.</string>
-    <string name="private_extensions_enabled">Режим ізоляції увімкнено</string>
-    <string name="private_extensions_disabled">Режим ізоляції вимкнено</string>
     <string name="private_extensions_migration_title">Перейти в режим ізоляції?</string>
     <string name="private_extensions_migration_message">Буде завантажено та встановлено %1$d розширень в ізольованому режимі. Потрібен налаштований репозиторій розширень.</string>
     <string name="private_extensions_no_repo">Налаштуйте репозиторій розширень, щоб установлювати ізольовані розширення.</string>
     <string name="private_extension_install_failed">Не вдалося встановити ізольоване розширення: %1$s</string>
-    <string name="disabled_extensions">Вимкнені</string>
     <string name="private_mode_auto_update_note">У режимі ізоляції автооновлення завжди увімкнене. Розширення оновлюються тихо й без запитів, щойно з\'являються нові версії.</string>
     <string name="sort_unread_count">Кількість непрочитаних</string>
     <string name="sort_ascending">%s (за зростанням)</string>

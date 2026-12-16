@@ -109,7 +109,6 @@
     <string name="open_in_browser">Abrir no WebView</string>
     <string name="open_website">Abrir site</string>
     <string name="back_to_top">Voltar ao topo</string>
-    <string name="notifications">Notificações</string>
     <string name="new_chapters">Novos capítulos</string>
     <string name="download">Baixar</string>
     <string name="notifications_settings">Configurações de notificações</string>
@@ -170,8 +169,6 @@
     <string name="install">Instalar</string>
     <string name="uninstall">Desinstalar</string>
     <string name="track_sources">Buscar atualizações</string>
-    <string name="enter_password">Digite a senha</string>
-    <string name="wrong_password">Senha incorreta</string>
     <string name="require_unlock">Exigir desbloqueio</string>
     <string name="require_unlock_summary">Bloquear o aplicativo com autenticação do dispositivo ou PIN personalizado</string>
     <string name="require_unlock_unavailable">Defina um bloqueio de tela nas configurações do sistema para ativar esta opção</string>
@@ -407,7 +404,6 @@
     <string name="status_on_hold">Em espera</string>
     <string name="status_dropped">Abandonado</string>
     <string name="disable_all">Desativar tudo</string>
-    <string name="report">Reportar</string>
     <string name="show_reading_indicators">Indicadores de progresso de leitura</string>
     <string name="reading_indicator_disabled">@string/disabled</string>
     <string name="reading_indicator_percent">Porcentagem lida (ex.: 60%)</string>
@@ -429,7 +425,6 @@
     <string name="store_index_url">URL do índice da loja</string>
     <string name="store_already_added">Esta loja já foi adicionada</string>
     <string name="remove_store_warning">As extensões instaladas desta loja continuarão no aparelho, mas não receberão atualizações até você adicionar a loja novamente ou trocar a loja delas.</string>
-    <string name="no_extension_updates">Todas as extensões instaladas estão atualizadas.</string>
     <string name="replace_extension_store_title">Substituir loja de extensões?</string>
     <string name="replace_extension_store_message">%1$s está instalada a partir de %2$s. Substituir pela versão de %3$s?</string>
     <string name="keep_current_store">Manter atual</string>
@@ -441,13 +436,10 @@
     <string name="no_source">Sem fonte</string>
     <string name="no_extension_store_found">Nenhuma loja encontrada</string>
     <string name="no_extension_store_found_summary">Toque no ícone de edição para adicionar uma loja de extensões.</string>
-    <string name="add_repo">Adicionar índice da loja</string>
     <string name="show_whole_page">Mostrar página inteira</string>
     <string name="split_page_again">Dividir página novamente</string>
     <string name="add_repo_hint">URL do índice da loja</string>
     <string name="add_repo_message">Cole o link index.min.json ou index.pb da loja</string>
-    <string name="change_repo">Alterar índice da loja</string>
-    <string name="remove_repo">Remover índice da loja</string>
     <string name="no_bookmarks_yet">Nenhum marcador ainda</string>
     <string name="no_bookmarks_summary">Você pode adicionar marcadores enquanto lê</string>
     <string name="bookmarks_removed">Marcadores removidos</string>
@@ -767,8 +759,6 @@
     <string name="content_type_other">Outro</string>
     <string name="extension_settings">Configurações da extensão</string>
     <string name="extensions_repo_required">URL do índice da loja necessária</string>
-    <string name="no_repo_detected">Nenhuma URL de índice da loja detectada</string>
-    <string name="click_edit_icon_add_extension_repo">Toque no ícone de edição para adicionar a URL do índice da loja</string>
     <string name="extensions_repo_load_error">Falha ao carregar o índice da loja. Verifique a URL e tente novamente.</string>
     <string name="extension_install_permission_required_title">Permitir instalação de apps</string>
     <string name="extension_install_permission_required_message">Ative \"Instalar apps desconhecidos\" para este app poder instalar ou atualizar extensões.</string>
@@ -902,15 +892,12 @@
     <string name="day">Dia</string>
     <string name="three_months">Três meses</string>
     <string name="empty_stats_text">Não há estatísticas para o período selecionado</string>
-    <string name="pages_read_s">Páginas lidas: %s</string>
-    <string name="stats_activity">Atividade</string>
     <string name="stats_top_manga">Mais lidos</string>
     <string name="stats_categories_all">Todas as categorias</string>
     <string name="stats_since">desde %s</string>
     <string name="stats_chapters_read">Capítulos lidos</string>
     <string name="stats_pages_read">Páginas lidas</string>
     <string name="stats_day_streak">Sequência de dias</string>
-    <string name="stats_longest_streak">Recorde: %d</string>
     <string name="stats_daily_average">Média diária</string>
     <string name="stats_active_days">%d dias ativos</string>
     <string name="stats_active_days_short">Dias lidos</string>
@@ -951,7 +938,6 @@
         <item quantity="other">Mantém %d capítulos atrás de onde você está lendo</item>
     </plurals>
     <string name="order_oldest">Mais antigos</string>
-    <string name="long_ago_read">Lido há muito tempo</string>
     <string name="unread">Não lido</string>
     <string name="unsupported_source">Esta fonte não é compatível</string>
     <string name="source_not_installed">Esta extensão não está instalada, portanto seu catálogo não pode ser aberto. Instale-a em Extensões para navegar nesta fonte.</string>
@@ -1085,8 +1071,6 @@
     <string name="unhide">Mostrar novamente</string>
     <string name="extension_hidden">Extensão ocultada do Explorar</string>
     <string name="extensions_hidden">Extensões ocultadas do Explorar</string>
-    <string name="plugin_incompatible">Plugin incompatível ou erro interno. Verifique se você está usando a versão mais recente do plugin e do DropSauce</string>
-    <string name="plugin_incompatible_with_cause">Erro no plugin: %s\nVerifique se você está usando a versão mais recente do plugin e do DropSauce</string>
     <string name="connection_ok">Conexão OK</string>
     <string name="invalid_proxy_configuration">Configuração de proxy inválida</string>
     <string name="show_quick_filters">Mostrar filtros rápidos</string>
@@ -1149,7 +1133,6 @@
     <string name="error_not_image">Formato inválido: esperava imagem, mas recebeu %s</string>
     <string name="start">Iniciar</string>
     <string name="start_download">Iniciar download</string>
-    <string name="save_manga">Salvar mangá</string>
     <string name="genre">Gênero</string>
     <string name="download_added">Download adicionado</string>
     <string name="more_options">Mais opções</string>
@@ -1201,7 +1184,6 @@
     <string name="email">E-mail</string>
     <string name="captcha_required_message">Esta fonte exige que você resolva um captcha para continuar</string>
     <string name="author">Autor</string>
-    <string name="rating">Avaliação</string>
     <string name="missing_extension_source_pattern">Extensão ausente (%s)</string>
     <!-- Button label, should be as short as possible -->
     <string name="incognito">Anônimo</string>
@@ -1242,12 +1224,6 @@
     <string name="chapter_number">Capítulo %s</string>
     <string name="unnamed_chapter">Capítulo sem título</string>
     <string name="error_details">Detalhes do erro</string>
-    <string name="error_disclaimer_manga">Tente abrir o mangá no navegador para conferir se ele está disponível na fonte.</string>
-    <string name="error_disclaimer_captcha_required">Abra a fonte e acesse qualquer mangá para concluir o captcha</string>
-    <string name="error_disclaimer_app_outdated">Sua versão do DropSauce parece desatualizada. Instale a versão mais recente para receber todas as correções.</string>
-    <string name="error_disclaimer_report">Você pode enviar um relatório de erro aos desenvolvedores para ajudar a investigar e corrigir o problema.</string>
-    <string name="link_to_manga_on_s">Link do mangá em %s</string>
-    <string name="link_to_manga_in_app">Link do mangá no DropSauce</string>
     <string name="clear_browser_data">Limpar dados do navegador</string>
     <string name="clear_browser_data_summary">Limpa cache e cookies do navegador interno. Aviso: sessões salvas nas fontes podem ser encerradas</string>
     <string name="no_write_permission_to_file">Sem permissão para gravar o arquivo</string>
@@ -1260,8 +1236,6 @@
     <string name="pick_manga_page">Escolher página do mangá</string>
     <string name="pick_cover_url">Informar URL da imagem</string>
     <string name="url">URL</string>
-    <string name="pick_custom_file">Escolher arquivo</string>
-    <string name="pick_from_gallery">Escolher da galeria</string>
     <string name="change_cover">Trocar capa</string>
     <string name="change_info">Editar informações</string>
     <string name="cover_source_gallery">Da galeria</string>
@@ -1359,13 +1333,10 @@
     <string name="developer_status_skipped">Ignorada</string>
     <string name="private_extensions">Extensões isoladas (sandbox)</string>
     <string name="private_extensions_summary">Instala extensões no armazenamento isolado do app. Não exige permissão de instalação do sistema, atualiza sozinho e fica invisível para outros apps.</string>
-    <string name="private_extensions_enabled">Modo sandbox ativado</string>
-    <string name="private_extensions_disabled">Modo sandbox desativado</string>
     <string name="private_extensions_migration_title">Mudar para o modo sandbox?</string>
     <string name="private_extensions_migration_message">Isso baixará e instalará %1$d extensão(ões) no modo sandbox. É necessário ter um repositório de extensões configurado.</string>
     <string name="private_extensions_no_repo">Configure um repositório de extensões para instalar extensões em sandbox.</string>
     <string name="private_extension_install_failed">Falha ao instalar extensão em sandbox: %1$s</string>
-    <string name="disabled_extensions">Desativadas</string>
     <string name="private_mode_auto_update_note">A atualização automática fica sempre ativa no modo sandbox. As extensões atualizam em segundo plano sem avisos assim que houver novidades.</string>
     <string name="sort_unread_count">Não lidos</string>
     <string name="sort_ascending">%s (crescente)</string>

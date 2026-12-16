@@ -34,7 +34,7 @@ data class DownloadItemModel(
 	val chaptersDownloaded: Int,
 	val isExpanded: Boolean,
 	val chapters: StateFlow<List<DownloadChapter>?>,
-) : ListModel, Comparable<DownloadItemModel> {
+) : ListModel {
 
 	val percent: Float
 		get() = if (max > 0) progress / max.toFloat() else 0f
@@ -74,10 +74,6 @@ data class DownloadItemModel(
 		}
 	} else {
 		null
-	}
-
-	override fun compareTo(other: DownloadItemModel): Int {
-		return timestamp compareTo other.timestamp
 	}
 
 	override fun areItemsTheSame(other: ListModel): Boolean {

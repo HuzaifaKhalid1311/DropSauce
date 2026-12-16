@@ -13,7 +13,6 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
-import coil3.ImageLoader
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
@@ -55,7 +54,6 @@ import org.koitharu.kotatsu.list.ui.model.layoutModeOf
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.list.ui.size.DynamicItemSizeResolver
 import org.koitharu.kotatsu.parsers.model.Manga
-import org.koitharu.kotatsu.parsers.model.MangaTag
 import org.koitharu.kotatsu.search.ui.MangaListActivity
 import javax.inject.Inject
 
@@ -68,9 +66,6 @@ abstract class MangaListFragment :
 	SwipeRefreshLayout.OnRefreshListener,
 	ListSelectionController.Callback,
 	FastScroller.FastScrollListener {
-
-	@Inject
-	lateinit var coil: ImageLoader
 
 	@Inject
 	lateinit var settings: AppSettings
@@ -188,18 +183,6 @@ abstract class MangaListFragment :
 
 	override fun onItemContextClick(item: MangaListModel, view: View): Boolean {
 		return selectionController?.onItemContextClick(view, item.id) == true
-	}
-
-	override fun onReadClick(manga: Manga, view: View) {
-		if (selectionController?.onItemClick(view, manga.id) != true) {
-			router.openReader(manga)
-		}
-	}
-
-	override fun onTagClick(manga: Manga, tag: MangaTag, view: View) {
-		if (selectionController?.onItemClick(view, manga.id) != true) {
-			router.showTagDialog(tag)
-		}
 	}
 
 	@CallSuper

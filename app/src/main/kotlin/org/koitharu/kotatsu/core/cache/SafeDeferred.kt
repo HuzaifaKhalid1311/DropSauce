@@ -13,8 +13,4 @@ class SafeDeferred<T>(
 	suspend fun awaitOrNull(): T? {
 		return delegate.await().getOrNull()
 	}
-
-	fun cancel() {
-		delegate.cancel()
-	}
 }

@@ -150,14 +150,12 @@ data class ProcessedExternalExtensions<SuccessT, ErrorT, SourceT, WrappedSourceT
 	val failed: List<ErrorT>,
 	val sourceById: Map<Long, SourceT>,
 	val wrappedSourceById: Map<Long, WrappedSourceT>,
-	val untrustedPackages: List<String>,
 )
 
 fun <ResultT, SuccessT, ErrorT, SourceT, CatalogueSourceT : SourceT, WrappedSourceT> processExternalExtensionResults(
 	results: List<ResultT>,
 	successOf: (ResultT) -> SuccessT?,
 	errorOf: (ResultT) -> ErrorT?,
-	untrustedPackageNameOf: (ResultT) -> String?,
 	successSources: (SuccessT) -> List<SourceT>,
 	successPackageName: (SuccessT) -> String,
 	successContentWarning: (SuccessT) -> ContentWarning,
@@ -166,18 +164,15 @@ fun <ResultT, SuccessT, ErrorT, SourceT, CatalogueSourceT : SourceT, WrappedSour
 	catalogueSourceName: (CatalogueSourceT) -> String,
 	buildWrappedSource: (CatalogueSourceT, String, ContentWarning, Boolean) -> WrappedSourceT,
 	onError: (ErrorT) -> Unit = {},
-	onUntrusted: (String) -> Unit = {},
 ): ProcessedExternalExtensions<SuccessT, ErrorT, SourceT, WrappedSourceT> {
 	val successful = mutableListOf<SuccessT>()
 	val failed = mutableListOf<ErrorT>()
 	val sourceById = linkedMapOf<Long, SourceT>()
 	val catalogueSources = mutableListOf<Triple<CatalogueSourceT, String, ContentWarning>>()
-	val untrustedPackages = mutableListOf<String>()
 
 	results.forEach { result ->
 		val success = successOf(result)
 		val error = errorOf(result)
-		val untrustedPackage = untrustedPackageNameOf(result)
 		when {
 			success != null -> {
 				successful += success
@@ -191,10 +186,6 @@ fun <ResultT, SuccessT, ErrorT, SourceT, CatalogueSourceT : SourceT, WrappedSour
 			error != null -> {
 				failed += error
 				onError(error)
-			}
-			untrustedPackage != null -> {
-				untrustedPackages += untrustedPackage
-				onUntrusted(untrustedPackage)
 			}
 		}
 	}
@@ -210,7 +201,7 @@ fun <ResultT, SuccessT, ErrorT, SourceT, CatalogueSourceT : SourceT, WrappedSour
 		)
 	}
 
-	return ProcessedExternalExtensions(successful, failed, sourceById, wrappedSourceById, untrustedPackages)
+	return ProcessedExternalExtensions(successful, failed, sourceById, wrappedSourceById)
 }
 
 class ExternalExtensionManagerRuntime<ResultT, SuccessT, ErrorT, SourceT, WrappedSourceT>(
@@ -281,11 +272,8 @@ class ExternalExtensionManagerRuntime<ResultT, SuccessT, ErrorT, SourceT, Wrappe
 		}
 	}
 
-	fun getSourceById(sourceId: Long): SourceT? = sourceCache[sourceId]
 	fun getWrappedSourceById(sourceId: Long): WrappedSourceT? = wrappedSourceCache[sourceId]
 	fun getWrappedSources(): List<WrappedSourceT> = wrappedSourceCache.values.toList()
-	fun getSourceCount(): Int = sourceCache.size
-	fun hasExtensions(): Boolean = installedExtensions.value.isNotEmpty()
 
 	private fun registerPackageObserver(isRelevantPackage: (String) -> Boolean, loadAction: suspend () -> Unit) {
 		if (isPackageObserverRegistered) return
@@ -302,7 +290,6 @@ class ExternalExtensionManagerFacade<ResultT, SuccessT, ErrorT, SourceT, Catalog
 	private val isExtensionPackage: (Context, String) -> Boolean,
 	private val successOf: (ResultT) -> SuccessT?,
 	private val errorOf: (ResultT) -> ErrorT?,
-	private val untrustedPackageNameOf: (ResultT) -> String?,
 	private val successSources: (SuccessT) -> List<SourceT>,
 	private val successPackageName: (SuccessT) -> String,
 	private val successContentWarning: (SuccessT) -> ContentWarning,
@@ -341,7 +328,6 @@ class ExternalExtensionManagerFacade<ResultT, SuccessT, ErrorT, SourceT, Catalog
 				results = results,
 				successOf = successOf,
 				errorOf = errorOf,
-				untrustedPackageNameOf = untrustedPackageNameOf,
 				successSources = successSources,
 				successPackageName = successPackageName,
 				successContentWarning = successContentWarning,
@@ -361,17 +347,11 @@ class ExternalExtensionManagerFacade<ResultT, SuccessT, ErrorT, SourceT, Catalog
 		}
 	}
 
-	fun getCatalogueSources(): List<CatalogueT> = installedExtensions.value.flatMap(successCatalogueSources)
 	fun getWrappedSources(): List<WrappedSourceT> = runtime.getWrappedSources()
-	fun getSourceById(sourceId: Long): SourceT? = runtime.getSourceById(sourceId)
-	fun getCatalogueSourceById(sourceId: Long): CatalogueT? = runtime.getSourceById(sourceId)?.let(asCatalogueSource)
 	fun getWrappedSourceById(sourceId: Long): WrappedSourceT? = runtime.getWrappedSourceById(sourceId)
 	fun getWrappedSourceByName(name: String): WrappedSourceT? {
 		if (!name.startsWith(sourceNamePrefix)) return null
 		val sourceId = name.substringAfter(sourceNamePrefix).substringBefore(':').toLongOrNull() ?: return null
 		return getWrappedSourceById(sourceId)
 	}
-	fun getSourcesByLanguage(): Map<String, List<CatalogueT>> = getCatalogueSources().groupBy(catalogueSourceLang)
-	fun getSourceCount(): Int = runtime.getSourceCount()
-	fun hasExtensions(): Boolean = runtime.hasExtensions()
 }

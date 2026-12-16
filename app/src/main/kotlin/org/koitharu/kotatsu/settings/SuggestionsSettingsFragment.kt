@@ -51,7 +51,6 @@ import org.koitharu.kotatsu.settings.compose.rememberBooleanPref
 import org.koitharu.kotatsu.settings.compose.rememberStringPref
 import org.koitharu.kotatsu.settings.utils.AutoCompleteProvider
 import org.koitharu.kotatsu.settings.utils.TagsAutoCompleteProvider
-import org.koitharu.kotatsu.suggestions.domain.SuggestionRepository
 import org.koitharu.kotatsu.suggestions.ui.SuggestionsWorker
 import javax.inject.Inject
 
@@ -59,9 +58,6 @@ import javax.inject.Inject
 class SuggestionsSettingsFragment :
 	BaseComposeSettingsFragment(R.string.suggestions),
 	SharedPreferences.OnSharedPreferenceChangeListener {
-
-	@Inject
-	lateinit var repository: SuggestionRepository
 
 	@Inject
 	lateinit var tagsCompletionProvider: TagsAutoCompleteProvider

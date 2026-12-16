@@ -21,8 +21,6 @@
 
 -keep class org.koitharu.kotatsu.core.exceptions.* { *; }
 -keep class org.koitharu.kotatsu.core.prefs.ScreenshotsPolicy { *; }
--keep class org.jsoup.parser.Tag
--keep class org.jsoup.internal.StringUtil
 
 -keep class org.acra.security.NoKeyStoreFactory { *; }
 -keep class org.acra.config.DefaultRetryPolicy { *; }
@@ -108,14 +106,6 @@
 -keep class com.hippo.unifile.** { *; }
 -keep interface com.hippo.unifile.** { *; }
 -dontwarn com.hippo.unifile.**
-
-# Mihon bridge and model classes
--keep class org.koitharu.kotatsu.mihon.** { *; }
--keepclassmembers class org.koitharu.kotatsu.mihon.** {
-    public <init>(...);
-    public protected *;
-}
--keep class org.koitharu.kotatsu.mihon.compat.** { *; }
 
 # Jsoup (used by ParsedHttpSource)
 -keep class org.jsoup.** { *; }

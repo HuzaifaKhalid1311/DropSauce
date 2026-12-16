@@ -59,13 +59,6 @@ class SpringPopAnimator(
 		animateTo(hiddenScale, 0f, hiddenTranslationY, FAST_EFFECTS_STIFFNESS, SpringForce.DAMPING_RATIO_NO_BOUNCY)
 	}
 
-	/** Gone at once, e.g. when the screen that showed it is left. */
-	fun hideNow() {
-		isShown = false
-		cancel()
-		view.isInvisible = true
-	}
-
 	fun cancel() {
 		scaleX.cancel()
 		scaleY.cancel()

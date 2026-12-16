@@ -108,7 +108,6 @@
     <string name="open_in_browser">باز کردن WebView</string>
     <string name="open_website">باز کردن وب‌سایت</string>
     <string name="back_to_top">بازگشت به بالا</string>
-    <string name="notifications">اعلان‌ها</string>
     <string name="new_chapters">فصل‌های جدید</string>
     <string name="download">دانلود</string>
     <string name="notifications_settings">تنظیمات اعلان‌ها</string>
@@ -169,8 +168,6 @@
     <string name="install">نصب</string>
     <string name="uninstall">حذف نصب</string>
     <string name="track_sources">جستجوی به‌روزرسانی‌ها</string>
-    <string name="enter_password">گذرواژه را وارد کنید</string>
-    <string name="wrong_password">گذرواژه اشتباه است</string>
     <string name="require_unlock">قفل برنامه</string>
     <string name="require_unlock_summary">قفل کردن برنامه با امنیت دستگاه یا پین دلخواه</string>
     <string name="require_unlock_unavailable">برای فعال‌سازی این گزینه، قفل صفحه را در تنظیمات سیستم تنظیم کنید</string>
@@ -406,7 +403,6 @@
     <string name="status_on_hold">در انتظار</string>
     <string name="status_dropped">رهاشده</string>
     <string name="disable_all">غیرفعال کردن همه</string>
-    <string name="report">گزارش</string>
     <string name="show_reading_indicators">نمایش نشانگر پیشرفت مطالعه</string>
     <string name="reading_indicator_disabled">@string/disabled</string>
     <string name="reading_indicator_percent">درصد خوانده‌شده (مثلاً ۶۰٪)</string>
@@ -428,7 +424,6 @@
     <string name="store_index_url">نشانی فهرست فروشگاه</string>
     <string name="store_already_added">این فروشگاه قبلاً اضافه شده است</string>
     <string name="remove_store_warning">افزونه‌های نصب‌شده از این فروشگاه باقی می‌مانند، اما تا زمانی که فروشگاه را دوباره اضافه یا جایگزین نکنید، به‌روزرسانی نمی‌شوند.</string>
-    <string name="no_extension_updates">همهٔ افزونه‌های نصب‌شده به‌روز هستند.</string>
     <string name="replace_extension_store_title">جایگزینی فروشگاه افزونه؟</string>
     <string name="replace_extension_store_message">«%1$s» هم‌اکنون از %2$s نصب شده است. با نسخهٔ %3$s جایگزین شود؟</string>
     <string name="keep_current_store">نگه داشتن فعلی</string>
@@ -440,13 +435,10 @@
     <string name="no_source">بدون منبع</string>
     <string name="no_extension_store_found">فروشگاهی پیدا نشد</string>
     <string name="no_extension_store_found_summary">برای افزودن فروشگاه افزونه، روی آیکون ویرایش ضربه بزنید.</string>
-    <string name="add_repo">افزودن فهرست فروشگاه</string>
     <string name="show_whole_page">نمایش کل صفحه</string>
     <string name="split_page_again">تقسیم دوبارهٔ صفحه</string>
     <string name="add_repo_hint">نشانی فهرست فروشگاه</string>
     <string name="add_repo_message">پیوند index.min.json یا index.pb فروشگاه را جای‌گذاری کنید</string>
-    <string name="change_repo">تغییر فهرست فروشگاه</string>
-    <string name="remove_repo">حذف فهرست فروشگاه</string>
     <string name="no_bookmarks_yet">هنوز نشانکی ندارید</string>
     <string name="no_bookmarks_summary">هنگام مطالعه می‌توانید نشانک اضافه کنید</string>
     <string name="bookmarks_removed">نشانک‌ها حذف شدند</string>
@@ -765,8 +757,6 @@
     <string name="content_type_other">سایر</string>
     <string name="extension_settings">تنظیمات افزونه</string>
     <string name="extensions_repo_required">نشانی فهرست فروشگاه لازم است</string>
-    <string name="no_repo_detected">نشانی فهرست فروشگاه پیدا نشد</string>
-    <string name="click_edit_icon_add_extension_repo">برای افزودن نشانی فهرست فروشگاه، روی آیکون ویرایش ضربه بزنید</string>
     <string name="extensions_repo_load_error">بارگذاری فهرست فروشگاه ناموفق بود. نشانی را بررسی کرده و دوباره امتحان کنید.</string>
     <string name="extension_install_permission_required_title">اجازهٔ نصب برنامه</string>
     <string name="extension_install_permission_required_message">برای نصب یا به‌روزرسانی افزونه‌ها، گزینهٔ «نصب برنامه‌های ناشناس» را برای این برنامه فعال کنید.</string>
@@ -900,15 +890,12 @@
     <string name="day">روز</string>
     <string name="three_months">سه ماه</string>
     <string name="empty_stats_text">آماری برای بازهٔ انتخاب‌شده وجود ندارد</string>
-    <string name="pages_read_s">صفحه‌های خوانده‌شده: %s</string>
-    <string name="stats_activity">فعالیت</string>
     <string name="stats_top_manga">برترین مانگاها</string>
     <string name="stats_categories_all">همهٔ دسته‌بندی‌ها</string>
     <string name="stats_since">از %s</string>
     <string name="stats_chapters_read">فصل‌های خوانده‌شده</string>
     <string name="stats_pages_read">صفحه‌های خوانده‌شده</string>
     <string name="stats_day_streak">روند روزانه</string>
-    <string name="stats_longest_streak">بهترین %d</string>
     <string name="stats_daily_average">میانگین روزانه</string>
     <string name="stats_active_days">%d روز فعال</string>
     <string name="stats_active_days_short">روزهای مطالعه</string>
@@ -949,7 +936,6 @@
         <item quantity="other">%d فصل قبل از موقعیت فعلی را نگه می‌دارد</item>
     </plurals>
     <string name="order_oldest">قدیمی‌ترین</string>
-    <string name="long_ago_read">خوانده‌شده در گذشتهٔ دور</string>
     <string name="unread">خوانده‌نشده</string>
     <string name="unsupported_source">این منبع مانگا پشتیبانی نمی‌شود</string>
     <string name="source_not_installed">این افزونه نصب نیست، بنابراین کاتالوگ آن باز نمی‌شود. برای مرور آن، افزونه را از بخش افزونه‌ها نصب کنید.</string>
@@ -1082,8 +1068,6 @@
     <string name="unhide">نمایش</string>
     <string name="extension_hidden">افزونه از بخش کاوش پنهان شد</string>
     <string name="extensions_hidden">افزونه‌ها از بخش کاوش پنهان شدند</string>
-    <string name="plugin_incompatible">پلاگین ناسازگار است یا خطای داخلی رخ داده. مطمئن شوید از آخرین نسخهٔ پلاگین و DropSauce استفاده می‌کنید</string>
-    <string name="plugin_incompatible_with_cause">خطای پلاگین: %s\nمطمئن شوید از آخرین نسخهٔ پلاگین و DropSauce استفاده می‌کنید</string>
     <string name="connection_ok">اتصال برقرار است</string>
     <string name="invalid_proxy_configuration">پیکربندی پروکسی نامعتبر است</string>
     <string name="show_quick_filters">نمایش فیلترهای سریع</string>
@@ -1146,7 +1130,6 @@
     <string name="error_not_image">قالب نامعتبر: انتظار تصویر می‌رفت اما %s دریافت شد</string>
     <string name="start">شروع</string>
     <string name="start_download">شروع دانلود</string>
-    <string name="save_manga">ذخیرهٔ مانگا</string>
     <string name="genre">ژانر</string>
     <string name="download_added">به دانلودها اضافه شد</string>
     <string name="more_options">گزینه‌های بیشتر</string>
@@ -1197,7 +1180,6 @@
     <string name="email">ایمیل</string>
     <string name="captcha_required_message">این منبع برای ادامه نیازمند حل کپچا است</string>
     <string name="author">نویسنده</string>
-    <string name="rating">امتیاز</string>
     <string name="missing_extension_source_pattern">افزونهٔ ناموجود (%s)</string>
     <string name="incognito">ناشناس</string>
     <string name="error_connection_reset">اتصال توسط سرور قطع شد</string>
@@ -1237,12 +1219,6 @@
     <string name="chapter_number">فصل %s</string>
     <string name="unnamed_chapter">فصل بدون نام</string>
     <string name="error_details">جزئیات خطا</string>
-    <string name="error_disclaimer_manga">برای اطمینان از در دسترس بودن مانگا در منبع، آن را در مرورگر باز کنید.</string>
-    <string name="error_disclaimer_captcha_required">منبع را باز کنید و برای تأیید کپچا یک مانگا را باز نمایید</string>
-    <string name="error_disclaimer_app_outdated">به نظر می‌رسد نسخهٔ DropSauce شما قدیمی است. برای دریافت همهٔ اصلاحات، آخرین نسخه را نصب کنید.</string>
-    <string name="error_disclaimer_report">می‌توانید گزارش اشکال را برای توسعه‌دهندگان بفرستید تا در بررسی و رفع آن کمک کند.</string>
-    <string name="link_to_manga_on_s">پیوند مانگا در %s</string>
-    <string name="link_to_manga_in_app">پیوند مانگا در DropSauce</string>
     <string name="clear_browser_data">پاک کردن داده‌های مرورگر</string>
     <string name="clear_browser_data_summary">پاک کردن داده‌های مرورگر مانند حافظهٔ نهان و کوکی‌ها. هشدار: نشست‌های کاربری در منابع ممکن است باطل شوند</string>
     <string name="no_write_permission_to_file">اجازهٔ نوشتن در فایل وجود ندارد</string>
@@ -1255,8 +1231,6 @@
     <string name="pick_manga_page">انتخاب صفحهٔ مانگا</string>
     <string name="pick_cover_url">وارد کردن نشانی تصویر</string>
     <string name="url">نشانی اینترنتی</string>
-    <string name="pick_custom_file">انتخاب فایل دلخواه</string>
-    <string name="pick_from_gallery">انتخاب از گالری</string>
     <string name="change_cover">تغییر جلد</string>
     <string name="change_info">ویرایش اطلاعات</string>
     <string name="cover_source_gallery">از گالری</string>
@@ -1354,13 +1328,10 @@
     <string name="developer_status_skipped">ردشده</string>
     <string name="private_extensions">افزونه‌های ایزوله</string>
     <string name="private_extensions_summary">نصب افزونه‌ها درون حافظهٔ ایزولهٔ برنامه. نیازی به مجوز نصب سیستم نیست، به‌روزرسانی‌ها خودکارند و برای سایر برنامه‌ها پنهان‌اند.</string>
-    <string name="private_extensions_enabled">حالت ایزوله روشن است</string>
-    <string name="private_extensions_disabled">حالت ایزوله خاموش است</string>
     <string name="private_extensions_migration_title">تغییر به حالت ایزوله؟</string>
     <string name="private_extensions_migration_message">با این کار %1$d افزونه دانلود و به‌صورت ایزوله نصب می‌شود. داشتن یک فروشگاه افزونهٔ تنظیم‌شده لازم است.</string>
     <string name="private_extensions_no_repo">برای نصب افزونه‌های ایزوله، یک فروشگاه افزونه تنظیم کنید.</string>
     <string name="private_extension_install_failed">نصب افزونهٔ ایزوله ناموفق بود: %1$s</string>
-    <string name="disabled_extensions">غیرفعال</string>
     <string name="private_mode_auto_update_note">در حالت ایزوله، به‌روزرسانی خودکار همیشه روشن است و افزونه‌ها بلافاصله و بدون اعلان تأیید به‌روز می‌شوند.</string>
     <string name="sort_unread_count">تعداد خوانده‌نشده</string>
     <string name="sort_ascending">%s (صعودی)</string>

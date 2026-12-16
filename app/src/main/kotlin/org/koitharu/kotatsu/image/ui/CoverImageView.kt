@@ -44,7 +44,6 @@ import org.koitharu.kotatsu.parsers.exception.ParseException
 import org.koitharu.kotatsu.parsers.exception.TooManyRequestExceptions
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaPage
-import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.reader.ui.pager.ReaderPage
 import kotlin.coroutines.resume
 import androidx.appcompat.R as appcompatR
@@ -135,16 +134,6 @@ class CoverImageView @JvmOverloads constructor(
 			.data(coverUrl)
 			.mangaExtra(manga)
 			.stableMangaCoverKey(manga, coverUrl)
-			.build(),
-	)
-
-	fun setImageAsync(
-		coverUrl: String?,
-		source: MangaSource,
-	) = enqueueRequest(
-		newRequestBuilder()
-			.data(coverUrl)
-			.mangaSourceExtra(source)
 			.build(),
 	)
 

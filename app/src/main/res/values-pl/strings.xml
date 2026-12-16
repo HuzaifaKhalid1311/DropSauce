@@ -109,7 +109,6 @@
     <string name="open_in_browser">Otwórz WebView</string>
     <string name="open_website">Otwórz stronę</string>
     <string name="back_to_top">Na górę</string>
-    <string name="notifications">Powiadomienia</string>
     <string name="new_chapters">Nowe rozdziały</string>
     <string name="download">Pobierz</string>
     <string name="notifications_settings">Ustawienia powiadomień</string>
@@ -170,8 +169,6 @@
     <string name="install">Zainstaluj</string>
     <string name="uninstall">Odinstaluj</string>
     <string name="track_sources">Szukaj aktualizacji</string>
-    <string name="enter_password">Wprowadź hasło</string>
-    <string name="wrong_password">Nieprawidłowe hasło</string>
     <string name="require_unlock">Wymagaj odblokowania</string>
     <string name="require_unlock_summary">Zablokuj aplikację biometrią urządzenia lub własnym kodem PIN</string>
     <string name="require_unlock_unavailable">Ustaw blokadę ekranu w ustawieniach systemu, aby włączyć tę opcję</string>
@@ -407,7 +404,6 @@
     <string name="status_on_hold">Wstrzymane</string>
     <string name="status_dropped">Porzucone</string>
     <string name="disable_all">Wyłącz wszystko</string>
-    <string name="report">Zgłoś</string>
     <string name="show_reading_indicators">Wskaźniki postępu czytania</string>
     <string name="reading_indicator_disabled">@string/disabled</string>
     <string name="reading_indicator_percent">Procent przeczytania (np. 60%)</string>
@@ -429,7 +425,6 @@
     <string name="store_index_url">URL indeksu repozytorium</string>
     <string name="store_already_added">To repozytorium jest już dodane</string>
     <string name="remove_store_warning">Rozszerzenia zainstalowane z tego repozytorium pozostaną w aplikacji, ale nie będą otrzymywać aktualizacji, dopóki nie dodasz go ponownie lub nie zastąpisz innym.</string>
-    <string name="no_extension_updates">Wszystkie zainstalowane rozszerzenia są aktualne.</string>
     <string name="replace_extension_store_title">Zastąpić repozytorium rozszerzeń?</string>
     <string name="replace_extension_store_message">Rozszerzenie %1$s pochodzi obecnie z %2$s. Zastąpić je wersją z %3$s?</string>
     <string name="keep_current_store">Zachowaj obecne</string>
@@ -441,13 +436,10 @@
     <string name="no_source">Brak źródła</string>
     <string name="no_extension_store_found">Brak repozytorium</string>
     <string name="no_extension_store_found_summary">Dotknij ikony edycji, aby dodać repozytorium rozszerzeń.</string>
-    <string name="add_repo">Dodaj indeks repozytorium</string>
     <string name="show_whole_page">Pokaż całą stronę</string>
     <string name="split_page_again">Podziel stronę ponownie</string>
     <string name="add_repo_hint">URL indeksu repozytorium</string>
     <string name="add_repo_message">Wklej link do pliku index.min.json lub index.pb repozytorium</string>
-    <string name="change_repo">Zmień indeks repozytorium</string>
-    <string name="remove_repo">Usuń indeks repozytorium</string>
     <string name="no_bookmarks_yet">Brak zakładek</string>
     <string name="no_bookmarks_summary">Zakładki możesz dodawać podczas czytania</string>
     <string name="bookmarks_removed">Usunięto zakładki</string>
@@ -769,8 +761,6 @@
     <string name="content_type_other">Inne</string>
     <string name="extension_settings">Ustawienia rozszerzenia</string>
     <string name="extensions_repo_required">Wymagany URL indeksu repozytorium</string>
-    <string name="no_repo_detected">Nie wykryto adresu URL repozytorium</string>
-    <string name="click_edit_icon_add_extension_repo">Dotknij ikony edycji, aby dodać URL indeksu repozytorium</string>
     <string name="extensions_repo_load_error">Nie udało się wczytać indeksu repozytorium. Sprawdź URL i spróbuj ponownie.</string>
     <string name="extension_install_permission_required_title">Zezwól na instalację aplikacji</string>
     <string name="extension_install_permission_required_message">Włącz opcję „Instaluj nieznane aplikacje” dla tej aplikacji, aby instalować lub aktualizować rozszerzenia.</string>
@@ -906,15 +896,12 @@
     <string name="day">Dzień</string>
     <string name="three_months">3 miesiące</string>
     <string name="empty_stats_text">Brak statystyk dla wybranego okresu</string>
-    <string name="pages_read_s">Przeczytane strony: %s</string>
-    <string name="stats_activity">Aktywność</string>
     <string name="stats_top_manga">Najczęściej czytane</string>
     <string name="stats_categories_all">Wszystkie kategorie</string>
     <string name="stats_since">od %s</string>
     <string name="stats_chapters_read">Przeczytane rozdziały</string>
     <string name="stats_pages_read">Przeczytane strony</string>
     <string name="stats_day_streak">Seria dni</string>
-    <string name="stats_longest_streak">Rekord %d</string>
     <string name="stats_daily_average">Średnia dzienna</string>
     <string name="stats_active_days">%d aktywnych dni</string>
     <string name="stats_active_days_short">Dni z lekturą</string>
@@ -957,7 +944,6 @@
         <item quantity="other">Zachowuje %d przeczytanych rozdziałów wstecz</item>
     </plurals>
     <string name="order_oldest">Najstarsze</string>
-    <string name="long_ago_read">Czytane dawno temu</string>
     <string name="unread">Nieprzeczytane</string>
     <string name="unsupported_source">To źródło mangi nie jest obsługiwane</string>
     <string name="source_not_installed">To rozszerzenie nie jest zainstalowane, więc nie można otworzyć jego katalogu. Zainstaluj je w Rozszerzeniach, aby przeglądać to źródło.</string>
@@ -1099,8 +1085,6 @@
     <string name="unhide">Pokaż ponownie</string>
     <string name="extension_hidden">Ukryto rozszerzenie z sekcji Przeglądaj</string>
     <string name="extensions_hidden">Ukryto rozszerzenia z sekcji Przeglądaj</string>
-    <string name="plugin_incompatible">Niekompatybilna wtyczka lub błąd wewnętrzny. Upewnij się, że masz najnowsze wersje wtyczki oraz DropSauce</string>
-    <string name="plugin_incompatible_with_cause">Błąd wtyczki: %s\nUpewnij się, że masz najnowsze wersje wtyczki oraz DropSauce</string>
     <string name="connection_ok">Połączenie działa</string>
     <string name="invalid_proxy_configuration">Nieprawidłowa konfiguracja proxy</string>
     <string name="show_quick_filters">Szybkie filtry</string>
@@ -1163,7 +1147,6 @@
     <string name="error_not_image">Nieprawidłowy format: oczekiwano obrazu, otrzymano %s</string>
     <string name="start">Rozpocznij</string>
     <string name="start_download">Rozpocznij pobieranie</string>
-    <string name="save_manga">Zapisz mangę</string>
     <string name="genre">Gatunek</string>
     <string name="download_added">Dodano do pobierania</string>
     <string name="more_options">Więcej opcji</string>
@@ -1217,7 +1200,6 @@
     <string name="email">E-mail</string>
     <string name="captcha_required_message">To źródło wymaga rozwiązania weryfikacji CAPTCHA, aby kontynuować</string>
     <string name="author">Autor</string>
-    <string name="rating">Ocena</string>
     <string name="missing_extension_source_pattern">Brakujące rozszerzenie (%s)</string>
     <!-- Button label, should be as short as possible -->
     <string name="incognito">Incognito</string>
@@ -1258,12 +1240,6 @@
     <string name="chapter_number">Rozdział %s</string>
     <string name="unnamed_chapter">Rozdział bez nazwy</string>
     <string name="error_details">Szczegóły błędu</string>
-    <string name="error_disclaimer_manga">Spróbuj otworzyć mangę w przeglądarce, aby sprawdzić, czy jest dostępna w źródle.</string>
-    <string name="error_disclaimer_captcha_required">Otwórz źródło i dowolną mangę, aby przejść weryfikację CAPTCHA</string>
-    <string name="error_disclaimer_app_outdated">Twoja wersja DropSauce jest nieaktualna. Zainstaluj najnowszą wersję, aby otrzymać wszystkie poprawki.</string>
-    <string name="error_disclaimer_report">Możesz wysłać zgłoszenie błędu do twórców, co pomoże nam zdiagnozować i rozwiązać problem.</string>
-    <string name="link_to_manga_on_s">Link do mangi w %s</string>
-    <string name="link_to_manga_in_app">Link do mangi w DropSauce</string>
     <string name="clear_browser_data">Wyczyść dane przeglądarki</string>
     <string name="clear_browser_data_summary">Usuwa pamięć podręczną i ciasteczka przeglądarki. Uwaga: może to wylogować Cię ze źródeł</string>
     <string name="no_write_permission_to_file">Brak uprawnień do zapisu pliku</string>
@@ -1276,8 +1252,6 @@
     <string name="pick_manga_page">Wybierz stronę mangi</string>
     <string name="pick_cover_url">Wpisz URL obrazu</string>
     <string name="url">URL</string>
-    <string name="pick_custom_file">Wybierz plik</string>
-    <string name="pick_from_gallery">Wybierz z galerii</string>
     <string name="change_cover">Zmień okładkę</string>
     <string name="change_info">Edytuj informacje</string>
     <string name="cover_source_gallery">Z galerii</string>
@@ -1375,13 +1349,10 @@
     <string name="developer_status_skipped">Pominięte</string>
     <string name="private_extensions">Rozszerzenia w piaskownicy</string>
     <string name="private_extensions_summary">Instaluje rozszerzenia w izolowanej pamięci aplikacji. Bez systemowych uprawnień instalacji, z automatycznymi aktualizacjami i niewidoczne dla innych aplikacji.</string>
-    <string name="private_extensions_enabled">Tryb piaskownicy włączony</string>
-    <string name="private_extensions_disabled">Tryb piaskownicy wyłączony</string>
     <string name="private_extensions_migration_title">Przełączyć na tryb piaskownicy?</string>
     <string name="private_extensions_migration_message">Spowoduje to pobranie i zainstalowanie %1$d rozszerzeń w piaskownicy. Wymagane jest skonfigurowane repozytorium rozszerzeń.</string>
     <string name="private_extensions_no_repo">Skonfiguruj repozytorium rozszerzeń, aby instalować je w piaskownicy.</string>
     <string name="private_extension_install_failed">Nie udało się zainstalować rozszerzenia w piaskownicy: %1$s</string>
-    <string name="disabled_extensions">Wyłączone</string>
     <string name="private_mode_auto_update_note">W trybie piaskownicy automatyczne aktualizacje są zawsze aktywne. Rozszerzenia aktualizują się po cichu od razu po wykryciu nowej wersji.</string>
     <string name="sort_unread_count">Nieprzeczytane</string>
     <string name="sort_ascending">%s (rosnąco)</string>

@@ -98,8 +98,6 @@ class LazyMihonMangaRepository(
 
 	override suspend fun getRelated(seed: Manga): List<Manga> = resolve().getRelated(seed)
 
-	override suspend fun find(manga: Manga): Manga? = resolve(manga).find(manga)
-
 	/**
 	 * Resolves to the real [MihonMangaRepository] by waiting for the extension manager to be ready.
 	 * [manga] is forwarded to [UnsupportedSourceException] so the UI can offer alternatives.

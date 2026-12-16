@@ -115,10 +115,6 @@ fun Iterable<IndexedValue<MangaChapter>>.toEntities(mangaId: Long) = map { (inde
 
 // Other
 
-fun SortOrder(name: String, fallback: SortOrder): SortOrder = runCatching {
-	SortOrder.valueOf(name)
-}.getOrDefault(fallback)
-
 fun MangaState(name: String): MangaState? = runCatching {
 	MangaState.valueOf(name)
 }.getOrNull()

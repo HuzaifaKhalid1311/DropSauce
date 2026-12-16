@@ -34,10 +34,6 @@ class ExpiringLruCache<T>(
 		cache.trimToSize(size)
 	}
 
-	fun remove(key: CacheKey) {
-		cache.remove(key)
-	}
-
 	fun removeAll(source: MangaSource) {
 		cache.removeIf { key, _ -> key.source == source }
 	}

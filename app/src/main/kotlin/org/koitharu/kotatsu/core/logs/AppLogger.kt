@@ -105,9 +105,6 @@ class AppLogger @Inject constructor(
 		prefs.registerOnSharedPreferenceChangeListener(settingsListener)
 	}
 
-	val isEnabled: Boolean
-		get() = isRecording
-
 	/** Resumes (or stops) recording, appending to the current log. Called on every app start. */
 	fun setEnabled(enabled: Boolean) {
 		synchronized(stateLock) {

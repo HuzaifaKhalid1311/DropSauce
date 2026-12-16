@@ -109,7 +109,6 @@
     <string name="open_in_browser">Mở WebView</string>
     <string name="open_website">Mở trang web</string>
     <string name="back_to_top">Lên đầu trang</string>
-    <string name="notifications">Thông báo</string>
     <string name="new_chapters">Chương mới</string>
     <string name="download">Tải xuống</string>
     <string name="notifications_settings">Cài đặt thông báo</string>
@@ -170,8 +169,6 @@
     <string name="install">Cài đặt</string>
     <string name="uninstall">Gỡ cài đặt</string>
     <string name="track_sources">Tìm chương mới</string>
-    <string name="enter_password">Nhập mật khẩu</string>
-    <string name="wrong_password">Sai mật khẩu</string>
     <string name="require_unlock">Khóa ứng dụng</string>
     <string name="require_unlock_summary">Khóa ứng dụng bằng xác thực thiết bị hoặc mã PIN riêng</string>
     <string name="require_unlock_unavailable">Hãy thiết lập khóa màn hình trong cài đặt hệ thống để bật tùy chọn này</string>
@@ -407,7 +404,6 @@
     <string name="status_on_hold">Tạm ngưng</string>
     <string name="status_dropped">Đã bỏ</string>
     <string name="disable_all">Tắt tất cả</string>
-    <string name="report">Báo cáo</string>
     <string name="show_reading_indicators">Hiện chỉ báo tiến độ đọc</string>
     <string name="reading_indicator_disabled">@string/disabled</string>
     <string name="reading_indicator_percent">Phần trăm đã đọc (vd: 60%)</string>
@@ -429,7 +425,6 @@
     <string name="store_index_url">URL chỉ mục kho</string>
     <string name="store_already_added">Kho này đã được thêm rồi</string>
     <string name="remove_store_warning">Các tiện ích đã cài từ kho này vẫn được giữ lại, nhưng sẽ không nhận cập nhật cho đến khi bạn thêm lại kho hoặc đổi sang kho khác.</string>
-    <string name="no_extension_updates">Mọi tiện ích đã cài đều là bản mới nhất.</string>
     <string name="replace_extension_store_title">Đổi kho tiện ích?</string>
     <string name="replace_extension_store_message">%1$s hiện được cài từ %2$s. Thay bằng bản từ %3$s?</string>
     <string name="keep_current_store">Giữ bản hiện tại</string>
@@ -441,13 +436,10 @@
     <string name="no_source">Không có nguồn</string>
     <string name="no_extension_store_found">Chưa có kho tiện ích</string>
     <string name="no_extension_store_found_summary">Chạm vào biểu tượng chỉnh sửa để thêm kho tiện ích.</string>
-    <string name="add_repo">Thêm chỉ mục kho</string>
     <string name="show_whole_page">Hiện cả trang</string>
     <string name="split_page_again">Tách đôi trang lại</string>
     <string name="add_repo_hint">URL chỉ mục kho</string>
     <string name="add_repo_message">Dán liên kết index.min.json hoặc index.pb của kho tiện ích</string>
-    <string name="change_repo">Đổi chỉ mục kho</string>
-    <string name="remove_repo">Xóa chỉ mục kho</string>
     <string name="no_bookmarks_yet">Chưa có dấu trang</string>
     <string name="no_bookmarks_summary">Bạn có thể thêm dấu trang trong lúc đọc truyện</string>
     <string name="bookmarks_removed">Đã xóa dấu trang</string>
@@ -766,8 +758,6 @@
     <string name="content_type_other">Khác</string>
     <string name="extension_settings">Cài đặt tiện ích</string>
     <string name="extensions_repo_required">Cần có URL chỉ mục kho</string>
-    <string name="no_repo_detected">Chưa có URL chỉ mục kho</string>
-    <string name="click_edit_icon_add_extension_repo">Chạm biểu tượng chỉnh sửa để thêm URL chỉ mục kho</string>
     <string name="extensions_repo_load_error">Không tải được chỉ mục kho. Kiểm tra URL và thử lại.</string>
     <string name="extension_install_permission_required_title">Cho phép cài đặt ứng dụng</string>
     <string name="extension_install_permission_required_message">Hãy bật \"Cài đặt ứng dụng không xác định\" cho ứng dụng này để cài hoặc cập nhật tiện ích.</string>
@@ -900,15 +890,12 @@
     <string name="day">Ngày</string>
     <string name="three_months">Ba tháng</string>
     <string name="empty_stats_text">Chưa có thống kê trong khoảng thời gian này</string>
-    <string name="pages_read_s">Số trang đã đọc: %s</string>
-    <string name="stats_activity">Hoạt động</string>
     <string name="stats_top_manga">Truyện đọc nhiều</string>
     <string name="stats_categories_all">Tất cả danh mục</string>
     <string name="stats_since">từ %s</string>
     <string name="stats_chapters_read">Chương đã đọc</string>
     <string name="stats_pages_read">Trang đã đọc</string>
     <string name="stats_day_streak">Chuỗi ngày đọc</string>
-    <string name="stats_longest_streak">Kỷ lục %d</string>
     <string name="stats_daily_average">Trung bình ngày</string>
     <string name="stats_active_days">%d ngày có đọc</string>
     <string name="stats_active_days_short">Số ngày đọc</string>
@@ -948,7 +935,6 @@
         <item quantity="other">Giữ lại %d chương phía sau vị trí bạn đang đọc</item>
     </plurals>
     <string name="order_oldest">Cũ nhất</string>
-    <string name="long_ago_read">Đọc từ lâu</string>
     <string name="unread">Chưa đọc</string>
     <string name="unsupported_source">Nguồn truyện này không được hỗ trợ</string>
     <string name="source_not_installed">Tiện ích này chưa được cài đặt nên không thể mở danh mục. Hãy cài từ mục Tiện ích mở rộng để duyệt nguồn này.</string>
@@ -1078,8 +1064,6 @@
     <string name="unhide">Hiện lại</string>
     <string name="extension_hidden">Đã ẩn tiện ích khỏi Khám phá</string>
     <string name="extensions_hidden">Đã ẩn các tiện ích khỏi Khám phá</string>
-    <string name="plugin_incompatible">Plugin không tương thích hoặc gặp lỗi nội bộ. Hãy đảm bảo bạn đang dùng bản mới nhất của plugin và DropSauce</string>
-    <string name="plugin_incompatible_with_cause">Lỗi plugin: %s\nHãy đảm bảo bạn đang dùng bản mới nhất của plugin và DropSauce</string>
     <string name="connection_ok">Kết nối ổn định</string>
     <string name="invalid_proxy_configuration">Cấu hình proxy không hợp lệ</string>
     <string name="show_quick_filters">Hiện bộ lọc nhanh</string>
@@ -1142,7 +1126,6 @@
     <string name="error_not_image">Định dạng không hợp lệ: cần ảnh nhưng nhận được %s</string>
     <string name="start">Bắt đầu</string>
     <string name="start_download">Bắt đầu tải</string>
-    <string name="save_manga">Lưu truyện</string>
     <string name="genre">Thể loại</string>
     <string name="download_added">Đã thêm vào hàng chờ tải</string>
     <string name="more_options">Tùy chọn khác</string>
@@ -1193,7 +1176,6 @@
     <string name="email">Email</string>
     <string name="captcha_required_message">Nguồn này yêu cầu giải CAPTCHA để tiếp tục</string>
     <string name="author">Tác giả</string>
-    <string name="rating">Đánh giá</string>
     <string name="missing_extension_source_pattern">Thiếu tiện ích (%s)</string>
     <!-- Button label, should be as short as possible -->
     <string name="incognito">Ẩn danh</string>
@@ -1234,12 +1216,6 @@
     <string name="chapter_number">Chương %s</string>
     <string name="unnamed_chapter">Chương chưa đặt tên</string>
     <string name="error_details">Chi tiết lỗi</string>
-    <string name="error_disclaimer_manga">Hãy thử mở truyện trong trình duyệt web để kiểm tra xem nguồn còn hoạt động không.</string>
-    <string name="error_disclaimer_captcha_required">Mở nguồn và mở một truyện bất kỳ để xác minh CAPTCHA</string>
-    <string name="error_disclaimer_app_outdated">Có vẻ phiên bản DropSauce của bạn đã cũ. Hãy cài bản mới nhất để nhận đầy đủ các bản sửa lỗi.</string>
-    <string name="error_disclaimer_report">Bạn có thể gửi báo cáo lỗi cho nhóm phát triển để giúp chúng tôi điều tra và khắc phục sự cố.</string>
-    <string name="link_to_manga_on_s">Liên kết truyện trên %s</string>
-    <string name="link_to_manga_in_app">Liên kết truyện trong DropSauce</string>
     <string name="clear_browser_data">Xóa dữ liệu trình duyệt</string>
     <string name="clear_browser_data_summary">Xóa dữ liệu trình duyệt như bộ nhớ đệm và cookie. Lưu ý: trạng thái đăng nhập ở các nguồn có thể bị mất</string>
     <string name="no_write_permission_to_file">Không có quyền ghi tệp</string>
@@ -1252,8 +1228,6 @@
     <string name="pick_manga_page">Chọn trang truyện</string>
     <string name="pick_cover_url">Nhập URL ảnh</string>
     <string name="url">URL</string>
-    <string name="pick_custom_file">Chọn tệp tùy chỉnh</string>
-    <string name="pick_from_gallery">Chọn từ thư viện ảnh</string>
     <string name="change_cover">Đổi ảnh bìa</string>
     <string name="change_info">Sửa thông tin</string>
     <string name="cover_source_gallery">Từ thư viện ảnh</string>
@@ -1351,13 +1325,10 @@
     <string name="developer_status_skipped">Đã bỏ qua</string>
     <string name="private_extensions">Tiện ích hộp cát</string>
     <string name="private_extensions_summary">Cài tiện ích vào vùng lưu trữ hộp cát của ứng dụng. Không cần quyền cài đặt hệ thống, tự động cập nhật và ẩn với các ứng dụng khác.</string>
-    <string name="private_extensions_enabled">Đang bật chế độ hộp cát</string>
-    <string name="private_extensions_disabled">Đang tắt chế độ hộp cát</string>
     <string name="private_extensions_migration_title">Chuyển sang chế độ hộp cát?</string>
     <string name="private_extensions_migration_message">Thao tác này sẽ tải và cài đặt %1$d tiện ích dưới dạng tiện ích hộp cát. Cần thiết lập sẵn một kho tiện ích.</string>
     <string name="private_extensions_no_repo">Hãy thêm một kho tiện ích để cài tiện ích hộp cát.</string>
     <string name="private_extension_install_failed">Không cài được tiện ích hộp cát: %1$s</string>
-    <string name="disabled_extensions">Đã tắt</string>
     <string name="private_mode_auto_update_note">Tự động cập nhật luôn bật trong chế độ hộp cát. Tiện ích sẽ cập nhật âm thầm ngay khi có bản mới.</string>
     <string name="sort_unread_count">Số chương chưa đọc</string>
     <string name="sort_ascending">%s (tăng dần)</string>

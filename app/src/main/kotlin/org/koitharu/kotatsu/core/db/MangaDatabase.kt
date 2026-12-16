@@ -2,15 +2,9 @@ package org.koitharu.kotatsu.core.db
 
 import android.content.Context
 import androidx.room.Database
-import androidx.room.InvalidationTracker
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.DelicateCoroutinesApi
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.bookmarks.data.BookmarkEntity
 import org.koitharu.kotatsu.bookmarks.data.BookmarksDao
 import org.koitharu.kotatsu.core.db.dao.ChaptersDao
@@ -183,13 +177,3 @@ fun MangaDatabase(context: Context): MangaDatabase = Room
 	.addMigrations(*getDatabaseMigrations(context))
 	.addCallback(DatabasePrePopulateCallback(context.resources))
 	.build()
-
-@OptIn(DelicateCoroutinesApi::class)
-fun InvalidationTracker.removeObserverAsync(observer: InvalidationTracker.Observer) {
-	val scope = processLifecycleScope
-	if (scope.isActive) {
-		processLifecycleScope.launch(Dispatchers.Default, CoroutineStart.ATOMIC) {
-			removeObserver(observer)
-		}
-	}
-}

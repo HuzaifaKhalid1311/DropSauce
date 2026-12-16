@@ -214,7 +214,6 @@ private class ComicInfo(
 	val writer: String?,
 	val penciller: String?,
 	val translator: String?,
-	val web: String?,
 	val genres: Set<String>,
 	val state: MangaState?,
 )
@@ -250,7 +249,6 @@ private fun parseComicInfo(input: InputStream): ComicInfo {
 		writer = values["Writer"],
 		penciller = values["Penciller"],
 		translator = values["Translator"],
-		web = values["Web"]?.substringBefore(' '),
 		genres = listOfNotNull(values["Genre"], values["Tags"], values["Categories"])
 			.flatMap { it.split(',') }
 			.mapNotNullTo(LinkedHashSet()) { it.trim().takeIf(String::isNotEmpty) },

@@ -55,7 +55,6 @@ import org.koitharu.kotatsu.core.util.ext.isLowRamDevice
 import org.koitharu.kotatsu.details.ui.pager.pages.MangaPageFetcher
 import org.koitharu.kotatsu.details.ui.pager.pages.MangaPageKeyer
 import org.koitharu.kotatsu.local.data.CacheDir
-import org.koitharu.kotatsu.local.data.FaviconCache
 import org.koitharu.kotatsu.local.data.LocalStorageCache
 import org.koitharu.kotatsu.local.data.LocalStorageChanges
 import org.koitharu.kotatsu.local.data.PageCache
@@ -220,18 +219,6 @@ interface AppModule {
 			dir = CacheDir.PAGES,
 			defaultSize = FileSize.MEGABYTES.convert(512, FileSize.BYTES),
 			minSize = FileSize.MEGABYTES.convert(20, FileSize.BYTES),
-		)
-
-		@Provides
-		@Singleton
-		@FaviconCache
-		fun provideFaviconCache(
-			@ApplicationContext context: Context,
-		) = LocalStorageCache(
-			context = context,
-			dir = CacheDir.FAVICONS,
-			defaultSize = FileSize.MEGABYTES.convert(8, FileSize.BYTES),
-			minSize = FileSize.MEGABYTES.convert(2, FileSize.BYTES),
 		)
 	}
 }

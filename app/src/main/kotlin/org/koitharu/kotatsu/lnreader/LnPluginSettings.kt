@@ -28,8 +28,6 @@ object LnPluginSettings {
 
 	fun storageName(pluginId: String): String = "ln_${pluginId}_db"
 
-	fun hasSettings(plugin: LnPlugin): Boolean = !plugin.pluginSettings.isNullOrEmpty()
-
 	fun buildPreferences(context: Context, plugin: LnPlugin): List<Preference> {
 		val declaration = plugin.pluginSettings?.let { raw -> runCatching { JSONObject(raw) }.getOrNull() }
 			?: return emptyList()

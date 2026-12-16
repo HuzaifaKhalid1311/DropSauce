@@ -25,14 +25,8 @@ class DoublePageSnapHelper(private val settings: AppSettings) : SnapHelper() {
 	// Total number of items in a block of view in the RecyclerView
 	private var blockSize = 2
 
-	// Maximum number of positions to move on a fling.
-	private var maxPositionsToMove = 0
-
 	// Width of a RecyclerView item if orientation is horizontal; height of the item if vertical
 	private var itemDimension = 0
-
-	// Maxim blocks to move during most vigorous fling.
-	private val maxFlingBlocks = 2
 
 	// When snapping, used to determine direction of snap.
 	private var priorFirstPosition = RecyclerView.NO_POSITION
@@ -152,7 +146,6 @@ class DoublePageSnapHelper(private val settings: AppSettings) : SnapHelper() {
 			itemDimension = child.height
 			blockSize = getSpanCount(layoutManager) * (recyclerView.height / itemDimension)
 		}
-		maxPositionsToMove = blockSize * maxFlingBlocks
 	}
 
 	private fun getSpanCount(layoutManager: RecyclerView.LayoutManager): Int {

@@ -17,7 +17,6 @@ import androidx.appcompat.widget.Toolbar
 import androidx.appcompat.widget.TooltipCompat
 import androidx.core.view.children
 import androidx.core.view.doOnLayout
-import androidx.core.view.descendants
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.Fragment
@@ -31,7 +30,6 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
 import com.google.android.material.loadingindicator.LoadingIndicator
 import com.google.android.material.progressindicator.BaseProgressIndicator
-import com.google.android.material.slider.RangeSlider
 import com.google.android.material.slider.Slider
 import com.google.android.material.tabs.TabLayout
 import kotlin.math.roundToInt
@@ -116,14 +114,6 @@ fun View.measureHeight(): Int {
 	} else vh
 }
 
-fun View.measureWidth(): Int {
-	val vw = width
-	return if (vw == 0) {
-		measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED)
-		measuredWidth
-	} else vw
-}
-
 inline fun ViewPager2.doOnPageChanged(crossinline callback: (Int) -> Unit) {
 	registerOnPageChangeCallback(
 		object : ViewPager2.OnPageChangeCallback() {
@@ -168,23 +158,6 @@ fun Slider.setValueRounded(newValue: Float) {
 		(newValue / step).roundToInt() * step
 	}
 	value = roundedValue.coerceIn(valueFrom, valueTo)
-}
-
-fun RangeSlider.setValuesRounded(vararg newValues: Float) {
-	val step = stepSize
-	values = newValues.map { newValue ->
-		if (step <= 0f) {
-			newValue
-		} else {
-			(newValue / step).roundToInt() * step
-		}.coerceIn(valueFrom, valueTo)
-	}
-}
-
-fun RecyclerView.invalidateNestedItemDecorations() {
-	descendants.filterIsInstance<RecyclerView>().forEach {
-		it.invalidateItemDecorations()
-	}
 }
 
 val View.parentView: ViewGroup?

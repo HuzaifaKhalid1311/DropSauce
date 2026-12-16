@@ -1,21 +1,14 @@
 package org.koitharu.kotatsu.core.prefs
 
 import android.content.Context
-import android.content.SharedPreferences.OnSharedPreferenceChangeListener
 import androidx.core.content.edit
-import okhttp3.HttpUrl
 import org.koitharu.kotatsu.core.util.ext.getEnumValue
 import org.koitharu.kotatsu.core.util.ext.putEnumValue
-import org.koitharu.kotatsu.core.util.ext.sanitizeHeaderValue
-import org.koitharu.kotatsu.parsers.config.ConfigKey
-import org.koitharu.kotatsu.parsers.config.MangaSourceConfig
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.model.SortOrder
-import org.koitharu.kotatsu.parsers.util.ifNullOrEmpty
-import org.koitharu.kotatsu.parsers.util.nullIfEmpty
 import java.io.File
 
-class SourceSettings(context: Context, source: MangaSource) : MangaSourceConfig {
+class SourceSettings(context: Context, source: MangaSource) {
 
 	private val prefs = context.getSharedPreferences(getStorageName(source.name), Context.MODE_PRIVATE)
 
@@ -48,54 +41,7 @@ class SourceSettings(context: Context, source: MangaSource) : MangaSourceConfig 
 		get() = prefs.getBoolean(KEY_INTERCEPT_CLOUDFLARE, false)
 		set(value) = prefs.edit { putBoolean(KEY_INTERCEPT_CLOUDFLARE, value) }
 
-	@Suppress("UNCHECKED_CAST")
-	override fun <T> get(key: ConfigKey<T>): T {
-		return when (key) {
-			is ConfigKey.UserAgent -> prefs.getString(key.key, key.defaultValue)
-				.ifNullOrEmpty { key.defaultValue }
-				.sanitizeHeaderValue()
-
-			is ConfigKey.Domain -> prefs.getString(key.key, key.defaultValue)
-				?.trim()
-				?.takeIf(::isValidDomain)
-				?: key.defaultValue
-
-			is ConfigKey.ShowSuspiciousContent -> prefs.getBoolean(key.key, key.defaultValue)
-			is ConfigKey.SplitByTranslations -> prefs.getBoolean(key.key, key.defaultValue)
-			is ConfigKey.PreferredImageServer -> prefs.getString(key.key, key.defaultValue)?.nullIfEmpty()
-		} as T
-	}
-
-	operator fun <T> set(key: ConfigKey<T>, value: T) = prefs.edit {
-		when (key) {
-			is ConfigKey.Domain -> putString(key.key, value as String?)
-			is ConfigKey.ShowSuspiciousContent -> putBoolean(key.key, value as Boolean)
-			is ConfigKey.UserAgent -> putString(key.key, (value as String?)?.sanitizeHeaderValue())
-			is ConfigKey.SplitByTranslations -> putBoolean(key.key, value as Boolean)
-			is ConfigKey.PreferredImageServer -> putString(key.key, value as String? ?: "")
-		}
-	}
-
-	fun subscribe(listener: OnSharedPreferenceChangeListener) {
-		prefs.registerOnSharedPreferenceChangeListener(listener)
-	}
-
-	fun unsubscribe(listener: OnSharedPreferenceChangeListener) {
-		prefs.unregisterOnSharedPreferenceChangeListener(listener)
-	}
-
 	companion object {
-
-		private fun isValidDomain(value: String): Boolean = runCatching {
-			require(value.isNotEmpty())
-			val parts = value.split(':')
-			require(parts.size <= 2)
-			val urlBuilder = HttpUrl.Builder()
-			urlBuilder.host(parts.first())
-			if (parts.size == 2) {
-				urlBuilder.port(parts[1].toInt())
-			}
-		}.isSuccess
 
 		private val SOURCE_FILE = Regex("source_\\d+")
 		private val LN_PLUGIN_FILE = Regex("ln_.+_db")

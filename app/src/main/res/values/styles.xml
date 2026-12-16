@@ -216,12 +216,6 @@
 
 	<style name="Widget.Kotatsu.Chip.Assist" parent="Widget.Material3.Chip.Assist" />
 
-	<style name="Widget.Kotatsu.Chip.Dropdown" parent="Widget.Material3.Chip.Assist">
-		<item name="closeIconVisible">true</item>
-		<item name="closeIcon">@drawable/ic_expand_more</item>
-		<item name="chipIconVisible">true</item>
-	</style>
-
 	<!-- Top bars blend with the window background instead of painting a lighter surface scrim /
 	     lift tint, which read as a jarring grey "overlay" when collapsing on the black theme. -->
 	<style name="Widget.Kotatsu.AppBarLayout" parent="Widget.Material3.AppBarLayout">
@@ -294,29 +288,6 @@
 		<item name="iconTint">?attr/colorTopBarIcon</item>
 	</style>
 
-	<style name="Widget.Kotatsu.ToggleButton" parent="Widget.Material3Expressive.Button.OutlinedButton">
-		<item name="android:checkable">true</item>
-		<item name="android:textAlignment">textStart</item>
-		<item name="iconPadding">16dp</item>
-	</style>
-
-	<style name="Widget.Kotatsu.ToggleButton.Vertical">
-		<item name="android:textAlignment">center</item>
-		<item name="iconPadding">2dp</item>
-		<item name="android:singleLine">false</item>
-		<item name="iconGravity">top</item>
-		<item name="android:paddingTop">12dp</item>
-		<item name="android:paddingBottom">10dp</item>
-		<item name="android:paddingStart">6dp</item>
-		<item name="android:paddingEnd">6dp</item>
-		<item name="android:elegantTextHeight">false</item>
-		<item name="shapeAppearance">?shapeAppearanceCornerMedium</item>
-		<!-- Accent-coloured selection instead of the default light/white fill -->
-		<item name="backgroundTint">@color/sel_toggle_button_bg</item>
-		<item name="android:textColor">@color/sel_toggle_button_fg</item>
-		<item name="iconTint">@color/sel_toggle_button_fg</item>
-	</style>
-
 	<!-- Voice picker dots: selection follows the app accent, like the rest of the reader panels -->
 	<style name="Widget.Kotatsu.TtsVoiceButton" parent="Widget.Material3.Button.OutlinedButton">
 		<item name="backgroundTint">@color/sel_tts_voice_bg</item>
@@ -327,10 +298,6 @@
 		<item name="android:minWidth">0dp</item>
 		<item name="android:paddingStart">0dp</item>
 		<item name="android:paddingEnd">0dp</item>
-	</style>
-
-	<style name="Widget.Kotatsu.MaterialButtonToggleGroup.RectEdges" parent="Widget.Material3Expressive.MaterialButtonToggleGroup">
-		<item name="shapeAppearance">@xml/kotatsu_m3e_button_group_outer_shape</item>
 	</style>
 
 	<style name="Widget.Kotatsu.ReaderFloatingToolbar" parent="Widget.Material3.FloatingToolbar">
@@ -385,19 +352,6 @@
 		<item name="android:paddingEnd">?android:listPreferredItemPaddingEnd</item>
 	</style>
 
-	<style name="Widget.Kotatsu.TwoLinesItemView" parent="">
-		<item name="backgroundFillColor">@color/list_item_background_color</item>
-		<item name="shapeAppearance">?attr/shapeAppearanceCornerLarge</item>
-		<item name="android:insetRight">6dp</item>
-		<item name="android:insetLeft">6dp</item>
-		<item name="android:insetTop">2dp</item>
-		<item name="android:insetBottom">2dp</item>
-		<item name="android:orientation">horizontal</item>
-		<item name="android:textColor">@color/list_item_text_color</item>
-		<item name="titleTextAppearance">?attr/textAppearanceTitleSmall</item>
-		<item name="subtitleTextAppearance">?attr/textAppearanceBodySmall</item>
-	</style>
-
 	<style name="Widget.Kotatsu.ImageView.Cover" parent="Widget.MaterialComponents.ShapeableImageView">
 		<item name="aspectRationHeight">18</item>
 		<item name="aspectRationWidth">13</item>
@@ -415,11 +369,6 @@
 		<item name="android:textColor">@color/kotatsu_onSurface</item>
 		<item name="android:textSize">11sp</item>
 		<item name="android:textStyle">bold</item>
-	</style>
-
-	<style name="ThemeOverlay.Kotatsu.ActionMode" parent="">
-		<item name="colorOnSurface">?attr/colorOnSurfaceVariant</item>
-		<item name="colorControlNormal">?attr/colorOnSurfaceVariant</item>
 	</style>
 
 	<!-- Toolbar treatment. The framework tints a toolbar's navigation ("back/close") and overflow

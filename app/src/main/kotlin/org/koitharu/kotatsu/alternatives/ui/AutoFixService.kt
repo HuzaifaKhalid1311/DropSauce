@@ -84,7 +84,7 @@ class AutoFixService : CoroutineIntentService() {
 						// One notification id per manga — startId is shared by every item in this batch,
 						// so notifying with it would let each result overwrite the previous one.
 						val notificationId = mangaId.toInt()
-						val notification = buildNotification(notificationId, result)
+						val notification = buildNotification(result)
 						notificationManager.notify(TAG, notificationId, notification)
 					}
 				}
@@ -97,7 +97,7 @@ class AutoFixService : CoroutineIntentService() {
 
 	override fun IntentJobContext.onError(error: Throwable) {
 		if (checkNotificationPermission(CHANNEL_ID)) {
-			val notification = runBlocking { buildNotification(startId, Result.failure(error)) }
+			val notification = runBlocking { buildNotification(Result.failure(error)) }
 			notificationManager.notify(TAG, startId, notification)
 		}
 	}
@@ -138,7 +138,7 @@ class AutoFixService : CoroutineIntentService() {
 		)
 	}
 
-	private suspend fun buildNotification(notificationId: Int, result: Result<Pair<Manga, Manga?>>): Notification {
+	private suspend fun buildNotification(result: Result<Pair<Manga, Manga?>>): Notification {
 		val notification = NotificationCompat.Builder(this, CHANNEL_ID)
 			.setPriority(NotificationCompat.PRIORITY_DEFAULT)
 			.setDefaults(0)

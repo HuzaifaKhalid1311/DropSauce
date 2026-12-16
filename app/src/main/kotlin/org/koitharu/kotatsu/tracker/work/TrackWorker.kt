@@ -389,10 +389,6 @@ class TrackWorker @AssistedInject constructor(
 			}
 		}
 
-		fun observeIsRunning(): Flow<Boolean> {
-			return observeWorkState().map { it.isRunning }
-		}
-
 		fun observeWorkState(): Flow<TrackerWorkState> {
 			val query = WorkQuery.Builder.fromTags(listOf(TAG, TAG_ONESHOT)).build()
 			return workManagerProvider.get().getWorkInfosFlow(query)

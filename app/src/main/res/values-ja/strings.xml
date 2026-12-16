@@ -108,7 +108,6 @@
     <string name="open_in_browser">WebViewで開く</string>
     <string name="open_website">Webサイトを開く</string>
     <string name="back_to_top">先頭へ戻る</string>
-    <string name="notifications">通知</string>
     <string name="new_chapters">新着チャプター</string>
     <string name="download">ダウンロード</string>
     <string name="notifications_settings">通知設定</string>
@@ -169,8 +168,6 @@
     <string name="install">インストール</string>
     <string name="uninstall">アンインストール</string>
     <string name="track_sources">更新を確認</string>
-    <string name="enter_password">パスワードを入力</string>
-    <string name="wrong_password">パスワードが正しくありません</string>
     <string name="require_unlock">ロック解除を要求</string>
     <string name="require_unlock_summary">端末の認証またはカスタムPINでアプリをロックします</string>
     <string name="require_unlock_unavailable">この機能を使うには端末の画面ロックを設定してください</string>
@@ -406,7 +403,6 @@
     <string name="status_on_hold">保留中</string>
     <string name="status_dropped">中止</string>
     <string name="disable_all">すべて無効化</string>
-    <string name="report">報告</string>
     <string name="show_reading_indicators">読書進捗インジケーターを表示</string>
     <string name="reading_indicator_disabled">@string/disabled</string>
     <string name="reading_indicator_percent">読了率（例: 60%）</string>
@@ -428,7 +424,6 @@
     <string name="store_index_url">ストアのインデックスURL</string>
     <string name="store_already_added">このストアはすでに追加されています</string>
     <string name="remove_store_warning">このストアから入れた拡張機能は引き続き使えますが、ストアを再度追加または置き換えるまで更新は届きません。</string>
-    <string name="no_extension_updates">インストール済みの拡張機能はすべて最新です。</string>
     <string name="replace_extension_store_title">拡張機能ストアを置き換えますか？</string>
     <string name="replace_extension_store_message">%1$s は現在 %2$s からインストールされています。%3$s のバージョンに置き換えますか？</string>
     <string name="keep_current_store">このまま</string>
@@ -440,13 +435,10 @@
     <string name="no_source">ソースなし</string>
     <string name="no_extension_store_found">ストアが見つかりません</string>
     <string name="no_extension_store_found_summary">編集アイコンをタップして拡張機能ストアを追加してください。</string>
-    <string name="add_repo">ストアを追加</string>
     <string name="show_whole_page">全体を表示</string>
     <string name="split_page_again">ページをもう一度分割</string>
     <string name="add_repo_hint">ストアのインデックスURL</string>
     <string name="add_repo_message">ストアの index.min.json または index.pb のリンクを貼り付けてください</string>
-    <string name="change_repo">ストアURLを変更</string>
-    <string name="remove_repo">ストアを削除</string>
     <string name="no_bookmarks_yet">ブックマークがまだありません</string>
     <string name="no_bookmarks_summary">作品を読んでいる途中にブックマークを追加できます</string>
     <string name="bookmarks_removed">ブックマークを削除しました</string>
@@ -764,8 +756,6 @@
     <string name="content_type_other">その他</string>
     <string name="extension_settings">拡張機能の設定</string>
     <string name="extensions_repo_required">ストアのインデックスURLが必要です</string>
-    <string name="no_repo_detected">ストアのインデックスURLが未設定です</string>
-    <string name="click_edit_icon_add_extension_repo">編集アイコンをタップしてストアのインデックスURLを追加してください</string>
     <string name="extensions_repo_load_error">ストアを読み込めませんでした。URLを確認してもう一度お試しください。</string>
     <string name="extension_install_permission_required_title">アプリのインストールを許可</string>
     <string name="extension_install_permission_required_message">拡張機能をインストールまたは更新するには、このアプリの「不明なアプリのインストール」を許可してください。</string>
@@ -898,15 +888,12 @@
     <string name="day">日</string>
     <string name="three_months">3か月</string>
     <string name="empty_stats_text">選択した期間の統計データがありません</string>
-    <string name="pages_read_s">読んだページ数: %s</string>
-    <string name="stats_activity">アクティビティ</string>
     <string name="stats_top_manga">よく読んだ作品</string>
     <string name="stats_categories_all">すべてのカテゴリー</string>
     <string name="stats_since">%s から</string>
     <string name="stats_chapters_read">読んだチャプター</string>
     <string name="stats_pages_read">読んだページ</string>
     <string name="stats_day_streak">連続日数</string>
-    <string name="stats_longest_streak">最長 %d日</string>
     <string name="stats_daily_average">1日平均</string>
     <string name="stats_active_days">%d日間読書</string>
     <string name="stats_active_days_short">読書日数</string>
@@ -946,7 +933,6 @@
         <item quantity="other">現在位置の%dチャプター前まで保持します</item>
     </plurals>
     <string name="order_oldest">古い順</string>
-    <string name="long_ago_read">ずっと前に読んだ</string>
     <string name="unread">未読</string>
     <string name="unsupported_source">このソースには対応していません</string>
     <string name="source_not_installed">この拡張機能がインストールされていないためカタログを開けません。拡張機能からインストールしてください。</string>
@@ -1070,8 +1056,6 @@
     <string name="unhide">再表示</string>
     <string name="extension_hidden">「探す」から非表示にしました</string>
     <string name="extensions_hidden">「探す」から非表示にしました</string>
-    <string name="plugin_incompatible">非対応のプラグインか内部エラーです。プラグインと DropSauce の両方が最新バージョンか確認してください</string>
-    <string name="plugin_incompatible_with_cause">プラグインエラー: %s\nプラグインと DropSauce の両方が最新バージョンか確認してください</string>
     <string name="connection_ok">正常に接続できました</string>
     <string name="invalid_proxy_configuration">プロキシ設定が無効です</string>
     <string name="show_quick_filters">クイックフィルターを表示</string>
@@ -1134,7 +1118,6 @@
     <string name="error_not_image">無効な形式: 画像ではなく %s が返されました</string>
     <string name="start">開始</string>
     <string name="start_download">ダウンロード開始</string>
-    <string name="save_manga">作品を保存</string>
     <string name="genre">ジャンル</string>
     <string name="download_added">ダウンロードに追加しました</string>
     <string name="more_options">その他のオプション</string>
@@ -1184,7 +1167,6 @@
     <string name="email">メールアドレス</string>
     <string name="captcha_required_message">続行するにはこのソースの CAPTCHA 認証が必要です</string>
     <string name="author">作者</string>
-    <string name="rating">評価</string>
     <string name="missing_extension_source_pattern">未インストールの拡張機能（%s）</string>
     <string name="incognito">シークレット</string>
     <string name="error_connection_reset">接続先ホストにより接続がリセットされました</string>
@@ -1224,12 +1206,6 @@
     <string name="chapter_number">チャプター %s</string>
     <string name="unnamed_chapter">無題のチャプター</string>
     <string name="error_details">エラー詳細</string>
-    <string name="error_disclaimer_manga">ブラウザで開いて、そのソースで公開されているか確認してみてください。</string>
-    <string name="error_disclaimer_captcha_required">ソースを開き、どれか作品を開いて CAPTCHA 認証を完了してください</string>
-    <string name="error_disclaimer_app_outdated">お使いの DropSauce のバージョンが古いようです。最新の修正を受け取るには最新版をインストールしてください。</string>
-    <string name="error_disclaimer_report">開発者へバグ報告を送信すると、問題の調査と修正に役立ちます。</string>
-    <string name="link_to_manga_on_s">%s の作品リンク</string>
-    <string name="link_to_manga_in_app">DropSauce 内の作品リンク</string>
     <string name="clear_browser_data">ブラウザデータを消去</string>
     <string name="clear_browser_data_summary">キャッシュや Cookie などのブラウザデータを消去します。注意：ソースでのログイン状態が無効になる場合があります</string>
     <string name="no_write_permission_to_file">ファイルへの書き込み権限がありません</string>
@@ -1242,8 +1218,6 @@
     <string name="pick_manga_page">作品のページから選ぶ</string>
     <string name="pick_cover_url">画像URLを入力</string>
     <string name="url">URL</string>
-    <string name="pick_custom_file">ファイルから選ぶ</string>
-    <string name="pick_from_gallery">ギャラリーから選ぶ</string>
     <string name="change_cover">表紙を変更</string>
     <string name="change_info">情報を変更</string>
     <string name="cover_source_gallery">ギャラリーから</string>
@@ -1341,13 +1315,10 @@
     <string name="developer_status_skipped">スキップ</string>
     <string name="private_extensions">サンドボックス拡張機能</string>
     <string name="private_extensions_summary">アプリ内の隔離領域に拡張機能をインストールします。システムのインストール権限が不要になり、自動更新され、他アプリからは見えなくなります。</string>
-    <string name="private_extensions_enabled">サンドボックスモード: オン</string>
-    <string name="private_extensions_disabled">サンドボックスモード: オフ</string>
     <string name="private_extensions_migration_title">サンドボックスモードに切り替えますか？</string>
     <string name="private_extensions_migration_message">%1$d個の拡張機能をダウンロードし、サンドボックス拡張機能としてインストールします。拡張機能ストアの設定が必要です。</string>
     <string name="private_extensions_no_repo">サンドボックス拡張機能を入れるには拡張機能ストアを設定してください。</string>
     <string name="private_extension_install_failed">サンドボックス拡張機能のインストールに失敗しました: %1$s</string>
-    <string name="disabled_extensions">無効</string>
     <string name="private_mode_auto_update_note">サンドボックスモードでは自動更新が常に有効です。更新を検出すると確認なしで自動適用されます。</string>
     <string name="sort_unread_count">未読数</string>
     <string name="sort_ascending">%s（昇順）</string>

@@ -14,7 +14,6 @@ import androidx.core.graphics.Insets
 import androidx.core.net.toUri
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
-import coil3.ImageLoader
 import dagger.hilt.android.AndroidEntryPoint
 import okhttp3.Headers
 import org.koitharu.kotatsu.R
@@ -42,9 +41,6 @@ import javax.inject.Inject
 class DownloadsActivity : BaseActivity<ActivityDownloadsBinding>(),
 	DownloadItemListener,
 	ListSelectionController.Callback {
-
-	@Inject
-	lateinit var coil: ImageLoader
 
 	@Inject
 	lateinit var scheduler: DownloadWorker.Scheduler

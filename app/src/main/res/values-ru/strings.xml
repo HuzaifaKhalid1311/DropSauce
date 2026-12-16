@@ -109,7 +109,6 @@
     <string name="open_in_browser">Открыть WebView</string>
     <string name="open_website">Открыть сайт</string>
     <string name="back_to_top">Наверх</string>
-    <string name="notifications">Уведомления</string>
     <string name="new_chapters">Новые главы</string>
     <string name="download">Скачать</string>
     <string name="notifications_settings">Настройки уведомлений</string>
@@ -170,8 +169,6 @@
     <string name="install">Установить</string>
     <string name="uninstall">Удалить</string>
     <string name="track_sources">Следить за обновлениями</string>
-    <string name="enter_password">Введите пароль</string>
-    <string name="wrong_password">Неверный пароль</string>
     <string name="require_unlock">Запрашивать разблокировку</string>
     <string name="require_unlock_summary">Защитить приложение системной блокировкой или своим PIN-кодом</string>
     <string name="require_unlock_unavailable">Чтобы включить эту опцию, задайте блокировку экрана в настройках устройства</string>
@@ -407,7 +404,6 @@
     <string name="status_on_hold">Отложено</string>
     <string name="status_dropped">Заброшено</string>
     <string name="disable_all">Отключить все</string>
-    <string name="report">Сообщить</string>
     <string name="show_reading_indicators">Индикаторы прогресса</string>
     <string name="reading_indicator_disabled">@string/disabled</string>
     <string name="reading_indicator_percent">Процент (напр., 60%)</string>
@@ -429,7 +425,6 @@
     <string name="store_index_url">URL индекса репозитория</string>
     <string name="store_already_added">Этот репозиторий уже добавлен</string>
     <string name="remove_store_warning">Установленные из этого репозитория расширения останутся, но не будут получать обновления, пока вы не добавите его снова или не смените репозиторий.</string>
-    <string name="no_extension_updates">Все расширения актуальны.</string>
     <string name="replace_extension_store_title">Сменить репозиторий?</string>
     <string name="replace_extension_store_message">%1$s сейчас установлено из %2$s. Заменить версией из %3$s?</string>
     <string name="keep_current_store">Оставить текущий</string>
@@ -441,13 +436,10 @@
     <string name="no_source">Нет источника</string>
     <string name="no_extension_store_found">Репозитории не найдены</string>
     <string name="no_extension_store_found_summary">Нажмите на значок карандаша, чтобы добавить репозиторий расширений.</string>
-    <string name="add_repo">Добавить URL репозитория</string>
     <string name="show_whole_page">Показать целиком</string>
     <string name="split_page_again">Разделить снова</string>
     <string name="add_repo_hint">URL индекса репозитория</string>
     <string name="add_repo_message">Вставьте ссылку на index.min.json или index.pb репозитория</string>
-    <string name="change_repo">Изменить URL репозитория</string>
-    <string name="remove_repo">Удалить URL репозитория</string>
     <string name="no_bookmarks_yet">Закладок пока нет</string>
     <string name="no_bookmarks_summary">Закладки можно добавлять прямо во время чтения</string>
     <string name="bookmarks_removed">Закладки удалены</string>
@@ -769,8 +761,6 @@
     <string name="content_type_other">Другое</string>
     <string name="extension_settings">Настройки расширения</string>
     <string name="extensions_repo_required">Нужен URL репозитория</string>
-    <string name="no_repo_detected">URL репозитория не задан</string>
-    <string name="click_edit_icon_add_extension_repo">Нажмите на значок карандаша, чтобы добавить URL репозитория</string>
     <string name="extensions_repo_load_error">Не удалось загрузить индекс репозитория. Проверьте URL и попробуйте снова.</string>
     <string name="extension_install_permission_required_title">Разрешите установку</string>
     <string name="extension_install_permission_required_message">Включите «Установку неизвестных приложений» для этого приложения, чтобы ставить и обновлять расширения.</string>
@@ -906,15 +896,12 @@
     <string name="day">День</string>
     <string name="three_months">Три месяца</string>
     <string name="empty_stats_text">За выбранный период статистики нет</string>
-    <string name="pages_read_s">Прочитано страниц: %s</string>
-    <string name="stats_activity">Активность</string>
     <string name="stats_top_manga">Топ тайтлов</string>
     <string name="stats_categories_all">Все категории</string>
     <string name="stats_since">с %s</string>
     <string name="stats_chapters_read">Прочитано глав</string>
     <string name="stats_pages_read">Прочитано страниц</string>
     <string name="stats_day_streak">Серия дней</string>
-    <string name="stats_longest_streak">Рекорд: %d</string>
     <string name="stats_daily_average">В среднем в день</string>
     <string name="stats_active_days">Активных дней: %d</string>
     <string name="stats_active_days_short">Дней чтения</string>
@@ -957,7 +944,6 @@
         <item quantity="other">Сохранять %d прочитанных глав позади текущей</item>
     </plurals>
     <string name="order_oldest">Самые старые</string>
-    <string name="long_ago_read">Давно прочитанное</string>
     <string name="unread">Непрочитанное</string>
     <string name="unsupported_source">Этот источник не поддерживается</string>
     <string name="source_not_installed">Это расширение не установлено, поэтому его каталог нельзя открыть. Установите его в разделе «Расширения».</string>
@@ -1099,8 +1085,6 @@
     <string name="unhide">Показать</string>
     <string name="extension_hidden">Расширение скрыто из «Обзора»</string>
     <string name="extensions_hidden">Расширения скрыты из «Обзора»</string>
-    <string name="plugin_incompatible">Несовместимый плагин или внутренняя ошибка. Убедитесь, что у вас последние версии плагина и DropSauce</string>
-    <string name="plugin_incompatible_with_cause">Ошибка плагина: %s\nУбедитесь, что у вас последние версии плагина и DropSauce</string>
     <string name="connection_ok">Соединение в порядке</string>
     <string name="invalid_proxy_configuration">Неверные настройки прокси</string>
     <string name="show_quick_filters">Быстрые фильтры</string>
@@ -1163,7 +1147,6 @@
     <string name="error_not_image">Неверный формат: ожидалось изображение, но получено %s</string>
     <string name="start">Начать</string>
     <string name="start_download">Скачать</string>
-    <string name="save_manga">Сохранить тайтл</string>
     <string name="genre">Жанр</string>
     <string name="download_added">Добавлено в загрузки</string>
     <string name="more_options">Ещё параметры</string>
@@ -1217,7 +1200,6 @@
     <string name="email">Email</string>
     <string name="captcha_required_message">Чтобы продолжить, пройдите проверку CAPTCHA</string>
     <string name="author">Автор</string>
-    <string name="rating">Оценка</string>
     <string name="missing_extension_source_pattern">Нет расширения (%s)</string>
     <!-- Button label, should be as short as possible -->
     <string name="incognito">Инкогнито</string>
@@ -1258,12 +1240,6 @@
     <string name="chapter_number">Глава %s</string>
     <string name="unnamed_chapter">Глава без названия</string>
     <string name="error_details">Детали ошибки</string>
-    <string name="error_disclaimer_manga">Попробуйте открыть тайтл в браузере и проверить, доступен ли он в источнике.</string>
-    <string name="error_disclaimer_captcha_required">Откройте источник и любой тайтл в нём, чтобы пройти CAPTCHA</string>
-    <string name="error_disclaimer_app_outdated">Похоже, ваша версия DropSauce устарела. Обновитесь до последней версии, чтобы получить все исправления.</string>
-    <string name="error_disclaimer_report">Вы можете отправить отчёт разработчикам — это поможет нам быстрее разобраться и исправить проблему.</string>
-    <string name="link_to_manga_on_s">Ссылка на %s</string>
-    <string name="link_to_manga_in_app">Открыть в DropSauce</string>
     <string name="clear_browser_data">Очистить данные браузера</string>
     <string name="clear_browser_data_summary">Удаляет кэш и cookies встроенного браузера. Авторизация в источниках может сброситься</string>
     <string name="no_write_permission_to_file">Нет прав на запись файла</string>
@@ -1276,8 +1252,6 @@
     <string name="pick_manga_page">Выбрать страницу манги</string>
     <string name="pick_cover_url">Ввести URL картинки</string>
     <string name="url">URL</string>
-    <string name="pick_custom_file">Выбрать файл</string>
-    <string name="pick_from_gallery">Выбрать из галереи</string>
     <string name="change_cover">Изменить обложку</string>
     <string name="change_info">Изменить данные</string>
     <string name="cover_source_gallery">Из галереи</string>
@@ -1375,13 +1349,10 @@
     <string name="developer_status_skipped">Пропущено</string>
     <string name="private_extensions">Песочница расширений</string>
     <string name="private_extensions_summary">Устанавливать расширения во внутреннюю песочницу приложения. Системные разрешения не нужны, обновления ставятся сами, а другие приложения их не видят.</string>
-    <string name="private_extensions_enabled">Режим песочницы вкл.</string>
-    <string name="private_extensions_disabled">Режим песочницы выкл.</string>
     <string name="private_extensions_migration_title">Перейти в режим песочницы?</string>
     <string name="private_extensions_migration_message">Будет скачано и установлено расширений в песочницу: %1$d. Нужен настроенный репозиторий расширений.</string>
     <string name="private_extensions_no_repo">Добавьте репозиторий расширений, чтобы устанавливать расширения в песочницу.</string>
     <string name="private_extension_install_failed">Не удалось установить расширение в песочницу: %1$s</string>
-    <string name="disabled_extensions">Отключённые</string>
     <string name="private_mode_auto_update_note">В режиме песочницы автообновление всегда включено: расширения обновляются тихо и без запросов сразу после выхода новой версии.</string>
     <string name="sort_unread_count">По числу непрочитанных</string>
     <string name="sort_ascending">%s (по возрастанию)</string>

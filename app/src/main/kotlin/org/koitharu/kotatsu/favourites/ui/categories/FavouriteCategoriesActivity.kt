@@ -12,7 +12,6 @@ import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
-import coil3.ImageLoader
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
@@ -40,9 +39,6 @@ class FavouriteCategoriesActivity :
 	FavouriteCategoriesListListener,
 	View.OnClickListener,
 	ListStateHolderListener {
-
-	@Inject
-	lateinit var coil: ImageLoader
 
 	private val viewModel by viewModels<FavouritesCategoriesViewModel>()
 

@@ -98,18 +98,6 @@ class HistoryRepository @Inject constructor(
 		}
 	}
 
-	fun observeAll(): Flow<List<Manga>> {
-		return db.getHistoryDao().observeAll().mapItems {
-			it.toManga()
-		}
-	}
-
-	fun observeAll(limit: Int): Flow<List<Manga>> {
-		return db.getHistoryDao().observeAll(limit).mapItems {
-			it.toManga()
-		}
-	}
-
 	fun observeAllWithHistory(
 		order: ListSortOrder,
 		filterOptions: Set<ListFilterOption>,

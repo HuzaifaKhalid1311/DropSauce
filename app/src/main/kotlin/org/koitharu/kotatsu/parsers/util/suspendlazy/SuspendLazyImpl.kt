@@ -13,9 +13,6 @@ internal class SuspendLazyImpl<T>(
 	private val mutex: Mutex = Mutex()
 	private var cachedValue: Any? = Uninitialized
 
-	override val isInitialized: Boolean
-		get() = cachedValue !== Uninitialized
-
 	@Suppress("UNCHECKED_CAST")
 	override suspend fun get(): T {
 		// fast way
@@ -36,11 +33,6 @@ internal class SuspendLazyImpl<T>(
 			cachedValue = result
 			result
 		}
-	}
-
-	@Suppress("UNCHECKED_CAST")
-	override fun peek(): T? {
-		return cachedValue?.takeUnless { it === Uninitialized } as T?
 	}
 
 	private object Uninitialized

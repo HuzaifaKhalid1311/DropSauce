@@ -140,9 +140,6 @@ class MihonExtensionLoader @Inject constructor(
 		fun getPrivateExtensionDir(context: Context): File =
 			File(context.filesDir, PRIVATE_EXTENSION_DIR)
 
-		fun isPrivateExtensionInstalled(context: Context, pkgName: String): Boolean =
-			File(getPrivateExtensionDir(context), "$pkgName.$PRIVATE_EXTENSION_EXT").isFile
-
 		fun hasPrivateExtensions(context: Context): Boolean {
 			val dir = getPrivateExtensionDir(context)
 			return dir.listFiles()?.any { it.isFile && it.extension == PRIVATE_EXTENSION_EXT } == true
@@ -411,24 +408,6 @@ class MihonExtensionLoader @Inject constructor(
 				loadExtension(context, pkgInfo, isShared = false)
 			}
 		}.awaitAll()
-	}
-
-	/**
-	 * Load a single Mihon extension by package name.
-	 */
-	suspend fun loadExtension(context: Context, packageName: String): MihonLoadResult? = withContext(Dispatchers.IO) {
-		injektBridge.get().initialize()
-		val pkgManager = context.packageManager
-		val pkgInfo = try {
-			getPackageInfoCompat(pkgManager, packageName, packageFlags)
-		} catch (e: PackageManager.NameNotFoundException) {
-			null
-		} ?: return@withContext null
-
-		if (!isPackageAnExtension(pkgInfo)) {
-			return@withContext null
-		}
-		loadExtension(context, pkgInfo)
 	}
 
 	/**

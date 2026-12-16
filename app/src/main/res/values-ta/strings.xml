@@ -109,7 +109,6 @@
     <string name="open_in_browser">WebView-ல் திற</string>
     <string name="open_website">இணையதளத்தைத் திற</string>
     <string name="back_to_top">மேலே செல்</string>
-    <string name="notifications">அறிவிப்புகள்</string>
     <string name="new_chapters">புதிய அத்தியாயங்கள்</string>
     <string name="download">பதிவிறக்கு</string>
     <string name="notifications_settings">அறிவிப்பு அமைப்புகள்</string>
@@ -170,8 +169,6 @@
     <string name="install">நிறுவு</string>
     <string name="uninstall">நிறுவல் நீக்கு</string>
     <string name="track_sources">புதுப்பிப்புகளைத் தேடு</string>
-    <string name="enter_password">கடவுச்சொல்லை உள்ளிடு</string>
-    <string name="wrong_password">தவறான கடவுச்சொல்</string>
     <string name="require_unlock">பூட்டு தேவை</string>
     <string name="require_unlock_summary">சாதனப் பூட்டு அல்லது தனிப்பயன் PIN மூலம் செயலியைப் பூட்டு</string>
     <string name="require_unlock_unavailable">இதை இயக்க சிஸ்டம் அமைப்புகளில் திரைப் பூட்டை அமைக்கவும்</string>
@@ -407,7 +404,6 @@
     <string name="status_on_hold">நிறுத்திவைப்பு</string>
     <string name="status_dropped">கைவிட்டது</string>
     <string name="disable_all">அனைத்தையும் முடக்கு</string>
-    <string name="report">புகாரளி</string>
     <string name="show_reading_indicators">வாசிப்பு முன்னேற்றக் குறிகளைக் காட்டு</string>
     <string name="reading_indicator_disabled">@string/disabled</string>
     <string name="reading_indicator_percent">வாசித்த சதவீதம் (எ.கா. 60%)</string>
@@ -429,7 +425,6 @@
     <string name="store_index_url">ஸ்டோர் இன்டெக்ஸ் URL</string>
     <string name="store_already_added">இந்த ஸ்டோர் ஏற்கனவே சேர்க்கப்பட்டுள்ளது</string>
     <string name="remove_store_warning">இந்த ஸ்டோரிலிருந்து நிறுவிய நீட்சிகள் தொடர்ந்து இருக்கும், ஆனால் ஸ்டோரை மீண்டும் சேர்க்கும் வரை அல்லது மாற்றும் வரை புதுப்பிப்புகள் வராது.</string>
-    <string name="no_extension_updates">நிறுவிய அனைத்து நீட்சிகளும் புதுப்பித்த நிலையில் உள்ளன.</string>
     <string name="replace_extension_store_title">நீட்சி ஸ்டோரை மாற்றவா?</string>
     <string name="replace_extension_store_message">%1$s தற்போது %2$s இலிருந்து நிறுவப்பட்டுள்ளது. %3$s பதிப்பால் மாற்றவா?</string>
     <string name="keep_current_store">தற்போதையதை வை</string>
@@ -441,13 +436,10 @@
     <string name="no_source">மூலம் இல்லை</string>
     <string name="no_extension_store_found">ஸ்டோர் இல்லை</string>
     <string name="no_extension_store_found_summary">நீட்சி ஸ்டோரைச் சேர்க்க திருத்து ஐகானைத் தட்டவும்.</string>
-    <string name="add_repo">ஸ்டோர் இன்டெக்ஸ் சேர்</string>
     <string name="show_whole_page">முழுப் பக்கத்தைக் காட்டு</string>
     <string name="split_page_again">பக்கத்தை மீண்டும் பிரி</string>
     <string name="add_repo_hint">ஸ்டோர் இன்டெக்ஸ் URL</string>
     <string name="add_repo_message">ஸ்டோரின் index.min.json அல்லது index.pb இணைப்பை ஒட்டவும்</string>
-    <string name="change_repo">ஸ்டோர் இன்டெக்ஸை மாற்று</string>
-    <string name="remove_repo">ஸ்டோர் இன்டெக்ஸை நீக்கு</string>
     <string name="no_bookmarks_yet">புக்மார்க்குகள் இன்னும் இல்லை</string>
     <string name="no_bookmarks_summary">மங்காவைப் படிக்கும்போது புக்மார்க் சேர்க்கலாம்</string>
     <string name="bookmarks_removed">புக்மார்க்குகள் நீக்கப்பட்டன</string>
@@ -767,8 +759,6 @@
     <string name="content_type_other">பிற</string>
     <string name="extension_settings">நீட்சி அமைப்புகள்</string>
     <string name="extensions_repo_required">ஸ்டோர் இன்டெக்ஸ் URL தேவை</string>
-    <string name="no_repo_detected">ஸ்டோர் இன்டெக்ஸ் URL எதுவும் இல்லை</string>
-    <string name="click_edit_icon_add_extension_repo">ஸ்டோர் இன்டெக்ஸ் URL-ஐச் சேர்க்க திருத்து ஐகானைத் தட்டவும்</string>
     <string name="extensions_repo_load_error">ஸ்டோர் இன்டெக்ஸை ஏற்ற முடியவில்லை. URL-ஐச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.</string>
     <string name="extension_install_permission_required_title">செயலி நிறுவல்களை அனுமதி</string>
     <string name="extension_install_permission_required_message">நீட்சிகளை நிறுவ அல்லது புதுப்பிக்க இந்தச் செயலிக்கு \"அறியப்படாத செயலிகளை நிறுவு\" அனுமதியை இயக்கவும்.</string>
@@ -902,15 +892,12 @@
     <string name="day">நாள்</string>
     <string name="three_months">மூன்று மாதங்கள்</string>
     <string name="empty_stats_text">தேர்ந்தெடுத்த காலத்திற்குப் புள்ளிவிவரங்கள் இல்லை</string>
-    <string name="pages_read_s">படித்த பக்கங்கள்: %s</string>
-    <string name="stats_activity">செயல்பாடு</string>
     <string name="stats_top_manga">அதிகம் படித்த மங்கா</string>
     <string name="stats_categories_all">அனைத்துப் பிரிவுகள்</string>
     <string name="stats_since">%s முதல்</string>
     <string name="stats_chapters_read">படித்த அத்தியாயங்கள்</string>
     <string name="stats_pages_read">படித்த பக்கங்கள்</string>
     <string name="stats_day_streak">நாள் தொடர்ச்சி</string>
-    <string name="stats_longest_streak">சிறந்தது %d</string>
     <string name="stats_daily_average">தினசரி சராசரி</string>
     <string name="stats_active_days">%d வாசிப்பு நாட்கள்</string>
     <string name="stats_active_days_short">படித்த நாட்கள்</string>
@@ -951,7 +938,6 @@
         <item quantity="other">உங்கள் வாசிப்பு இடத்திற்குப் பின் %d அத்தியாயங்களை வைத்திருக்கும்</item>
     </plurals>
     <string name="order_oldest">பழையது</string>
-    <string name="long_ago_read">நீண்ட காலம் முன் படித்தது</string>
     <string name="unread">படிக்காதது</string>
     <string name="unsupported_source">இந்த மங்கா மூலம் ஆதரிக்கப்படவில்லை</string>
     <string name="source_not_installed">இந்த நீட்சி நிறுவப்படாததால் இதன் பட்டியலைத் திறக்க முடியாது. இந்த மூலத்தை உலாவ நீட்சிகள் பகுதியிலிருந்து நிறுவவும்.</string>
@@ -1085,8 +1071,6 @@
     <string name="unhide">மறைவு நீக்கு</string>
     <string name="extension_hidden">ஆராய்க பகுதியிலிருந்து நீட்சி மறைக்கப்பட்டது</string>
     <string name="extensions_hidden">ஆராய்க பகுதியிலிருந்து நீட்சிகள் மறைக்கப்பட்டன</string>
-    <string name="plugin_incompatible">பொருந்தாத பிளகின் அல்லது உள் பிழை. பிளகின் மற்றும் DropSauce-ன் சமீபத்திய பதிப்பைப் பயன்படுத்துவதை உறுதிசெய்யுங்கள்</string>
-    <string name="plugin_incompatible_with_cause">பிளகின் பிழை: %s\n பிளகின் மற்றும் DropSauce-ன் சமீபத்திய பதிப்பைப் பயன்படுத்துவதை உறுதிசெய்யுங்கள்</string>
     <string name="connection_ok">இணைப்பு சரியாக உள்ளது</string>
     <string name="invalid_proxy_configuration">தவறான ப்ராக்ஸி அமைப்பு</string>
     <string name="show_quick_filters">விரைவு வடிகட்டிகளைக் காட்டு</string>
@@ -1149,7 +1133,6 @@
     <string name="error_not_image">தவறான வடிவம்: படம் எதிர்பார்க்கப்பட்டது, ஆனால் %s கிடைத்தது</string>
     <string name="start">தொடங்கு</string>
     <string name="start_download">பதிவிறக்கத் தொடங்கு</string>
-    <string name="save_manga">மங்காவைச் சேமி</string>
     <string name="genre">வகை</string>
     <string name="download_added">பதிவிறக்கம் சேர்க்கப்பட்டது</string>
     <string name="more_options">மேலும் விருப்பங்கள்</string>
@@ -1201,7 +1184,6 @@
     <string name="email">மின்னஞ்சல்</string>
     <string name="captcha_required_message">தொடர இந்த மூலத்தில் கேப்ட்சாவைத் தீர்க்க வேண்டும்</string>
     <string name="author">ஆசிரியர்</string>
-    <string name="rating">மதிப்பீடு</string>
     <string name="missing_extension_source_pattern">நீட்சி இல்லை (%s)</string>
     <!-- Button label, should be as short as possible -->
     <string name="incognito">மறைநிலை</string>
@@ -1242,12 +1224,6 @@
     <string name="chapter_number">அத்தியாயம் %s</string>
     <string name="unnamed_chapter">பெயரில்லா அத்தியாயம்</string>
     <string name="error_details">பிழை விவரங்கள்</string>
-    <string name="error_disclaimer_manga">மூலத்தில் மங்கா உள்ளதா என உறுதிசெய்ய இணைய உலாவியில் திறந்து பார்க்கவும்.</string>
-    <string name="error_disclaimer_captcha_required">கேப்ட்சாவைச் சரிபார்க்க மூலத்தைத் திறந்து ஏதேனும் ஒரு மங்காவைத் திறக்கவும்</string>
-    <string name="error_disclaimer_app_outdated">உங்கள் DropSauce பதிப்பு பழையதாக உள்ளது போல் தெரிகிறது. கிடைக்கும் அனைத்துத் திருத்தங்களையும் பெற சமீபத்திய பதிப்பை நிறுவவும்.</string>
-    <string name="error_disclaimer_report">சிக்கலை ஆராய்ந்து சரிசெய்ய எங்களுக்கு உதவ டெவலப்பர்களுக்குப் பிழை அறிக்கை அனுப்பலாம்.</string>
-    <string name="link_to_manga_on_s">%s-ல் மங்காவிற்கான இணைப்பு</string>
-    <string name="link_to_manga_in_app">DropSauce-ல் மங்காவிற்கான இணைப்பு</string>
     <string name="clear_browser_data">உலாவித் தரவை அழி</string>
     <string name="clear_browser_data_summary">கேச் மற்றும் குக்கீகள் போன்ற உலாவித் தரவை அழி. எச்சரிக்கை: மங்கா மூலங்களின் உள்நுழைவு நீங்கலாம்</string>
     <string name="no_write_permission_to_file">கோப்பில் எழுத அனுமதி இல்லை</string>
@@ -1260,8 +1236,6 @@
     <string name="pick_manga_page">மங்கா பக்கத்தைத் தேர்ந்தெடு</string>
     <string name="pick_cover_url">பட URL-ஐ உள்ளிடு</string>
     <string name="url">URL</string>
-    <string name="pick_custom_file">தனிப்பயன் கோப்பைத் தேர்ந்தெடு</string>
-    <string name="pick_from_gallery">கேலரியிலிருந்து தேர்ந்தெடு</string>
     <string name="change_cover">அட்டைப்படத்தை மாற்று</string>
     <string name="change_info">தகவலை மாற்று</string>
     <string name="cover_source_gallery">கேலரியிலிருந்து</string>
@@ -1359,13 +1333,10 @@
     <string name="developer_status_skipped">தவிர்த்தது</string>
     <string name="private_extensions">சாண்ட்பாக்ஸ் நீட்சிகள்</string>
     <string name="private_extensions_summary">செயலியின் சாண்ட்பாக்ஸ் சேமிப்பகத்தில் நீட்சிகளை நிறுவு. சிஸ்டம் நிறுவல் அனுமதி தேவையில்லை, புதுப்பிப்புகள் தானாக நடக்கும், மற்ற செயலிகளுக்குத் தெரியாது.</string>
-    <string name="private_extensions_enabled">சாண்ட்பாக்ஸ் முறை இயக்கத்தில் உள்ளது</string>
-    <string name="private_extensions_disabled">சாண்ட்பாக்ஸ் முறை முடக்கத்தில் உள்ளது</string>
     <string name="private_extensions_migration_title">சாண்ட்பாக்ஸ் முறைக்கு மாறவா?</string>
     <string name="private_extensions_migration_message">இது %1$d நீட்சி(களை)ப் பதிவிறக்கி சாண்ட்பாக்ஸ் நீட்சிகளாக நிறுவும். நீட்சி ஸ்டோர் அமைக்கப்பட்டிருக்க வேண்டும்.</string>
     <string name="private_extensions_no_repo">சாண்ட்பாக்ஸ் நீட்சிகளை நிறுவ ஒரு நீட்சி ஸ்டோரை அமைக்கவும்.</string>
     <string name="private_extension_install_failed">சாண்ட்பாக்ஸ் நீட்சியை நிறுவ முடியவில்லை: %1$s</string>
-    <string name="disabled_extensions">முடக்கப்பட்டது</string>
     <string name="private_mode_auto_update_note">சாண்ட்பாக்ஸ் முறையில் தானியங்கிப் புதுப்பிப்பு எப்போதும் இயக்கத்திலிருக்கும். புதுப்பிப்புகள் கண்டறியப்பட்டவுடன் அனுமதி கேட்காமல் அமைதியாகப் புதுப்பிக்கப்படும்.</string>
     <string name="sort_unread_count">படிக்காத எண்ணிக்கை</string>
     <string name="sort_ascending">%s (ஏறுவரிசை)</string>

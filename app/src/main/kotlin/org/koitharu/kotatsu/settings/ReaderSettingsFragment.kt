@@ -34,12 +34,9 @@ import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.ReaderAnimation
 import org.koitharu.kotatsu.core.prefs.ReaderBackground
 import org.koitharu.kotatsu.core.prefs.ReaderMode
-import org.koitharu.kotatsu.core.ui.util.ActivityRecreationHandle
-import javax.inject.Inject
 import org.koitharu.kotatsu.parsers.util.names
 import org.koitharu.kotatsu.settings.reader.ReaderBarSettingsFragment
 import org.koitharu.kotatsu.settings.compose.ActionSettingsItem
-import org.koitharu.kotatsu.settings.compose.CategoryPalette
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
 import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import org.koitharu.kotatsu.settings.compose.ListSettingsItem
@@ -61,9 +58,6 @@ import org.koitharu.kotatsu.settings.compose.rememberStringSetPref
 
 @AndroidEntryPoint
 class ReaderSettingsFragment : BaseComposeSettingsFragment(R.string.reader_settings) {
-
-	@Inject
-	lateinit var activityRecreationHandle: ActivityRecreationHandle
 
 	override fun onCreateView(
 		inflater: LayoutInflater,
@@ -97,7 +91,6 @@ private fun ReaderScreen(
 	onOpenCategories: () -> Unit,
 ) {
 	val ctx = LocalContext.current
-	val colors = CategoryPalette.forKey("reader")
 
 	// Enum-backed entry/value arrays
 	val readerModeEntries = remember { ctx.resources.getStringArray(R.array.reader_modes).toList() }

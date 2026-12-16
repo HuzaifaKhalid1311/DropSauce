@@ -109,7 +109,6 @@
     <string name="open_in_browser">Buka WebView</string>
     <string name="open_website">Buka laman web</string>
     <string name="back_to_top">Kembali ke atas</string>
-    <string name="notifications">Pemberitahuan</string>
     <string name="new_chapters">Bab baharu</string>
     <string name="download">Muat turun</string>
     <string name="notifications_settings">Tetapan pemberitahuan</string>
@@ -170,8 +169,6 @@
     <string name="install">Pasang</string>
     <string name="uninstall">Nyahpasang</string>
     <string name="track_sources">Cari kemas kini</string>
-    <string name="enter_password">Masukkan kata laluan</string>
-    <string name="wrong_password">Kata laluan salah</string>
     <string name="require_unlock">Perlu buka kunci</string>
     <string name="require_unlock_summary">Kunci apl dengan pengesahan peranti atau PIN tersuai</string>
     <string name="require_unlock_unavailable">Tetapkan kunci skrin dalam tetapan sistem untuk mendayakan pilihan ini</string>
@@ -407,7 +404,6 @@
     <string name="status_on_hold">Ditangguh</string>
     <string name="status_dropped">Digugurkan</string>
     <string name="disable_all">Lumpuhkan semua</string>
-    <string name="report">Lapor</string>
     <string name="show_reading_indicators">Papar penunjuk kemajuan bacaan</string>
     <string name="reading_indicator_disabled">@string/disabled</string>
     <string name="reading_indicator_percent">Peratusan dibaca (cth. 60%)</string>
@@ -429,7 +425,6 @@
     <string name="store_index_url">URL indeks kedai</string>
     <string name="store_already_added">Kedai ini sudah ditambah</string>
     <string name="remove_store_warning">Sambungan yang dipasang daripada kedai ini akan kekal dipasang, tetapi tidak akan menerima kemas kini sehingga anda menambahnya semula atau menggantikan kedainya.</string>
-    <string name="no_extension_updates">Semua sambungan yang dipasang adalah terkini.</string>
     <string name="replace_extension_store_title">Ganti kedai sambungan?</string>
     <string name="replace_extension_store_message">%1$s sedang dipasang daripada %2$s. Gantikannya dengan versi daripada %3$s?</string>
     <string name="keep_current_store">Kekalkan yang sekarang</string>
@@ -441,13 +436,10 @@
     <string name="no_source">Tiada sumber</string>
     <string name="no_extension_store_found">Tiada kedai ditemui</string>
     <string name="no_extension_store_found_summary">Ketik ikon sunting untuk menambah kedai sambungan.</string>
-    <string name="add_repo">Tambah indeks kedai</string>
     <string name="show_whole_page">Papar seluruh halaman</string>
     <string name="split_page_again">Belah halaman semula</string>
     <string name="add_repo_hint">URL indeks kedai</string>
     <string name="add_repo_message">Tampal pautan index.min.json atau index.pb kedai</string>
-    <string name="change_repo">Tukar indeks kedai</string>
-    <string name="remove_repo">Buang indeks kedai</string>
     <string name="no_bookmarks_yet">Tiada penanda buku lagi</string>
     <string name="no_bookmarks_summary">Anda boleh mencipta penanda buku semasa membaca manga</string>
     <string name="bookmarks_removed">Penanda buku dibuang</string>
@@ -766,8 +758,6 @@
     <string name="content_type_other">Lain-lain</string>
     <string name="extension_settings">Tetapan sambungan</string>
     <string name="extensions_repo_required">URL indeks kedai diperlukan</string>
-    <string name="no_repo_detected">Tiada URL indeks kedai dikesan</string>
-    <string name="click_edit_icon_add_extension_repo">Ketik ikon sunting untuk menambah URL indeks kedai</string>
     <string name="extensions_repo_load_error">Gagal memuatkan indeks kedai. Semak URL dan cuba lagi.</string>
     <string name="extension_install_permission_required_title">Benarkan pemasangan apl</string>
     <string name="extension_install_permission_required_message">Dayakan \"Pasang apl tidak diketahui\" untuk apl ini bagi memasang atau mengemas kini sambungan.</string>
@@ -900,15 +890,12 @@
     <string name="day">Hari</string>
     <string name="three_months">Tiga bulan</string>
     <string name="empty_stats_text">Tiada statistik untuk tempoh yang dipilih</string>
-    <string name="pages_read_s">Halaman dibaca: %s</string>
-    <string name="stats_activity">Aktiviti</string>
     <string name="stats_top_manga">Manga teratas</string>
     <string name="stats_categories_all">Semua kategori</string>
     <string name="stats_since">sejak %s</string>
     <string name="stats_chapters_read">Bab dibaca</string>
     <string name="stats_pages_read">Halaman dibaca</string>
     <string name="stats_day_streak">Rentetan hari</string>
-    <string name="stats_longest_streak">Terbaik %d</string>
     <string name="stats_daily_average">Purata harian</string>
     <string name="stats_active_days">%d hari aktif</string>
     <string name="stats_active_days_short">Hari membaca</string>
@@ -948,7 +935,6 @@
         <item quantity="other">Menyimpan %d bab di belakang kedudukan bacaan anda</item>
     </plurals>
     <string name="order_oldest">Terlama</string>
-    <string name="long_ago_read">Lama dahulu dibaca</string>
     <string name="unread">Belum dibaca</string>
     <string name="unsupported_source">Sumber manga ini tidak disokong</string>
     <string name="source_not_installed">Sambungan ini belum dipasang, jadi katalognya tidak boleh dibuka. Pasangnya daripada Sambungan untuk menyemak imbas sumber ini.</string>
@@ -1078,8 +1064,6 @@
     <string name="unhide">Nyahsembunyi</string>
     <string name="extension_hidden">Sambungan disembunyikan daripada Teroka</string>
     <string name="extensions_hidden">Sambungan disembunyikan daripada Teroka</string>
-    <string name="plugin_incompatible">Pemalam tidak serasi atau ralat dalaman. Pastikan anda menggunakan versi terkini pemalam dan DropSauce</string>
-    <string name="plugin_incompatible_with_cause">Ralat pemalam: %s\n Pastikan anda menggunakan versi terkini pemalam dan DropSauce</string>
     <string name="connection_ok">Sambungan OK</string>
     <string name="invalid_proxy_configuration">Konfigurasi proksi tidak sah</string>
     <string name="show_quick_filters">Papar penapis pantas</string>
@@ -1142,7 +1126,6 @@
     <string name="error_not_image">Format tidak sah: menjangkakan imej tetapi menerima %s</string>
     <string name="start">Mula</string>
     <string name="start_download">Mula muat turun</string>
-    <string name="save_manga">Simpan manga</string>
     <string name="genre">Genre</string>
     <string name="download_added">Muat turun ditambah</string>
     <string name="more_options">Pilihan lain</string>
@@ -1193,7 +1176,6 @@
     <string name="email">E-mel</string>
     <string name="captcha_required_message">Sumber ini memerlukan penyelesaian captcha untuk meneruskan</string>
     <string name="author">Pengarang</string>
-    <string name="rating">Penilaian</string>
     <string name="missing_extension_source_pattern">Sambungan tiada (%s)</string>
     <!-- Button label, should be as short as possible -->
     <string name="incognito">Inkognito</string>
@@ -1234,12 +1216,6 @@
     <string name="chapter_number">Bab %s</string>
     <string name="unnamed_chapter">Bab tanpa nama</string>
     <string name="error_details">Butiran ralat</string>
-    <string name="error_disclaimer_manga">Cuba buka manga dalam pelayar web untuk memastikan ia tersedia di sumbernya.</string>
-    <string name="error_disclaimer_captcha_required">Buka sumber dan buka mana-mana manga untuk mengesahkan captcha</string>
-    <string name="error_disclaimer_app_outdated">Versi DropSauce anda nampaknya sudah lapuk. Sila pasang versi terkini untuk mendapatkan semua pembaikan yang tersedia.</string>
-    <string name="error_disclaimer_report">Anda boleh menghantar laporan pepijat kepada pembangun. Ini membantu kami menyiasat dan membaiki isu ini.</string>
-    <string name="link_to_manga_on_s">Pautan ke manga di %s</string>
-    <string name="link_to_manga_in_app">Pautan ke manga dalam DropSauce</string>
     <string name="clear_browser_data">Kosongkan data pelayar</string>
     <string name="clear_browser_data_summary">Kosongkan data pelayar seperti cache dan kuki. Amaran: Pengesahan dalam sumber manga mungkin terbatal</string>
     <string name="no_write_permission_to_file">Tiada kebenaran untuk menulis fail</string>
@@ -1252,8 +1228,6 @@
     <string name="pick_manga_page">Pilih halaman manga</string>
     <string name="pick_cover_url">Masukkan URL imej</string>
     <string name="url">URL</string>
-    <string name="pick_custom_file">Pilih fail tersuai</string>
-    <string name="pick_from_gallery">Pilih daripada galeri</string>
     <string name="change_cover">Tukar kulit</string>
     <string name="change_info">Tukar maklumat</string>
     <string name="cover_source_gallery">Daripada galeri</string>
@@ -1351,13 +1325,10 @@
     <string name="developer_status_skipped">Dilangkau</string>
     <string name="private_extensions">Sambungan kotak pasir</string>
     <string name="private_extensions_summary">Pasang sambungan di dalam storan kotak pasir apl. Tiada kebenaran pemasangan sistem diperlukan, kemas kini adalah automatik dan sambungan tidak kelihatan kepada apl lain.</string>
-    <string name="private_extensions_enabled">Mod kotak pasir hidup</string>
-    <string name="private_extensions_disabled">Mod kotak pasir mati</string>
     <string name="private_extensions_migration_title">Tukar ke mod kotak pasir?</string>
     <string name="private_extensions_migration_message">Ini akan memuat turun dan memasang %1$d sambungan sebagai sambungan kotak pasir. Repositori sambungan yang telah dikonfigurasikan diperlukan.</string>
     <string name="private_extensions_no_repo">Konfigurasikan repositori sambungan untuk memasang sambungan kotak pasir.</string>
     <string name="private_extension_install_failed">Gagal memasang sambungan kotak pasir: %1$s</string>
-    <string name="disabled_extensions">Dilumpuhkan</string>
     <string name="private_mode_auto_update_note">Autokemas kini sentiasa hidup dalam mod kotak pasir. Sambungan dikemas kini secara senyap tanpa gesaan sebaik sahaja kemas kini dikesan.</string>
     <string name="sort_unread_count">Bilangan belum dibaca</string>
     <string name="sort_ascending">%s (menaik)</string>

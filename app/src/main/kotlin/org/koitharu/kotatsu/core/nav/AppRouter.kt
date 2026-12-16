@@ -86,7 +86,6 @@ import org.koitharu.kotatsu.parsers.model.MangaPage
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.model.MangaTag
 import org.koitharu.kotatsu.parsers.model.SortOrder
-import org.koitharu.kotatsu.parsers.util.ellipsize
 import org.koitharu.kotatsu.parsers.util.isNullOrEmpty
 import org.koitharu.kotatsu.parsers.util.mapToArray
 import org.koitharu.kotatsu.reader.ui.colorfilter.ColorFilterConfigActivity
@@ -324,10 +323,6 @@ class AppRouter private constructor(
     }
 
     fun openFavoriteCategoryCreate() = openFavoriteCategoryEdit(FavouritesCategoryEditActivity.NO_ID)
-
-    fun openMangaUpdates() {
-        startActivity(mangaUpdatesIntent(contextOrNull() ?: return))
-    }
 
     fun openTrackerDebug() {
         startActivity(trackerDebugIntent(contextOrNull() ?: return))
@@ -707,15 +702,6 @@ class AppRouter private constructor(
         exception.printStackTraceDebug()
     }.getOrNull()
 
-    private fun shareLink(link: String, title: String) {
-        val context = contextOrNull() ?: return
-        ShareCompat.IntentBuilder(context)
-            .setText(link)
-            .setType(TYPE_TEXT)
-            .setChooserTitle(context.getString(R.string.share_s, title.ellipsize(12)))
-            .startChooser()
-    }
-
     private fun shareFile(file: File) { // TODO directory sharing support
         val context = contextOrNull() ?: return
         val intentBuilder = ShareCompat.IntentBuilder(context)
@@ -747,18 +733,6 @@ class AppRouter private constructor(
             this@AppRouter.getFragmentManager() ?: return,
             javaClass.fragmentTag(),
         )
-    }
-
-    private fun Fragment.findFragmentByTagRecursive(fragmentTag: String): Fragment? {
-        childFragmentManager.findFragmentByTag(fragmentTag)?.let {
-            return it
-        }
-        val parent = parentFragment
-        return if (parent != null) {
-            parent.findFragmentByTagRecursive(fragmentTag)
-        } else {
-            parentFragmentManager.findFragmentByTag(fragmentTag)
-        }
     }
 
 	// Both details UI modes are rendered by the same Compose activity; the chosen style is read
@@ -930,7 +904,6 @@ class AppRouter private constructor(
 
         const val KEY_DATA = "data"
         const val KEY_ENTRIES = "entries"
-        const val KEY_ERROR = "error"
         const val KEY_EXCLUDE = "exclude"
         const val KEY_FILE = "file"
         const val KEY_FILTER = "filter"
@@ -953,7 +926,6 @@ class AppRouter private constructor(
         const val KEY_AUTO_DOWNLOAD = "auto_download"
         const val KEY_TAB = "tab"
         const val KEY_TITLE = "title"
-        const val KEY_URL = "url"
         const val KEY_VERSION = "version"
         const val KEY_USER_AGENT = "user_agent"
         const val KEY_SUCCESS_COOKIE_URL = "success_cookie_url"
@@ -972,7 +944,6 @@ class AppRouter private constructor(
         const val KEY_BULK_PICK = "bulk_pick"
         const val ACTION_SYNC = "${BuildConfig.APPLICATION_ID}.action.MANAGE_SYNC"
 
-        private const val TYPE_TEXT = "text/plain"
         private const val TYPE_CBZ = "application/x-cbz"
 
         private fun Class<out Fragment>.fragmentTag() = name // TODO

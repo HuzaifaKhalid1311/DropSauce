@@ -63,7 +63,6 @@
 	     which Material's 256dp default squeezes until labels truncate. -->
 	<dimen name="side_sheet_width">400dp</dimen>
 	<dimen name="webtoon_pages_gap">24dp</dimen>
-	<dimen name="spinner_height">56dp</dimen>
 	<dimen name="category_covers_height">86dp</dimen>
 
 	<dimen name="card_indicator_size">32dp</dimen>

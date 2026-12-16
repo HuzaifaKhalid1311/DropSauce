@@ -109,7 +109,6 @@
     <string name="open_in_browser">เปิด WebView</string>
     <string name="open_website">เปิดเว็บไซต์</string>
     <string name="back_to_top">กลับด้านบน</string>
-    <string name="notifications">การแจ้งเตือน</string>
     <string name="new_chapters">ตอนใหม่</string>
     <string name="download">ดาวน์โหลด</string>
     <string name="notifications_settings">ตั้งค่าการแจ้งเตือน</string>
@@ -170,8 +169,6 @@
     <string name="install">ติดตั้ง</string>
     <string name="uninstall">ถอนการติดตั้ง</string>
     <string name="track_sources">ค้นหาตอนใหม่</string>
-    <string name="enter_password">ป้อนรหัสผ่าน</string>
-    <string name="wrong_password">รหัสผ่านไม่ถูกต้อง</string>
     <string name="require_unlock">ล็อกแอป</string>
     <string name="require_unlock_summary">ล็อกแอปด้วยระบบยืนยันตัวตนของเครื่องหรือ PIN</string>
     <string name="require_unlock_unavailable">ตั้งค่าการล็อกหน้าจอในตั้งค่าระบบก่อนเปิดใช้งานตัวเลือกนี้</string>
@@ -407,7 +404,6 @@
     <string name="status_on_hold">พักการอ่าน</string>
     <string name="status_dropped">เลิกอ่าน</string>
     <string name="disable_all">ปิดทั้งหมด</string>
-    <string name="report">รายงาน</string>
     <string name="show_reading_indicators">แสดงตัวบอกความคืบหน้าการอ่าน</string>
     <string name="reading_indicator_disabled">@string/disabled</string>
     <string name="reading_indicator_percent">เปอร์เซ็นต์ที่อ่าน (เช่น 60%)</string>
@@ -429,7 +425,6 @@
     <string name="store_index_url">URL ดัชนีร้านค้า</string>
     <string name="store_already_added">เพิ่มร้านค้านี้ไว้แล้ว</string>
     <string name="remove_store_warning">ส่วนขยายที่ติดตั้งจากร้านค้านี้จะยังคงอยู่ แต่จะไม่ได้รับอัปเดตจนกว่าคุณจะเพิ่มร้านค้านี้ใหม่หรือเปลี่ยนร้านค้า</string>
-    <string name="no_extension_updates">ส่วนขยายทั้งหมดเป็นเวอร์ชันล่าสุดแล้ว</string>
     <string name="replace_extension_store_title">แทนที่ร้านค้าส่วนขยายไหม</string>
     <string name="replace_extension_store_message">ตอนนี้ %1$s ติดตั้งจาก %2$s อยู่ ต้องการแทนที่ด้วยเวอร์ชันจาก %3$s ไหม</string>
     <string name="keep_current_store">ใช้ของเดิม</string>
@@ -441,13 +436,10 @@
     <string name="no_source">ไม่มีแหล่งที่มา</string>
     <string name="no_extension_store_found">ไม่พบร้านค้า</string>
     <string name="no_extension_store_found_summary">แตะไอคอนแก้ไขเพื่อเพิ่มร้านค้าส่วนขยาย</string>
-    <string name="add_repo">เพิ่มดัชนีร้านค้า</string>
     <string name="show_whole_page">แสดงทั้งหน้า</string>
     <string name="split_page_again">แบ่งหน้าอีกครั้ง</string>
     <string name="add_repo_hint">URL ดัชนีร้านค้า</string>
     <string name="add_repo_message">วางลิงก์ index.min.json หรือ index.pb ของร้านค้า</string>
-    <string name="change_repo">เปลี่ยนดัชนีร้านค้า</string>
-    <string name="remove_repo">ลบดัชนีร้านค้า</string>
     <string name="no_bookmarks_yet">ยังไม่มีบุ๊กมาร์ก</string>
     <string name="no_bookmarks_summary">สร้างบุ๊กมาร์กได้ขณะอ่าน</string>
     <string name="bookmarks_removed">ลบบุ๊กมาร์กแล้ว</string>
@@ -766,8 +758,6 @@
     <string name="content_type_other">อื่นๆ</string>
     <string name="extension_settings">ตั้งค่าส่วนขยาย</string>
     <string name="extensions_repo_required">ต้องระบุ URL ดัชนีร้านค้า</string>
-    <string name="no_repo_detected">ไม่พบ URL ดัชนีร้านค้า</string>
-    <string name="click_edit_icon_add_extension_repo">แตะไอคอนแก้ไขเพื่อเพิ่ม URL ดัชนีร้านค้า</string>
     <string name="extensions_repo_load_error">โหลดดัชนีร้านค้าไม่สำเร็จ ตรวจสอบ URL แล้วลองอีกครั้ง</string>
     <string name="extension_install_permission_required_title">อนุญาตการติดตั้งแอป</string>
     <string name="extension_install_permission_required_message">เปิดสิทธิ์ \"ติดตั้งแอปที่ไม่รู้จัก\" ให้แอปนี้เพื่อติดตั้งหรืออัปเดตส่วนขยาย</string>
@@ -900,15 +890,12 @@
     <string name="day">วัน</string>
     <string name="three_months">3 เดือน</string>
     <string name="empty_stats_text">ยังไม่มีสถิติในช่วงเวลาที่เลือก</string>
-    <string name="pages_read_s">หน้าที่อ่าน: %s</string>
-    <string name="stats_activity">กิจกรรม</string>
     <string name="stats_top_manga">เรื่องที่อ่านมากสุด</string>
     <string name="stats_categories_all">ทุกหมวดหมู่</string>
     <string name="stats_since">ตั้งแต่ %s</string>
     <string name="stats_chapters_read">ตอนที่อ่าน</string>
     <string name="stats_pages_read">หน้าที่อ่าน</string>
     <string name="stats_day_streak">อ่านต่อเนื่อง</string>
-    <string name="stats_longest_streak">สูงสุด %d</string>
     <string name="stats_daily_average">เฉลี่ยต่อวัน</string>
     <string name="stats_active_days">อ่าน %d วัน</string>
     <string name="stats_active_days_short">วันที่อ่าน</string>
@@ -948,7 +935,6 @@
         <item quantity="other">เก็บตอนก่อนหน้าที่อ่านถึงไว้อีก %d ตอน</item>
     </plurals>
     <string name="order_oldest">เก่าสุด</string>
-    <string name="long_ago_read">อ่านไว้นานแล้ว</string>
     <string name="unread">ยังไม่อ่าน</string>
     <string name="unsupported_source">ไม่รองรับแหล่งที่มานี้</string>
     <string name="source_not_installed">ยังไม่ได้ติดตั้งส่วนขยายนี้ จึงเปิดแคตตาล็อกไม่ได้ ติดตั้งได้ที่หน้าส่วนขยาย</string>
@@ -1078,8 +1064,6 @@
     <string name="unhide">เลิกซ่อน</string>
     <string name="extension_hidden">ซ่อนส่วนขยายจากหน้าสำรวจแล้ว</string>
     <string name="extensions_hidden">ซ่อนส่วนขยายจากหน้าสำรวจแล้ว</string>
-    <string name="plugin_incompatible">ปลั๊กอินไม่เข้ากันหรือเกิดข้อผิดพลาดภายใน โปรดอัปเดตทั้งปลั๊กอินและ DropSauce เป็นเวอร์ชันล่าสุด</string>
-    <string name="plugin_incompatible_with_cause">ข้อผิดพลาดปลั๊กอิน: %s\nโปรดอัปเดตทั้งปลั๊กอินและ DropSauce เป็นเวอร์ชันล่าสุด</string>
     <string name="connection_ok">การเชื่อมต่อปกติ</string>
     <string name="invalid_proxy_configuration">การตั้งค่าพร็อกซีไม่ถูกต้อง</string>
     <string name="show_quick_filters">แสดงตัวกรองด่วน</string>
@@ -1142,7 +1126,6 @@
     <string name="error_not_image">รูปแบบไม่ถูกต้อง: ต้องเป็นไฟล์ภาพแต่ได้รับ %s</string>
     <string name="start">เริ่ม</string>
     <string name="start_download">เริ่มดาวน์โหลด</string>
-    <string name="save_manga">บันทึกเรื่อง</string>
     <string name="genre">แนว</string>
     <string name="download_added">เพิ่มลงคิวดาวน์โหลดแล้ว</string>
     <string name="more_options">ตัวเลือกเพิ่มเติม</string>
@@ -1193,7 +1176,6 @@
     <string name="email">อีเมล</string>
     <string name="captcha_required_message">แหล่งที่มานี้ต้องยืนยัน CAPTCHA ก่อนใช้งานต่อ</string>
     <string name="author">ผู้แต่ง</string>
-    <string name="rating">คะแนน</string>
     <string name="missing_extension_source_pattern">ขาดส่วนขยาย (%s)</string>
     <!-- Button label, should be as short as possible -->
     <string name="incognito">ไม่ระบุตัวตน</string>
@@ -1234,12 +1216,6 @@
     <string name="chapter_number">ตอนที่ %s</string>
     <string name="unnamed_chapter">ตอนไม่มีชื่อ</string>
     <string name="error_details">รายละเอียดข้อผิดพลาด</string>
-    <string name="error_disclaimer_manga">ลองเปิดเรื่องนี้ในเว็บเบราว์เซอร์เพื่อเช็กว่ายังเข้าอ่านบนแหล่งที่มาได้หรือไม่</string>
-    <string name="error_disclaimer_captcha_required">เปิดแหล่งที่มาแล้วเข้าเรื่องใดก็ได้เพื่อยืนยัน CAPTCHA</string>
-    <string name="error_disclaimer_app_outdated">ดูเหมือน DropSauce ที่ใช้อยู่จะเก่าไปแล้ว โปรดติดตั้งเวอร์ชันล่าสุดเพื่อรับการแก้ไขทั้งหมด</string>
-    <string name="error_disclaimer_report">ส่งรายงานบั๊กให้ผู้พัฒนาเพื่อช่วยตรวจสอบและแก้ไขปัญหาได้</string>
-    <string name="link_to_manga_on_s">ลิงก์ไปยังเรื่องนี้บน %s</string>
-    <string name="link_to_manga_in_app">ลิงก์ไปยังเรื่องนี้ใน DropSauce</string>
     <string name="clear_browser_data">ล้างข้อมูลเบราว์เซอร์</string>
     <string name="clear_browser_data_summary">ล้างแคชและคุกกี้ของเบราว์เซอร์ คำเตือน: การเข้าสู่ระบบในแหล่งที่มาต่างๆ อาจหลุด</string>
     <string name="no_write_permission_to_file">ไม่มีสิทธิ์เขียนไฟล์</string>
@@ -1252,8 +1228,6 @@
     <string name="pick_manga_page">เลือกหน้าจากมังงะ</string>
     <string name="pick_cover_url">ป้อน URL รูปภาพ</string>
     <string name="url">URL</string>
-    <string name="pick_custom_file">เลือกไฟล์จากเครื่อง</string>
-    <string name="pick_from_gallery">เลือกจากแกลเลอรี</string>
     <string name="change_cover">เปลี่ยนปก</string>
     <string name="change_info">แก้ไขข้อมูล</string>
     <string name="cover_source_gallery">จากแกลเลอรี</string>
@@ -1351,13 +1325,10 @@
     <string name="developer_status_skipped">ข้าม</string>
     <string name="private_extensions">ส่วนขยายแบบแซนด์บ็อกซ์</string>
     <string name="private_extensions_summary">ติดตั้งส่วนขยายไว้ในพื้นที่แยกของแอปเอง ไม่ต้องขอสิทธิ์ติดตั้งของระบบ อัปเดตอัตโนมัติ และแอปอื่นมองไม่เห็น</string>
-    <string name="private_extensions_enabled">โหมดแซนด์บ็อกซ์เปิดอยู่</string>
-    <string name="private_extensions_disabled">โหมดแซนด์บ็อกซ์ปิดอยู่</string>
     <string name="private_extensions_migration_title">สลับไปโหมดแซนด์บ็อกซ์ไหม</string>
     <string name="private_extensions_migration_message">ระบบจะดาวน์โหลดและติดตั้ง %1$d ส่วนขยายเป็นแบบแซนด์บ็อกซ์ จำเป็นต้องตั้งค่าร้านค้าส่วนขยายไว้ก่อน</string>
     <string name="private_extensions_no_repo">ตั้งค่าร้านค้าส่วนขยายก่อนเพื่อติดตั้งส่วนขยายแบบแซนด์บ็อกซ์</string>
     <string name="private_extension_install_failed">ติดตั้งส่วนขยายแบบแซนด์บ็อกซ์ไม่สำเร็จ: %1$s</string>
-    <string name="disabled_extensions">ปิดใช้งานอยู่</string>
     <string name="private_mode_auto_update_note">โหมดแซนด์บ็อกซ์จะเปิดอัปเดตอัตโนมัติเสมอ ส่วนขยายจะอัปเดตเงียบๆ ทันทีที่พบเวอร์ชันใหม่โดยไม่ต้องกดยืนยัน</string>
     <string name="sort_unread_count">จำนวนตอนที่ยังไม่อ่าน</string>
     <string name="sort_ascending">%s (น้อยไปมาก)</string>

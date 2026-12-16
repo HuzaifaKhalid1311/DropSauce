@@ -108,7 +108,6 @@
     <string name="open_in_browser">فتح في WebView</string>
     <string name="open_website">فتح الموقع</string>
     <string name="back_to_top">العودة للأعلى</string>
-    <string name="notifications">الإشعارات</string>
     <string name="new_chapters">فصول جديدة</string>
     <string name="download">تنزيل</string>
     <string name="notifications_settings">إعدادات الإشعارات</string>
@@ -169,8 +168,6 @@
     <string name="install">تثبيت</string>
     <string name="uninstall">إلغاء التثبيت</string>
     <string name="track_sources">البحث عن التحديثات</string>
-    <string name="enter_password">أدخل كلمة المرور</string>
-    <string name="wrong_password">كلمة المرور خاطئة</string>
     <string name="require_unlock">طلب القفل عند الفتح</string>
     <string name="require_unlock_summary">قفل التطبيق بقفل الجهاز أو رمز PIN مخصص</string>
     <string name="require_unlock_unavailable">عيّن قفل شاشة من إعدادات النظام لتفعيل هذا الخيار</string>
@@ -406,7 +403,6 @@
     <string name="status_on_hold">متوقف مؤقتًا</string>
     <string name="status_dropped">متروك</string>
     <string name="disable_all">تعطيل الكل</string>
-    <string name="report">إبلاغ</string>
     <string name="show_reading_indicators">عرض مؤشرات تقدم القراءة</string>
     <string name="reading_indicator_disabled">@string/disabled</string>
     <string name="reading_indicator_percent">النسبة المئوية (مثل 60%)</string>
@@ -428,7 +424,6 @@
     <string name="store_index_url">رابط فهرس المتجر</string>
     <string name="store_already_added">هذا المتجر مضاف بالفعل</string>
     <string name="remove_store_warning">ستبقى الإضافات المثبتة من هذا المتجر كما هي، لكنها لن تتلقى تحديثات حتى تعيد إضافته أو تستبدله.</string>
-    <string name="no_extension_updates">جميع الإضافات المثبتة محدَّثة.</string>
     <string name="replace_extension_store_title">استبدال متجر الإضافة؟</string>
     <string name="replace_extension_store_message">الإضافة %1$s مثبتة حاليًا من %2$s. هل تريد استبدالها بالنسخة من %3$s؟</string>
     <string name="keep_current_store">الإبقاء على الحالي</string>
@@ -440,13 +435,10 @@
     <string name="no_source">بلا مصدر</string>
     <string name="no_extension_store_found">لا يوجد متجر</string>
     <string name="no_extension_store_found_summary">انقر على أيقونة التعديل لإضافة متجر إضافات.</string>
-    <string name="add_repo">إضافة فهرس متجر</string>
     <string name="show_whole_page">عرض الصفحة كاملة</string>
     <string name="split_page_again">إعادة تقسيم الصفحة</string>
     <string name="add_repo_hint">رابط فهرس المتجر</string>
     <string name="add_repo_message">الصق رابط index.min.json أو index.pb الخاص بالمتجر</string>
-    <string name="change_repo">تغيير فهرس المتجر</string>
-    <string name="remove_repo">إزالة فهرس المتجر</string>
     <string name="no_bookmarks_yet">لا توجد إشارات مرجعية بعد</string>
     <string name="no_bookmarks_summary">يمكنك إضافة إشارة مرجعية أثناء قراءة المانجا</string>
     <string name="bookmarks_removed">تمت إزالة الإشارات المرجعية</string>
@@ -769,8 +761,6 @@
     <string name="content_type_other">أخرى</string>
     <string name="extension_settings">إعدادات الإضافة</string>
     <string name="extensions_repo_required">يلزم إدخال رابط فهرس المتجر</string>
-    <string name="no_repo_detected">لم يُعثر على رابط فهرس متجر</string>
-    <string name="click_edit_icon_add_extension_repo">انقر على أيقونة التعديل لإضافة رابط فهرس متجر</string>
     <string name="extensions_repo_load_error">فشل تحميل فهرس المتجر. تحقق من الرابط وأعد المحاولة.</string>
     <string name="extension_install_permission_required_title">السماح بتثبيت التطبيقات</string>
     <string name="extension_install_permission_required_message">فعّل خيار «تثبيت التطبيقات غير المعروفة» لهذا التطبيق لتتمكن من تثبيت الإضافات أو تحديثها.</string>
@@ -908,15 +898,12 @@
     <string name="day">يوم</string>
     <string name="three_months">ثلاثة أشهر</string>
     <string name="empty_stats_text">لا توجد إحصائيات للفترة المحددة</string>
-    <string name="pages_read_s">الصفحات المقروءة: %s</string>
-    <string name="stats_activity">النشاط</string>
     <string name="stats_top_manga">الأكثر قراءة</string>
     <string name="stats_categories_all">كل الفئات</string>
     <string name="stats_since">منذ %s</string>
     <string name="stats_chapters_read">الفصول المقروءة</string>
     <string name="stats_pages_read">الصفحات المقروءة</string>
     <string name="stats_day_streak">سلسلة الأيام</string>
-    <string name="stats_longest_streak">الأفضل %d</string>
     <string name="stats_daily_average">المعدل اليومي</string>
     <string name="stats_active_days">%d يومًا نشطًا</string>
     <string name="stats_active_days_short">أيام القراءة</string>
@@ -961,7 +948,6 @@
         <item quantity="other">الاحتفاظ بـ %d فصل قبل موضع قراءتك</item>
     </plurals>
     <string name="order_oldest">الأقدم</string>
-    <string name="long_ago_read">قُرئت منذ مدة طويلة</string>
     <string name="unread">غير مقروءة</string>
     <string name="unsupported_source">مصدر المانجا هذا غير مدعوم</string>
     <string name="source_not_installed">هذه الإضافة غير مثبّتة، لذا لا يمكن فتح كتالوجها. ثبّتها من قسم الإضافات لتصفح هذا المصدر.</string>
@@ -1105,8 +1091,6 @@
     <string name="unhide">إظهار</string>
     <string name="extension_hidden">تم إخفاء الإضافة من الاستكشاف</string>
     <string name="extensions_hidden">تم إخفاء الإضافات من الاستكشاف</string>
-    <string name="plugin_incompatible">ملحق غير متوافق أو خطأ داخلي. تأكد من استخدام أحدث إصدار من الملحق وDropSauce</string>
-    <string name="plugin_incompatible_with_cause">خطأ في الملحق: %s\nتأكد من استخدام أحدث إصدار من الملحق وDropSauce</string>
     <string name="connection_ok">الاتصال سليم</string>
     <string name="invalid_proxy_configuration">إعدادات الوكيل غير صالحة</string>
     <string name="show_quick_filters">عرض الفلاتر السريعة</string>
@@ -1169,7 +1153,6 @@
     <string name="error_not_image">صيغة غير صالحة: المتوقع صورة، لكن ورد %s</string>
     <string name="start">بدء</string>
     <string name="start_download">بدء التنزيل</string>
-    <string name="save_manga">حفظ المانجا</string>
     <string name="genre">التصنيف</string>
     <string name="download_added">تمت إضافة التنزيل</string>
     <string name="more_options">المزيد من الخيارات</string>
@@ -1224,7 +1207,6 @@
     <string name="email">البريد الإلكتروني</string>
     <string name="captcha_required_message">يتطلب هذا المصدر حل اختبار التحقق للمتابعة</string>
     <string name="author">المؤلف</string>
-    <string name="rating">التقييم</string>
     <string name="missing_extension_source_pattern">إضافة مفقودة (%s)</string>
     <string name="incognito">خفي</string>
     <string name="error_connection_reset">تم قطع الاتصال من الخادم البعيد</string>
@@ -1264,12 +1246,6 @@
     <string name="chapter_number">الفصل %s</string>
     <string name="unnamed_chapter">فصل بلا اسم</string>
     <string name="error_details">تفاصيل الخطأ</string>
-    <string name="error_disclaimer_manga">جرّب فتح المانجا في متصفح الويب للتأكد من توفرها في مصدرها.</string>
-    <string name="error_disclaimer_captcha_required">افتح المصدر وافتح أي مانجا للتحقق من CAPTCHA</string>
-    <string name="error_disclaimer_app_outdated">يبدو أن إصدار DropSauce لديك قديم. يرجى تثبيت أحدث إصدار للحصول على جميع الإصلاحات.</string>
-    <string name="error_disclaimer_report">يمكنك إرسال تقرير خطأ للمطورين لمساعدتنا في تتبع المشكلة وإصلاحها.</string>
-    <string name="link_to_manga_on_s">رابط المانجا على %s</string>
-    <string name="link_to_manga_in_app">رابط المانجا في DropSauce</string>
     <string name="clear_browser_data">مسح بيانات المتصفح</string>
     <string name="clear_browser_data_summary">مسح بيانات المتصفح مثل الذاكرة المؤقتة وملفات الارتباط. تحذير: قد يُلغى تسجيل دخولك في المصادر</string>
     <string name="no_write_permission_to_file">لا توجد صلاحية للكتابة على الملف</string>
@@ -1282,8 +1258,6 @@
     <string name="pick_manga_page">اختيار صفحة من المانجا</string>
     <string name="pick_cover_url">إدخال رابط صورة</string>
     <string name="url">الرابط</string>
-    <string name="pick_custom_file">اختيار ملف مخصص</string>
-    <string name="pick_from_gallery">اختيار من المعرض</string>
     <string name="change_cover">تغيير الغلاف</string>
     <string name="change_info">تعديل المعلومات</string>
     <string name="cover_source_gallery">من المعرض</string>
@@ -1381,13 +1355,10 @@
     <string name="developer_status_skipped">تم التخطّي</string>
     <string name="private_extensions">إضافات الوضع المعزول</string>
     <string name="private_extensions_summary">تثبيت الإضافات داخل التخزين المعزول للتطبيق دون حاجة لأذونات تثبيت النظام، مع تحديثات تلقائية وإخفائها عن التطبيقات الأخرى.</string>
-    <string name="private_extensions_enabled">الوضع المعزول مفعّل</string>
-    <string name="private_extensions_disabled">الوضع المعزول معطّل</string>
     <string name="private_extensions_migration_title">التبديل إلى الوضع المعزول؟</string>
     <string name="private_extensions_migration_message">سيتم تنزيل وتثبيت %1$d إضافة في الوضع المعزول. يلزم إعداد متجر إضافات مسبقًا.</string>
     <string name="private_extensions_no_repo">أضف متجر إضافات لتثبيت الإضافات المعزولة.</string>
     <string name="private_extension_install_failed">فشل تثبيت الإضافة المعزولة: %1$s</string>
-    <string name="disabled_extensions">معطّلة</string>
     <string name="private_mode_auto_update_note">التحديث التلقائي مفعّل دائمًا في الوضع المعزول، وتُحدَّث الإضافات بصمت دون نوافذ تأكيد فور توفر التحديثات.</string>
     <string name="sort_unread_count">عدد غير المقروءة</string>
     <string name="sort_ascending">%s (تصاعدي)</string>

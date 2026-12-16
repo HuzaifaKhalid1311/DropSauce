@@ -34,11 +34,3 @@ fun File.toZipUri(entryPath: Path?): Uri =
 	toZipUri(entryPath?.toString()?.removePrefix(Path.DIRECTORY_SEPARATOR).orEmpty())
 
 fun String.toUriOrNull() = if (isEmpty()) null else this.toUri()
-
-fun File.toUri(fragment: String?): Uri = toUri().run {
-	if (fragment != null) {
-		buildUpon().fragment(fragment).build()
-	} else {
-		this
-	}
-}

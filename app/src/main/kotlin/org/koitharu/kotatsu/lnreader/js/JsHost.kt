@@ -138,9 +138,6 @@ class JsHost @Inject constructor(
 		eval("__host.uninstall(${JSONObject.quote(pluginId)});''")
 	}
 
-	suspend fun isInstalled(pluginId: String): Boolean =
-		eval("''+__host.isInstalled(${JSONObject.quote(pluginId)})") == "true"
-
 	/** `resolveUrl` is sync in the plugin contract, so it needs no round trip through [pending]. */
 	suspend fun resolveUrl(pluginId: String, path: String, isNovel: Boolean): String =
 		eval("__host.resolveUrl(${JSONObject.quote(pluginId)},${JSONObject.quote(path)},$isNovel)")
