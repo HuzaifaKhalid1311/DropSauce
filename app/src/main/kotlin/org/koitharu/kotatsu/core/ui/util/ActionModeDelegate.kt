@@ -1,22 +1,35 @@
 package org.koitharu.kotatsu.core.ui.util
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.graphics.drawable.ColorDrawable
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.Gravity
+import android.view.Menu
+import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.view.Window
+import android.view.animation.PathInterpolator
+import android.widget.FrameLayout
 import android.widget.ImageView
+import android.widget.TextView
 import androidx.appcompat.view.ActionMode
 import androidx.appcompat.widget.ActionBarContextView
+import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.widget.TextViewCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.util.ext.getThemeColor
 import org.koitharu.kotatsu.core.util.ext.getThemeDimensionPixelOffset
+import org.koitharu.kotatsu.core.util.ext.isAnimationsEnabled
+import com.google.android.material.R as materialR
 
 @SuppressLint("RestrictedApi") // intentional access to AppCompat's ActionBarContextView for edge-to-edge handling
 class ActionModeDelegate(
@@ -207,12 +220,50 @@ class ActionModeDelegate(
 		// Wrap the close "X" in a tonal circle to match the back buttons in the rest of the app.
 		findViewById<ImageView?>(androidx.appcompat.R.id.action_mode_close_button)
 			?.applyTonalIconButtonStyle()
+		// Style the selection count in the header font and roll it up/down as the number changes.
+		applyRollingActionModeTitle(reset = installLayoutHooks)
 		// Group the selection actions into the same tonal pill used by the regular top bars.
 		if (installLayoutHooks) {
 			applyTonalActionMenuStyle()
 		} else {
 			applyTonalActionMenuStyleNow()
 		}
+	}
+
+	private fun ActionBarContextView.applyRollingActionModeTitle(reset: Boolean) {
+		val titleView = findViewById<TextView?>(androidx.appcompat.R.id.action_bar_title) ?: return
+		val existing = getTag(R.id.tag_action_mode_title_holder) as? ActionModeRollingTitle
+		if (existing != null) {
+			if (titleView.visibility != View.GONE) {
+				titleView.visibility = View.GONE
+			}
+			if (reset) {
+				existing.reset(titleView.text)
+			} else {
+				existing.setText(titleView.text, animate = true)
+			}
+			return
+		}
+		val parent = titleView.parent as? ViewGroup ?: return
+		val holder = ActionModeRollingTitle(context)
+		val index = parent.indexOfChild(titleView)
+		parent.addView(
+			holder.view,
+			index,
+			ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT),
+		)
+		titleView.visibility = View.GONE
+		setTag(R.id.tag_action_mode_title_holder, holder)
+		holder.reset(titleView.text)
+		titleView.addTextChangedListener(
+			object : TextWatcher {
+				override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+				override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+				override fun afterTextChanged(s: Editable?) {
+					holder.setText(s, animate = true)
+				}
+			},
+		)
 	}
 
 	private fun clearActionModePreDraw() {
@@ -233,6 +284,111 @@ class ActionModeDelegate(
 
 	private companion object {
 		private const val ACTION_MODE_EXIT_CLEANUP_DELAY_MS = 500L
+		private const val ROLL_IN_MS = 200L
+		private const val ROLL_OUT_MS = 150L
+		private val ROLL_INTERPOLATOR = PathInterpolator(0.05f, 0.7f, 0.1f, 1f)
+	}
+
+	/**
+	 * Replaces the contextual selection bar's plain title with a clipped two-layer view using the
+	 * header font (`gflex_topbar`) that rolls vertically up/down whenever the selected count changes.
+	 */
+	private class ActionModeRollingTitle(context: Context) {
+		private val first = createTitleTextView(context)
+		private val second = createTitleTextView(context).apply {
+			alpha = 0f
+			visibility = View.INVISIBLE
+		}
+		private var active: TextView = first
+		private var standby: TextView = second
+		private var currentText: String = ""
+		private var hasShownInitial = false
+
+		val view: FrameLayout = FrameLayout(context).apply {
+			clipChildren = true
+			clipToPadding = true
+			addView(first)
+			addView(second)
+		}
+
+		fun reset(text: CharSequence?) {
+			hasShownInitial = false
+			setText(text, animate = false)
+		}
+
+		fun setText(text: CharSequence?, animate: Boolean) {
+			val next = text?.toString().orEmpty()
+			if (next == currentText && hasShownInitial) return
+			val prev = currentText
+			currentText = next
+			val prevNum = prev.toIntOrNull()
+			val nextNum = next.toIntOrNull()
+			val shouldAnimate = animate &&
+				hasShownInitial &&
+				prevNum != null &&
+				nextNum != null &&
+				prevNum != nextNum &&
+				view.context.isAnimationsEnabled
+			hasShownInitial = next.isNotEmpty()
+			active.animate().cancel()
+			standby.animate().cancel()
+			if (!shouldAnimate) {
+				active.text = next
+				active.translationY = 0f
+				active.alpha = 1f
+				active.visibility = View.VISIBLE
+				standby.alpha = 0f
+				standby.translationY = 0f
+				standby.visibility = View.INVISIBLE
+				return
+			}
+			val up = nextNum > prevNum
+			val travel = maxOf(view.height, active.lineHeight).toFloat()
+			val outgoing = active
+			val incoming = standby
+			active = incoming
+			standby = outgoing
+
+			outgoing.translationY = 0f
+			outgoing.alpha = 1f
+			outgoing.visibility = View.VISIBLE
+			outgoing.animate()
+				.translationY(if (up) -travel else travel)
+				.alpha(0f)
+				.setDuration(ROLL_OUT_MS)
+				.setInterpolator(ROLL_INTERPOLATOR)
+				.withEndAction {
+					outgoing.visibility = View.INVISIBLE
+					outgoing.translationY = 0f
+				}
+				.start()
+
+			incoming.text = next
+			incoming.translationY = if (up) travel else -travel
+			incoming.alpha = 0f
+			incoming.visibility = View.VISIBLE
+			incoming.animate()
+				.translationY(0f)
+				.alpha(1f)
+				.setDuration(ROLL_IN_MS)
+				.setInterpolator(ROLL_INTERPOLATOR)
+				.start()
+		}
+
+		private fun createTitleTextView(context: Context): TextView = TextView(context).apply {
+			TextViewCompat.setTextAppearance(this, R.style.TextAppearance_Kotatsu_CollapsedTitle)
+			ResourcesCompat.getFont(context, R.font.gflex_topbar)?.let { typeface = it }
+			setTextColor(context.getThemeColor(materialR.attr.colorOnSurface))
+			fontFeatureSettings = "tnum"
+			includeFontPadding = false
+			maxLines = 1
+			gravity = Gravity.START or Gravity.CENTER_VERTICAL
+			layoutParams = FrameLayout.LayoutParams(
+				ViewGroup.LayoutParams.WRAP_CONTENT,
+				ViewGroup.LayoutParams.WRAP_CONTENT,
+				Gravity.START or Gravity.CENTER_VERTICAL,
+			)
+		}
 	}
 
 	private inner class ListenerLifecycleObserver(
@@ -242,6 +398,33 @@ class ActionModeDelegate(
 		override fun onDestroy(owner: LifecycleOwner) {
 			super.onDestroy(owner)
 			removeListener(listener)
+		}
+	}
+}
+
+/**
+ * Selection action bars only show a count on the left, leaving room for up to [maxSlots] tonal
+ * icon segments on the right (all [maxSlots] directly when everything fits, or `maxSlots - 1`
+ * icons plus the 3-dot overflow button when extra items or submenus exist).
+ */
+internal fun Menu.applySelectionActionLimit(maxSlots: Int = 5) {
+	val visible = ArrayList<MenuItem>(size())
+	for (i in 0 until size()) {
+		val item = getItem(i)
+		if (item.isVisible) {
+			visible += item
+		}
+	}
+	// Items with submenus must stay in overflow so they open in ExpressiveMenu rather than AppCompat's popup.
+	val needsOverflow = visible.size > maxSlots || visible.any { it.hasSubMenu() }
+	val actionLimit = if (needsOverflow) (maxSlots - 1).coerceAtLeast(0) else maxSlots
+	var shown = 0
+	for (item in visible) {
+		if (!item.hasSubMenu() && shown < actionLimit) {
+			item.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+			shown++
+		} else {
+			item.setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
 		}
 	}
 }

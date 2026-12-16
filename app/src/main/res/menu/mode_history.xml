@@ -4,15 +4,9 @@
 	xmlns:app="http://schemas.android.com/apk/res-auto">
 
 	<item
-		android:id="@+id/action_share"
-		android:icon="@drawable/ic_share"
-		android:title="@string/share"
-		app:showAsAction="ifRoom" />
-
-	<item
-		android:id="@+id/action_remove"
-		android:icon="@drawable/ic_delete"
-		android:title="@string/remove"
+		android:id="@+id/action_favourite"
+		android:icon="@drawable/ic_heart_outline"
+		android:title="@string/add_to_favourites"
 		app:showAsAction="ifRoom" />
 
 	<item
@@ -22,21 +16,15 @@
 		app:showAsAction="ifRoom" />
 
 	<item
-		android:id="@+id/action_favourite"
-		android:icon="@drawable/ic_heart_outline"
-		android:title="@string/add_to_favourites"
+		android:id="@+id/action_remove"
+		android:icon="@drawable/ic_delete"
+		android:title="@string/remove"
 		app:showAsAction="ifRoom" />
 
 	<item
-		android:id="@+id/action_fix"
-		android:icon="@drawable/ic_auto_fix"
-		android:title="@string/fix"
-		app:showAsAction="ifRoom" />
-
-	<item
-		android:id="@+id/action_edit_override"
-		android:icon="@drawable/ic_edit"
-		android:title="@string/edit"
+		android:id="@+id/action_share"
+		android:icon="@drawable/ic_share"
+		android:title="@string/share"
 		app:showAsAction="ifRoom" />
 
 	<!-- never: an action-bar button would open appcompat's own sub-menu popup, not the app's menu -->
@@ -56,5 +44,17 @@
 				android:title="@string/unread" />
 		</menu>
 	</item>
+
+	<item
+		android:id="@+id/action_fix"
+		android:icon="@drawable/ic_auto_fix"
+		android:title="@string/fix"
+		app:showAsAction="ifRoom" />
+
+	<item
+		android:id="@+id/action_edit_override"
+		android:icon="@drawable/ic_edit"
+		android:title="@string/edit"
+		app:showAsAction="ifRoom" />
 
 </menu>

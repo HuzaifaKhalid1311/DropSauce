@@ -108,6 +108,7 @@ import java.util.WeakHashMap
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import com.google.android.material.chip.Chip
 import com.google.android.material.R as materialR
 
 // Items marked with setMenuOption(): their trailing icon (0 for none). Only touched on the main thread.
@@ -228,6 +229,7 @@ fun showExpressiveMenu(
 				loadEntries = { toEntries(menu, items, forceShowIcon) },
 				backIcon = backIcon,
 				anchor = bounds,
+				preferBelow = anchor is Chip,
 				safeArea = safeArea?.let { Rect(it.left, it.top, it.right, it.bottom) } ?: Rect(),
 				colors = colors,
 				// The menu is closed on dismiss instead, so tapping outside notifies its owner too, like before.
@@ -309,6 +311,7 @@ private fun ExpressiveMenuOverlay(
 	loadEntries: () -> List<MenuEntry>,
 	backIcon: Painter,
 	anchor: Rect,
+	preferBelow: Boolean,
 	safeArea: Rect,
 	colors: MenuColors,
 	onItemClick: (MenuItem) -> Unit,
@@ -423,26 +426,45 @@ private fun ExpressiveMenuOverlay(
 			val top = safeArea.top + margin
 			val right = constraints.maxWidth - safeArea.right - margin
 			val bottom = constraints.maxHeight - safeArea.bottom - margin
-			val card = measurables.single().measure(
-				Constraints(maxWidth = max(right - left, 0), maxHeight = max(bottom - top, 0)),
-			)
-			// The card's corner sits on the anchor's matching corner, so it covers the button it grows from.
+			val maxWidth = max(right - left, 0)
+			val fullHeight = max(bottom - top, 0)
+			val smallAnchorPx = SmallAnchor.toPx()
+			val isButton = !preferBelow && anchor.width() <= smallAnchorPx && anchor.height() <= smallAnchorPx
+			// Chips and wide single-row triggers open as a dropdown right below (or above) the anchor.
+			val isDropdownAnchor = preferBelow || (!isButton && anchor.height() <= smallAnchorPx)
+			val dropdownGap = if (isDropdownAnchor) 4.dp.roundToPx() else 0
+			val downTop = if (isDropdownAnchor) anchor.bottom + dropdownGap else anchor.top
+			val upBottom = if (isDropdownAnchor) anchor.top - dropdownGap else anchor.bottom
+			val spaceBelow = max(bottom - downTop, 0)
+			val spaceAbove = max(upBottom - top, 0)
+			val rowCount = rows.size + if (page.opener != null) 1 else 0
+			val dividerCount = (if (page.opener != null) 1 else 0) + rows.count { it.hasDividerAbove }
+			val naturalHeight = rowCount * ItemHeight.roundToPx() +
+				dividerCount * 9.dp.roundToPx() +
+				CardPadding.roundToPx() * 2
 			val placed = geometry
 			val alignEnd = placed?.alignEnd ?: (anchor.centerX() > constraints.maxWidth / 2)
+			val down = placed?.growsDown ?: (naturalHeight <= spaceBelow || spaceBelow >= spaceAbove)
+			// Bound the card's height to the chosen side so long scrollable menus (e.g. languages)
+			// stay anchored to their trigger instead of expanding full-screen and clamping to the top.
+			val sideSpace = if (down) spaceBelow else spaceAbove
+			val minReadable = min(ItemHeight.roundToPx() * 3, fullHeight)
+			val maxCardHeight = sideSpace.coerceIn(minReadable, fullHeight)
+			val card = measurables.single().measure(
+				Constraints(maxWidth = maxWidth, maxHeight = maxCardHeight),
+			)
 			val x = (if (alignEnd) anchor.right - card.width else anchor.left)
 				.coerceIn(left, max(right - card.width, left))
-			val down = placed?.growsDown ?: (anchor.top + card.height <= bottom || bottom - anchor.top >= anchor.bottom - top)
-			val y = (if (down) anchor.top else anchor.bottom - card.height)
+			val y = (if (down) downTop else upBottom - card.height)
 				.coerceIn(top, max(bottom - card.height, top))
 			val cardSize = Size(card.width.toFloat(), card.height.toFloat())
 			if (placed?.cardSize != cardSize) {
-				val isButton = anchor.width() <= SmallAnchor.toPx() && anchor.height() <= SmallAnchor.toPx()
 				val radius = if (isButton) {
 					(min(anchor.width(), anchor.height()) / 2f).coerceIn(12.dp.toPx(), CardCorner.toPx())
 				} else {
 					20.dp.toPx()
 				}
-				// A button blooms from its own centre; a long-pressed row or chip from the card's nearest corner.
+				// A button blooms from its own centre; a chip/row blooms from the corner nearest the anchor.
 				val originX = if (isButton) anchor.exactCenterX() - x else if (alignEnd) card.width - radius else radius
 				val originY = if (isButton) anchor.exactCenterY() - y else if (down) radius else card.height - radius
 				geometry = MenuGeometry(

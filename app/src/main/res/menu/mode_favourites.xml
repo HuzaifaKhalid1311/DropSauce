@@ -4,6 +4,12 @@
 	xmlns:app="http://schemas.android.com/apk/res-auto">
 
 	<item
+		android:id="@+id/action_favourite"
+		android:icon="@drawable/ic_heart"
+		android:title="@string/categories"
+		app:showAsAction="ifRoom" />
+
+	<item
 		android:id="@+id/action_pin"
 		android:icon="@drawable/ic_pin"
 		android:title="@string/pin"
@@ -16,39 +22,21 @@
 		app:showAsAction="ifRoom" />
 
 	<item
-		android:id="@+id/action_share"
-		android:icon="@drawable/ic_share"
-		android:title="@string/share"
-		app:showAsAction="never" />
-
-	<item
 		android:id="@+id/action_remove"
 		android:icon="@drawable/ic_delete"
 		android:title="@string/remove"
 		app:showAsAction="ifRoom" />
 
 	<item
+		android:id="@+id/action_select_all"
+		android:icon="@drawable/ic_select_group"
+		android:title="@android:string/selectAll"
+		app:showAsAction="ifRoom" />
+
+	<item
 		android:id="@+id/action_save"
 		android:icon="@drawable/ic_save"
 		android:title="@string/save"
-		app:showAsAction="ifRoom" />
-
-	<item
-		android:id="@+id/action_fix"
-		android:icon="@drawable/ic_auto_fix"
-		android:title="@string/fix"
-		app:showAsAction="ifRoom" />
-
-	<item
-		android:id="@+id/action_favourite"
-		android:icon="@drawable/ic_heart"
-		android:title="@string/categories"
-		app:showAsAction="ifRoom" />
-
-	<item
-		android:id="@+id/action_edit_override"
-		android:icon="@drawable/ic_edit"
-		android:title="@string/edit"
 		app:showAsAction="ifRoom" />
 
 	<!-- never: an action-bar button would open appcompat's own sub-menu popup, not the app's menu -->
@@ -70,9 +58,21 @@
 	</item>
 
 	<item
-		android:id="@+id/action_select_all"
-		android:icon="@drawable/ic_select_group"
-		android:title="@android:string/selectAll"
+		android:id="@+id/action_fix"
+		android:icon="@drawable/ic_auto_fix"
+		android:title="@string/fix"
 		app:showAsAction="ifRoom" />
+
+	<item
+		android:id="@+id/action_edit_override"
+		android:icon="@drawable/ic_edit"
+		android:title="@string/edit"
+		app:showAsAction="ifRoom" />
+
+	<item
+		android:id="@+id/action_share"
+		android:icon="@drawable/ic_share"
+		android:title="@string/share"
+		app:showAsAction="never" />
 
 </menu>

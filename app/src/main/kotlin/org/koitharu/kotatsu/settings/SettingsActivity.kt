@@ -173,7 +173,24 @@ class SettingsActivity :
 				add(R.id.container_search, SettingsSearchFragment::class.java, null)
 			}
 		}
-		viewBinding.containerSearch.isVisible = isEnabled
+		val searchContainer = viewBinding.containerSearch
+		searchContainer.animate().cancel()
+		if (isEnabled) {
+			if (!searchContainer.isVisible) {
+				searchContainer.alpha = 0f
+				searchContainer.isVisible = true
+			}
+			searchContainer.animate().alpha(1f).setDuration(220L).start()
+		} else if (searchContainer.isVisible) {
+			searchContainer.animate()
+				.alpha(0f)
+				.setDuration(180L)
+				.withEndAction {
+					searchContainer.isVisible = false
+					searchContainer.alpha = 1f
+				}
+				.start()
+		}
 		if (!isEnabled) {
 			invalidateOptionsMenu()
 		}

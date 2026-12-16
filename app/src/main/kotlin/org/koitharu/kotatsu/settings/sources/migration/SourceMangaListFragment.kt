@@ -59,6 +59,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
+import org.koitharu.kotatsu.core.ui.util.applySelectionActionLimit
 import org.koitharu.kotatsu.core.ui.util.RoundedTopShape
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
@@ -157,6 +158,7 @@ class SourceMangaListFragment : BaseComposeSettingsFragment(0) {
 			menu.findItem(ACTION_SELECT_RANGE)?.isVisible =
 				selectedIndices.size >= 2 &&
 					selectedIndices.last() - selectedIndices.first() + 1 > selectedIndices.size
+			menu.applySelectionActionLimit()
 			return true
 		}
 

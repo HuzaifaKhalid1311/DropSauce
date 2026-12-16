@@ -3,7 +3,6 @@ package org.koitharu.kotatsu.favourites.ui.list
 import android.graphics.Rect as AndroidRect
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -79,7 +78,6 @@ import coil3.request.ImageRequest
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.prefs.ListMode
 import org.koitharu.kotatsu.core.ui.compose.MovingContainerComposeHost
-import org.koitharu.kotatsu.core.ui.compose.RollingNumber
 import org.koitharu.kotatsu.core.ui.compose.rememberCoordinatorBarScrollConnection
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ComposeFastScroller
 import org.koitharu.kotatsu.core.ui.util.RoundedTopShape
@@ -389,15 +387,8 @@ fun FavouritesPageContent(
 
 			if (hasPinned) {
 				item(key = "pinned_header", span = { GridItemSpan(maxLineSpan) }, contentType = "pinned_header") {
-					val selectedPinnedCount = if (isSelecting) {
-						state.pinnedItems.count { it.id in selectedIds }
-					} else {
-						0
-					}
 					val previews = remember(state.pinnedItems) { state.pinnedItems.take(4) }
 					PinnedSectionHeader(
-						count = state.pinnedItems.size,
-						selectedCount = selectedPinnedCount,
 						isCollapsed = state.isPinnedCollapsed,
 						previews = previews,
 						imageLoader = imageLoader,
@@ -554,8 +545,6 @@ private val PinnedBouncySpring = spring<Float>(
 
 @Composable
 private fun PinnedSectionHeader(
-	count: Int,
-	selectedCount: Int,
 	isCollapsed: Boolean,
 	previews: List<MangaListModel>,
 	imageLoader: ImageLoader,
@@ -622,7 +611,6 @@ private fun PinnedSectionHeader(
 				maxLines = 1,
 				overflow = TextOverflow.Ellipsis,
 			)
-			PinnedCountBadge(count = count, selectedCount = selectedCount)
 		}
 
 		AnimatedVisibility(
@@ -637,45 +625,6 @@ private fun PinnedSectionHeader(
 
 		Box(modifier = Modifier.size(34.dp), contentAlignment = Alignment.Center) {
 			PinnedChevron(isCollapsed = isCollapsed)
-		}
-	}
-}
-
-@Composable
-private fun PinnedCountBadge(count: Int, selectedCount: Int) {
-	val colors = MaterialTheme.colorScheme
-	val isActive = selectedCount > 0
-	val container by animateColorAsState(
-		targetValue = if (isActive) colors.primary else colors.secondaryContainer,
-		label = "pinnedCountBg",
-	)
-	val content by animateColorAsState(
-		targetValue = if (isActive) colors.onPrimary else colors.onSecondaryContainer,
-		label = "pinnedCountText",
-	)
-	val style = MaterialTheme.typography.labelMedium
-	Row(
-		modifier = Modifier
-			.clip(CircleShape)
-			.background(container)
-			.animateContentSize(spring(Spring.DampingRatioNoBouncy, Spring.StiffnessMedium))
-			.padding(horizontal = 8.dp, vertical = 2.dp),
-		verticalAlignment = Alignment.CenterVertically,
-	) {
-		RollingNumber(
-			value = if (isActive) selectedCount else count,
-			style = style,
-			fontWeight = FontWeight.SemiBold,
-			color = content,
-		)
-		if (isActive) {
-			Text(
-				text = "/$count",
-				style = style,
-				fontWeight = FontWeight.SemiBold,
-				color = content,
-				maxLines = 1,
-			)
 		}
 	}
 }

@@ -70,14 +70,14 @@ class PagesViewModel @Inject constructor(
 		if (loadingJob?.isActive == true || loadingPrevJob?.isActive == true) {
 			return
 		}
-		loadingPrevJob = loadPrevNextChapter(isNext = false)
+		loadingPrevJob = loadAdjacentChapter(loadDown = false)
 	}
 
 	fun loadNextChapter() {
 		if (loadingJob?.isActive == true || loadingNextJob?.isActive == true) {
 			return
 		}
-		loadingNextJob = loadPrevNextChapter(isNext = true)
+		loadingNextJob = loadAdjacentChapter(loadDown = true)
 	}
 
 	fun savePages(
@@ -103,51 +103,63 @@ class PagesViewModel @Inject constructor(
 		chaptersLoader.init(state.details)
 		val initialChapterId = state.readerState?.chapterId?.takeIf {
 			chaptersLoader.peekChapter(it) != null
-		} ?: state.details.allChapters.firstOrNull()?.id ?: return
+		} ?: (if (state.isReversed) state.details.allChapters.lastOrNull() else state.details.allChapters.firstOrNull())?.id
+			?: return
 		if (!chaptersLoader.hasPages(initialChapterId)) {
 			var hasPages = chaptersLoader.loadSingleChapter(initialChapterId)
+			val fallbackNext = !state.isReversed
 			while (!hasPages) {
-				if (chaptersLoader.loadPrevNextChapter(state.details, initialChapterId, isNext = true)) {
+				if (chaptersLoader.loadPrevNextChapter(state.details, initialChapterId, isNext = fallbackNext)) {
 					hasPages = chaptersLoader.snapshot().isNotEmpty()
 				} else {
 					break
 				}
 			}
 		}
-		updateList(state.readerState)
+		updateList(state)
 	}
 
-	private fun loadPrevNextChapter(isNext: Boolean): Job = launchJob(Dispatchers.Default) {
-		val indicator = if (isNext) isLoadingDown else isLoadingUp
+	private fun loadAdjacentChapter(loadDown: Boolean): Job = launchJob(Dispatchers.Default) {
+		val indicator = if (loadDown) isLoadingDown else isLoadingUp
 		indicator.value = true
 		try {
 			val currentState = state.firstNotNull()
+			val isNext = loadDown != currentState.isReversed
 			val currentId = (if (isNext) chaptersLoader.last() else chaptersLoader.first()).chapterId
 			if (chaptersLoader.loadPrevNextChapter(currentState.details, currentId, isNext)) {
-				updateList(currentState.readerState)
+				updateList(currentState)
 			}
 		} finally {
 			indicator.value = false
 		}
 	}
 
-	private fun updateList(readerState: ReaderState?) {
+	private fun updateList(currentState: State) {
 		val snapshot = chaptersLoader.snapshot()
-		val pages = buildList(snapshot.size + chaptersLoader.size + 2) {
-			var previousChapterId = 0L
-			for (page in snapshot) {
-				if (page.chapterId != previousChapterId) {
-					chaptersLoader.peekChapter(page.chapterId)?.let {
-						add(ListHeader(it))
-					}
-					previousChapterId = page.chapterId
+		val readerState = currentState.readerState
+		val groups = ArrayList<Pair<Long, MutableList<ReaderPage>>>()
+		for (page in snapshot) {
+			val lastGroup = groups.lastOrNull()
+			if (lastGroup != null && lastGroup.first == page.chapterId) {
+				lastGroup.second.add(page)
+			} else {
+				groups.add(page.chapterId to arrayListOf(page))
+			}
+		}
+		val orderedGroups = if (currentState.isReversed) groups.asReversed() else groups
+		val pages = buildList(snapshot.size + orderedGroups.size + 2) {
+			for ((chapterId, chapterPages) in orderedGroups) {
+				chaptersLoader.peekChapter(chapterId)?.let {
+					add(ListHeader(it))
 				}
-				this += PageThumbnail(
-					isCurrent = readerState?.let {
-						page.chapterId == it.chapterId && page.index == it.page
-					} == true,
-					page = page,
-				)
+				for (page in chapterPages) {
+					this += PageThumbnail(
+						isCurrent = readerState?.let {
+							page.chapterId == it.chapterId && page.index == it.page
+						} == true,
+						page = page,
+					)
+				}
 			}
 		}
 		thumbnails.value = pages
@@ -156,6 +168,7 @@ class PagesViewModel @Inject constructor(
 	data class State(
 		val details: MangaDetails,
 		val readerState: ReaderState?,
-		val branch: String?
+		val branch: String?,
+		val isReversed: Boolean = false,
 	)
 }

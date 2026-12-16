@@ -22,12 +22,6 @@
 		app:showAsAction="ifRoom" />
 
 	<item
-		android:id="@+id/action_browser"
-		android:icon="@drawable/ic_open_external"
-		android:title="@string/open_in_browser"
-		app:showAsAction="ifRoom" />
-
-	<item
 		android:id="@+id/action_select_range"
 		android:icon="@drawable/ic_select_range"
 		android:title="@string/select_range"
@@ -37,6 +31,12 @@
 		android:id="@+id/action_select_all"
 		android:icon="?actionModeSelectAllDrawable"
 		android:title="@android:string/selectAll"
+		app:showAsAction="ifRoom" />
+
+	<item
+		android:id="@+id/action_browser"
+		android:icon="@drawable/ic_open_external"
+		android:title="@string/open_in_browser"
 		app:showAsAction="ifRoom" />
 
 </menu>

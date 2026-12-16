@@ -91,9 +91,10 @@ class PagesFragment :
 			parentViewModel.mangaDetails,
 			parentViewModel.readingState,
 			parentViewModel.selectedBranch,
-		) { details, readingState, branch ->
+			parentViewModel.isChaptersReversed,
+		) { details, readingState, branch, isReversed ->
 			if (details != null && (details.isLoaded || details.chapters.isNotEmpty())) {
-				PagesViewModel.State(details.filterChapters(branch), readingState, branch)
+				PagesViewModel.State(details.filterChapters(branch), readingState, branch, isReversed)
 			} else {
 				null
 			}

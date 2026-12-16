@@ -477,13 +477,28 @@ class ReaderActivity :
         when (v.id) {
             // One floating button for both: in active TTS mode it toggles tap-to-pick position.
             R.id.button_timer_fab -> when {
-                tts.isAttached -> setTtsPillPickMode(!isTtsPillPickMode)
-                isTtsFab() -> onTextToSpeechClick()
+                tts.isAttached -> {
+                    v.hapticFeedback(HapticEffect.BUBBLE_POP)
+                    setTtsPillPickMode(!isTtsPillPickMode)
+                }
+                isTtsFab() -> {
+                    v.hapticFeedback(HapticEffect.BUBBLE_POP)
+                    onTextToSpeechClick()
+                }
                 else -> onScrollTimerClick(isLongClick = false)
             }
-            R.id.button_tts_play -> tts.toggle()
-            R.id.button_tts_previous -> tts.skip(-1)
-            R.id.button_tts_next -> tts.skip(1)
+            R.id.button_tts_play -> {
+                v.hapticFeedback(HapticEffect.BUBBLE_POP)
+                tts.toggle()
+            }
+            R.id.button_tts_previous -> {
+                v.hapticFeedback(HapticEffect.BUBBLE_POP)
+                tts.skip(-1)
+            }
+            R.id.button_tts_next -> {
+                v.hapticFeedback(HapticEffect.BUBBLE_POP)
+                tts.skip(1)
+            }
         }
     }
 

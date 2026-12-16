@@ -11,12 +11,14 @@ import android.graphics.drawable.RippleDrawable
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.PathInterpolator
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.view.menu.MenuBuilder
 import androidx.appcompat.widget.ActionMenuView
 import androidx.appcompat.widget.LinearLayoutCompat
+import androidx.appcompat.widget.SearchView
 import androidx.appcompat.widget.Toolbar
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.children
@@ -24,6 +26,7 @@ import androidx.core.view.doOnPreDraw
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.menu.showExpressiveMenu
 import org.koitharu.kotatsu.core.util.ext.getThemeColor
+import org.koitharu.kotatsu.core.util.ext.isAnimationsEnabled
 import com.google.android.material.R as materialR
 import kotlin.math.roundToInt
 
@@ -135,10 +138,85 @@ fun ViewGroup.applyTonalActionMenuStyle() {
 		setTag(R.id.tag_tonal_action_menu, true)
 		addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
 			(view as? ViewGroup)?.applyTonalActionMenuStyleNow()
+			(view as? Toolbar)?.animateInlineSearchTransitionIfNeeded()
 		}
 	}
 	applyTonalActionMenuStyleNow()
 	doOnPreDraw { applyTonalActionMenuStyleNow() }
+}
+
+private val INLINE_SEARCH_INTERPOLATOR = PathInterpolator(0.2f, 0f, 0f, 1f)
+private const val INLINE_SEARCH_ENTER_MS = 280L
+private const val INLINE_SEARCH_EXIT_MS = 220L
+private const val INLINE_SEARCH_SLIDE_DP = 36f
+
+/**
+ * Adds a fast slide + fade whenever an inline [SearchView] expands or collapses inside a [Toolbar],
+ * without altering the search view's appearance.
+ */
+private fun Toolbar.animateInlineSearchTransitionIfNeeded() {
+	val expanded = hasExpandedActionView()
+	val previous = getTag(R.id.tag_toolbar_search_expanded) as? Boolean
+	if (previous == expanded) return
+	setTag(R.id.tag_toolbar_search_expanded, expanded)
+	if (previous == null || !context.isAnimationsEnabled) return
+	val dir = if (layoutDirection == View.LAYOUT_DIRECTION_RTL) -1f else 1f
+	val slidePx = resources.displayMetrics.density * INLINE_SEARCH_SLIDE_DP
+	if (expanded) {
+		val searchView = children.firstOrNull { it is SearchView } ?: return
+		searchView.animate().cancel()
+		searchView.alpha = 0f
+		searchView.translationX = slidePx * dir
+		searchView.animate()
+			.alpha(1f)
+			.translationX(0f)
+			.setDuration(INLINE_SEARCH_ENTER_MS)
+			.setInterpolator(INLINE_SEARCH_INTERPOLATOR)
+			.start()
+		// Toolbars without a permanent nav button (e.g. chapters sheet) gain a collapse button on expand.
+		if (navigationIcon == null) {
+			findNavigationButton()?.let { btn ->
+				btn.animate().cancel()
+				btn.alpha = 0f
+				btn.scaleX = 0.85f
+				btn.scaleY = 0.85f
+				btn.animate()
+					.alpha(1f)
+					.scaleX(1f)
+					.scaleY(1f)
+					.setDuration(INLINE_SEARCH_ENTER_MS)
+					.setInterpolator(INLINE_SEARCH_INTERPOLATOR)
+					.start()
+			}
+		}
+	} else {
+		findActionMenuView()?.let { menuView ->
+			menuView.animate().cancel()
+			menuView.alpha = 0f
+			menuView.translationX = -slidePx * 0.4f * dir
+			menuView.animate()
+				.alpha(1f)
+				.translationX(0f)
+				.setDuration(INLINE_SEARCH_EXIT_MS)
+				.setInterpolator(INLINE_SEARCH_INTERPOLATOR)
+				.start()
+		}
+		// Custom content inside the toolbar (e.g. tabs in the chapters sheet) returns when search closes.
+		children.filter {
+			it.visibility == View.VISIBLE &&
+				it !is ActionMenuView &&
+				it !is ImageButton &&
+				it.javaClass != View::class.java
+		}.forEach { content ->
+			content.animate().cancel()
+			content.alpha = 0f
+			content.animate()
+				.alpha(1f)
+				.setDuration(INLINE_SEARCH_EXIT_MS)
+				.setInterpolator(INLINE_SEARCH_INTERPOLATOR)
+				.start()
+		}
+	}
 }
 
 internal fun ViewGroup.applyTonalActionMenuStyleNow() {

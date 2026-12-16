@@ -8,6 +8,9 @@
 
 ### Improved
 - Global search lists failed extensions at the end once searching finishes
+- Selection bar shows up to five action icons instead of three
+- Reversing chapters also reverses the Pages tab
+- Cleaner favourites tabs, pinned header and Explore switcher without count badges
 - Scrollbars only move when dragged instead of jumping on edge taps
 - Eye health reminders include quick rest tips at the bottom
 

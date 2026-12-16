@@ -56,6 +56,9 @@ enum class HapticEffect {
 	/** A firm thud for a long-press that arms something bigger than a menu (back button's go-home). */
 	HEAVY_PRESS,
 
+	/** A gentle, playful bubble-pop feel (soft quick swell into a light crisp pop) for floating reader pills. */
+	BUBBLE_POP,
+
 	/** A continuous gesture begins — drag / slider touch-down, pull-to-refresh arming. */
 	GESTURE_START,
 
@@ -105,6 +108,8 @@ private fun HapticEffect.toConstant(): Int = when (this) {
 
 	HapticEffect.LONG_PRESS, HapticEffect.HEAVY_PRESS -> HapticFeedbackConstants.LONG_PRESS
 
+	HapticEffect.BUBBLE_POP -> HapticFeedbackConstants.CLOCK_TICK
+
 	HapticEffect.GESTURE_START -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
 		HapticFeedbackConstants.GESTURE_START
 	} else {
@@ -136,6 +141,9 @@ fun View.hapticFeedback(effect: HapticEffect) {
 		return
 	}
 	if (effect == HapticEffect.HEAVY_PRESS && context.playHeavyPressHaptic()) {
+		return
+	}
+	if (effect == HapticEffect.BUBBLE_POP && context.playBubblePopHaptic()) {
 		return
 	}
 	performHapticFeedback(effect.toConstant(), HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING)
@@ -176,6 +184,36 @@ private fun Context.playHeavyPressHaptic(): Boolean {
 	}
 	vibrator.vibrate(
 		VibrationEffect.startComposition().addPrimitive(primitive, 1f).compose(),
+		VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH),
+	)
+	return true
+}
+
+/**
+ * A gentle, rounded single-tap pop for floating reader pills: uses `PRIMITIVE_LOW_TICK` (a single
+ * soft, hollow tap with no buzz or multi-pulse vibration tail), falling back to a single light
+ * `PRIMITIVE_TICK`. Plays with [VibrationAttributes.USAGE_TOUCH] so touch-haptics settings apply.
+ */
+private fun Context.playBubblePopHaptic(): Boolean {
+	if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+		return false
+	}
+	val vibrator = getSystemService(VibratorManager::class.java)?.defaultVibrator ?: return false
+	val effect = when {
+		vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_LOW_TICK) ->
+			VibrationEffect.startComposition()
+				.addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.85f)
+				.compose()
+
+		vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_TICK) ->
+			VibrationEffect.startComposition()
+				.addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.65f)
+				.compose()
+
+		else -> return false
+	}
+	vibrator.vibrate(
+		effect,
 		VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH),
 	)
 	return true

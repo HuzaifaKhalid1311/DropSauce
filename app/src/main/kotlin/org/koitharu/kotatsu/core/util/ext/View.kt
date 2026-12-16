@@ -36,6 +36,7 @@ import com.google.android.material.slider.Slider
 import com.google.android.material.tabs.TabLayout
 import kotlin.math.roundToInt
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.ui.widgets.FitTitleCollapsingToolbarLayout
 import com.google.android.material.R as materialR
 
 /**
@@ -82,18 +83,26 @@ fun TextView.bindExpandedSearchTitle(
 	title: CharSequence?,
 	expanded: Boolean,
 ) {
+	// FitTitleCollapsingToolbarLayout keeps drawing its own expanded title while search is open,
+	// so it never needs a stand-in TextView and never shifts by even a subpixel.
+	if (ctl is FitTitleCollapsingToolbarLayout) {
+		isVisible = false
+		ctl.invalidate()
+		return
+	}
 	if (expanded) {
 		typeface = ctl.expandedTitleTypeface
 		setTextSize(TypedValue.COMPLEX_UNIT_PX, ctl.expandedTitleTextSize)
 		setTextColor(context.getThemeColor(materialR.attr.colorOnSurface))
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+			isFallbackLineSpacing = false
+		}
+		maxLines = ctl.maxLines
 		text = title
 		updateLayoutParams<ViewGroup.MarginLayoutParams> {
 			marginStart = ctl.expandedTitleMarginStart
 			marginEnd = ctl.expandedTitleMarginEnd
-			// The CTL aligns the expanded title's baseline expandedTitleMarginBottom above the layout
-			// bottom; subtract the descent so this view's baseline lands on that same line.
-			bottomMargin = (ctl.expandedTitleMarginBottom - paint.fontMetrics.descent)
-				.roundToInt().coerceAtLeast(0)
+			bottomMargin = ctl.expandedTitleMarginBottom
 		}
 	}
 	isVisible = expanded

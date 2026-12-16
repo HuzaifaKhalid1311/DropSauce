@@ -65,15 +65,28 @@ class FitTitleCollapsingToolbarLayout @JvmOverloads constructor(
 		val toolbar = children.firstOrNull { it is Toolbar } as? Toolbar ?: return
 		// Material marks the toolbar's title spot with a plain View; it is hidden while a search is open
 		val anchor = toolbar.children.firstOrNull { it.javaClass == View::class.java }
-			?.takeIf { it.isShown && it.width > 0 } ?: return
+			?.takeIf { it.isShown && it.width > 0 }
 		paint.typeface = expandedTitleTypeface
 		paint.textSize = expandedTitleTextSize
 		paint.color = textColor
 		val f = fraction
 		val isRtl = layoutDirection == View.LAYOUT_DIRECTION_RTL
 		paint.textAlign = if (isRtl) Paint.Align.RIGHT else Paint.Align.LEFT
-		// both ends as Material places them: the top bar end is where the pinned toolbar sits fully collapsed
 		val expandedX = if (isRtl) (width - expandedTitleMarginStart).toFloat() else expandedTitleMarginStart.toFloat()
+		val expandedRoom = (width - expandedTitleMarginStart - expandedTitleMarginEnd).toFloat()
+		val full = TextUtils.ellipsize(text, paint, expandedRoom, TextUtils.TruncateAt.END).toString()
+		val metrics = paint.fontMetrics
+		val expandedY = height - expandedTitleMarginBottom - metrics.descent
+		if (anchor == null) {
+			// While an inline search is open the toolbar hides its collapsed-title anchor; keep drawing
+			// the expanded title in its exact same spot and fade it away as the bar collapses.
+			val alpha = ((1f - f * 1.5f).coerceIn(0f, 1f) * 255).toInt()
+			if (alpha <= 0) return
+			paint.alpha = alpha
+			canvas.drawText(full, expandedX, expandedY, paint)
+			return
+		}
+		// both ends as Material places them: the top bar end is where the pinned toolbar sits fully collapsed
 		val collapsedX = if (isRtl) {
 			(toolbar.left + anchor.right - toolbar.titleMarginStart).toFloat()
 		} else {
@@ -82,8 +95,6 @@ class FitTitleCollapsingToolbarLayout @JvmOverloads constructor(
 		// the extra end gap matches the one after the back button, so the title doesn't touch the icon pill
 		val collapsedRoom = anchor.width - toolbar.titleMarginStart - toolbar.titleMarginEnd - endGap
 		val collapsedCenter = height - toolbar.marginBottom - toolbar.height + anchor.top + anchor.height / 2f
-		val expandedRoom = (width - expandedTitleMarginStart - expandedTitleMarginEnd).toFloat()
-		val full = TextUtils.ellipsize(text, paint, expandedRoom, TextUtils.TruncateAt.END).toString()
 		// in the top bar it shrinks just enough to fit, down to a floor; a title too long even then gets "…"
 		val minScale = minCollapsedSize / expandedTitleTextSize
 		val fitScale = collapsedRoom / paint.measureText(full)
@@ -94,10 +105,9 @@ class FitTitleCollapsingToolbarLayout @JvmOverloads constructor(
 			TextUtils.ellipsize(text, paint, collapsedRoom / minScale, TextUtils.TruncateAt.END).toString()
 		}
 		val scale = lerp(1f, collapsedScale, sizeInterpolator.getInterpolation(f))
-		val metrics = paint.fontMetrics
 		val x = lerp(expandedX, collapsedX, f)
 		val y = lerp(
-			height - expandedTitleMarginBottom - metrics.descent,
+			expandedY,
 			collapsedCenter - (metrics.ascent + metrics.descent) * collapsedScale / 2f,
 			f,
 		)

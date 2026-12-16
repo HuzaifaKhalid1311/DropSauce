@@ -168,39 +168,6 @@ abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
 	@Query("SELECT COUNT(DISTINCT manga_id) FROM favourites WHERE deleted_at = 0")
 	abstract fun observeMangaCount(): Flow<Int>
 
-	@Query(
-		"SELECT favourites.category_id AS categoryId, COUNT(DISTINCT favourites.manga_id) AS count " +
-			"FROM favourites " +
-			"INNER JOIN favourite_categories ON favourite_categories.category_id = favourites.category_id " +
-			"LEFT JOIN manga ON manga.manga_id = favourites.manga_id " +
-			"WHERE favourites.deleted_at = 0 AND favourite_categories.deleted_at = 0 " +
-			"AND favourite_categories.show_in_lib = 1 " +
-			"AND (:skipNsfw = 0 OR IFNULL(manga.nsfw, 0) = 0) " +
-			"AND (:skipMixed = 0 OR IFNULL(manga.source, '') NOT IN (:excludedSources)) " +
-			"GROUP BY favourites.category_id",
-	)
-	abstract fun observeLibraryCategoryCounts(
-		skipNsfw: Boolean,
-		skipMixed: Boolean,
-		excludedSources: Collection<String>,
-	): Flow<List<CategoryMangaCount>>
-
-	@Query(
-		"SELECT COUNT(DISTINCT favourites.manga_id) " +
-			"FROM favourites " +
-			"INNER JOIN favourite_categories ON favourite_categories.category_id = favourites.category_id " +
-			"LEFT JOIN manga ON manga.manga_id = favourites.manga_id " +
-			"WHERE favourites.deleted_at = 0 AND favourite_categories.deleted_at = 0 " +
-			"AND favourite_categories.show_in_lib = 1 " +
-			"AND (:skipNsfw = 0 OR IFNULL(manga.nsfw, 0) = 0) " +
-			"AND (:skipMixed = 0 OR IFNULL(manga.source, '') NOT IN (:excludedSources))",
-	)
-	abstract fun observeLibraryMangaCount(
-		skipNsfw: Boolean,
-		skipMixed: Boolean,
-		excludedSources: Collection<String>,
-	): Flow<Int>
-
 	data class CategoryMangaCount(
 		val categoryId: Long,
 		val count: Int,
