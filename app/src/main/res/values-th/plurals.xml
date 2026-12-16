@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<plurals name="items">
+		<item quantity="other">%1$d รายการ</item>
+	</plurals>
+	<plurals name="search_genres">
+		<item quantity="other">ค้นหา %1$d แนว</item>
+	</plurals>
+	<plurals name="new_chapters">
+		<item quantity="other">ตอนใหม่ %1$d ตอน</item>
+	</plurals>
+	<plurals name="manga_failed_to_fetch_new_chapters">
+		<item quantity="other">ดึงตอนใหม่ไม่สำเร็จ %1$d เรื่อง</item>
+	</plurals>
+	<plurals name="chapters">
+		<item quantity="other">%1$d ตอน</item>
+	</plurals>
+	<plurals name="download_chapters_failed">
+		<item quantity="other">ดาวน์โหลดไม่สำเร็จ %1$d ตอน: %2$s</item>
+	</plurals>
+	<plurals name="days_ago">
+		<item quantity="other">%1$d วันที่แล้ว</item>
+	</plurals>
+	<plurals name="months_ago">
+		<item quantity="other">%1$d เดือนที่แล้ว</item>
+	</plurals>
+	<plurals name="hours">
+		<item quantity="other">%1$d ชั่วโมง</item>
+	</plurals>
+	<plurals name="minutes">
+		<item quantity="other">%1$d นาที</item>
+	</plurals>
+	<plurals name="stats_categories_selected">
+		<item quantity="other">%1$d หมวดหมู่</item>
+	</plurals>
+	<plurals name="stats_pages">
+		<item quantity="other">%1$d หน้า</item>
+	</plurals>
+	<plurals name="stats_days">
+		<item quantity="other">%1$d วัน</item>
+	</plurals>
+	<plurals name="stats_range_months">
+		<item quantity="other">%1$d เดือนล่าสุด</item>
+	</plurals>
+	<plurals name="stats_titles">
+		<item quantity="other">%1$d เรื่อง</item>
+	</plurals>
+	<plurals name="duplicates_remaining">
+		<item quantity="other">เหลืออีก %1$d เรื่องที่ต้องตรวจสอบ</item>
+	</plurals>
+	<plurals name="manga_updated">
+		<item quantity="other">อัปเดตแล้ว %1$d เรื่อง</item>
+	</plurals>
+	<plurals name="items_per_row">
+		<item quantity="other">%d รายการต่อแถว</item>
+	</plurals>
+</resources>

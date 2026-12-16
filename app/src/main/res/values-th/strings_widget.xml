@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<!-- Continue Reading Widget -->
+	<string name="widget_continue_reading">อ่านต่อ</string>
+	<string name="widget_continue_reading_description">กลับมาอ่านเรื่องล่าสุดต่อได้ในแตะเดียว</string>
+	<string name="widget_continue_reading_empty">ยังไม่มีประวัติการอ่าน</string>
+	<string name="widget_continue_reading_open">เปิด</string>
+	<string name="widget_chapter_position">%1$d / %2$d</string>
+	<string name="widget_progress_percent">%1$d%%</string>
+
+	<!-- Stats Widget -->
+	<string name="widget_stats">สถิติการอ่าน</string>
+	<string name="widget_stats_description">ติดตามเวลาอ่านและสถิติอ่านต่อเนื่อง</string>
+	<string name="widget_stats_empty">เริ่มอ่านเพื่อดูสถิติ</string>
+	<string name="widget_stats_today">วันนี้</string>
+	<string name="widget_stats_minutes_short">%1$d นาที</string>
+	<string name="widget_stats_hours_short">%1$d ชม. %2$d นาที</string>
+
+	<!-- Streak Widget -->
+	<string name="widget_streak">อ่านต่อเนื่อง</string>
+	<string name="widget_streak_description">จำนวนวันอ่านต่อเนื่องปัจจุบันและสถิติสูงสุด</string>
+	<string name="widget_streak_days">วันติดต่อกัน</string>
+	<string name="widget_streak_best">สถิติสูงสุด</string>
+
+	<!-- Favorites Widget -->
+	<string name="widget_favorites">รายการโปรด</string>
+	<string name="widget_favorites_description">ปักหมุดเรื่องโปรดสูงสุด 3 เรื่องไว้บนหน้าจอหลัก</string>
+	<string name="widget_favorites_empty">แตะช่องเพื่อปักหมุดเรื่องโปรด</string>
+	<string name="widget_favorites_configure">เลือกเรื่องโปรดที่จะปักหมุด</string>
+	<string name="widget_favorites_config_title">ปักหมุดรายการโปรด</string>
+	<string name="widget_favorites_no_favorites">ยังไม่มีรายการโปรด ลองเพิ่มเรื่องที่ชอบลงในรายการโปรดก่อน</string>
+	<string name="widget_favorites_pin_counter">ปักหมุดแล้ว %1$d / %2$d</string>
+	<string name="widget_favorites_limit_reached">ปักหมุดรายการโปรดได้สูงสุด %1$d เรื่อง</string>
+
+	<!-- History Widget -->
+	<string name="widget_history">เพิ่งอ่านล่าสุด</string>
+	<string name="widget_history_description">เลื่อนดูเรื่องที่เพิ่งอ่านแล้วกดอ่านต่อได้ทันที</string>
+	<string name="widget_history_empty">ยังไม่ได้อ่านเรื่องไหน</string>
+	<string name="widget_history_read">อ่านต่อ</string>
+	<string name="widget_history_style">รูปแบบวิดเจ็ต</string>
+	<string name="widget_history_style_icon">ตารางไอคอน</string>
+	<string name="widget_history_style_list">รายการ</string>
+
+	<!-- Common -->
+	<string name="widget_cover_content_description">ภาพปก</string>
+</resources>

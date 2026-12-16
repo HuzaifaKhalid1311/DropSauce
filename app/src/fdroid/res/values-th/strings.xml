@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- F-Droid policy: downloading add-ons must say they skip F-Droid's checks. -->
+    <string name="add_repo_message">วางลิงก์ index.min.json หรือ index.pb ของร้านค้า\n\nส่วนขยายและปลั๊กอินจากร้านค้านี้สร้างโดยบุคคลภายนอกและไม่ได้ผ่านการตรวจสอบจาก F-Droid โปรดเพิ่มเฉพาะร้านค้าที่คุณเชื่อถือเท่านั้น</string>
+</resources>

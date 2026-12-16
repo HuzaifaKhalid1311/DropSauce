@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Continue Reading Widget -->
+    <string name="widget_continue_reading">이어서 읽기</string>
+    <string name="widget_continue_reading_description">마지막으로 읽던 작품을 한 번에 이어서 읽어요</string>
+    <string name="widget_continue_reading_empty">읽기 기록이 없어요</string>
+    <string name="widget_continue_reading_open">열기</string>
+    <string name="widget_chapter_position">%1$d / %2$d</string>
+    <string name="widget_progress_percent">%1$d%%</string>
+
+    <!-- Stats Widget -->
+    <string name="widget_stats">독서 통계</string>
+    <string name="widget_stats_description">독서 시간과 연속 기록을 확인해요</string>
+    <string name="widget_stats_empty">작품을 읽으면 통계가 표시돼요</string>
+    <string name="widget_stats_today">오늘</string>
+    <string name="widget_stats_minutes_short">%1$d분</string>
+    <string name="widget_stats_hours_short">%1$d시간 %2$d분</string>
+
+    <!-- Streak Widget -->
+    <string name="widget_streak">연속 독서</string>
+    <string name="widget_streak_description">현재 연속 독서 일수와 최고 기록</string>
+    <string name="widget_streak_days">일 연속</string>
+    <string name="widget_streak_best">최고 기록</string>
+
+    <!-- Favorites Widget -->
+    <string name="widget_favorites">즐겨찾기</string>
+    <string name="widget_favorites_description">즐겨찾기 작품을 홈 화면에 최대 3개까지 고정해요</string>
+    <string name="widget_favorites_empty">슬롯을 탭해 즐겨찾기를 고정하세요</string>
+    <string name="widget_favorites_configure">고정할 즐겨찾기 선택</string>
+    <string name="widget_favorites_config_title">즐겨찾기 고정</string>
+    <string name="widget_favorites_no_favorites">즐겨찾기가 없어요. 먼저 작품을 즐겨찾기에 추가해 주세요.</string>
+    <string name="widget_favorites_pin_counter">%1$d / %2$d 고정됨</string>
+    <string name="widget_favorites_limit_reached">최대 %1$d개까지 고정할 수 있어요</string>
+
+    <!-- History Widget -->
+    <string name="widget_history">최근 본 작품</string>
+    <string name="widget_history_description">최근 읽은 작품을 스크롤해 바로 이어서 읽어요</string>
+    <string name="widget_history_empty">읽은 작품이 없어요</string>
+    <string name="widget_history_read">이어서 읽기</string>
+    <string name="widget_history_style">위젯 스타일</string>
+    <string name="widget_history_style_icon">아이콘 그리드</string>
+    <string name="widget_history_style_list">목록</string>
+
+    <!-- Common -->
+    <string name="widget_cover_content_description">작품 표지</string>
+</resources>

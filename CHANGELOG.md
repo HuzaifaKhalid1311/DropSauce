@@ -7,7 +7,7 @@
 - Tap-to-jump button on the novel TTS pill to change reading position
 
 ### Improved
-- Complete, rewritten translations across 20 languages, trimming unused ones for a smaller APK
+- Complete, rewritten translations across 22 languages, trimming unused ones for a smaller APK
 - Global search lists failed extensions at the end once searching finishes
 - Selection bar shows up to five action icons instead of three
 - Reversing chapters also reverses the Pages tab

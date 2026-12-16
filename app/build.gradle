@@ -49,7 +49,7 @@ android {
 		generateLocaleConfig = false
 		localeFilters += [
 			'en', 'ar', 'de', 'es', 'fa', 'fil', 'fr', 'hi', 'in', 'it',
-			'ja', 'ms', 'pl', 'pt-rBR', 'ru', 'ta', 'tr', 'uk', 'vi', 'zh-rCN', 'zh-rTW'
+			'ja', 'ko', 'ms', 'pl', 'pt-rBR', 'ru', 'ta', 'th', 'tr', 'uk', 'vi', 'zh-rCN', 'zh-rTW'
 		]
 	}
 	signingConfigs {

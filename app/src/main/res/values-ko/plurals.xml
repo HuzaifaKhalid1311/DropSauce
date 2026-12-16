@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="items">
+        <item quantity="other">%1$d개 항목</item>
+    </plurals>
+    <plurals name="search_genres">
+        <item quantity="other">%1$d개 장르 검색</item>
+    </plurals>
+    <plurals name="new_chapters">
+        <item quantity="other">새 화 %1$d개</item>
+    </plurals>
+    <plurals name="manga_failed_to_fetch_new_chapters">
+        <item quantity="other">%1$d개 작품의 새 화를 불러오지 못했어요.</item>
+    </plurals>
+    <plurals name="chapters">
+        <item quantity="other">%1$d화</item>
+    </plurals>
+    <plurals name="download_chapters_failed">
+        <item quantity="other">%1$d화 다운로드 실패: %2$s</item>
+    </plurals>
+    <plurals name="days_ago">
+        <item quantity="other">%1$d일 전</item>
+    </plurals>
+    <plurals name="months_ago">
+        <item quantity="other">%1$d개월 전</item>
+    </plurals>
+    <plurals name="hours">
+        <item quantity="other">%1$d시간</item>
+    </plurals>
+    <plurals name="minutes">
+        <item quantity="other">%1$d분</item>
+    </plurals>
+    <plurals name="stats_categories_selected">
+        <item quantity="other">카테고리 %1$d개</item>
+    </plurals>
+    <plurals name="stats_pages">
+        <item quantity="other">%1$d페이지</item>
+    </plurals>
+    <plurals name="stats_days">
+        <item quantity="other">%1$d일</item>
+    </plurals>
+    <plurals name="stats_range_months">
+        <item quantity="other">최근 %1$d개월</item>
+    </plurals>
+    <plurals name="stats_titles">
+        <item quantity="other">%1$d편</item>
+    </plurals>
+    <plurals name="duplicates_remaining">
+        <item quantity="other">확인할 작품 %1$d편 남음</item>
+    </plurals>
+    <plurals name="manga_updated">
+        <item quantity="other">%1$d개 작품 업데이트됨</item>
+    </plurals>
+    <plurals name="items_per_row">
+        <item quantity="other">한 줄에 %d개</item>
+    </plurals>
+</resources>

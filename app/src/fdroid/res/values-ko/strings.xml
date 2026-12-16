@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- F-Droid policy: downloading add-ons must say they skip F-Droid's checks. -->
+    <string name="add_repo_message">스토어의 index.min.json 또는 index.pb 링크를 붙여넣으세요.\n\n스토어의 확장 기능과 플러그인은 제3자가 제작하며 F-Droid의 검수를 거치지 않아요. 신뢰할 수 있는 스토어만 추가하세요.</string>
+</resources>
