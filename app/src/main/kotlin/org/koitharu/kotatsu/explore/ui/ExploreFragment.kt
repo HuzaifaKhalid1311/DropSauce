@@ -41,6 +41,7 @@ import org.koitharu.kotatsu.core.ui.BaseFragment
 import org.koitharu.kotatsu.core.ui.compose.MovingContainerComposeHost
 import org.koitharu.kotatsu.core.ui.dialog.DialogAction
 import org.koitharu.kotatsu.core.ui.dialog.showActionChoiceDialog
+import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
 import org.koitharu.kotatsu.core.ui.dialog.showComposeDialog
 import org.koitharu.kotatsu.core.ui.dialog.showMultiChoiceDialog
 import org.koitharu.kotatsu.core.ui.list.ListSelectionController
@@ -184,6 +185,7 @@ class ExploreFragment :
 		viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(binding.host.composeView, this))
 		viewModel.onActionDone.observeEvent(viewLifecycleOwner, ReversibleActionObserver(binding.host.composeView))
 		viewModel.onShowSuggestionsTip.observeEvent(viewLifecycleOwner) { showSuggestionsTip() }
+		viewModel.onShowAutoUpdateTip.observeEvent(viewLifecycleOwner) { showAutoUpdateTip() }
 	}
 
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
@@ -422,6 +424,18 @@ class ExploreFragment :
 	}
 
 	// endregion
+
+	private fun showAutoUpdateTip() {
+		showConfirmDialog(
+			context = requireContext(),
+			icon = R.drawable.ic_extension_update,
+			title = getString(R.string.ext_auto_update_title),
+			message = getString(R.string.ext_auto_update_summary),
+			confirmLabel = getString(R.string.enable),
+			secondaryLabel = getString(R.string.no_thanks),
+			onConfirm = viewModel::enableExtensionAutoUpdate,
+		)
+	}
 
 	private fun showSuggestionsTip() {
 		val context = requireContext()

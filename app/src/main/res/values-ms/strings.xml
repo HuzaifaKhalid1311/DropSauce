@@ -1180,7 +1180,7 @@
     <string name="shizuku_install_failed">Pemasangan senyap gagal. %1$s</string>
     <string name="shizuku_invalid_package">APK sambungan yang dimuat turun tidak sah atau mempunyai nama pakej yang tidak dijangka.</string>
     <string name="ext_auto_update_title">Autokemas kini sambungan</string>
-    <string name="ext_auto_update_summary">Pasang kemas kini sambungan secara senyap sebaik sahaja dikesan, dengan semakan latar belakang harian.</string>
+    <string name="ext_auto_update_summary">Pasang kemas kini sambungan secara senyap sebaik sahaja dikesan, dengan semakan latar belakang berkala. Kemas kini ini tidak melalui semakan F-Droid.</string>
     <string name="ext_update_notifications_title">Beritahu tentang kemas kini sambungan</string>
     <string name="ext_update_notifications_summary">Papar pemberitahuan apabila sambungan yang dipasang mempunyai kemas kini tersedia.</string>
     <string name="extension_updates_available">Kemas kini sambungan tersedia</string>
@@ -1479,4 +1479,10 @@
     <plurals name="search_results_total">
         <item quantity="other">%d hasil</item>
     </plurals>
+    <string name="whats_new">Apa yang baharu</string>
+    <string name="app_updated_to">Dikemas kini kepada versi %s</string>
+    <string name="app_auto_update">Autokemas kini aplikasi</string>
+    <string name="app_auto_update_summary">Memasang versi baharu sendiri melalui Wi-Fi semasa anda tidak menggunakan aplikasi</string>
+    <string name="titles_not_loaded">Dilangkau kerana tidak dapat dimuatkan: %s</string>
+    <string name="random_searching">Mencari sesuatu secara rawak…</string>
 </resources>

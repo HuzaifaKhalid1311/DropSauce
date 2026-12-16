@@ -1206,7 +1206,7 @@
     <string name="shizuku_install_failed">فشل التثبيت الصامت. %1$s</string>
     <string name="shizuku_invalid_package">ملف APK للإضافة المنزَّل غير صالح أو يحمل اسم حزمة غير متوقع.</string>
     <string name="ext_auto_update_title">تحديث الإضافات تلقائيًا</string>
-    <string name="ext_auto_update_summary">تثبيت تحديثات الإضافات بصمت فور اكتشافها مع فحص يومي في الخلفية.</string>
+    <string name="ext_auto_update_summary">تثبيت تحديثات الإضافات بصمت فور اكتشافها مع فحص منتظم في الخلفية. هذه التحديثات لا تمر بفحوصات F-Droid.</string>
     <string name="ext_update_notifications_title">إشعارات تحديث الإضافات</string>
     <string name="ext_update_notifications_summary">إظهار إشعار عند توفر تحديثات للإضافات المثبتة.</string>
     <string name="extension_updates_available">تتوفر تحديثات للإضافات</string>
@@ -1544,4 +1544,10 @@
         <item quantity="many">%d نتيجة</item>
         <item quantity="other">%d نتيجة</item>
     </plurals>
+    <string name="whats_new">الجديد</string>
+    <string name="app_updated_to">تم التحديث إلى الإصدار %s</string>
+    <string name="app_auto_update">تحديث التطبيق تلقائيًا</string>
+    <string name="app_auto_update_summary">يثبّت الإصدارات الجديدة تلقائيًا عبر Wi-Fi عندما لا تستخدم التطبيق</string>
+    <string name="titles_not_loaded">تم تخطي ما تعذّر تحميله: %s</string>
+    <string name="random_searching">جارٍ البحث عن شيء عشوائي…</string>
 </resources>

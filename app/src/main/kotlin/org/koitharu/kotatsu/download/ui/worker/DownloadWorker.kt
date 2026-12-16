@@ -44,12 +44,14 @@ import okio.buffer
 import okio.sink
 import okio.use
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.exceptions.CloudFlareException
 import org.koitharu.kotatsu.core.exceptions.CloudFlareProtectedException
 import org.koitharu.kotatsu.core.image.BitmapDecoderCompat
 import org.koitharu.kotatsu.core.model.ids
 import org.koitharu.kotatsu.core.model.isLocal
 import org.koitharu.kotatsu.core.network.MangaHttpClient
 import org.koitharu.kotatsu.core.network.imageproxy.ImageProxyInterceptor
+import org.koitharu.kotatsu.core.os.NetworkState
 import org.koitharu.kotatsu.core.parser.MangaDataRepository
 import org.koitharu.kotatsu.core.parser.MangaRepository
 import org.koitharu.kotatsu.core.prefs.AppSettings
@@ -113,6 +115,7 @@ class DownloadWorker @AssistedInject constructor(
 	@LocalStorageChanges private val localStorageChanges: MutableSharedFlow<LocalManga?>,
 	private val sourceThrottler: DownloadSourceThrottler,
 	private val imageProxyInterceptor: ImageProxyInterceptor,
+	private val networkState: NetworkState,
 	notificationFactoryFactory: DownloadNotificationFactory.Factory,
 ) : CoroutineWorker(appContext, params) {
 
@@ -216,10 +219,12 @@ class DownloadWorker @AssistedInject constructor(
 				)
 				val coverUrl = mangaDetails.largeCoverUrl.ifNullOrEmpty { mangaDetails.coverUrl }
 				if (!coverUrl.isNullOrEmpty()) {
-					downloadFile(coverUrl, destination, repo).let { file ->
+					// A dead cover link is no reason to lose the chapters.
+					runCatchingCancellable {
+						val file = downloadFile(coverUrl, destination, repo)
 						output.addCover(file, getMediaType(coverUrl, file))
 						file.deleteAwait()
-					}
+					}.onFailure(Throwable::printStackTraceDebug)
 				}
 				val chapters = getChapters(mangaDetails, task)
 				var failedChapters = 0
@@ -235,9 +240,8 @@ class DownloadWorker @AssistedInject constructor(
 					} catch (e: CancellationException) {
 						throw e
 					} catch (e: Exception) {
-						// Network errors were already offered for retry in runFailsafe. Anything else is
-						// the extension failing on this one chapter: like Mihon, only it is lost and the
-						// rest of the queue carries on.
+						// Like Mihon, only this chapter is lost and the rest of the queue carries on.
+						// What would fail every chapter alike pauses in runFailsafe instead.
 						e.printStackTraceDebug()
 						output.discardChapter(chapter.value)
 						failedChapters++
@@ -248,6 +252,8 @@ class DownloadWorker @AssistedInject constructor(
 						publishState(currentState.copy(downloadedChapters = currentState.downloadedChapters + 1))
 					}
 				}
+				// Nothing was saved: fail as a whole rather than leave an empty title behind.
+				if (chapterError != null && failedChapters == chapters.size) throw chapterError
 				publishState(currentState.copy(isIndeterminate = true, eta = -1L, isStuck = false))
 				output.mergeWithExisting()
 				output.finish()
@@ -395,8 +401,12 @@ class DownloadWorker @AssistedInject constructor(
 					DOWNLOAD_ERROR_DELAY
 				}
 				if (e is CloudFlareProtectedException || countDown <= 0 || retryDelay < 0 || retryDelay > MAX_RETRY_DELAY) {
-					if (e !is IOException) {
-						throw e // not a network error, so waiting won't fix it: fails just this chapter
+					// Only wait for the user when every other chapter would hit the same wall: a captcha,
+					// a rate limit or no connection.
+					val isBlocked = e is CloudFlareException || e is TooManyRequestExceptions ||
+						(e is IOException && !networkState.isOnline())
+					if (!isBlocked) {
+						throw e
 					}
 					val pausingHandle = PausingHandle.current()
 					if (pausingHandle.skipAllErrors()) {

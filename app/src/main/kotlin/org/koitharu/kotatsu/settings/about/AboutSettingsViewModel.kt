@@ -7,7 +7,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import org.koitharu.kotatsu.core.github.AppUpdateRepository
 import org.koitharu.kotatsu.core.github.AppVersion
@@ -25,9 +24,7 @@ class AboutSettingsViewModel @Inject constructor(
 	private val appLogger: AppLogger,
 ) : BaseViewModel() {
 
-	val isUpdateSupported = flow {
-		emit(appUpdateRepository.isUpdateSupported())
-	}.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+	val isUpdateSupported = appUpdateRepository.isUpdateSupported()
 
 	val onUpdateAvailable = MutableEventFlow<AppVersion?>()
 	val onExportLog = MutableEventFlow<String>()

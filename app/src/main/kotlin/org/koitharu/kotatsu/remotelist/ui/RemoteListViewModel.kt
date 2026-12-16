@@ -84,8 +84,6 @@ open class RemoteListViewModel @Inject constructor(
 		}
 		?.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Lazily, null)
 		?: MutableStateFlow(null)
-	val isRandomLoading = MutableStateFlow(false)
-	val onOpenManga = MutableEventFlow<Manga>()
 	val onBrokenSortFallback = MutableEventFlow<Unit>()
 
 	protected val repository = mangaRepositoryFactory.create(source)
@@ -95,7 +93,6 @@ open class RemoteListViewModel @Inject constructor(
 	// a pull-to-refresh shows only its own spinner, not the full-screen loading state
 	private val isRefreshing = MutableStateFlow(false)
 	private var loadingJob: Job? = null
-	private var randomJob: Job? = null
 
 	override val content = combine(
 		mangaList.map { it?.skipNsfwIfNeeded() },
@@ -256,20 +253,7 @@ open class RemoteListViewModel @Inject constructor(
 		}
 	}
 
-	fun openRandom() {
-		if (randomJob?.isActive == true) {
-			return
-		}
-		randomJob = launchLoadingJob(Dispatchers.Default) {
-			isRandomLoading.value = true
-			try {
-				val manga = exploreRepository.findRandomManga(source, 16)
-				onOpenManga.call(manga)
-			} finally {
-				isRandomLoading.value = false
-			}
-		}
-	}
+	suspend fun findRandomManga(): Manga = exploreRepository.findRandomManga(source)
 
 	private fun FilterCoordinator.Snapshot.hasSourceSort(): Boolean =
 		listFilter.tags.any { it.key.startsWith(MihonFilterMapper.SORT_KEY_PREFIX) }

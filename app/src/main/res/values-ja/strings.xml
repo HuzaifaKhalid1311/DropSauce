@@ -1171,7 +1171,7 @@
     <string name="shizuku_install_failed">サイレントインストールに失敗しました。%1$s</string>
     <string name="shizuku_invalid_package">ダウンロードした拡張機能 APK が無効か、パッケージ名が一致しません。</string>
     <string name="ext_auto_update_title">拡張機能を自動更新</string>
-    <string name="ext_auto_update_summary">毎日バックグラウンドで確認し、更新が見つかるとサイレントインストールします</string>
+    <string name="ext_auto_update_summary">定期的にバックグラウンドで確認し、更新が見つかるとサイレントインストールします。これらの更新は F-Droid の審査を受けていません</string>
     <string name="ext_update_notifications_title">拡張機能の更新を通知</string>
     <string name="ext_update_notifications_summary">インストール済み拡張機能に更新があるときに通知します</string>
     <string name="extension_updates_available">拡張機能の更新があります</string>
@@ -1469,4 +1469,10 @@
     <plurals name="search_results_total">
         <item quantity="other">%d件の結果</item>
     </plurals>
+    <string name="whats_new">新着情報</string>
+    <string name="app_updated_to">バージョン %s に更新しました</string>
+    <string name="app_auto_update">アプリを自動更新</string>
+    <string name="app_auto_update_summary">アプリを使っていない間に、Wi-Fi で新しいバージョンを自動インストールします</string>
+    <string name="titles_not_loaded">読み込めなかったためスキップしました: %s</string>
+    <string name="random_searching">ランダムに探しています…</string>
 </resources>

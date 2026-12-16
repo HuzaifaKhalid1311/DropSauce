@@ -1207,7 +1207,7 @@
     <string name="shizuku_install_failed">Silent installation failed. %1$s</string>
     <string name="shizuku_invalid_package">The downloaded extension APK is invalid or has an unexpected package name.</string>
     <string name="ext_auto_update_title">Auto-update extensions</string>
-    <string name="ext_auto_update_summary">Install extension updates silently as soon as they are detected, with a daily background check.</string>
+    <string name="ext_auto_update_summary">Install extension updates silently as soon as they are detected, with regular background checks. These updates skip F-Droid\'s checks.</string>
     <string name="ext_update_notifications_title">Notify about extension updates</string>
     <string name="ext_update_notifications_summary">Show a notification when installed extensions have updates available.</string>
     <string name="extension_updates_available">Extension updates available</string>
@@ -1516,4 +1516,10 @@
         <item quantity="one">%d result</item>
         <item quantity="other">%d results</item>
     </plurals>
+    <string name="whats_new">What\'s new</string>
+    <string name="app_updated_to">Updated to version %s</string>
+    <string name="app_auto_update">Auto-update the app</string>
+    <string name="app_auto_update_summary">Installs new versions by itself over Wi-Fi, while you\'re not using the app</string>
+    <string name="titles_not_loaded">Skipped because they couldn\'t be loaded: %s</string>
+    <string name="random_searching">Finding something random…</string>
 </resources>

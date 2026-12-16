@@ -1187,7 +1187,7 @@
     <string name="shizuku_install_failed">साइलेंट इंस्टॉल विफल रहा। %1$s</string>
     <string name="shizuku_invalid_package">डाउनलोड किया गया एक्सटेंशन APK अमान्य है या इसका पैकेज नाम अप्रत्याशित है।</string>
     <string name="ext_auto_update_title">एक्सटेंशन ऑटो-अपडेट करें</string>
-    <string name="ext_auto_update_summary">दैनिक बैकग्राउंड जांच के साथ, अपडेट मिलते ही एक्सटेंशन को चुपचाप इंस्टॉल करें।</string>
+    <string name="ext_auto_update_summary">नियमित बैकग्राउंड जांच के साथ, अपडेट मिलते ही एक्सटेंशन को चुपचाप इंस्टॉल करें। ये अपडेट F-Droid की जांच से नहीं गुज़रते।</string>
     <string name="ext_update_notifications_title">एक्सटेंशन अपडेट की सूचना दें</string>
     <string name="ext_update_notifications_summary">इंस्टॉल किए गए एक्सटेंशन के लिए अपडेट उपलब्ध होने पर सूचना दिखाएं।</string>
     <string name="extension_updates_available">एक्सटेंशन अपडेट उपलब्ध हैं</string>
@@ -1494,4 +1494,10 @@
         <item quantity="one">%d परिणाम</item>
         <item quantity="other">%d परिणाम</item>
     </plurals>
+    <string name="whats_new">नया क्या है</string>
+    <string name="app_updated_to">संस्करण %s में अपडेट हुआ</string>
+    <string name="app_auto_update">ऐप अपने आप अपडेट करें</string>
+    <string name="app_auto_update_summary">जब आप ऐप इस्तेमाल नहीं कर रहे हों, तब Wi-Fi पर नए संस्करण अपने आप इंस्टॉल करता है</string>
+    <string name="titles_not_loaded">लोड न हो पाने के कारण छोड़े गए: %s</string>
+    <string name="random_searching">कुछ रैंडम ढूंढा जा रहा है…</string>
 </resources>

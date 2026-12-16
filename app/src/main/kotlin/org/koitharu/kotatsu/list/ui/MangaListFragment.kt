@@ -214,6 +214,7 @@ abstract class MangaListFragment :
 		viewBinding?.recyclerView?.let {
 			paginationListener?.postInvalidate(it)
 		}
+		selectionController?.invalidate()
 	}
 
 	private fun resolveException(e: Throwable) {
@@ -325,6 +326,9 @@ abstract class MangaListFragment :
 		menu.findItem(R.id.action_save)?.isVisible = hasNoLocal
 		menu.findItem(R.id.action_fix)?.isVisible = hasNoLocal
 		menu.findItem(R.id.action_edit_override)?.isVisible = isSingleSelection
+		menu.findItem(R.id.action_select_all)?.isVisible = controller.peekCheckedIds().let { checked ->
+			listAdapter?.items.orEmpty().any { it is MangaListModel && it.id !in checked }
+		}
 		return super.onPrepareActionMode(controller, mode, menu)
 	}
 

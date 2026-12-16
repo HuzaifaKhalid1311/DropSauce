@@ -1180,7 +1180,7 @@
     <string name="shizuku_install_failed">Cài thầm lặng thất bại. %1$s</string>
     <string name="shizuku_invalid_package">Tệp APK tiện ích vừa tải không hợp lệ hoặc sai tên gói.</string>
     <string name="ext_auto_update_title">Tự động cập nhật tiện ích</string>
-    <string name="ext_auto_update_summary">Cài bản cập nhật tiện ích thầm lặng ngay khi phát hiện, kiểm tra nền mỗi ngày.</string>
+    <string name="ext_auto_update_summary">Cài bản cập nhật tiện ích thầm lặng ngay khi phát hiện, kiểm tra nền định kỳ. Các bản cập nhật này không qua kiểm tra của F-Droid.</string>
     <string name="ext_update_notifications_title">Thông báo cập nhật tiện ích</string>
     <string name="ext_update_notifications_summary">Hiện thông báo khi các tiện ích đã cài có bản cập nhật mới.</string>
     <string name="extension_updates_available">Có bản cập nhật tiện ích</string>
@@ -1479,4 +1479,10 @@
     <plurals name="search_results_total">
         <item quantity="other">%d kết quả</item>
     </plurals>
+    <string name="whats_new">Có gì mới</string>
+    <string name="app_updated_to">Đã cập nhật lên phiên bản %s</string>
+    <string name="app_auto_update">Tự động cập nhật ứng dụng</string>
+    <string name="app_auto_update_summary">Tự cài phiên bản mới qua Wi-Fi khi bạn không dùng ứng dụng</string>
+    <string name="titles_not_loaded">Đã bỏ qua vì không tải được: %s</string>
+    <string name="random_searching">Đang tìm ngẫu nhiên…</string>
 </resources>

@@ -196,7 +196,7 @@ class PageSaveHelper @AssistedInject constructor(
 	) {
 
 		fun getFileBaseName() = buildString {
-			append(manga.title.toFileNameSafe().take(MAX_BASENAME_LENGTH))
+			append(manga.title.toFileNameSafe(MAX_BASENAME_BYTES))
 			manga.findChapterById(chapterId)?.let { chapter ->
 				append('-')
 				append(chapter.number)
@@ -216,7 +216,7 @@ class PageSaveHelper @AssistedInject constructor(
 
 	private companion object {
 
-		private const val MAX_BASENAME_LENGTH = 12
+		private const val MAX_BASENAME_BYTES = 24
 		private const val EXTENSION_FALLBACK = "png"
 		private const val TEMP_DIR = "pages"
 	}

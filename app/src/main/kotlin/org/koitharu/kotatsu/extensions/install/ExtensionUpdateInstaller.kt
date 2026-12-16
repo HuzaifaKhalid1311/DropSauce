@@ -54,6 +54,7 @@ class ExtensionUpdateInstaller @AssistedInject constructor(
 	private val storeManager: ExtensionStoreManager,
 	private val repoRepository: ExternalExtensionRepoRepository,
 	private val shizukuInstaller: ShizukuExtensionInstaller,
+	private val sessionInstaller: SessionInstaller,
 	private val extensionLoader: MihonExtensionLoader,
 	private val extensionManager: MihonExtensionManager,
 	@BaseHttpClient private val httpClient: OkHttpClient,
@@ -118,6 +119,9 @@ class ExtensionUpdateInstaller @AssistedInject constructor(
 
 				settings.isShizukuInstallerEnabled ->
 					shizukuInstaller.install(apk, packageName) is ShizukuExtensionInstaller.InstallResult.Success
+
+				sessionInstaller.isSupported ->
+					sessionInstaller.install(apk, packageName, canPrompt = true) is ShizukuExtensionInstaller.InstallResult.Success
 
 				else -> installWithSystemInstaller(apk)
 			}

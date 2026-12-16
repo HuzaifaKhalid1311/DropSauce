@@ -1,15 +1,13 @@
 package org.koitharu.kotatsu.settings.work
 
-import android.content.Context
 import android.content.SharedPreferences
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.backup.local.ui.periodical.PeriodicalBackupWorker
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.util.ext.processLifecycleScope
 import org.koitharu.kotatsu.extensions.install.ExtensionUpdateWorker
-import org.koitharu.kotatsu.lnreader.LnPluginManager
+import org.koitharu.kotatsu.settings.about.AppUpdateWorker
 import org.koitharu.kotatsu.suggestions.ui.SuggestionsWorker
 import org.koitharu.kotatsu.sync.SyncFeature
 import org.koitharu.kotatsu.tracker.work.TrackWorker
@@ -24,7 +22,7 @@ class WorkScheduleManager @Inject constructor(
 	private val backupScheduler: PeriodicalBackupWorker.Scheduler,
 	private val syncFeature: SyncFeature,
 	private val extensionUpdateScheduler: ExtensionUpdateWorker.Scheduler,
-	@ApplicationContext private val context: Context,
+	private val appUpdateScheduler: AppUpdateWorker.Scheduler,
 ) : SharedPreferences.OnSharedPreferenceChangeListener {
 
 	override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
@@ -50,6 +48,12 @@ class WorkScheduleManager @Inject constructor(
 				scheduler = backupScheduler,
 				isEnabled = settings.isPeriodicalBackupEnabled && settings.periodicalBackupDirectory != null,
 				force = key != AppSettings.KEY_BACKUP_PERIODICAL_ENABLED,
+			)
+
+			AppSettings.KEY_APP_AUTO_UPDATE -> updateWorker(
+				scheduler = appUpdateScheduler,
+				isEnabled = appUpdateScheduler.isEnabled,
+				force = false,
 			)
 
 			AppSettings.KEY_AUTO_UPDATE_EXTENSIONS,
@@ -84,21 +88,17 @@ class WorkScheduleManager @Inject constructor(
 				updateWorkerImpl(scheduler = it, isEnabled = syncFeature.isPeriodicEnabled, force = false)
 			}
 			val extensionUpdatesEnabled = isExtensionUpdateWorkerNeeded()
-			updateWorkerImpl(extensionUpdateScheduler, extensionUpdatesEnabled, force = false)
+			updateWorkerImpl(appUpdateScheduler, appUpdateScheduler.isEnabled, force = false)
+			// Forced, so the older once-a-day schedule is replaced.
+			updateWorkerImpl(extensionUpdateScheduler, extensionUpdatesEnabled, force = true)
 			if (extensionUpdatesEnabled) {
 				extensionUpdateScheduler.startNow()
 			}
 		}
 	}
 
-	// The worker checks for updates when either auto-install (Shizuku) or the update notification
-	// is turned on — either one needs the periodic repo check to run. Installed novel plugins need it
-	// unconditionally: updating them is just writing a file, so there is nothing to opt into.
 	private fun isExtensionUpdateWorkerNeeded(): Boolean =
-		settings.isPrivateInstallEnabled ||
-			(settings.isAutoUpdateExtensionsEnabled && settings.isShizukuInstallerEnabled) ||
-			settings.isExtensionUpdateNotificationsEnabled ||
-			LnPluginManager.hasInstalledPlugins(context)
+		settings.isAutoUpdateExtensionsEnabled || settings.isExtensionUpdateNotificationsEnabled
 
 	private fun updateWorker(scheduler: PeriodicWorkScheduler, isEnabled: Boolean, force: Boolean) {
 		processLifecycleScope.launch(Dispatchers.Default) {

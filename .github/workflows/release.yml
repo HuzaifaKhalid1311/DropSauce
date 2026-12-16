@@ -96,11 +96,12 @@ jobs:
         if grep -q '^- ' "$RUNNER_TEMP/unreleased.md"; then
           awk -v heading="## ${VERSION_NAME} ($(date +%F))" '$0 == "## Unreleased" {print; print ""; print heading; next} 1' CHANGELOG.md > "$RUNNER_TEMP/CHANGELOG.md"
           mv "$RUNNER_TEMP/CHANGELOG.md" CHANGELOG.md
-          # F-Droid shows this per-version file (plain text, at most 500 characters)
+          # F-Droid shows this per-version file (plain text, at most 500 characters),
+          # so what only the GitHub version has is left out
           FDROID_CHANGELOG="fastlane/metadata/android/en-US/changelogs/${NEXT_CODE}.txt"
           mkdir -p "$(dirname "$FDROID_CHANGELOG")"
           # Whole lines only, so a line (or a multi-byte character) is never cut in half
-          grep '^- ' "$RUNNER_TEMP/unreleased.md" | awk '{ n += length($0) + 1; if (n > 500) exit; print }' > "$FDROID_CHANGELOG"
+          grep '^- ' "$RUNNER_TEMP/unreleased.md" | grep -v 'GitHub version only' | awk '{ n += length($0) + 1; if (n > 500) exit; print }' > "$FDROID_CHANGELOG"
         fi
 
     - name: Build Release APK

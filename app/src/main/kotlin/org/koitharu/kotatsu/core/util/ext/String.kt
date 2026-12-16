@@ -39,7 +39,23 @@ fun String.transliterate(skipMissing: Boolean): String {
 	}
 }
 
-fun String.toFileNameSafe(): String = this.transliterate(false)
+private val REGEX_FILE_NAME_INVALID = Regex("[\\\\/:*?\"<>|\\p{Cntrl}]")
+
+/**
+ * The text as it is, minus what Android's file systems reject. Cut to [maxBytes] because names are
+ * limited (143 bytes on some encrypted storage), and a Japanese title takes three per letter.
+ */
+fun String.toFileNameSafe(maxBytes: Int = 120): String {
+	val name = replace(REGEX_FILE_NAME_INVALID, " ").replace(Regex("\\s+"), " ").trim('.', ' ')
+	var end = name.length
+	while (name.substring(0, end).toByteArray().size > maxBytes) {
+		end = name.offsetByCodePoints(end, -1)
+	}
+	return name.substring(0, end).trimEnd('.', ' ').ifEmpty { "_" }
+}
+
+/** How downloads were named before spaces and other alphabets were kept; only for finding those files. */
+fun String.toLegacyFileNameSafe(): String = this.transliterate(false)
 	.replace(Regex("[^a-z0-9_\\-]", arraySetOf(RegexOption.IGNORE_CASE)), " ")
 	.replace(Regex("\\s+"), "_")
 

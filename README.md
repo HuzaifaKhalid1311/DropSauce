@@ -60,7 +60,9 @@ DropSauce is a free and open-source comic and novel reader for Android, built to
 - Multi-source extension engine supporting Mihon and Tsundoku APK extensions and LNReader JS plugins.
 - Lightweight Android-first experience with a modern, polished interface.
 - Rich extension support with library, reading, history, bookmarks, tracking, stats, and settings tools.
-- Google Drive sync, local backup/restore, and in-app updates to keep your setup moving with you.
+- Fully translated into 22 languages.
+- The app and its extensions keep themselves up to date (GitHub version).
+- Google Drive sync and local backup/restore to keep your setup moving with you.
 - Supports Kotatsu and Mihon backup restoration alongside Google Drive sync.
 - Free and open-source under the GPLv3 license.
 
@@ -80,7 +82,8 @@ DropSauce is a free and open-source comic and novel reader for Android, built to
 - PDF import support, converting PDFs into readable CBZ chapters.
 - App lock with biometric or device credential support.
 - Downloads for offline reading when a source supports it.
-- In-app updates, with APKs also published through GitHub Releases.
+- Silent updates for the app and extensions, with APKs also published through GitHub Releases.
+- 22 complete translations: Arabic, Chinese (Simplified and Traditional), Filipino, French, German, Hindi, Indonesian, Italian, Japanese, Korean, Malay, Persian, Polish, Portuguese (Brazil), Russian, Spanish, Tamil, Thai, Turkish, Ukrainian and Vietnamese.
 
 </details>
 

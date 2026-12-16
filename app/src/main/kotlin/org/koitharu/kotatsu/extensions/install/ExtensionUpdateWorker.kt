@@ -24,6 +24,7 @@ import androidx.work.await
 import dagger.Reusable
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -33,10 +34,10 @@ import org.koitharu.kotatsu.core.network.BaseHttpClient
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.util.ext.awaitUniqueWorkInfoByName
 import org.koitharu.kotatsu.core.util.ext.checkNotificationPermission
+import org.koitharu.kotatsu.extensions.install.ShizukuExtensionInstaller.InstallResult
 import org.koitharu.kotatsu.lnreader.LnPluginManager
 import org.koitharu.kotatsu.mihon.MihonExtensionLoader
 import org.koitharu.kotatsu.mihon.MihonExtensionManager
-import org.koitharu.kotatsu.settings.sources.catalog.ExternalExtensionRepoEntry
 import org.koitharu.kotatsu.settings.sources.catalog.ExternalExtensionRepoRepository
 import org.koitharu.kotatsu.settings.sources.catalog.ExtensionInstallMode
 import org.koitharu.kotatsu.settings.sources.catalog.ExtensionStoreManager
@@ -62,6 +63,7 @@ class ExtensionUpdateWorker @AssistedInject constructor(
 	private val extensionLoader: MihonExtensionLoader,
 	private val extensionManager: MihonExtensionManager,
 	private val shizukuInstaller: ShizukuExtensionInstaller,
+	private val sessionInstaller: SessionInstaller,
 	private val lnPluginManager: LnPluginManager,
 	@BaseHttpClient private val httpClient: OkHttpClient,
 ) : CoroutineWorker(appContext, params) {
@@ -75,9 +77,8 @@ class ExtensionUpdateWorker @AssistedInject constructor(
 			}
 		}
 		// Novel plugins are files in our own filesDir: no PackageManager, no Shizuku, no user prompt.
-		// So they update on every run, whatever the APK installer settings below say.
-		val novelRetryNeeded = updateNovelPlugins(ensureStoresRefreshed)
-		val apkResult = doApkWork(ensureStoresRefreshed)
+		val novelRetryNeeded = settings.isAutoUpdateExtensionsEnabled && updateNovelPlugins(ensureStoresRefreshed)
+		val apkResult = updateExtensions(ensureStoresRefreshed)
 		// A transient plugin download failure must not turn a permanent APK failure into a retry.
 		if (novelRetryNeeded && apkResult == Result.success()) Result.retry() else apkResult
 	}
@@ -126,79 +127,68 @@ class ExtensionUpdateWorker @AssistedInject constructor(
 		return retryNeeded
 	}
 
-	private suspend fun doApkWork(refreshStores: suspend () -> Unit): Result {
-		if (settings.isPrivateInstallEnabled) {
-			return doPrivateModeWork(refreshStores)
-		}
-		// Auto-install requires both Shizuku and the setting; the notification only needs its own
-		// toggle. Either one alone is enough reason to run the periodic repo check below.
-		val autoInstall = settings.isAutoUpdateExtensionsEnabled && settings.isShizukuInstallerEnabled
-		val shouldNotify = settings.isExtensionUpdateNotificationsEnabled
-		if (!autoInstall && !shouldNotify) {
-			return Result.success()
-		}
-		if (autoInstall && !shizukuInstaller.awaitReady()) {
-			return Result.retry()
-		}
-
+	private suspend fun updateExtensions(refreshStores: suspend () -> Unit): Result {
+		val mode = if (settings.isPrivateInstallEnabled) ExtensionInstallMode.SANDBOX else ExtensionInstallMode.SYSTEM
 		return try {
-			val installed = extensionLoader.getInstalledExtensions(applicationContext)
-				.associateBy { it.pkgName }
+			val installed = extensionLoader.getInstalledExtensions(
+				applicationContext,
+				privateMode = mode == ExtensionInstallMode.SANDBOX,
+			).associateBy { it.pkgName }
 			if (installed.isEmpty()) return Result.success()
 			refreshStores()
-			val allStoreStates = storeManager.states.value
-			val storeStates = allStoreStates.filter {
-				it.store.enabled && it.health == StoreHealth.AVAILABLE
-			}
+			val allStoreStates = storeManager.states.value.filter { it.store.enabled }
+			val storeStates = allStoreStates.filter { it.health == StoreHealth.AVAILABLE }
 			if (storeStates.isEmpty()) {
-				return if (allStoreStates.any { it.store.enabled }) Result.retry() else Result.success()
+				return if (allStoreStates.isNotEmpty()) Result.retry() else Result.success()
 			}
 
 			val downloadDir = File(applicationContext.cacheDir, "extension_updates").apply { mkdirs() }
+			val isShizukuReady = mode == ExtensionInstallMode.SYSTEM && settings.isAutoUpdateExtensionsEnabled &&
+				settings.isShizukuInstallerEnabled && shizukuInstaller.awaitReady()
 			var installedAny = false
-			var retryNeeded = allStoreStates.any {
-				it.store.enabled && it.health == StoreHealth.UNAVAILABLE
-			}
-			var permanentFailure = false
-			val pendingUpdates = ArrayList<ExternalExtensionRepoEntry>()
+			var retryNeeded = allStoreStates.any { it.health == StoreHealth.UNAVAILABLE }
+			var pendingCount = 0 // updates only the user can install
 			repoLoop@ for (state in storeStates) {
 				val owned = installed.values.filter {
-					storeManager.owner(ExtensionInstallMode.SYSTEM, it)?.id == state.store.id
+					storeManager.owner(mode, it)?.id == state.store.id
 				}.associateBy { it.pkgName }
 				val updates = state.catalog.filter { entry ->
 					owned[entry.packageName]?.let(entry::isNewerThan) == true
 				}.sortedBy { it.name.lowercase() }
-				if (!autoInstall) {
-					// Not auto-installing this run (Shizuku/auto-update off) — just collect what's
-					// available so we can tell the user, instead of silently doing nothing.
-					pendingUpdates += updates
-					continue@repoLoop
-				}
 				for (entry in updates) {
 					if (isStopped) break@repoLoop
+					val canInstall = settings.isAutoUpdateExtensionsEnabled && (
+						mode == ExtensionInstallMode.SANDBOX || isShizukuReady ||
+							sessionInstaller.canUpdateSilently(entry.packageName)
+						)
+					if (!canInstall) {
+						pendingCount++
+						continue
+					}
 					val apk = File(downloadDir, "${entry.packageName}-${entry.versionCode}.apk")
 					try {
 						download(repoRepository.resolveApkUrl(state.store.indexUrl, entry.apkName), apk)
-						when (val installResult = shizukuInstaller.install(apk, entry.packageName)) {
-							ShizukuExtensionInstaller.InstallResult.Success -> installedAny = true
-							ShizukuExtensionInstaller.InstallResult.Unavailable -> {
+						val result = when {
+							mode == ExtensionInstallMode.SANDBOX -> if (
+								MihonExtensionLoader.installPrivateExtensionFile(
+									context = applicationContext,
+									file = apk,
+									expectedPackageName = entry.packageName,
+								)
+							) InstallResult.Success else InstallResult.InvalidPackage
+
+							isShizukuReady -> shizukuInstaller.install(apk, entry.packageName)
+							else -> sessionInstaller.install(apk, entry.packageName, canPrompt = false)
+						}
+						when {
+							result is InstallResult.Success -> installedAny = true
+							result is InstallResult.Unavailable || result is InstallResult.Failure &&
+								(result.status == null || result.status == PackageInstaller.STATUS_FAILURE_TIMEOUT) ->
 								retryNeeded = true
-								break@repoLoop
-							}
-							ShizukuExtensionInstaller.InstallResult.InvalidPackage -> {
-								permanentFailure = true
-								Log.e(TAG, "Downloaded APK has the wrong package for ${entry.packageName}")
-							}
-							is ShizukuExtensionInstaller.InstallResult.Failure -> {
-								Log.e(TAG, "Failed to update ${entry.packageName}: ${installResult.message}")
-								if (
-									installResult.status == null ||
-									installResult.status == PackageInstaller.STATUS_FAILURE_TIMEOUT
-								) {
-									retryNeeded = true
-								} else {
-									permanentFailure = true
-								}
+
+							else -> {
+								Log.e(TAG, "Failed to update ${entry.packageName}: $result")
+								pendingCount++
 							}
 						}
 					} catch (_: IOException) {
@@ -209,22 +199,16 @@ class ExtensionUpdateWorker @AssistedInject constructor(
 				}
 			}
 			if (installedAny) extensionManager.loadExtensions()
-			if (!autoInstall) {
-				if (pendingUpdates.isNotEmpty()) {
-					val now = System.currentTimeMillis()
-					if (now - settings.lastExtensionUpdateNotificationTime >= TimeUnit.DAYS.toMillis(1)) {
-						notifyUpdatesAvailable(pendingUpdates.size)
-						settings.lastExtensionUpdateNotificationTime = now
-					}
+			if (pendingCount > 0 && settings.isExtensionUpdateNotificationsEnabled) {
+				val now = System.currentTimeMillis()
+				if (now - settings.lastExtensionUpdateNotificationTime >= TimeUnit.DAYS.toMillis(1)) {
+					notifyUpdatesAvailable(pendingCount)
+					settings.lastExtensionUpdateNotificationTime = now
 				}
-				return Result.success()
 			}
-			when {
-				isStopped -> Result.retry()
-				retryNeeded -> Result.retry()
-				permanentFailure && !installedAny -> Result.failure()
-				else -> Result.success()
-			}
+			if (isStopped || retryNeeded) Result.retry() else Result.success()
+		} catch (e: CancellationException) {
+			throw e
 		} catch (e: Exception) {
 			Log.e(TAG, "Extension auto-update failed", e)
 			Result.failure()
@@ -299,73 +283,13 @@ class ExtensionUpdateWorker @AssistedInject constructor(
 		}
 	}
 
-	private suspend fun doPrivateModeWork(refreshStores: suspend () -> Unit): Result {
-		return try {
-			val installed = extensionLoader.getInstalledExtensions(applicationContext, privateMode = true)
-				.associateBy { it.pkgName }
-			if (installed.isEmpty()) return Result.success()
-			refreshStores()
-			val allStoreStates = storeManager.states.value
-			val storeStates = allStoreStates.filter {
-				it.store.enabled && it.health == StoreHealth.AVAILABLE
-			}
-			if (storeStates.isEmpty()) {
-				return if (allStoreStates.any { it.store.enabled }) Result.retry() else Result.success()
-			}
-
-			val downloadDir = File(applicationContext.cacheDir, "extension_updates").apply { mkdirs() }
-			var installedAny = false
-			var retryNeeded = allStoreStates.any {
-				it.store.enabled && it.health == StoreHealth.UNAVAILABLE
-			}
-			repoLoop@ for (state in storeStates) {
-				val owned = installed.values.filter {
-					storeManager.owner(ExtensionInstallMode.SANDBOX, it)?.id == state.store.id
-				}.associateBy { it.pkgName }
-				val updates = state.catalog.filter { entry ->
-					owned[entry.packageName]?.let(entry::isNewerThan) == true
-				}.sortedBy { it.name.lowercase() }
-				for (entry in updates) {
-					if (isStopped) break@repoLoop
-					val apk = File(downloadDir, "${entry.packageName}-${entry.versionCode}.apk")
-					try {
-						download(repoRepository.resolveApkUrl(state.store.indexUrl, entry.apkName), apk)
-						val success = MihonExtensionLoader.installPrivateExtensionFile(
-							context = applicationContext,
-							file = apk,
-							expectedPackageName = entry.packageName,
-						)
-						if (success) {
-							installedAny = true
-						} else {
-							Log.e(TAG, "Failed to private-install update for ${entry.packageName}")
-						}
-					} catch (_: IOException) {
-						retryNeeded = true
-					} finally {
-						apk.delete()
-					}
-				}
-			}
-			if (installedAny) extensionManager.loadExtensions()
-			when {
-				isStopped -> Result.retry()
-				retryNeeded -> Result.retry()
-				else -> Result.success()
-			}
-		} catch (e: Exception) {
-			Log.e(TAG, "Extension private-mode auto-update failed", e)
-			Result.failure()
-		}
-	}
-
 	@Reusable
 	class Scheduler @Inject constructor(
 		private val workManagerProvider: Provider<WorkManager>,
 	) : PeriodicWorkScheduler {
 
 		override suspend fun schedule() {
-			val request = PeriodicWorkRequestBuilder<ExtensionUpdateWorker>(1, TimeUnit.DAYS)
+			val request = PeriodicWorkRequestBuilder<ExtensionUpdateWorker>(6, TimeUnit.HOURS)
 				.setConstraints(periodicConstraints())
 				.setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.MINUTES)
 				.build()

@@ -59,6 +59,7 @@ import org.koitharu.kotatsu.core.util.ext.recyclerView
 import org.koitharu.kotatsu.core.util.ext.toLocale
 import org.koitharu.kotatsu.databinding.ActivitySourcesCatalogBinding
 import org.koitharu.kotatsu.extensions.install.ExtensionUpdateWorker
+import org.koitharu.kotatsu.extensions.install.SessionInstaller
 import org.koitharu.kotatsu.extensions.install.ShizukuExtensionInstaller
 import org.koitharu.kotatsu.lnreader.LnPluginManager
 import org.koitharu.kotatsu.mihon.MihonExtensionLoader
@@ -92,6 +93,9 @@ class SourcesCatalogActivity : BaseActivity<ActivitySourcesCatalogBinding>(),
 
 	@Inject
 	lateinit var shizukuInstaller: ShizukuExtensionInstaller
+
+	@Inject
+	lateinit var sessionInstaller: SessionInstaller
 
 	@Inject
 	lateinit var extensionUpdateScheduler: ExtensionUpdateWorker.Scheduler
@@ -225,15 +229,8 @@ class SourcesCatalogActivity : BaseActivity<ActivitySourcesCatalogBinding>(),
 		viewModel.hasUpdates.observe(this) { hasUpdates ->
 			// No menu item depends on this. Invalidating here rebuilt the menu whenever a search
 			// filtered the update rows away, which destroyed the expanded SearchView mid-typing.
-			if (hasUpdates) {
-				if (settings.isPrivateInstallEnabled) {
-					lifecycleScope.launch { extensionUpdateScheduler.startNow() }
-				} else if (
-					settings.isShizukuInstallerEnabled &&
-					settings.isAutoUpdateExtensionsEnabled
-				) {
-					lifecycleScope.launch { extensionUpdateScheduler.startNow() }
-				}
+			if (hasUpdates && settings.isAutoUpdateExtensionsEnabled) {
+				lifecycleScope.launch { extensionUpdateScheduler.startNow() }
 			}
 		}
 		viewModel.isRefreshing.observe(this) {
@@ -628,9 +625,6 @@ class SourcesCatalogActivity : BaseActivity<ActivitySourcesCatalogBinding>(),
 			if (result.isSuccess) {
 				viewModel.onPrivateExtensionChanged()
 				viewModel.notifyExtensionInstalled(requestModel.packageName)
-				// Plugins update themselves in the background, but with no APK-installer setting turned
-				// on the periodic check may never have been scheduled — the first plugin enables it.
-				extensionUpdateScheduler.schedule()
 			} else {
 				Toast.makeText(this@SourcesCatalogActivity, R.string.extension_download_failed, Toast.LENGTH_LONG).show()
 			}
@@ -804,6 +798,19 @@ class SourcesCatalogActivity : BaseActivity<ActivitySourcesCatalogBinding>(),
 		activeInstallerFileName = pendingDownload?.fileName
 		activeInstallerDownloadId = downloadId
 		isInstallerActive = true
+		// Makes DropSauce the app that installed the extension, so Android lets later updates go in silently.
+		val apkFile = getDownloadedApkFile(pendingDownload?.fileName)
+		if (pendingDownload != null && apkFile != null && sessionInstaller.isSupported) {
+			lifecycleScope.launch {
+				val result = sessionInstaller.install(apkFile, pendingDownload.packageName, canPrompt = true)
+				finishActiveInstaller(
+					refresh = true,
+					installSucceeded = result is ShizukuExtensionInstaller.InstallResult.Success,
+				)
+				processDownloadedInstallerQueue()
+			}
+			return
+		}
 		val apkUri = getDownloadedApkUri(pendingDownload?.fileName) ?: run {
 			finishActiveInstaller(refresh = false, installSucceeded = false)
 			return

@@ -102,7 +102,7 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 		private var stops = emptyList<Stop>()
 		private var index = 0
 		private var pendingMove = 0
-		// Set when the arrows turned the page: open its first (or, going back, last) bubble once scanned.
+		// Set when the arrows turned the page: going back, the next "previous" starts from its last bubble.
 		private var entering = 0
 		private var enteredAt = 0L
 		private var chapter: Long? = null
@@ -180,7 +180,7 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 			val scanning = visible.isEmpty() || job?.isActive == true
 			dock.position.text = root.resources.getString(
 				R.string.guided_position,
-				if (index > 0 && stops.isNotEmpty()) index.toString() else "–",
+				if (index in 1..stops.size) index.toString() else "–",
 				if (scanning) "–" else stops.size.toString(),
 			)
 			dock.position.alpha = if (scanning) 0.55f else 1f
@@ -273,9 +273,8 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 				overview()
 				if (queued != 0) {
 					move(queued)
-				} else if (entered != 0) {
-					if (entered < 0) index = stops.size + 1
-					move(entered)
+				} else if (entered < 0) {
+					index = stops.size + 1
 				}
 			}
 			overview()

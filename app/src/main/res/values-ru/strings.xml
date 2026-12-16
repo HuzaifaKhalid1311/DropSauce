@@ -1201,7 +1201,7 @@
     <string name="shizuku_install_failed">Тихая установка не удалась. %1$s</string>
     <string name="shizuku_invalid_package">Скачанный APK расширения повреждён или имеет неверное имя пакета.</string>
     <string name="ext_auto_update_title">Автообновление расширений</string>
-    <string name="ext_auto_update_summary">Устанавливать обновления расширений автоматически в фоне с ежедневной проверкой.</string>
+    <string name="ext_auto_update_summary">Устанавливать обновления расширений автоматически в фоне с регулярной проверкой. Эти обновления не проходят проверку F-Droid.</string>
     <string name="ext_update_notifications_title">Уведомлять об обновлениях расширений</string>
     <string name="ext_update_notifications_summary">Показывать уведомление, когда для установленных расширений выходят обновления.</string>
     <string name="extension_updates_available">Доступны обновления расширений</string>
@@ -1524,4 +1524,10 @@
         <item quantity="many">%d результатов</item>
         <item quantity="other">%d результатов</item>
     </plurals>
+    <string name="whats_new">Что нового</string>
+    <string name="app_updated_to">Обновлено до версии %s</string>
+    <string name="app_auto_update">Автообновление приложения</string>
+    <string name="app_auto_update_summary">Само устанавливает новые версии по Wi-Fi, пока вы не пользуетесь приложением</string>
+    <string name="titles_not_loaded">Пропущено, так как не удалось загрузить: %s</string>
+    <string name="random_searching">Ищем что-нибудь случайное…</string>
 </resources>

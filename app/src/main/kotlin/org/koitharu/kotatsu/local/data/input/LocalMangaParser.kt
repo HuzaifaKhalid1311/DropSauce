@@ -26,6 +26,7 @@ import org.koitharu.kotatsu.core.util.ext.isRegularFile
 import org.koitharu.kotatsu.core.util.ext.isZipUri
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.core.util.ext.toFileNameSafe
+import org.koitharu.kotatsu.core.util.ext.toLegacyFileNameSafe
 import org.koitharu.kotatsu.core.util.ext.toListSorted
 import org.koitharu.kotatsu.core.util.ext.toPdfUri
 import org.koitharu.kotatsu.core.util.ext.toZipUri
@@ -466,8 +467,8 @@ class LocalMangaParser(private val uri: Uri) {
 		}
 
 		suspend fun find(roots: Iterable<File>, manga: Manga): LocalMangaParser? = channelFlow {
-			val fileName = manga.title.toFileNameSafe()
-			for (root in roots) {
+			val fileNames = setOf(manga.title.toFileNameSafe(), manga.title.toLegacyFileNameSafe())
+			for (root in roots) for (fileName in fileNames) {
 				launch {
 					val parser = getOrNull(File(root, fileName)) ?: getOrNull(File(root, "$fileName.cbz"))
 					val info = runCatchingCancellable { parser?.getMangaInfo(withChapters = false) }.getOrNull()

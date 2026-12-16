@@ -72,6 +72,7 @@ import org.koitharu.kotatsu.local.data.MangaIndex
 import org.koitharu.kotatsu.local.data.input.LocalMangaParser
 import org.koitharu.kotatsu.parsers.model.MangaChapter
 import org.koitharu.kotatsu.core.util.ext.toFileNameSafe
+import org.koitharu.kotatsu.core.util.ext.toLegacyFileNameSafe
 import org.koitharu.kotatsu.parsers.util.nullIfEmpty
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
@@ -397,8 +398,8 @@ class DownloadsSettingsFragment :
 				val favorites = favouritesRepository.getAllManga()
 				val roots = storageManager.getReadableDirs()
 				for (favorite in favorites) {
-					val safeTitle = favorite.title.toFileNameSafe()
-					for (root in roots) {
+					val safeTitles = setOf(favorite.title.toFileNameSafe(), favorite.title.toLegacyFileNameSafe())
+					for (root in roots) for (safeTitle in safeTitles) {
 						val mangaFolder = File(root, safeTitle)
 						if (mangaFolder.isDirectory) {
 							val indexFile = File(mangaFolder, "index.json")

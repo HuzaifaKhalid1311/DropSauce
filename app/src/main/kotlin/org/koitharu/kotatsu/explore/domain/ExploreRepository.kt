@@ -23,40 +23,26 @@ class ExploreRepository @Inject constructor(
 	private val mangaRepositoryFactory: MangaRepository.Factory,
 ) {
 
-	suspend fun findRandomManga(tagsLimit: Int): Manga {
+	/** A random title from [source], or from any enabled extension when it's null. */
+	suspend fun findRandomManga(source: MangaSource?): Manga {
 		val tagsBlacklist = TagsBlacklist(settings.suggestionsTagsBlacklist, 0.4f)
-		val tags = historyRepository.getPopularTags(tagsLimit).mapNotNull {
+		val skipNsfw = settings.isSuggestionsExcludeNsfw && source?.isNsfw() != true
+		val tags = historyRepository.getPopularTags(TAGS_LIMIT).mapNotNull {
 			if (it in tagsBlacklist) null else it.title
 		}
-		val sources = sourcesRepository.getEnabledSources().forSuggestions(settings.isSuggestionsExcludeNsfw)
-		check(sources.isNotEmpty()) { "No sources available" }
+		val sources = if (source != null) {
+			listOf(source)
+		} else {
+			sourcesRepository.ensureMihonSourcesLoaded()
+			sourcesRepository.getEnabledSources().forSuggestions(skipNsfw)
+		}
 		for (i in 0..4) {
-			val list = getList(sources.random(), tags, tagsBlacklist)
+			val list = getList(sources.randomOrNull() ?: break, tags, tagsBlacklist, skipNsfw)
 			val manga = list.randomOrNull() ?: continue
 			val details = runCatchingCancellable {
 				mangaRepositoryFactory.create(manga.source).getDetails(manga)
 			}.getOrNull() ?: continue
-			if ((settings.isSuggestionsExcludeNsfw && details.isNsfw()) || details in tagsBlacklist) {
-				continue
-			}
-			return details
-		}
-		throw NoSuchElementException()
-	}
-
-	suspend fun findRandomManga(source: MangaSource, tagsLimit: Int): Manga {
-		val tagsBlacklist = TagsBlacklist(settings.suggestionsTagsBlacklist, 0.4f)
-		val skipNsfw = settings.isSuggestionsExcludeNsfw && !source.isNsfw()
-		val tags = historyRepository.getPopularTags(tagsLimit).mapNotNull {
-			if (it in tagsBlacklist) null else it.title
-		}
-		for (i in 0..4) {
-			val list = getList(source, tags, tagsBlacklist)
-			val manga = list.randomOrNull() ?: continue
-			val details = runCatchingCancellable {
-				mangaRepositoryFactory.create(manga.source).getDetails(manga)
-			}.getOrNull() ?: continue
-			if ((skipNsfw && details.isNsfw()) || details in tagsBlacklist) {
+			if ((skipNsfw && details.isNsfw()) || settings.isHiddenByContentFilter(details) || details in tagsBlacklist) {
 				continue
 			}
 			return details
@@ -68,6 +54,7 @@ class ExploreRepository @Inject constructor(
 		source: MangaSource,
 		tags: List<String>,
 		blacklist: TagsBlacklist,
+		skipNsfw: Boolean,
 	): List<Manga> = runCatchingCancellable {
 		val repository = mangaRepositoryFactory.create(source)
 		val order = repository.sortOrders.random()
@@ -80,15 +67,16 @@ class ExploreRepository @Inject constructor(
 			order = order,
 			filter = MangaListFilter(tags = setOfNotNull(tag)),
 		).asArrayList()
-		if (settings.isSuggestionsExcludeNsfw) {
-			list.removeAll { it.isNsfw() }
-		}
+		list.removeAll { (skipNsfw && it.isNsfw()) || settings.isHiddenByContentFilter(it) }
 		if (blacklist.isNotEmpty()) {
 			list.removeAll { manga -> manga in blacklist }
 		}
-		list.shuffle()
 		list
 	}.onFailure {
 		it.printStackTraceDebug()
 	}.getOrDefault(emptyList())
+
+	private companion object {
+		const val TAGS_LIMIT = 16
+	}
 }

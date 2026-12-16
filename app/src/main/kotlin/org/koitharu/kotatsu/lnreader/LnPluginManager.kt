@@ -161,17 +161,8 @@ class LnPluginManager @Inject constructor(
 		private var activeInstance: LnPluginManager? = null
 
 		/**
-		 * Whether any plugin is installed, as a plain directory check. Deliberately static: injecting the
-		 * manager into a main-thread caller (e.g. WorkScheduleManager during app startup) would build
-		 * JsHost and its OkHttp client there, which the network module asserts against.
-		 */
-		fun hasInstalledPlugins(context: Context): Boolean =
-			File(context.filesDir, DIR_PLUGINS).listFiles { file: File -> file.isDirectory }
-				?.any { File(it, FILE_CODE).isFile } == true
-
-		/**
-		 * The plugin that serves [host], for tagging its network requests with a source. Static for the
-		 * same reason as [hasInstalledPlugins]: an OkHttp interceptor must not build the DI graph.
+		 * The plugin that serves [host], for tagging its network requests with a source. Static
+		 * because an OkHttp interceptor must not build the DI graph.
 		 *
 		 * By host because the plugin realm shares one global `fetch`, so a request carries no plugin id.
 		 */

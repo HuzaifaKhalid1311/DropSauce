@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
 import org.koitharu.kotatsu.core.exceptions.EmptyHistoryException
 import org.koitharu.kotatsu.core.github.AppUpdateRepository
+import org.koitharu.kotatsu.core.github.AppVersion
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.observeAsFlow
 import org.koitharu.kotatsu.core.prefs.observeAsStateFlow
@@ -22,6 +23,7 @@ import org.koitharu.kotatsu.extensions.install.ExtensionUpdateWorker
 import org.koitharu.kotatsu.history.data.HistoryRepository
 import org.koitharu.kotatsu.main.domain.ReadingResumeEnabledUseCase
 import org.koitharu.kotatsu.parsers.model.Manga
+import org.koitharu.kotatsu.settings.about.AppUpdateWorker
 import org.koitharu.kotatsu.settings.sources.catalog.ExtensionStoreManager
 import org.koitharu.kotatsu.tracker.domain.TrackingRepository
 import javax.inject.Inject
@@ -35,18 +37,12 @@ class MainViewModel @Inject constructor(
 	readingResumeEnabledUseCase: ReadingResumeEnabledUseCase,
 	private val extensionStoreManager: ExtensionStoreManager,
 	private val extensionUpdateScheduler: ExtensionUpdateWorker.Scheduler,
+	private val appUpdateScheduler: AppUpdateWorker.Scheduler,
 ) : BaseViewModel() {
 
 	val hasExtensionUpdates: StateFlow<Boolean> = extensionStoreManager.hasUpdates.onEach { hasUpdates ->
-		if (hasUpdates) {
-			if (settings.isPrivateInstallEnabled) {
-				extensionUpdateScheduler.startNow()
-			} else if (
-				settings.isShizukuInstallerEnabled &&
-				settings.isAutoUpdateExtensionsEnabled
-			) {
-				extensionUpdateScheduler.startNow()
-			}
+		if (hasUpdates && settings.isAutoUpdateExtensionsEnabled) {
+			extensionUpdateScheduler.startNow()
 		}
 	}.flowOn(Dispatchers.IO)
 		.stateIn(
@@ -74,6 +70,10 @@ class MainViewModel @Inject constructor(
 
 	val appUpdate = appUpdateRepository.observeAvailableUpdate()
 
+	/** An update that installs by itself isn't worth asking about. */
+	fun shouldPromptUpdate(update: AppVersion): Boolean =
+		update.name != settings.dismissedUpdateVersion && !appUpdateScheduler.isInstalledSilently(update)
+
 	// A negative counter renders as a plain dot (see MainNavigationDelegate.setCounter), which is what
 	// the "dot instead of a count" preference asks for.
 	val feedCounter = combine(
@@ -99,7 +99,10 @@ class MainViewModel @Inject constructor(
 
 	init {
 		launchJob {
-			appUpdateRepository.fetchUpdate()
+			val update = appUpdateRepository.fetchUpdate()
+			if (update != null && appUpdateScheduler.isInstalledSilently(update)) {
+				appUpdateScheduler.startNow()
+			}
 		}
 	}
 

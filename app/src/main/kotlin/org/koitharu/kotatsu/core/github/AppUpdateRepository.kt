@@ -61,6 +61,7 @@ class AppUpdateRepository @Inject constructor(
 				apkSize = asset.getLong("size"),
 				apkUrl = asset.getString("browser_download_url"),
 				description = json.getString("body"),
+				publishedAt = json.optString("published_at"),
 			)
 		}
 	}

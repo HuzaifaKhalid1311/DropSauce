@@ -57,7 +57,6 @@
 	<!-- Start margin (16) + button (46) + 10 gap, so the title sits close to the back button. -->
 	<dimen name="top_bar_title_inset_with_navigation">72dp</dimen>
 	<!-- Five per row on every phone width -->
-	<dimen name="reader_corner_margin">16dp</dimen>
 	<dimen name="chapter_grid_width">80dp</dimen>
 	<dimen name="side_card_offset">8dp</dimen>
 	<!-- Side sheets host the same forms as the bottom sheets (segmented pickers, chip rows, sliders),

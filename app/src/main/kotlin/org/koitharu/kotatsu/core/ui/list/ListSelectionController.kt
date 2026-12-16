@@ -60,6 +60,11 @@ class ListSelectionController(
 		notifySelectionChanged()
 	}
 
+	/** Refreshes the action buttons after the backing list changed under an open selection. */
+	fun invalidate() {
+		actionMode?.invalidate()
+	}
+
 	/** Drops any selected ids that disappeared from the backing list, finishing action mode if none remain. */
 	fun retainAll(validIds: Set<Long>) {
 		if (decoration.checkedItemsCount == 0) return

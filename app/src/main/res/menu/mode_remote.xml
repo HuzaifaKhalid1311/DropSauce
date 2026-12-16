@@ -21,4 +21,10 @@
 		android:title="@string/save"
 		app:showAsAction="ifRoom" />
 
+	<item
+		android:id="@+id/action_select_all"
+		android:icon="@drawable/ic_select_group"
+		android:title="@android:string/selectAll"
+		app:showAsAction="ifRoom" />
+
 </menu>

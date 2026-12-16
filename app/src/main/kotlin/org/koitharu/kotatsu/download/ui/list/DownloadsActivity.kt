@@ -256,6 +256,7 @@ class DownloadsActivity : BaseActivity<ActivityDownloadsBinding>(),
 		menu.findItem(R.id.action_resume)?.isVisible = canResume
 		menu.findItem(R.id.action_cancel)?.isVisible = canCancel
 		menu.findItem(R.id.action_remove)?.isVisible = canRemove
+		menu.findItem(R.id.action_select_all)?.isVisible = snapshot.size < viewModel.allIds().size
 		return super.onPrepareActionMode(controller, mode, menu)
 	}
 

@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import android.view.View
 import androidx.annotation.CheckResult
 import androidx.annotation.UiContext
@@ -98,6 +99,7 @@ import org.koitharu.kotatsu.search.ui.MangaListActivity
 import org.koitharu.kotatsu.search.ui.multi.SearchActivity
 import org.koitharu.kotatsu.settings.SettingsActivity
 import org.koitharu.kotatsu.settings.about.AppUpdateActivity
+import org.koitharu.kotatsu.settings.about.changelog.WhatsNewActivity
 import org.koitharu.kotatsu.settings.override.OverrideConfigActivity
 import org.koitharu.kotatsu.settings.reader.ReaderTapGridConfigActivity
 import org.koitharu.kotatsu.settings.sources.auth.SourceAuthActivity
@@ -243,6 +245,23 @@ class AppRouter private constructor(
         startActivity(
             Intent(context, AppUpdateActivity::class.java)
                 .putExtra(KEY_AUTO_DOWNLOAD, autoDownload),
+        )
+    }
+
+    /** The system page where the user lets DropSauce install apps. */
+    fun openUnknownAppSources(): Boolean {
+        val context = contextOrNull() ?: return false
+        return startActivitySafe(
+            Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${context.packageName}".toUri()),
+        )
+    }
+
+    /** @param since the version updated from (empty when unknown), or null for the whole changelog */
+    fun openWhatsNew(since: String?) {
+        startActivity(
+            Intent(contextOrNull() ?: return, WhatsNewActivity::class.java).apply {
+                if (since != null) putExtra(KEY_VERSION, since)
+            },
         )
     }
 
@@ -935,6 +954,7 @@ class AppRouter private constructor(
         const val KEY_TAB = "tab"
         const val KEY_TITLE = "title"
         const val KEY_URL = "url"
+        const val KEY_VERSION = "version"
         const val KEY_USER_AGENT = "user_agent"
         const val KEY_SUCCESS_COOKIE_URL = "success_cookie_url"
         const val KEY_SUCCESS_COOKIE_NAME = "success_cookie_name"

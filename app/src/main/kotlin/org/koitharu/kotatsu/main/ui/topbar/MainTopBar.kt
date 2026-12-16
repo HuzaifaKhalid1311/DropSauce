@@ -11,7 +11,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -44,18 +43,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -64,6 +59,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.koitharu.kotatsu.BuildConfig
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.topBarIconColor
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
@@ -92,7 +88,6 @@ fun MainTopBar(
 	onSearchClick: (pillBoundsInWindow: AndroidRect) -> Unit,
 	onOverflowClick: (anchorBoundsInWindow: AndroidRect) -> Unit,
 	onSearchPillBoundsChanged: (AndroidRect) -> Unit,
-	onSettingsCenterXChanged: (Float) -> Unit,
 	modifier: Modifier = Modifier,
 ) {
 	val haptic = rememberHapticEffect()
@@ -105,7 +100,7 @@ fun MainTopBar(
 			start = startInset + if (isWide) 16.dp else 8.dp,
 			end = endInset + if (isWide) 12.dp else 8.dp,
 			top = 4.dp,
-			bottom = if (isWide) 8.dp else 12.dp,
+			bottom = if (isWide) 0.dp else 4.dp,
 		)
 
 	BoxWithConstraints(modifier = rowModifier) {
@@ -144,12 +139,6 @@ fun MainTopBar(
 				onClick = {
 					haptic(HapticEffect.LIGHT_CLICK)
 					onSettingsClick()
-				},
-				modifier = Modifier.onGloballyPositioned { coords ->
-					if (coords.isAttached) {
-						val pos = coords.positionInWindow()
-						onSettingsCenterXChanged(pos.x + coords.size.width * 0.5f)
-					}
 				},
 			)
 
@@ -338,12 +327,14 @@ private fun InactiveSearchPill(
 @Composable
 fun MainTopBanners(
 	showUpdatePrompt: Boolean,
+	showWhatsNew: Boolean,
 	showIncognitoBanner: Boolean,
-	settingsCenterXInWindow: Float,
 	startInset: Dp,
 	endInset: Dp,
 	onUpdateClick: () -> Unit,
 	onUpdateDismissClick: () -> Unit,
+	onWhatsNewClick: () -> Unit,
+	onWhatsNewDismissClick: () -> Unit,
 	onDisableIncognitoClick: () -> Unit,
 	modifier: Modifier = Modifier,
 ) {
@@ -358,11 +349,25 @@ fun MainTopBanners(
 			enter = expandVertically(motion.defaultSpatialSpec()) + fadeIn(motion.defaultEffectsSpec()),
 			exit = shrinkVertically(motion.fastSpatialSpec()) + fadeOut(motion.fastEffectsSpec()),
 		) {
-			UpdatePromptBubble(
-				settingsCenterXInWindow = settingsCenterXInWindow,
-				onUpdateClick = onUpdateClick,
+			PromptBubble(
+				text = stringResource(R.string.app_update_available),
+				buttonText = stringResource(R.string.update),
+				onButtonClick = onUpdateClick,
 				onDismissClick = onUpdateDismissClick,
-				modifier = Modifier.padding(bottom = 10.dp),
+				modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
+			)
+		}
+		AnimatedVisibility(
+			visible = showWhatsNew && !showUpdatePrompt,
+			enter = expandVertically(motion.defaultSpatialSpec()) + fadeIn(motion.defaultEffectsSpec()),
+			exit = shrinkVertically(motion.fastSpatialSpec()) + fadeOut(motion.fastEffectsSpec()),
+		) {
+			PromptBubble(
+				text = stringResource(R.string.app_updated_to, BuildConfig.VERSION_NAME),
+				buttonText = stringResource(R.string.whats_new),
+				onButtonClick = onWhatsNewClick,
+				onDismissClick = onWhatsNewDismissClick,
+				modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
 			)
 		}
 		AnimatedVisibility(
@@ -372,7 +377,7 @@ fun MainTopBanners(
 		) {
 			IncognitoBanner(
 				onDisableClick = onDisableIncognitoClick,
-				modifier = Modifier.padding(bottom = 8.dp),
+				modifier = Modifier.padding(top = 8.dp),
 			)
 		}
 	}
@@ -380,91 +385,55 @@ fun MainTopBanners(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun UpdatePromptBubble(
-	settingsCenterXInWindow: Float,
-	onUpdateClick: () -> Unit,
+private fun PromptBubble(
+	text: String,
+	buttonText: String,
+	onButtonClick: () -> Unit,
 	onDismissClick: () -> Unit,
 	modifier: Modifier = Modifier,
 ) {
 	val colors = MaterialTheme.colorScheme
-	val density = LocalDensity.current
-	var containerLeftX by remember { mutableFloatStateOf(Float.NaN) }
-	var containerWidth by remember { mutableFloatStateOf(0f) }
-
-	Column(
-		modifier = modifier
-			.fillMaxWidth()
-			.onGloballyPositioned { coords ->
-				if (coords.isAttached) {
-					containerLeftX = coords.positionInWindow().x
-					containerWidth = coords.size.width.toFloat()
-				}
-			},
+	Surface(
+		shape = RoundedCornerShape(22.dp),
+		color = colors.primaryContainer,
+		contentColor = colors.onPrimaryContainer,
+		modifier = modifier.fillMaxWidth(),
 	) {
-		val bubbleColor = colors.primaryContainer
-		Canvas(
+		Row(
 			modifier = Modifier
 				.fillMaxWidth()
-				.height(8.dp),
+				.heightIn(min = 56.dp)
+				.padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+			verticalAlignment = Alignment.CenterVertically,
+			horizontalArrangement = Arrangement.spacedBy(8.dp),
 		) {
-			val halfW = with(density) { 8.dp.toPx() }
-			val minCenter = with(density) { 26.dp.toPx() }
-			val maxCenter = (size.width - minCenter).coerceAtLeast(minCenter)
-			val targetX = if (!containerLeftX.isNaN() && settingsCenterXInWindow > 0f && containerWidth > 0f) {
-				(settingsCenterXInWindow - containerLeftX).coerceIn(minCenter, maxCenter)
-			} else {
-				minCenter
-			}
-			val path = Path().apply {
-				moveTo(targetX - halfW, size.height)
-				quadraticTo(targetX, -size.height * 0.25f, targetX + halfW, size.height)
-				close()
-			}
-			drawPath(path, bubbleColor)
-		}
-
-		Surface(
-			shape = RoundedCornerShape(22.dp),
-			color = colors.primaryContainer,
-			contentColor = colors.onPrimaryContainer,
-			modifier = Modifier.fillMaxWidth(),
-		) {
-			Row(
-				modifier = Modifier
-					.fillMaxWidth()
-					.heightIn(min = 56.dp)
-					.padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
-				verticalAlignment = Alignment.CenterVertically,
-				horizontalArrangement = Arrangement.spacedBy(8.dp),
+			Text(
+				text = text,
+				style = MaterialTheme.typography.bodyMedium,
+				fontWeight = FontWeight.Medium,
+				color = colors.onPrimaryContainer,
+				modifier = Modifier.weight(1f),
+			)
+			Button(
+				onClick = onButtonClick,
+				shapes = ButtonDefaults.shapes(),
+				contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
 			) {
 				Text(
-					text = stringResource(R.string.app_update_available),
-					style = MaterialTheme.typography.bodyMedium,
-					fontWeight = FontWeight.Medium,
-					color = colors.onPrimaryContainer,
-					modifier = Modifier.weight(1f),
+					text = buttonText,
+					style = MaterialTheme.typography.labelLarge,
 				)
-				Button(
-					onClick = onUpdateClick,
-					shapes = ButtonDefaults.shapes(),
-					contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-				) {
-					Text(
-						text = stringResource(R.string.update),
-						style = MaterialTheme.typography.labelLarge,
-					)
-				}
-				IconButton(
-					onClick = onDismissClick,
-					modifier = Modifier.size(38.dp),
-				) {
-					Icon(
-						painter = painterResource(R.drawable.ic_close),
-						contentDescription = stringResource(R.string.close),
-						tint = colors.onPrimaryContainer,
-						modifier = Modifier.size(20.dp),
-					)
-				}
+			}
+			IconButton(
+				onClick = onDismissClick,
+				modifier = Modifier.size(38.dp),
+			) {
+				Icon(
+					painter = painterResource(R.drawable.ic_close),
+					contentDescription = stringResource(R.string.close),
+					tint = colors.onPrimaryContainer,
+					modifier = Modifier.size(20.dp),
+				)
 			}
 		}
 	}

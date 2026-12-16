@@ -24,6 +24,7 @@ import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import org.koitharu.kotatsu.BuildConfig
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.prefs.AppSettings
@@ -209,6 +210,8 @@ private fun ExtensionsScreen(
 	var incognitoNsfw by rememberStringPref(AppSettings.KEY_INCOGNITO_NSFW, "ASK")
 	val shizukuEnabled by rememberBooleanPref(AppSettings.KEY_SHIZUKU_INSTALLER, false)
 	var privateEnabled by rememberBooleanPref(AppSettings.KEY_PRIVATE_INSTALLER, false)
+	// F-Droid only allows updates that install by themselves when the user turns them on; elsewhere they always do.
+	val isFdroid = BuildConfig.FLAVOR == "fdroid"
 	var autoUpdateExtensions by rememberBooleanPref(AppSettings.KEY_AUTO_UPDATE_EXTENSIONS, false)
 	var browseSort by remember { mutableStateOf(browseSortOrder) }
 	val browseSortOptions = remember { listOf(SortOrder.POPULARITY, SortOrder.UPDATED) }
@@ -357,15 +360,14 @@ private fun ExtensionsScreen(
 						enabled = !privateEnabled,
 					)
 				}
-				item { pos ->
+				if (isFdroid) item { pos ->
 					SwitchSettingsItem(
 						title = stringResource(R.string.ext_auto_update_title),
 						subtitle = stringResource(R.string.ext_auto_update_summary),
-						checked = if (privateEnabled) true else autoUpdateExtensions,
+						checked = autoUpdateExtensions,
 						onCheckedChange = { autoUpdateExtensions = it },
 						icon = R.drawable.ic_updated,
 						shape = pos.shape,
-						enabled = !privateEnabled && shizukuEnabled,
 					)
 				}
 				item { pos ->
@@ -376,12 +378,12 @@ private fun ExtensionsScreen(
 						onCheckedChange = { updateNotifications = it },
 						icon = R.drawable.ic_updated,
 						shape = pos.shape,
-						enabled = !privateEnabled,
+						enabled = !privateEnabled || isFdroid,
 					)
 				}
 			}
 		}
-		if (privateEnabled) {
+		if (privateEnabled && !isFdroid) {
 			item {
 				PlainInfoSettingsItem(
 					text = stringResource(R.string.private_mode_auto_update_note),

@@ -1180,7 +1180,7 @@
     <string name="shizuku_install_failed">자동 설치에 실패했어요. %1$s</string>
     <string name="shizuku_invalid_package">다운로드한 확장 기능 APK가 올바르지 않거나 패키지 이름이 일치하지 않아요.</string>
     <string name="ext_auto_update_title">확장 기능 자동 업데이트</string>
-    <string name="ext_auto_update_summary">매일 백그라운드에서 확인해 새 버전이 감지되면 알림 창 없이 바로 설치해요.</string>
+    <string name="ext_auto_update_summary">주기적으로 백그라운드에서 확인해 새 버전이 감지되면 알림 창 없이 바로 설치해요. 이 업데이트는 F-Droid의 검사를 거치지 않아요.</string>
     <string name="ext_update_notifications_title">확장 기능 업데이트 알림</string>
     <string name="ext_update_notifications_summary">설치된 확장 기능의 업데이트가 있을 때 알림을 표시해요.</string>
     <string name="extension_updates_available">확장 기능 업데이트 가능</string>
@@ -1479,4 +1479,10 @@
     <plurals name="search_results_total">
         <item quantity="other">결과 %d개</item>
     </plurals>
+    <string name="whats_new">새로운 기능</string>
+    <string name="app_updated_to">버전 %s(으)로 업데이트했어요</string>
+    <string name="app_auto_update">앱 자동 업데이트</string>
+    <string name="app_auto_update_summary">앱을 사용하지 않을 때 Wi-Fi로 새 버전을 자동으로 설치해요</string>
+    <string name="titles_not_loaded">불러올 수 없어 건너뛰었어요: %s</string>
+    <string name="random_searching">무작위로 찾는 중…</string>
 </resources>

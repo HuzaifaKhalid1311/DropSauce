@@ -1180,7 +1180,7 @@
     <string name="shizuku_install_failed">靜默安裝失敗：%1$s</string>
     <string name="shizuku_invalid_package">下載的擴充功能 APK 無效或套件名稱異常。</string>
     <string name="ext_auto_update_title">自動更新擴充功能</string>
-    <string name="ext_auto_update_summary">每日於背景檢查一次，偵測到更新時立即靜默安裝。</string>
+    <string name="ext_auto_update_summary">定期於背景檢查，偵測到更新時立即靜默安裝。這些更新不會經過 F-Droid 的檢查。</string>
     <string name="ext_update_notifications_title">擴充功能更新通知</string>
     <string name="ext_update_notifications_summary">當已安裝的擴充功能有更新時顯示通知。</string>
     <string name="extension_updates_available">有可用的擴充功能更新</string>
@@ -1479,4 +1479,10 @@
     <plurals name="search_results_total">
         <item quantity="other">%d 筆結果</item>
     </plurals>
+    <string name="whats_new">新功能</string>
+    <string name="app_updated_to">已更新至版本 %s</string>
+    <string name="app_auto_update">自動更新應用程式</string>
+    <string name="app_auto_update_summary">在您未使用應用程式時，透過 Wi-Fi 自動安裝新版本</string>
+    <string name="titles_not_loaded">因無法載入而略過：%s</string>
+    <string name="random_searching">正在隨機尋找…</string>
 </resources>

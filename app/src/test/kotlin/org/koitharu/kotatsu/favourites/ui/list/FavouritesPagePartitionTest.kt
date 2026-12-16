@@ -65,10 +65,10 @@ class FavouritesPagePartitionTest {
 	@Test
 	fun dragController_rejectsAllAndSource_tracksLiveGeometryAndRefreshHover() {
 		val controller = FavouritesDragController()
-		val allTab = FavouriteTabModel(0L, null, count = 10)
-		val readingTab = FavouriteTabModel(1L, "Reading", count = 4)
-		val completedTab = FavouriteTabModel(2L, "Completed", count = 6)
-		val droppedTab = FavouriteTabModel(3L, "Dropped", count = 2)
+		val allTab = FavouriteTabModel(0L, null)
+		val readingTab = FavouriteTabModel(1L, "Reading")
+		val completedTab = FavouriteTabModel(2L, "Completed")
+		val droppedTab = FavouriteTabModel(3L, "Dropped")
 		controller.updateTabs(listOf(allTab, readingTab, completedTab, droppedTab))
 
 		var scrollShift = 0f
@@ -125,8 +125,8 @@ class FavouritesPagePartitionTest {
 		val controller = FavouritesDragController()
 		controller.updateTabs(
 			listOf(
-				FavouriteTabModel(1L, "Reading", count = 5),
-				FavouriteTabModel(2L, "Completed", count = 2),
+				FavouriteTabModel(1L, "Reading"),
+				FavouriteTabModel(2L, "Completed"),
 			),
 		)
 		val lead = dummyGridModel(30)

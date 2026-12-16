@@ -27,6 +27,7 @@ import org.koitharu.kotatsu.core.ui.util.ReversibleAction
 import org.koitharu.kotatsu.core.ui.util.ReversibleHandle
 import org.koitharu.kotatsu.core.util.ext.MutableEventFlow
 import org.koitharu.kotatsu.core.util.ext.call
+import org.koitharu.kotatsu.explore.domain.ExploreRepository
 import org.koitharu.kotatsu.favourites.domain.FavouritesRepository
 import org.koitharu.kotatsu.favourites.ui.list.FavouritesListFragment.Companion.NO_ID
 import org.koitharu.kotatsu.favourites.ui.list.FavouritesPageController
@@ -42,9 +43,12 @@ class FavouritesContainerViewModel @Inject constructor(
 	private val favouritesRepository: FavouritesRepository,
 	private val pageControllerFactory: FavouritesPageController.Factory,
 	private val trackScheduler: TrackWorker.Scheduler,
+	private val exploreRepository: ExploreRepository,
 ) : BaseViewModel() {
 
 	val onActionDone = MutableEventFlow<ReversibleAction>()
+
+	suspend fun findRandomManga(): Manga = exploreRepository.findRandomManga(source = null)
 
 	private val pageCallbacks = object : FavouritesPageController.Callbacks {
 		override fun onActionDone(action: ReversibleAction) = onActionDone.call(action)

@@ -1187,7 +1187,7 @@
     <string name="shizuku_install_failed">Installazione silenziosa non riuscita. %1$s</string>
     <string name="shizuku_invalid_package">L\'APK dell\'estensione scaricato non è valido o ha un nome pacchetto inatteso.</string>
     <string name="ext_auto_update_title">Aggiorna estensioni automaticamente</string>
-    <string name="ext_auto_update_summary">Installa gli aggiornamenti delle estensioni in background appena vengono rilevati, con un controllo giornaliero.</string>
+    <string name="ext_auto_update_summary">Installa gli aggiornamenti delle estensioni in background appena vengono rilevati, con controlli regolari. Questi aggiornamenti saltano i controlli di F-Droid.</string>
     <string name="ext_update_notifications_title">Notifica aggiornamenti estensioni</string>
     <string name="ext_update_notifications_summary">Mostra una notifica quando sono disponibili aggiornamenti per le estensioni installate.</string>
     <string name="extension_updates_available">Aggiornamenti estensioni disponibili</string>
@@ -1494,4 +1494,10 @@
         <item quantity="one">%d risultato</item>
         <item quantity="other">%d risultati</item>
     </plurals>
+    <string name="whats_new">Novità</string>
+    <string name="app_updated_to">Aggiornata alla versione %s</string>
+    <string name="app_auto_update">Aggiorna l\'app automaticamente</string>
+    <string name="app_auto_update_summary">Installa da sola le nuove versioni tramite Wi-Fi mentre non usi l\'app</string>
+    <string name="titles_not_loaded">Saltati perché impossibili da caricare: %s</string>
+    <string name="random_searching">Cerco qualcosa a caso…</string>
 </resources>

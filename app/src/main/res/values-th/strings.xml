@@ -1180,7 +1180,7 @@
     <string name="shizuku_install_failed">ติดตั้งอัตโนมัติไม่สำเร็จ %1$s</string>
     <string name="shizuku_invalid_package">ไฟล์ APK ส่วนขยายที่ดาวน์โหลดมาไม่ถูกต้องหรือชื่อแพ็กเกจไม่ตรง</string>
     <string name="ext_auto_update_title">อัปเดตส่วนขยายอัตโนมัติ</string>
-    <string name="ext_auto_update_summary">ติดตั้งอัปเดตส่วนขยายอัตโนมัติทันทีที่ตรวจพบ โดยตรวจเช็กเบื้องหลังวันละครั้ง</string>
+    <string name="ext_auto_update_summary">ติดตั้งอัปเดตส่วนขยายอัตโนมัติทันทีที่ตรวจพบ โดยตรวจเช็กเบื้องหลังเป็นประจำ อัปเดตเหล่านี้ไม่ผ่านการตรวจสอบของ F-Droid</string>
     <string name="ext_update_notifications_title">แจ้งเตือนอัปเดตส่วนขยาย</string>
     <string name="ext_update_notifications_summary">แจ้งเตือนเมื่อส่วนขยายที่ติดตั้งไว้มีเวอร์ชันใหม่</string>
     <string name="extension_updates_available">มีอัปเดตส่วนขยาย</string>
@@ -1479,4 +1479,10 @@
     <plurals name="search_results_total">
         <item quantity="other">%d ผลลัพธ์</item>
     </plurals>
+    <string name="whats_new">มีอะไรใหม่</string>
+    <string name="app_updated_to">อัปเดตเป็นเวอร์ชัน %s แล้ว</string>
+    <string name="app_auto_update">อัปเดตแอปอัตโนมัติ</string>
+    <string name="app_auto_update_summary">ติดตั้งเวอร์ชันใหม่ให้เองผ่าน Wi-Fi ขณะที่คุณไม่ได้ใช้แอป</string>
+    <string name="titles_not_loaded">ข้ามไปเพราะโหลดไม่ได้: %s</string>
+    <string name="random_searching">กำลังสุ่มหาเรื่อง…</string>
 </resources>

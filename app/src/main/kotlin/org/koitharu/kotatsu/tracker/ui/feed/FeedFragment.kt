@@ -160,6 +160,7 @@ class FeedFragment :
 						pendingSelectAll = false
 					}
 				}
+				controller.invalidate()
 			}
 			seenIds = seenIds + validIds
 		}
@@ -296,6 +297,12 @@ class FeedFragment :
 		return true
 	}
 
+	override fun onPrepareActionMode(controller: ListSelectionController, mode: ActionMode?, menu: Menu): Boolean {
+		menu.findItem(R.id.action_select_all)?.isVisible =
+			!pendingSelectAll && (viewModel.canLoadMore || controller.count < viewModel.allLoadedFeedIds().size)
+		return super.onPrepareActionMode(controller, mode, menu)
+	}
+
 	override fun onActionItemClicked(
 		controller: ListSelectionController,
 		mode: ActionMode?,
@@ -314,9 +321,9 @@ class FeedFragment :
 		}
 
 		R.id.action_select_all -> {
+			pendingSelectAll = viewModel.canLoadMore
 			controller.addAll(viewModel.allLoadedFeedIds())
-			if (viewModel.canLoadMore) {
-				pendingSelectAll = true
+			if (pendingSelectAll) {
 				viewModel.requestAllItems()
 			}
 			true

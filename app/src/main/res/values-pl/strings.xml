@@ -1201,7 +1201,7 @@
     <string name="shizuku_install_failed">Cicha instalacja nie powiodła się. %1$s</string>
     <string name="shizuku_invalid_package">Pobrany plik APK rozszerzenia jest uszkodzony lub ma nieprawidłową nazwę pakietu.</string>
     <string name="ext_auto_update_title">Automatyczne aktualizacje rozszerzeń</string>
-    <string name="ext_auto_update_summary">Instaluj aktualizacje rozszerzeń po cichu od razu po wykryciu (codzienne sprawdzanie w tle).</string>
+    <string name="ext_auto_update_summary">Instaluj aktualizacje rozszerzeń po cichu od razu po wykryciu (regularne sprawdzanie w tle). Te aktualizacje omijają kontrole F-Droid.</string>
     <string name="ext_update_notifications_title">Powiadomienia o aktualizacjach rozszerzeń</string>
     <string name="ext_update_notifications_summary">Pokazuj powiadomienie, gdy dla zainstalowanych rozszerzeń pojawią się aktualizacje.</string>
     <string name="extension_updates_available">Dostępne aktualizacje rozszerzeń</string>
@@ -1524,4 +1524,10 @@
         <item quantity="many">%d wyników</item>
         <item quantity="other">%d wyników</item>
     </plurals>
+    <string name="whats_new">Co nowego</string>
+    <string name="app_updated_to">Zaktualizowano do wersji %s</string>
+    <string name="app_auto_update">Automatyczna aktualizacja aplikacji</string>
+    <string name="app_auto_update_summary">Sama instaluje nowe wersje przez Wi-Fi, gdy nie używasz aplikacji</string>
+    <string name="titles_not_loaded">Pominięto, bo nie udało się wczytać: %s</string>
+    <string name="random_searching">Szukam czegoś losowego…</string>
 </resources>

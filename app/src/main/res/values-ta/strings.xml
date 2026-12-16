@@ -1187,7 +1187,7 @@
     <string name="shizuku_install_failed">தானியங்கி நிறுவல் தோல்வி. %1$s</string>
     <string name="shizuku_invalid_package">பதிவிறக்கிய நீட்சி APK செல்லாதது அல்லது எதிர்பாராத தொகுப்புப் பெயரைக் கொண்டுள்ளது.</string>
     <string name="ext_auto_update_title">நீட்சிகளைத் தானாகப் புதுப்பி</string>
-    <string name="ext_auto_update_summary">தினசரி பின்னணிச் சோதனையில் நீட்சிப் புதுப்பிப்புகள் கண்டறியப்பட்டவுடன் அமைதியாக நிறுவு.</string>
+    <string name="ext_auto_update_summary">வழக்கமான பின்னணிச் சோதனையில் நீட்சிப் புதுப்பிப்புகள் கண்டறியப்பட்டவுடன் அமைதியாக நிறுவு. இந்தப் புதுப்பிப்புகள் F-Droid சோதனைகளுக்கு உட்படாது.</string>
     <string name="ext_update_notifications_title">நீட்சிப் புதுப்பிப்பு அறிவிப்புகள்</string>
     <string name="ext_update_notifications_summary">நிறுவிய நீட்சிகளுக்குப் புதுப்பிப்புகள் கிடைக்கும்போது அறிவிப்பைக் காட்டு.</string>
     <string name="extension_updates_available">நீட்சிப் புதுப்பிப்புகள் உள்ளன</string>
@@ -1494,4 +1494,10 @@
         <item quantity="one">%d முடிவு</item>
         <item quantity="other">%d முடிவுகள்</item>
     </plurals>
+    <string name="whats_new">புதியவை</string>
+    <string name="app_updated_to">பதிப்பு %s-க்குப் புதுப்பிக்கப்பட்டது</string>
+    <string name="app_auto_update">செயலியைத் தானாகப் புதுப்பி</string>
+    <string name="app_auto_update_summary">நீங்கள் செயலியைப் பயன்படுத்தாதபோது Wi-Fi வழியாகப் புதிய பதிப்புகளைத் தானாக நிறுவும்</string>
+    <string name="titles_not_loaded">ஏற்ற முடியாததால் தவிர்க்கப்பட்டவை: %s</string>
+    <string name="random_searching">எழுமாறாக ஒன்றைத் தேடுகிறது…</string>
 </resources>

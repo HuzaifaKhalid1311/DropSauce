@@ -1,19 +1,13 @@
 package org.koitharu.kotatsu.extensions.install
 
-import android.app.PendingIntent
-import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
 import android.content.ServiceConnection
-import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.content.res.AssetFileDescriptor
 import android.os.IBinder
 import android.os.ParcelFileDescriptor
 import android.os.Process
-import androidx.core.content.ContextCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -105,16 +99,18 @@ class ShizukuExtensionInstaller @Inject constructor(
 						Shizuku.bindUserService(args, callback)
 					}
 				}
-				awaitInstallResult {
-					ParcelFileDescriptor.open(apk, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
-						AssetFileDescriptor(descriptor, 0, apk.length()).use { asset ->
-							bound.install(
-								asset,
-								Process.myUserHandle().hashCode(),
-								expectedPackage,
-								context.packageName,
-								it,
-							)
+				withTimeout(INSTALL_TIMEOUT_MS) {
+					context.awaitInstallResult(ACTION_SHIZUKU_INSTALL_RESULT) {
+						ParcelFileDescriptor.open(apk, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
+							AssetFileDescriptor(descriptor, 0, apk.length()).use { asset ->
+								bound.install(
+									asset,
+									Process.myUserHandle().hashCode(),
+									expectedPackage,
+									context.packageName,
+									it,
+								)
+							}
 						}
 					}
 				}
@@ -127,53 +123,6 @@ class ShizukuExtensionInstaller @Inject constructor(
 							Shizuku.unbindUserService(args, callback, true)
 						}
 					}
-				}
-			}
-		}
-	}
-
-	private suspend fun awaitInstallResult(start: (android.content.IntentSender) -> Unit): InstallResult =
-		withTimeout(INSTALL_TIMEOUT_MS) {
-		suspendCancellableCoroutine { continuation ->
-			val receiver = object : BroadcastReceiver() {
-				override fun onReceive(context: Context?, intent: Intent) {
-					if (!continuation.isActive) return
-					runCatching { this@ShizukuExtensionInstaller.context.unregisterReceiver(this) }
-					val status = intent.getIntExtra(
-						PackageInstaller.EXTRA_STATUS,
-						PackageInstaller.STATUS_FAILURE,
-					)
-					val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
-					continuation.resume(
-						if (status == PackageInstaller.STATUS_SUCCESS) {
-							InstallResult.Success
-						} else {
-							InstallResult.Failure(status, message)
-						},
-					)
-				}
-			}
-			ContextCompat.registerReceiver(
-				context,
-				receiver,
-				IntentFilter(ACTION_SHIZUKU_INSTALL_RESULT),
-				ContextCompat.RECEIVER_NOT_EXPORTED,
-			)
-			continuation.invokeOnCancellation {
-				runCatching { context.unregisterReceiver(receiver) }
-			}
-			try {
-				val statusIntent = PendingIntent.getBroadcast(
-					context,
-					INSTALL_REQUEST_CODE,
-					Intent(ACTION_SHIZUKU_INSTALL_RESULT).setPackage(context.packageName),
-					PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
-				)
-				start(statusIntent.intentSender)
-			} catch (e: Exception) {
-				runCatching { context.unregisterReceiver(receiver) }
-				if (continuation.isActive) {
-					continuation.resume(InstallResult.Failure(status = null, message = e.message))
 				}
 			}
 		}
@@ -197,7 +146,6 @@ class ShizukuExtensionInstaller @Inject constructor(
 	private companion object {
 		const val SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
 		const val USER_SERVICE_TAG = "extension_installer"
-		const val INSTALL_REQUEST_CODE = 14046
 		const val ACTION_SHIZUKU_INSTALL_RESULT = "${BuildConfig.APPLICATION_ID}.SHIZUKU_INSTALL_RESULT"
 		const val BINDER_READY_TIMEOUT_MS = 5_000L
 		const val BIND_TIMEOUT_MS = 15_000L

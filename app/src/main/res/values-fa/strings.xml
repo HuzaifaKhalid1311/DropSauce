@@ -1183,7 +1183,7 @@
     <string name="shizuku_install_failed">نصب بی‌صدا ناموفق بود. %1$s</string>
     <string name="shizuku_invalid_package">فایل APK دانلودشدهٔ افزونه نامعتبر است یا نام بستهٔ آن هم‌خوانی ندارد.</string>
     <string name="ext_auto_update_title">به‌روزرسانی خودکار افزونه‌ها</string>
-    <string name="ext_auto_update_summary">نصب بی‌صدای به‌روزرسانی افزونه‌ها بلافاصله پس از شناسایی، همراه با بررسی روزانه در پس‌زمینه.</string>
+    <string name="ext_auto_update_summary">نصب بی‌صدای به‌روزرسانی افزونه‌ها بلافاصله پس از شناسایی، همراه با بررسی منظم در پس‌زمینه. این به‌روزرسانی‌ها از بررسی‌های F-Droid عبور نمی‌کنند.</string>
     <string name="ext_update_notifications_title">اعلان به‌روزرسانی افزونه‌ها</string>
     <string name="ext_update_notifications_summary">نمایش اعلان هنگام انتشار نسخهٔ جدید برای افزونه‌های نصب‌شده.</string>
     <string name="extension_updates_available">به‌روزرسانی افزونه‌ها موجود است</string>
@@ -1489,4 +1489,10 @@
         <item quantity="one">%d نتیجه</item>
         <item quantity="other">%d نتیجه</item>
     </plurals>
+    <string name="whats_new">تازه‌ها</string>
+    <string name="app_updated_to">به نسخهٔ %s به‌روز شد</string>
+    <string name="app_auto_update">به‌روزرسانی خودکار برنامه</string>
+    <string name="app_auto_update_summary">نسخه‌های جدید را با Wi-Fi و وقتی از برنامه استفاده نمی‌کنید خودکار نصب می‌کند</string>
+    <string name="titles_not_loaded">چون بارگیری نشدند رد شدند: %s</string>
+    <string name="random_searching">در حال یافتن یک مورد تصادفی…</string>
 </resources>

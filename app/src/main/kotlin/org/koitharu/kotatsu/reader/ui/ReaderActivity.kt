@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.reader.ui
 
+import android.animation.ObjectAnimator
 import android.app.assist.AssistContent
 import android.content.Intent
 import android.content.res.ColorStateList
@@ -28,6 +29,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
+import androidx.core.view.marginBottom
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.lifecycle.Lifecycle
@@ -83,6 +85,7 @@ import org.koitharu.kotatsu.core.util.ShareHelper
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.hapticFeedback
 import org.koitharu.kotatsu.core.util.ext.isPdfUri
+import org.koitharu.kotatsu.core.util.ext.isRtl
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.core.util.ext.getThemeColor
 import org.koitharu.kotatsu.core.util.ext.getThemeDimensionPixelOffset
@@ -186,6 +189,8 @@ class ReaderActivity :
     private var isScrollPausedByEyeReminder = false
     private var isTtsPausedByEyeReminder = false
     private var isTimerFabShown = false
+    private var cornerBottomMargin = 0
+    private var spreadButtonShift = 0
 
     // Tracks whether the foldable device is in an unfolded state (half-opened or flat)
     private var isFoldUnfolded: Boolean = false
@@ -202,11 +207,13 @@ class ReaderActivity :
         controlDelegate = ReaderControlDelegate(resources, settings, tapGridSettings, this)
         viewBinding.zoomControl.listener = this
         viewBinding.actionsView.listener = this
-        listOfNotNull(
-            viewBinding.buttonTimerFab, viewBinding.buttonTtsPrevious, viewBinding.buttonTtsPlay, viewBinding.buttonTtsNext,
-        ).forEach { it.setOnClickListener(this) }
+        with(viewBinding.groupTimerFab) {
+            listOf(buttonTimerFab, buttonTtsPrevious, buttonTtsPlay, buttonTtsNext)
+        }.forEach { it.setOnClickListener(this) }
         viewBinding.spreadControl.root.setOnClickListener { readerManager.currentReader?.toggleWholeSpread() }
         viewBinding.spreadControl.root.magnifyWhilePressed()
+        // Fires on every layout pass, so it also follows a pill that appears, hides or grows.
+        viewBinding.root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateSpreadButtonPosition() }
         idlingDetector.bindToLifecycle(this)
         screenOrientationHelper.applySettings()
         viewModel.isBookmarkAdded.observe(this) { viewBinding.actionsView.isBookmarkAdded = it }
@@ -242,7 +249,7 @@ class ReaderActivity :
         }
         tts.isPlaying.observe(this) {
             updateScrollTimerButton()
-            viewBinding.buttonTtsPlay?.run {
+            viewBinding.groupTimerFab.buttonTtsPlay.run {
                 setIconResource(if (it) R.drawable.ic_pause else R.drawable.ic_play)
                 contentDescription = getString(if (it) R.string.pause else R.string.resume)
             }
@@ -305,17 +312,7 @@ class ReaderActivity :
         viewModel.readerSettingsProducer.observe(this) {
             viewBinding.infoBar.applyColorScheme(isBlackOnWhite = it.background.isLight(this))
         }
-        viewModel.isZoomControlsEnabled.observe(this) {
-            viewBinding.zoomControl.isVisible = it
-            // The spread button shares the corner: it goes above the zoom buttons.
-            viewBinding.spreadControl.root.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                bottomMargin = resources.getDimensionPixelOffset(R.dimen.reader_corner_margin) + if (it) {
-                    viewBinding.zoomControl.measureHeight() + resources.getDimensionPixelOffset(R.dimen.margin_small)
-                } else {
-                    0
-                }
-            }
-        }
+        viewModel.isZoomControlsEnabled.observe(this) { viewBinding.zoomControl.isVisible = it }
         viewModel.pageSpread.observe(this, ::onPageSpreadChanged)
         addMenuProvider(
             ReaderMenuProvider(
@@ -519,6 +516,30 @@ class ReaderActivity :
     private fun syncTtsPickMode() {
         val active = viewBinding.ttsControl.isVisible || (tts.isAttached && isTtsPillPickMode)
         (readerManager.currentReader as? EpubReaderFragment)?.setTtsPickMode(active)
+    }
+
+    /** The spread button shares the corner: it sits beside a pill, or above the zoom buttons when there is none. */
+    private fun updateSpreadButtonPosition() {
+        val button = viewBinding.spreadControl.root
+        val gap = resources.getDimensionPixelOffset(R.dimen.margin_small)
+        val pill = listOf(viewBinding.groupTimerFab.root, viewBinding.guidedReading.root).firstOrNull { it.isVisible }
+        val bottom = cornerBottomMargin + when {
+            pill != null -> (pill.height - button.measureHeight()) / 2
+            viewBinding.zoomControl.isVisible -> viewBinding.zoomControl.measureHeight() + gap
+            else -> 0
+        }
+        if (button.marginBottom != bottom) {
+            // Posted: a layout can't be requested from within a layout pass.
+            button.post { button.updateLayoutParams<ViewGroup.MarginLayoutParams> { bottomMargin = bottom } }
+        }
+        val shift = if (pill == null) 0 else (pill.width + gap) * if (button.isRtl) 1 else -1
+        if (shift == spreadButtonShift) return
+        spreadButtonShift = shift
+        ObjectAnimator.ofFloat(button, View.TRANSLATION_X, shift.toFloat()).apply {
+            setAutoCancel(true)
+            duration = if (isAnimationsEnabled && button.isVisible) FAB_FADE_DURATION else 0L
+            start()
+        }
     }
 
     /** [isWhole] is null when the current page isn't a split wide page. */
@@ -1002,8 +1023,14 @@ class ReaderActivity :
         val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
         val tappableInsets = insets.getInsets(WindowInsetsCompat.Type.tappableElement())
         val screenPadding = resources.getDimensionPixelSize(R.dimen.screen_padding)
-        viewBinding.guidedReading.root.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-            bottomMargin = tappableInsets.bottom + screenPadding
+        cornerBottomMargin = tappableInsets.bottom + screenPadding
+        for (pill in arrayOf(viewBinding.groupTimerFab.root, viewBinding.guidedReading.root)) {
+            pill.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                bottomMargin = cornerBottomMargin
+                marginEnd = systemBars.right + screenPadding
+            }
+        }
+        viewBinding.spreadControl.root.updateLayoutParams<ViewGroup.MarginLayoutParams> {
             marginEnd = systemBars.right + screenPadding
         }
         viewBinding.toolbar.updateLayoutParams<ViewGroup.MarginLayoutParams> {
@@ -1276,10 +1303,10 @@ class ReaderActivity :
         // Tablet layouts anchor the panel to the top app bar, so there is nothing to dodge.
         if (viewBinding.toolbarDocked == null) return
         // The floating button rides along: with the dock up it would otherwise sit behind it.
-        val panels = listOfNotNull<View>(
+        val panels = listOf<View>(
             viewBinding.timerControl,
             viewBinding.ttsControl,
-            viewBinding.groupTimerFab,
+            viewBinding.groupTimerFab.root,
             viewBinding.guidedReading.root,
             viewBinding.spreadControl.root,
         )
@@ -1294,7 +1321,7 @@ class ReaderActivity :
         }
         panels.forEach { it.animate().cancel() }
         // That cancel also drops the floating button's fade, which left it stuck see-through: finish it.
-        viewBinding.groupTimerFab?.run {
+        viewBinding.groupTimerFab.root.run {
             alpha = 1f
             isVisible = isTimerFabShown
         }
@@ -1316,14 +1343,14 @@ class ReaderActivity :
     }
 
     private fun updateScrollTimerButton() {
-        val button = viewBinding.groupTimerFab ?: return
+        val button = viewBinding.groupTimerFab.root
         val isTts = isTtsFab()
         val isButtonVisible = (scrollTimer.isActive.value || isTts)
             && settings.isReaderAutoscrollFabVisible
             && !viewBinding.timerControl.isVisible
             && !viewBinding.ttsControl.isVisible
             && (guide == null || isTts)
-        viewBinding.buttonTimerFab?.run {
+        viewBinding.groupTimerFab.buttonTimerFab.run {
             when {
                 tts.isAttached -> {
                     setIconResource(R.drawable.ic_tts_pick)
@@ -1350,7 +1377,7 @@ class ReaderActivity :
             )
         }
         // Expands into a pill with the playback buttons while speech is loaded.
-        listOfNotNull(viewBinding.buttonTtsPrevious, viewBinding.buttonTtsPlay, viewBinding.buttonTtsNext)
+        with(viewBinding.groupTimerFab) { listOf(buttonTtsPrevious, buttonTtsPlay, buttonTtsNext) }
             .forEach { it.isVisible = tts.isAttached }
         // Compare against where the button is heading, not isVisible: mid fade-out it is still
         // visible, so a "show" arriving then was dropped and the fade finished hiding it for good.

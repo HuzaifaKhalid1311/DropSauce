@@ -3,24 +3,28 @@
 ## Unreleased
 
 ### New
-- Hold speech bubbles to zoom or try Guided reading from the reader menu
-- Tap-to-jump button on the novel TTS pill to change reading position
+- Silent auto-update for the app, only on Wi-Fi and when you're not using it (settings > about, GitHub version only)
+- Extensions now auto-update too (GitHub version only)
+- What's new page after every update
+- Guided reading, which goes through a page bubble by bubble (reader menu)
+- Hold a speech bubble to zoom in on it
+- Random button in favourites, which picks from all your extensions (3-dot menu)
+- Jump to any line while TTS is playing (new button on the TTS pill)
 
 ### Improved
-- Complete, rewritten translations across 22 languages, trimming unused ones for a smaller APK
-- Global search lists failed extensions at the end once searching finishes
-- Selection bar shows up to five action icons instead of three
-- Reversing chapters also reverses the Pages tab
-- Cleaner favourites tabs, pinned header and Explore switcher without count badges
-- Scrollbars only move when dragged instead of jumping on edge taps
-- Eye health reminders include quick rest tips at the bottom
+- Full translations for all 22 languages
+- Downloaded files keep spaces, symbols and non-English letters in their names
+- Select all inside extensions, and more buttons in the selection bar
+- Global search now shows which extensions failed
+- Reversing chapters now also reverses the Pages tab
 
 ### Fixed
-- Novel reader crashing when dragging the text selection handles
-- Buggy extensions crashing the whole app, like during global search
-- Downloads failing on captchas even after solving them, with no way to solve from there
-- RTL layout glitches across Manage Extensions, toolbars and lists
-- Swiping entries in Feed accidentally triggering pull-to-refresh
+- One failed title or chapter stopping the whole bulk download
+- Downloads getting stuck on captchas (new solve button)
+- Novel reader crashing when selecting text
+- Broken extensions crashing the whole app
+- Swiping in the feed triggering pull to refresh
+- TTS pill missing in landscape and on tablets
 - Other small bug fixes
 
 ## 1.2.3 (2026-12-08)

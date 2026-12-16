@@ -1201,7 +1201,7 @@
     <string name="shizuku_install_failed">Не вдалося тихо встановити. %1$s</string>
     <string name="shizuku_invalid_package">Завантажений APK розширення недійсний або має неочікувану назву пакета.</string>
     <string name="ext_auto_update_title">Автооновлення розширень</string>
-    <string name="ext_auto_update_summary">Тихо встановлювати оновлення розширень одразу після виявлення зі щоденною фоновою перевіркою.</string>
+    <string name="ext_auto_update_summary">Тихо встановлювати оновлення розширень одразу після виявлення з регулярною фоновою перевіркою. Ці оновлення не проходять перевірку F-Droid.</string>
     <string name="ext_update_notifications_title">Сповіщати про оновлення розширень</string>
     <string name="ext_update_notifications_summary">Показувати сповіщення, коли для встановлених розширень з\'являються оновлення.</string>
     <string name="extension_updates_available">Доступні оновлення розширень</string>
@@ -1524,4 +1524,10 @@
         <item quantity="many">%d результатів</item>
         <item quantity="other">%d результатів</item>
     </plurals>
+    <string name="whats_new">Що нового</string>
+    <string name="app_updated_to">Оновлено до версії %s</string>
+    <string name="app_auto_update">Автооновлення застосунку</string>
+    <string name="app_auto_update_summary">Сам установлює нові версії через Wi-Fi, поки ви не користуєтеся застосунком</string>
+    <string name="titles_not_loaded">Пропущено, бо не вдалося завантажити: %s</string>
+    <string name="random_searching">Шукаємо щось випадкове…</string>
 </resources>

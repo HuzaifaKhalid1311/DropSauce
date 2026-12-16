@@ -2,6 +2,7 @@ package org.koitharu.kotatsu.download.ui.dialog
 
 import android.os.Bundle
 import android.view.View
+import android.widget.Toast
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -77,6 +78,14 @@ class DownloadDialogFragment : ComposeAlertDialogFragment() {
 
 	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
 		super.onViewCreated(view, savedInstanceState)
+		viewModel.onTitlesSkipped.observeEvent(viewLifecycleOwner) { titles ->
+			// App context: the dialog is closing right now.
+			Toast.makeText(
+				requireContext().applicationContext,
+				getString(R.string.titles_not_loaded, titles.joinToStringWithLimit(requireContext(), 80) { it }),
+				Toast.LENGTH_LONG,
+			).show()
+		}
 		viewModel.onScheduled.observeEvent(viewLifecycleOwner, this::onDownloadScheduled)
 		viewModel.onError.observeEvent(viewLifecycleOwner, this::onError)
 	}

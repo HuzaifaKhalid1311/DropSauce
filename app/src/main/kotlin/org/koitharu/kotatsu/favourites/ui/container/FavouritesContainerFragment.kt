@@ -54,6 +54,7 @@ import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.alternatives.ui.AutoFixService
 import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
+import org.koitharu.kotatsu.explore.ui.openRandomManga
 import org.koitharu.kotatsu.core.model.isLocal
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.prefs.AppSettings
@@ -428,6 +429,7 @@ class FavouritesContainerFragment :
 												pendingSelectAllSeen = emptySet()
 											}
 										}
+										controller.invalidate()
 									}
 									seenIdsByCategory[tab.id] = seen + validIds
 								}
@@ -468,7 +470,7 @@ class FavouritesContainerFragment :
 		}
 		actionModeDelegate.addListener(this)
 		viewModel.isEmpty.observe(viewLifecycleOwner, Lifecycle.State.STARTED, ::onEmptyStateChanged)
-		addMenuProvider(FavouritesContainerMenuProvider(router))
+		addMenuProvider(FavouritesContainerMenuProvider(router) { openRandomManga(viewModel::findRandomManga) })
 		addMenuProvider(
 			FavouritesListMenuProvider(
 				router = router,
@@ -781,6 +783,8 @@ class FavouritesContainerFragment :
 		menu.findItem(R.id.action_save)?.isVisible = hasNoLocal
 		menu.findItem(R.id.action_fix)?.isVisible = hasNoLocal
 		menu.findItem(R.id.action_edit_override)?.isVisible = isSingleSelection
+		menu.findItem(R.id.action_select_all)?.isVisible = !pendingSelectAll && page != null &&
+			(page.state.value.canLoadMore || controller.count < page.allLoadedMangaIds().size)
 		return super.onPrepareActionMode(controller, mode, menu)
 	}
 
@@ -863,9 +867,9 @@ class FavouritesContainerFragment :
 
 			R.id.action_select_all -> {
 				val loaded = page.allLoadedMangaIds()
+				pendingSelectAll = page.state.value.canLoadMore
 				controller.addAll(loaded)
-				if (page.state.value.canLoadMore) {
-					pendingSelectAll = true
+				if (pendingSelectAll) {
 					pendingSelectAllSeen = loaded.toSet()
 					page.requestAllItems()
 				}
@@ -970,8 +974,8 @@ class FavouritesContainerFragment :
 				AppBarLayout.LayoutParams.MATCH_PARENT,
 				AppBarLayout.LayoutParams.WRAP_CONTENT,
 			).apply {
-				// Pull the flat strip close under layout_search's bottom padding (matching legacy XML -10dp).
-				topMargin = (-10f * resources.displayMetrics.density).roundToInt()
+				// The tab labels carry their own space above them, so the strip sits a touch closer.
+				topMargin = (-2f * resources.displayMetrics.density).roundToInt()
 				scrollFlags = if (settings.isNavBarPinned) {
 					AppBarLayout.LayoutParams.SCROLL_FLAG_ENTER_ALWAYS or
 						AppBarLayout.LayoutParams.SCROLL_FLAG_SNAP

@@ -1171,7 +1171,7 @@
     <string name="shizuku_install_failed">Instalasi senyap gagal. %1$s</string>
     <string name="shizuku_invalid_package">APK ekstensi yang diunduh tidak valid atau nama paketnya tidak sesuai.</string>
     <string name="ext_auto_update_title">Perbarui ekstensi otomatis</string>
-    <string name="ext_auto_update_summary">Instal pembaruan ekstensi secara senyap segera setelah terdeteksi, dengan pemeriksaan harian di latar belakang.</string>
+    <string name="ext_auto_update_summary">Instal pembaruan ekstensi secara senyap segera setelah terdeteksi, dengan pemeriksaan rutin di latar belakang. Pembaruan ini melewati pemeriksaan F-Droid.</string>
     <string name="ext_update_notifications_title">Beri tahu pembaruan ekstensi</string>
     <string name="ext_update_notifications_summary">Tampilkan notifikasi saat ekstensi terinstal memiliki pembaruan.</string>
     <string name="extension_updates_available">Pembaruan ekstensi tersedia</string>
@@ -1467,4 +1467,10 @@
     <plurals name="search_results_total">
         <item quantity="other">%d hasil</item>
     </plurals>
+    <string name="whats_new">Yang baru</string>
+    <string name="app_updated_to">Diperbarui ke versi %s</string>
+    <string name="app_auto_update">Perbarui aplikasi otomatis</string>
+    <string name="app_auto_update_summary">Memasang versi baru sendiri lewat Wi-Fi saat aplikasi tidak digunakan</string>
+    <string name="titles_not_loaded">Dilewati karena tidak dapat dimuat: %s</string>
+    <string name="random_searching">Mencari judul acak…</string>
 </resources>

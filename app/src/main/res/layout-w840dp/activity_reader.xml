@@ -13,6 +13,10 @@
 		tools:background="@color/grey" />
 
 	<include
+		android:id="@+id/groupTimerFab"
+		layout="@layout/view_reader_pill" />
+
+	<include
 		android:id="@+id/guidedReading"
 		layout="@layout/view_guided_reading" />
 

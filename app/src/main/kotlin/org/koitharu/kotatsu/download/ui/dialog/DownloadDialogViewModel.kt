@@ -60,6 +60,7 @@ class DownloadDialogViewModel @Inject constructor(
 		}
 	}
 	val onScheduled = MutableEventFlow<Boolean>()
+	val onTitlesSkipped = MutableEventFlow<List<String>>()
 	val defaultFormat = MutableStateFlow<DownloadFormat?>(null)
 	val availableDestinations = MutableStateFlow(listOf(defaultDestination()))
 	val chaptersSelectOptions = MutableStateFlow(
@@ -94,9 +95,12 @@ class DownloadDialogViewModel @Inject constructor(
 		allowMetered: Boolean,
 	) {
 		launchLoadingJob(Dispatchers.Default) {
-			val tasks = mangaDetails.get().map { source ->
+			// One title that can't be loaded must not hold back the others.
+			val (loaded, failed) = mangaDetails.get().partition { it.chapters != null }
+			check(loaded.isNotEmpty()) { "Manga \"${failed.joinToString { it.title }}\" cannot be loaded" }
+			val tasks = loaded.map { source ->
 				val m = source.inChapterListOrder()
-				val chapters = checkNotNull(m.chapters) { "Manga \"${m.title}\" cannot be loaded" }
+				val chapters = m.chapters.orEmpty()
 				// The scheduler caches this manga's chapters, so it gets the source's own list.
 				source to DownloadTask(
 					mangaId = m.id,
@@ -109,6 +113,9 @@ class DownloadDialogViewModel @Inject constructor(
 				)
 			}
 			scheduler.schedule(tasks)
+			if (failed.isNotEmpty()) {
+				onTitlesSkipped.call(failed.map { it.title })
+			}
 			onScheduled.call(startNow)
 		}
 	}

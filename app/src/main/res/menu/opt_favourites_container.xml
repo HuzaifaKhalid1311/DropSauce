@@ -3,6 +3,12 @@
 	xmlns:android="http://schemas.android.com/apk/res/android">
 
 	<item
+		android:id="@+id/action_random"
+		android:icon="@drawable/ic_dice"
+		android:orderInCategory="30"
+		android:title="@string/random" />
+
+	<item
 		android:id="@+id/action_manage"
 		android:icon="@drawable/ic_list_group"
 		android:orderInCategory="48"

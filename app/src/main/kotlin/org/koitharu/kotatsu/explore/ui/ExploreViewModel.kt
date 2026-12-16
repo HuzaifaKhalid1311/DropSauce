@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -84,6 +85,7 @@ class ExploreViewModel @Inject constructor(
 
 	val onActionDone = MutableEventFlow<ReversibleAction>()
 	val onShowSuggestionsTip = MutableEventFlow<Unit>()
+	val onShowAutoUpdateTip = MutableEventFlow<Unit>()
 
 	val hasExtensionUpdates: StateFlow<Boolean> = extensionStoreManager.hasUpdates
 		.stateIn(viewModelScope + Dispatchers.IO, SharingStarted.Eagerly, false)
@@ -133,6 +135,11 @@ class ExploreViewModel @Inject constructor(
 		launchJob(Dispatchers.Default) {
 			if (!settings.isSuggestionsEnabled && settings.isTipEnabled(TIP_SUGGESTIONS)) {
 				onShowSuggestionsTip.call(Unit)
+			} else if (!settings.isAutoUpdateExtensionsEnabled && settings.isTipEnabled(TIP_AUTO_UPDATE)) {
+				// F-Droid version only: asked once, as soon as there is an extension to update.
+				sourcesRepository.observeEnabledSources().first { it.isNotEmpty() }
+				settings.closeTip(TIP_AUTO_UPDATE)
+				onShowAutoUpdateTip.call(Unit)
 			}
 		}
 	}
@@ -186,6 +193,10 @@ class ExploreViewModel @Inject constructor(
 	fun respondSuggestionTip(isAccepted: Boolean) {
 		settings.isSuggestionsEnabled = isAccepted
 		settings.closeTip(TIP_SUGGESTIONS)
+	}
+
+	fun enableExtensionAutoUpdate() {
+		settings.isAutoUpdateExtensionsEnabled = true
 	}
 
 	/** Permanently dismisses the multi-language note at the bottom of Explore. */
@@ -303,6 +314,7 @@ class ExploreViewModel @Inject constructor(
 
 		private const val TIP_SUGGESTIONS = "suggestions"
 		private const val TIP_LANGUAGES = "languages_note"
+		private const val TIP_AUTO_UPDATE = "extension_auto_update"
 		const val SUGGESTIONS_COUNT = 12
 		private const val NO_ACTION_STRING_RES = 0
 

@@ -166,11 +166,8 @@ class LocalMangaDirOutput(
 		val baseName = buildString {
 			append(chapter.index)
 			chapter.value.title?.nullIfEmpty()?.let {
-				append('_')
-				append(it.toFileNameSafe())
-			}
-			if (length > 32) {
-				deleteRange(31, lastIndex)
+				append(' ')
+				append(it.toFileNameSafe(MAX_TITLE_BYTES))
 			}
 		}
 		var i = 0
@@ -189,6 +186,7 @@ class LocalMangaDirOutput(
 
 	companion object {
 
+		private const val MAX_TITLE_BYTES = 80
 		private const val FILENAME_PATTERN = "%08d_%04d%04d"
 	}
 }
