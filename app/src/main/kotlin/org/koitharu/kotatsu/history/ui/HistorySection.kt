@@ -14,14 +14,14 @@ import java.time.temporal.ChronoUnit
 data class HistorySection(
 	val key: String,
 	val count: Int,
-	val isCountExact: Boolean,
 	val isCollapsed: Boolean,
 	val itemIds: List<Long>,
 	val previews: List<Manga>,
+	val allIds: List<Long> = itemIds,
 ) : ListModel {
 
 	val isFullyLoaded: Boolean
-		get() = isCountExact && itemIds.size >= count
+		get() = itemIds.size >= count
 
 	fun getTitle(context: Context): String = when {
 		key.startsWith(MONTH_PREFIX) -> {

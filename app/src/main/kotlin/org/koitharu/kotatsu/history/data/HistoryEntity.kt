@@ -35,6 +35,7 @@ data class HistoryEntity(
 	@ColumnInfo(name = "chapters") val chaptersCount: Int,
 )
 
-data class HistorySectionDates(
+data class HistoryIndexRow(
+	@ColumnInfo(name = "manga_id") val id: Long,
 	@ColumnInfo(name = "updated_at") val updatedAt: Long,
 )

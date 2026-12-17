@@ -49,6 +49,7 @@ import org.koitharu.kotatsu.core.util.ext.toSet
 import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.list.ui.compose.showCategoryFilterPopup
 import org.koitharu.kotatsu.list.ui.model.CategoryFilter
+import org.koitharu.kotatsu.list.ui.model.LoadingState
 import org.koitharu.kotatsu.main.ui.BottomBlurFactorProvider
 import org.koitharu.kotatsu.main.ui.bottomBlurFactor
 import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
@@ -81,7 +82,6 @@ class FeedFragment :
 	private val leftInsetPx = mutableIntStateOf(0)
 	private val rightInsetPx = mutableIntStateOf(0)
 	private val bottomInsetPx = mutableIntStateOf(0)
-	private var pendingSelectAll: Boolean = false
 
 	override fun onCreateViewBinding(
 		inflater: LayoutInflater,
@@ -90,7 +90,6 @@ class FeedFragment :
 
 	override fun getBottomBlurFactor(screenBottomInContainer: Float, barOverlap: Float): Float {
 		if (viewModel.content.value.none { it is FeedItem }) return 0f
-		if (viewModel.canLoadMore) return 1f
 		return lazyListState?.bottomBlurFactor(screenBottomInContainer, barOverlap) ?: 0f
 	}
 
@@ -136,7 +135,6 @@ class FeedFragment :
 					lastCheckTimeMillis = lastCheckTimeMillis,
 					undoEpoch = undoEpoch,
 					isSwipeEnabled = isSwipeEnabled,
-					canLoadMore = viewModel.canLoadMore,
 					startInset = if (isRtl) rightDp else leftDp,
 					endInset = if (isRtl) leftDp else rightDp,
 					bottomInset = bottomDp,
@@ -148,21 +146,12 @@ class FeedFragment :
 
 		addMenuProvider(FeedMenuProvider(binding.host.composeView, viewModel, router))
 
-		var seenIds = emptySet<Long>()
-		viewModel.content.observe(viewLifecycleOwner, Lifecycle.State.STARTED) {
-			val validIds = viewModel.allLoadedFeedIds().toSet()
+		viewModel.content.observe(viewLifecycleOwner, Lifecycle.State.STARTED) { rows ->
 			val controller = selectionController
-			if (controller != null) {
-				controller.retainAll(validIds + controller.snapshot().filterNot { it in seenIds })
-				if (pendingSelectAll && selectedIds.value.isNotEmpty()) {
-					controller.addAll(validIds)
-					if (!viewModel.canLoadMore) {
-						pendingSelectAll = false
-					}
-				}
+			if (controller != null && controller.count > 0 && rows.none { it is LoadingState }) {
+				controller.retainAll(viewModel.feedIds().toSet())
 				controller.invalidate()
 			}
-			seenIds = seenIds + validIds
 		}
 		viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(binding.host.composeView, this))
 		viewModel.onActionDone.observeEvent(viewLifecycleOwner, ReversibleActionObserver(binding.host.composeView))
@@ -273,9 +262,7 @@ class FeedFragment :
 		viewModel.remove(item)
 	}
 
-	override fun onRequestMoreItems() {
-		viewModel.requestMoreItems()
-	}
+	override fun onVisible(first: Int, last: Int) = viewModel.onVisible(first, last)
 
 	// endregion
 
@@ -283,9 +270,6 @@ class FeedFragment :
 
 	override fun onSelectionChanged(controller: ListSelectionController, count: Int) {
 		selectedIds.value = if (count == 0) emptySet() else controller.peekCheckedIds().toSet()
-		if (count == 0) {
-			pendingSelectAll = false
-		}
 	}
 
 	override fun onCreateActionMode(
@@ -299,7 +283,7 @@ class FeedFragment :
 
 	override fun onPrepareActionMode(controller: ListSelectionController, mode: ActionMode?, menu: Menu): Boolean {
 		menu.findItem(R.id.action_select_all)?.isVisible =
-			!pendingSelectAll && (viewModel.canLoadMore || controller.count < viewModel.allLoadedFeedIds().size)
+			controller.count < viewModel.feedIds().size
 		return super.onPrepareActionMode(controller, mode, menu)
 	}
 
@@ -321,11 +305,7 @@ class FeedFragment :
 		}
 
 		R.id.action_select_all -> {
-			pendingSelectAll = viewModel.canLoadMore
-			controller.addAll(viewModel.allLoadedFeedIds())
-			if (pendingSelectAll) {
-				viewModel.requestAllItems()
-			}
+			controller.addAll(viewModel.feedIds())
 			true
 		}
 

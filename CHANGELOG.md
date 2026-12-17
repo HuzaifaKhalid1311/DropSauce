@@ -13,6 +13,7 @@
 
 ### Improved
 - Full translations for all 22 languages
+- Faster and lighter all round: jump anywhere in favourites, history and the feed
 - Downloaded files keep spaces, symbols and non-English letters in their names
 - Select all inside extensions, and more buttons in the selection bar
 - Global search now shows which extensions failed

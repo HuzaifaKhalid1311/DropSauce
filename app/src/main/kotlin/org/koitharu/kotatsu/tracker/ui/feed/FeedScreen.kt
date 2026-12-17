@@ -170,7 +170,7 @@ interface FeedActions {
 	fun onReadClick(item: FeedItem)
 	fun onSwipeMarkRead(item: FeedItem)
 	fun onSwipeRemove(item: FeedItem)
-	fun onRequestMoreItems()
+	fun onVisible(first: Int, last: Int)
 }
 
 private val OuterCorner = 24.dp
@@ -187,7 +187,6 @@ private val SwipeDisabledIconTint = Color(0xFFE0E0E0)
 
 private const val SWIPE_COMMIT_THRESHOLD = 0.38f
 private const val SWIPE_REJECT_RUBBER_LIMIT = 0.18f
-private const val PAGINATION_PREFETCH_DISTANCE = 4
 
 @Composable
 fun FeedScreen(
@@ -199,7 +198,6 @@ fun FeedScreen(
 	lastCheckTimeMillis: Long,
 	undoEpoch: Int,
 	isSwipeEnabled: Boolean,
-	canLoadMore: Boolean,
 	startInset: Dp,
 	endInset: Dp,
 	bottomInset: Dp,
@@ -273,19 +271,11 @@ fun FeedScreen(
 		}
 	}
 
-	// Paging: load the next slice when within 4 items of the bottom, or if the list doesn't fill the screen yet.
-	val shouldLoadMore by remember(listState, items, canLoadMore) {
-		derivedStateOf {
-			if (!canLoadMore || items.isEmpty()) return@derivedStateOf false
-			val layoutInfo = listState.layoutInfo
-			val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: return@derivedStateOf false
-			lastVisible >= layoutInfo.totalItemsCount - 1 - PAGINATION_PREFETCH_DISTANCE || !listState.canScrollForward
-		}
-	}
-	LaunchedEffect(shouldLoadMore, items) {
-		if (shouldLoadMore) {
-			actions.onRequestMoreItems()
-		}
+	LaunchedEffect(listState, actions) {
+		snapshotFlow {
+			val visible = listState.layoutInfo.visibleItemsInfo
+			if (visible.isEmpty()) null else listState.firstVisibleItemIndex to visible.last().index
+		}.collect { bounds -> bounds?.let { actions.onVisible(it.first, it.second) } }
 	}
 
 	val startPad = startInset + listSpacingNormal
@@ -298,7 +288,7 @@ fun FeedScreen(
 		320.dp
 	}
 
-	val hasFeedEntries = remember(items) { items.any { it is FeedItem } }
+	val hasFeedEntries = remember(items) { items.any { it is FeedItem || it is FeedSlot } }
 
 	PullToRefreshBox(
 		isRefreshing = isTrackerRunning,
@@ -383,6 +373,11 @@ fun FeedScreen(
 									.animateItem(),
 							)
 						}
+
+						is FeedSlot -> Spacer(
+							Modifier.fillMaxWidth().padding(start = startPad, end = endPad, bottom = JoinedGap)
+								.height(80.dp).background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(OuterCorner)),
+						)
 
 						is FeedItem -> {
 							val prevItem = items.getOrNull(index - 1) as? FeedItem
@@ -496,6 +491,7 @@ private fun feedItemKey(model: ListModel, index: Int): Any = when (model) {
 	is FeedUpdatedBar -> "updated_pill"
 	is FeedSection -> "sec:${model.key}"
 	is FeedItem -> model.id
+	is FeedSlot -> model.id
 	is LoadingState -> "state_loading"
 	is EmptyState -> "state_empty"
 	is ErrorState -> "state_error"

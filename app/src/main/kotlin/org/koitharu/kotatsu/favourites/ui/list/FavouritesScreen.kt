@@ -44,11 +44,9 @@ import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -95,6 +93,9 @@ import org.koitharu.kotatsu.list.ui.compose.ExpressiveQuickFilterRow
 import org.koitharu.kotatsu.list.ui.compose.MangaCardJoinedGap
 import org.koitharu.kotatsu.list.ui.compose.MangaItemActions
 import org.koitharu.kotatsu.list.ui.compose.MangaListCell
+import org.koitharu.kotatsu.list.ui.compose.MangaPlaceholder
+import org.koitharu.kotatsu.list.ui.compose.MangaWindowEffect
+import org.koitharu.kotatsu.favourites.data.FavouriteIndexRow
 import org.koitharu.kotatsu.list.ui.compose.rememberFilterChipHeightPx
 import org.koitharu.kotatsu.list.ui.compose.selectionMask
 import org.koitharu.kotatsu.list.ui.model.ExtensionFilter
@@ -108,12 +109,10 @@ interface FavouritesPageActions : MangaItemActions {
 	fun onExtensionFilterClick(filter: ExtensionFilter, anchorBounds: AndroidRect)
 	fun onClearFiltersClick()
 	fun onTogglePinnedCollapsed()
-	fun onRequestMoreItems()
-	fun onRequestAllItems()
+	fun onVisible(first: Int, last: Int)
 }
 
 private const val COMPACT_SPAN_COUNT = 2
-private const val PAGINATION_PREFETCH_ITEMS = 10
 
 private val ItemPlacementSpec = spring<androidx.compose.ui.unit.IntOffset>(
 	dampingRatio = Spring.DampingRatioNoBouncy,
@@ -151,7 +150,6 @@ fun FavouritesPageContent(
 ) {
 	val context = LocalContext.current
 	val density = LocalDensity.current
-	val currentActions by rememberUpdatedState(actions)
 
 	val listSpacingNormal = dimensionResource(R.dimen.list_spacing_normal)
 	val gridSpacingOuter = dimensionResource(R.dimen.grid_spacing_outer)
@@ -172,10 +170,8 @@ fun FavouritesPageContent(
 	val preferredGridWidthPx = with(density) { dimensionResource(R.dimen.preferred_grid_width).toPx() }
 	val gridSpacingPx = with(density) { dimensionResource(R.dimen.grid_spacing).toPx() }
 
-	val isIncreasedSpacing = remember(state.pinnedItems, state.items) {
-		val sample = (state.pinnedItems.firstOrNull() ?: state.items.firstOrNull()) as? MangaGridModel
-		sample?.isGridSpacingIncreased == true
-	}
+	val gridSample = (state.pinnedItems.firstOrNull() ?: state.items.firstOrNull()) as? MangaGridModel
+	val isIncreasedSpacing = gridSample?.isGridSpacingIncreased == true
 	val coverOuterPad = if (isGridMode) {
 		if (isIncreasedSpacing) gridSpacingOuterLarge else gridSpacingOuter
 	} else {
@@ -244,9 +240,10 @@ fun FavouritesPageContent(
 
 	// Build a lightweight index map for fast-scroll section bubbles and pagination count.
 	val prefixSlotCount = if (state.quickFilter != null) 1 else 0
-	val hasPinned = state.pinnedItems.isNotEmpty()
-	val hasRegular = state.items.isNotEmpty()
-	val visiblePinnedCount = if (hasPinned && !state.isPinnedCollapsed) state.pinnedItems.size else 0
+	val loaded = remember(state.pinnedItems, state.items) { state.allMangaModels().associateBy { it.id } }
+	val hasPinned = state.pins.isNotEmpty()
+	val hasRegular = state.regular.isNotEmpty()
+	val visiblePinnedCount = if (hasPinned && !state.isPinnedCollapsed) state.pins.size else 0
 	val pinnedHeaderIndex = if (hasPinned) prefixSlotCount else -1
 	val pinnedStartIndex = if (hasPinned) pinnedHeaderIndex + 1 else -1
 	val regularStartIndex = when {
@@ -260,23 +257,10 @@ fun FavouritesPageContent(
 		else -> prefixSlotCount +
 			(if (hasPinned) 1 + visiblePinnedCount else 0) +
 			(if (hasPinned && hasRegular) 1 else 0) +
-			state.items.size
+			state.regular.size
 	}
 
-	// Load the next chunk smoothly as the user scrolls near the bottom (or when collapsed pinned items leave room).
-	val shouldLoadMore by remember(gridState, state.canLoadMore, state.hasManga, totalGridItems) {
-		derivedStateOf {
-			if (!state.canLoadMore || !state.hasManga) return@derivedStateOf false
-			val layoutInfo = gridState.layoutInfo
-			val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: return@derivedStateOf false
-			lastVisible >= layoutInfo.totalItemsCount - 1 - PAGINATION_PREFETCH_ITEMS || !gridState.canScrollForward
-		}
-	}
-	LaunchedEffect(shouldLoadMore, state.items.size, state.pinnedItems.size, state.canLoadMore) {
-		if (shouldLoadMore) {
-			currentActions.onRequestMoreItems()
-		}
-	}
+	MangaWindowEffect(gridState, actions::onVisible)
 
 	Box(
 		modifier = modifier
@@ -401,23 +385,27 @@ fun FavouritesPageContent(
 
 				if (!state.isPinnedCollapsed) {
 					items(
-						count = state.pinnedItems.size,
+						count = state.pins.size,
 						// Shared Long ID key across pinned & regular sections so pin/unpin glides smoothly.
-						key = { i -> state.pinnedItems[i].id },
+						key = { i -> state.pins[i].id },
 						contentType = { listMode.name },
 					) { index ->
-						val item = state.pinnedItems[index]
+						val item = loaded[state.pins[index].id]
+						if (item == null) {
+							MangaPlaceholder(listMode, gridSample, isCompactCover)
+							return@items
+						}
 						val isSelected = isSelecting && item.id in selectedIds
 						val mask = if (!isSelected || isGridMode) {
 							0
 						} else {
-							selectionMask(state.pinnedItems, index, if (listMode == ListMode.LIST) resolvedColumns else 1, selectedIds)
+							selectionMask(state.pins.size, index, if (listMode == ListMode.LIST) resolvedColumns else 1, selectedIds) { state.pins[it].id }
 						}
 						MangaListCell(
 							host = host,
 							item = item,
 							index = index,
-							sectionCount = state.pinnedItems.size,
+							sectionCount = state.pins.size,
 							columns = resolvedColumns,
 							gridCoverWidthPx = gridCoverWidthPx,
 							isCompactCover = isCompactCover,
@@ -454,22 +442,26 @@ fun FavouritesPageContent(
 
 			if (hasRegular) {
 				items(
-					count = state.items.size,
-					key = { i -> state.items[i].id },
+					count = state.regular.size,
+					key = { i -> state.regular[i].id },
 					contentType = { listMode.name },
 				) { index ->
-					val item = state.items[index]
+					val item = loaded[state.regular[index].id]
+					if (item == null) {
+						MangaPlaceholder(listMode, gridSample, isCompactCover)
+						return@items
+					}
 					val isSelected = isSelecting && item.id in selectedIds
 					val mask = if (!isSelected || isGridMode) {
 						0
 					} else {
-						selectionMask(state.items, index, if (listMode == ListMode.LIST) resolvedColumns else 1, selectedIds)
+						selectionMask(state.regular.size, index, if (listMode == ListMode.LIST) resolvedColumns else 1, selectedIds) { state.regular[it].id }
 					}
 					MangaListCell(
 						host = host,
 						item = item,
 						index = index,
-						sectionCount = state.items.size,
+						sectionCount = state.regular.size,
 						columns = resolvedColumns,
 						gridCoverWidthPx = gridCoverWidthPx,
 						isCompactCover = isCompactCover,
@@ -497,7 +489,7 @@ fun FavouritesPageContent(
 					pinnedStartIndex = pinnedStartIndex,
 					pinnedCount = visiblePinnedCount,
 					regularStartIndex = regularStartIndex,
-					regularItems = state.items,
+					regularItems = state.regular,
 					sortOrder = sortOrder,
 					pinnedLabel = pinnedLabel,
 				)
@@ -506,11 +498,6 @@ fun FavouritesPageContent(
 			bottomContentPadding = bottomPad,
 			endInset = endInset,
 			enabled = state.hasManga,
-			onDragStateChanged = { dragging ->
-				if (dragging) {
-					currentActions.onRequestAllItems()
-				}
-			},
 		)
 	}
 }
@@ -521,7 +508,7 @@ private fun resolveFastScrollLabel(
 	pinnedStartIndex: Int,
 	pinnedCount: Int,
 	regularStartIndex: Int,
-	regularItems: List<MangaListModel>,
+	regularItems: List<FavouriteIndexRow>,
 	sortOrder: ListSortOrder?,
 	pinnedLabel: String,
 ): String? {
@@ -530,7 +517,7 @@ private fun resolveFastScrollLabel(
 	}
 	if (sortOrder?.type == ListSortOrder.Type.ALPHABETICAL && regularStartIndex >= 0 && regularItems.isNotEmpty()) {
 		val idx = (targetIndex - regularStartIndex).coerceIn(0, regularItems.lastIndex)
-		val firstChar = regularItems[idx].title.trimStart().firstOrNull() ?: return null
+		val firstChar = regularItems[idx].initial?.firstOrNull() ?: return null
 		return if (firstChar.isLetter()) firstChar.uppercaseChar().toString() else "#"
 	}
 	return null

@@ -105,6 +105,7 @@ import org.koitharu.kotatsu.core.prefs.ProgressIndicatorMode
 import org.koitharu.kotatsu.core.ui.compose.MovingContainerComposeHost
 import org.koitharu.kotatsu.core.ui.compose.RollingNumber
 import org.koitharu.kotatsu.core.ui.image.FaviconDrawable
+import org.koitharu.kotatsu.core.prefs.ListMode
 import org.koitharu.kotatsu.core.util.ext.coverCrossfade
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
@@ -139,6 +140,30 @@ internal val MangaCardInnerCorner = 4.dp
 internal val MangaCardJoinedGap = 2.dp
 private val CoverAspectRatio = 13f / 18f
 private val FrostedScrim = Color(0x99000000)
+
+/** Stands in for a card that isn't loaded yet; [sample] is any loaded grid card, to match its title space. */
+@Composable
+internal fun MangaPlaceholder(mode: ListMode, sample: MangaGridModel?, isCompact: Boolean) {
+	val hasTitleBelow = sample != null && !sample.isTitleHidden && !sample.isTitleOverCover
+	val size = when (mode) {
+		ListMode.GRID, ListMode.COVER_ONLY -> Modifier
+			.padding(
+				// Two title lines plus the title's vertical padding, as in MangaGridCard.
+				bottom = if (hasTitleBelow) {
+					with(LocalDensity.current) { (if (isCompact) 30.sp else 36.sp).toDp() } + 12.dp
+				} else {
+					0.dp
+				},
+			)
+			.aspectRatio(CoverAspectRatio)
+		ListMode.LIST -> Modifier.height(compactRowHeight())
+		ListMode.DETAILED_LIST -> Modifier.height(140.dp)
+	}
+	Spacer(Modifier.fillMaxWidth().then(size).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainer))
+}
+
+@Composable
+private fun compactRowHeight() = maxOf(76.dp, with(LocalDensity.current) { 42.sp.toDp() } + 24.dp)
 
 /** Dispatches a [MangaListModel] to its matching Compose card (Grid, Compact List, or Detailed List). */
 @Composable
@@ -785,7 +810,7 @@ fun MangaCompactCard(
 	val coverSize = 52.dp
 	val coverPx = with(density) { coverSize.roundToPx() }
 	// Font-scale-aware uniform height keeps 2-column rows level for mergedSelection without clipping.
-	val rowHeight = maxOf(76.dp, with(density) { 42.sp.toDp() } + 24.dp)
+	val rowHeight = compactRowHeight()
 
 	Row(
 		modifier = modifier
@@ -1096,8 +1121,11 @@ private fun joinedGridShape(index: Int, count: Int, columns: Int, inner: Dp, sel
 	)
 }
 
-fun selectionMask(items: List<MangaListModel>, index: Int, columns: Int, selectedIds: Set<Long>): Int {
-	if (items[index].id !in selectedIds) return 0
+fun selectionMask(items: List<MangaListModel>, index: Int, columns: Int, selectedIds: Set<Long>): Int =
+	selectionMask(items.size, index, columns, selectedIds) { items[it].id }
+
+internal inline fun selectionMask(size: Int, index: Int, columns: Int, selectedIds: Set<Long>, idAt: (Int) -> Long): Int {
+	if (idAt(index) !in selectedIds) return 0
 	val row = index / columns
 	val column = index % columns
 	var mask = 0
@@ -1105,7 +1133,7 @@ fun selectionMask(items: List<MangaListModel>, index: Int, columns: Int, selecte
 		for (dx in -1..1) {
 			val c = column + dx
 			val i = (row + dy) * columns + c
-			if (c in 0 until columns && i in items.indices && items[i].id in selectedIds) {
+			if (c in 0 until columns && i in 0 until size && idAt(i) in selectedIds) {
 				mask = mask or selectionBit(dx, dy)
 			}
 		}

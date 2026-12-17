@@ -130,7 +130,6 @@ class FavouritesContainerFragment :
 
 	private val dragController = FavouritesDragController()
 	private val gridStates = HashMap<Long, LazyGridState>()
-	private val seenIdsByCategory = HashMap<Long, Set<Long>>()
 	private val tabsState = mutableStateOf<List<FavouriteTabModel>>(emptyList())
 	private val selectedIds = mutableStateOf(emptySet<Long>())
 	private val leftInsetPx = mutableIntStateOf(0)
@@ -268,7 +267,6 @@ class FavouritesContainerFragment :
 				val currentTabs = tabsState.value
 				val validTabIds = currentTabs.mapTo(HashSet(currentTabs.size)) { it.id }
 				gridStates.keys.retainAll(validTabIds)
-				seenIdsByCategory.keys.retainAll(validTabIds)
 				viewModel.releaseStalePages(validTabIds)
 				if (isSelecting && selectionCategoryId !in validTabIds) {
 					actionModeDelegate.finishActionMode()
@@ -409,16 +407,13 @@ class FavouritesContainerFragment :
 								val pageSelectedIds = if (isSelectionOwner) currentSelectedIds else emptySet()
 								val canDrag = isSelectionOwner && tabs.any { it.id != NO_ID && it.id != tab.id }
 
-								// Prune selection (preserving restored selections beyond page 1 via seenIds)
-								// and complete pending Select All as remaining pages arrive without re-ticking unticked items.
 								LaunchedEffect(pageState, isSelectionOwner) {
-									if (!isSelectionOwner || pageState.isLoading) return@LaunchedEffect
+									if (!isSelectionOwner || pageState.isLoading || pageState.error != null) return@LaunchedEffect
 									val controller = selectionController ?: return@LaunchedEffect
-									val validIds = pageController.allLoadedMangaIds().toSet()
-									val seen = seenIdsByCategory[tab.id].orEmpty()
 									if (controller.count > 0) {
-										controller.retainAll(validIds + controller.snapshot().filterNot { it in seen })
+										controller.retainAll(pageState.validIds())
 										if (pendingSelectAll && selectedIds.value.isNotEmpty()) {
+											val validIds = pageState.allMangaModels().mapTo(HashSet()) { it.id }
 											val newlyLoaded = validIds - pendingSelectAllSeen
 											if (newlyLoaded.isNotEmpty()) {
 												controller.addAll(newlyLoaded)
@@ -426,12 +421,12 @@ class FavouritesContainerFragment :
 											pendingSelectAllSeen = pendingSelectAllSeen + validIds
 											if (!pageState.canLoadMore) {
 												pendingSelectAll = false
+												pageController.retainSelection(selectedIds.value)
 												pendingSelectAllSeen = emptySet()
 											}
 										}
 										controller.invalidate()
 									}
-									seenIdsByCategory[tab.id] = seen + validIds
 								}
 
 								val pageActions = remember(tab.id, pageController) {
@@ -523,7 +518,6 @@ class FavouritesContainerFragment :
 		pagerState = null
 		composeScope = null
 		gridStates.clear()
-		seenIdsByCategory.clear()
 		super.onDestroyView()
 	}
 
@@ -670,9 +664,7 @@ class FavouritesContainerFragment :
 
 		override fun onTogglePinnedCollapsed() = pageController.togglePinnedCollapsed()
 
-		override fun onRequestMoreItems() = pageController.requestMoreItems()
-
-		override fun onRequestAllItems() = pageController.requestAllItems()
+		override fun onVisible(first: Int, last: Int) = pageController.onVisible(first, last)
 
 		override fun onDragStart(lead: MangaListModel, windowPosition: Offset, alreadySelected: Boolean): Boolean {
 			selectionCategoryId = categoryId
@@ -755,6 +747,7 @@ class FavouritesContainerFragment :
 
 	override fun onSelectionChanged(controller: ListSelectionController, count: Int) {
 		selectedIds.value = if (count == 0) emptySet() else controller.peekCheckedIds().toSet()
+		if (!pendingSelectAll || count == 0) viewModel.pageControllerOrNull(selectionCategoryId)?.retainSelection(selectedIds.value)
 		if (count == 0) {
 			pendingSelectAll = false
 			pendingSelectAllSeen = emptySet()

@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -20,6 +19,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.plus
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.model.MangaSource
+import org.koitharu.kotatsu.core.db.dao.FeedIndexRow
+import org.koitharu.kotatsu.list.domain.MangaWindow
 import org.koitharu.kotatsu.core.model.isNovelSource
 import org.koitharu.kotatsu.core.model.toChipModel
 import org.koitharu.kotatsu.core.prefs.AppSettings
@@ -53,10 +55,11 @@ import org.koitharu.kotatsu.tracker.work.TrackerWorkState
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
-import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 
-private const val PAGE_SIZE = 20
+internal data class FeedSlot(val id: Long, val position: FeedItem.GroupPosition) : ListModel {
+	override fun areItemsTheSame(other: ListModel) = other is FeedSlot && other.id == id
+}
 
 data object FeedUpdatedBar : ListModel {
 	override fun areItemsTheSame(other: ListModel): Boolean = other === FeedUpdatedBar
@@ -83,18 +86,14 @@ class FeedViewModel @Inject constructor(
 			.launchIn(viewModelScope)
 	}
 
-	private val limit = MutableStateFlow(PAGE_SIZE)
-	private val isReady = AtomicBoolean(false)
+	private val window = MutableStateFlow(MangaWindow())
 	private val expandedIds = MutableStateFlow<Set<Long>>(emptySet())
 	private val pendingRemovedIds = MutableStateFlow<Set<Long>>(emptySet())
 	private val _undoEpoch = MutableStateFlow(0)
 	val undoEpoch: StateFlow<Int> = _undoEpoch.asStateFlow()
 
 	@Volatile
-	private var hasMoreItems = false
-
-	@Volatile
-	private var latestMappedItems: List<FeedItem> = emptyList()
+	private var index: List<FeedIndexRow> = emptyList()
 
 	val workState = scheduler.observeWorkState()
 		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, TrackerWorkState.IDLE)
@@ -119,66 +118,50 @@ class FeedViewModel @Inject constructor(
 	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, settings.isFeedSwipeGesturesEnabled)
 
 	private val baseSlice: Flow<FeedBaseSlice> = combine(
-		combine(limit, quickFilter.appliedOptions.combineWithSettings(), ::Pair)
-			.flatMapLatest { (currentLimit, queryFilters) ->
-				val sqlFilters = queryFilters.filterNotTo(HashSet()) { it is ListFilterOption.ContentKind }
-				repository.observeTrackingLog(currentLimit, sqlFilters).flatMapLatest { rows ->
-					val mangaIds = rows.mapTo(HashSet(rows.size)) { it.manga.id }
-					if (mangaIds.isEmpty()) {
-						flowOf(currentLimit to rows)
-					} else {
-						historyRepository.observeChapterIds(mangaIds)
-							.distinctUntilChanged()
-							.map { currentLimit to rows }
-					}
-				}
-			},
+		quickFilter.appliedOptions.combineWithSettings().flatMapLatest { filters ->
+			val sqlFilters = filters.filterNotTo(HashSet()) { it is ListFilterOption.ContentKind }
+			repository.observeFeedIndex(sqlFilters).flatMapLatest { rows ->
+				historyRepository.observeChapterIds(rows.mapTo(HashSet()) { it.mangaId })
+					.distinctUntilChanged().map { rows }
+			}
+		},
 		combine(
 			settings.observeAsFlow(AppSettings.KEY_TIPS_CLOSED) { isTipEnabled(TIP_GESTURES) },
 			isSwipeGesturesEnabled,
 		) { tip, swipe -> tip && swipe },
 		mihonExtensionManager.isReady,
-	) { (currentLimit, rawList), isTipVisible, _ ->
+	) { rawList, isTipVisible, _ ->
 		val filters = quickFilter.appliedOptions.value
 		val isUnreadOnly = ListFilterOption.Unread in filters
 		val contentKind = filters.filterIsInstance<ListFilterOption.ContentKind>().firstOrNull()?.kind
-		val mappedItems = mangaListMapper.toFeedItems(rawList)
-		val mapped = ArrayList<Pair<Instant?, FeedItem>>(mappedItems.size)
-		for (i in rawList.indices) {
-			val item = mappedItems[i]
-			if ((!isUnreadOnly || item.isNew) &&
-				(contentKind == null || item.manga.source.isNovelSource == (contentKind == ListFilterOption.ContentKind.Kind.NOVEL))
-			) {
-				mapped.add(rawList[i].createdAt to item)
-			}
+		val matching = if (contentKind == null) rawList else rawList.filter {
+			MangaSource(it.source).isNovelSource == (contentKind == ListFilterOption.ContentKind.Kind.NOVEL)
 		}
-		val hasMore = rawList.size >= currentLimit
-		hasMoreItems = hasMore
-		latestMappedItems = mapped.map { it.second }
-		// If an entire SQL page was filtered out in memory while more rows exist, pull the next page automatically.
-		if (mapped.isEmpty() && hasMore && currentLimit < Int.MAX_VALUE) {
-			isReady.set(false)
-			limit.value = (currentLimit.toLong() + PAGE_SIZE).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
-		} else {
-			isReady.set(hasMore)
-		}
+		val rows = if (isUnreadOnly) mangaListMapper.unreadRows(matching) else matching
+		index = rows
 		FeedBaseSlice(
-			rawCount = rawList.size,
-			hasMore = hasMore,
 			isTipVisible = isTipVisible,
 			filters = filters,
 			quickFilterChips = quickFilter.filterItem(filters)?.items.orEmpty(),
-			items = mapped,
+			items = rows,
 		)
 	}
 
-	val content = combine(
-		baseSlice,
-		expandedIds,
-		unreadCount,
-		pendingRemovedIds,
-	) { slice, expanded, unread, removedIds ->
-		buildFeedList(slice, expanded, unread, removedIds)
+	private val layout = combine(baseSlice, unreadCount, pendingRemovedIds, ::buildFeedList)
+
+	private val loaded = combine(layout, window) { slots, page ->
+		val ids = page.range.mapNotNull { (slots.getOrNull(it) as? FeedSlot)?.id }
+		val items = mangaListMapper.toFeedItems(repository.loadFeedRows(ids)).associateBy { it.id }
+		slots to items
+	}
+
+	val content = combine(loaded, expandedIds) { (slots, items), expanded ->
+		slots.map { slot ->
+			if (slot is FeedSlot) items[slot.id]?.copy(
+				groupPosition = slot.position,
+				isExpanded = slot.id in expanded,
+			) ?: slot else slot
+		}
 	}.distinctUntilChanged().catch { e ->
 		emit(listOf(e.toErrorState(canRetry = false)))
 	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.WhileSubscribed(5_000L), listOf(LoadingState))
@@ -201,7 +184,7 @@ class FeedViewModel @Inject constructor(
 	}
 
 	fun clearReadEntries() {
-		val optimisticIds = latestMappedItems.filterNot { it.isNew }.mapTo(HashSet()) { it.id }
+		val optimisticIds = index.filterNot { it.unread }.mapTo(HashSet()) { it.id }
 		if (optimisticIds.isNotEmpty()) {
 			pendingRemovedIds.update { it + optimisticIds }
 		}
@@ -230,25 +213,11 @@ class FeedViewModel @Inject constructor(
 		}
 	}
 
-	fun requestMoreItems() {
-		if (hasMoreItems && isReady.compareAndSet(true, false)) {
-			limit.value = (limit.value.toLong() + PAGE_SIZE).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
-		}
-	}
+	fun onVisible(first: Int, last: Int) = window.update { it.move(first, last) }
 
-	fun requestAllItems() {
-		if (hasMoreItems && limit.value != Int.MAX_VALUE) {
-			isReady.set(false)
-			limit.value = Int.MAX_VALUE
-		}
-	}
-
-	val canLoadMore: Boolean
-		get() = hasMoreItems
-
-	fun allLoadedFeedIds(): List<Long> {
+	fun feedIds(): List<Long> {
 		val removed = pendingRemovedIds.value
-		return latestMappedItems.mapNotNull { item -> item.id.takeUnless { it in removed } }
+		return index.mapNotNull { item -> item.id.takeUnless { it in removed } }
 	}
 
 	fun update() {
@@ -337,14 +306,13 @@ class FeedViewModel @Inject constructor(
 
 	private fun buildFeedList(
 		slice: FeedBaseSlice,
-		expanded: Set<Long>,
 		unread: Int,
 		removedIds: Set<Long>,
 	): List<ListModel> {
 		val visibleItems = if (removedIds.isEmpty()) {
 			slice.items
 		} else {
-			slice.items.filterNot { it.second.id in removedIds }
+			slice.items.filterNot { it.id in removedIds }
 		}
 		val result = ArrayList<ListModel>((visibleItems.size * 1.35).toInt().coerceAtLeast(4))
 		if (visibleItems.isNotEmpty() && slice.isTipVisible) {
@@ -369,24 +337,21 @@ class FeedViewModel @Inject constructor(
 		}
 
 		val zone = ZoneId.systemDefault()
-		val bucketed = visibleItems.groupByDateBucket(instantOf = { it.first })
+		val bucketed = visibleItems.groupByDateBucket(instantOf = { Instant.ofEpochMilli(it.createdAt) })
 		val usedKeys = HashSet<String>(bucketed.size)
 		bucketed.forEachIndexed { bucketIndex, (date, pairs) ->
-			val baseKey = resolveSectionKey(date, pairs.first().first, zone)
+			val baseKey = resolveSectionKey(date, Instant.ofEpochMilli(pairs.first().createdAt), zone)
 			val key = if (usedKeys.add(baseKey)) baseKey else "$baseKey#$bucketIndex"
 			result += FeedSection(key = key, date = date)
 			val lastIndex = pairs.lastIndex
-			pairs.forEachIndexed { index, (_, feedItem) ->
+			pairs.forEachIndexed { index, feedItem ->
 				val position = when {
 					pairs.size == 1 -> FeedItem.GroupPosition.SINGLE
 					index == 0 -> FeedItem.GroupPosition.FIRST
 					index == lastIndex -> FeedItem.GroupPosition.LAST
 					else -> FeedItem.GroupPosition.MIDDLE
 				}
-				result += feedItem.copy(
-					groupPosition = position,
-					isExpanded = feedItem.id in expanded,
-				)
+				result += FeedSlot(feedItem.id, position)
 			}
 		}
 		return result
@@ -412,12 +377,10 @@ class FeedViewModel @Inject constructor(
 	}
 
 	private data class FeedBaseSlice(
-		val rawCount: Int,
-		val hasMore: Boolean,
 		val isTipVisible: Boolean,
 		val filters: Set<ListFilterOption>,
 		val quickFilterChips: List<ChipsView.ChipModel>,
-		val items: List<Pair<Instant?, FeedItem>>,
+		val items: List<FeedIndexRow>,
 	)
 
 	private companion object {

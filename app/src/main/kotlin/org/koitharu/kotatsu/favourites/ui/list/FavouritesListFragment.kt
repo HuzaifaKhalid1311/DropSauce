@@ -166,14 +166,13 @@ class FavouritesListFragment :
 		// Standalone FavouritesActivity inflates its toolbar menu once on create before the Room query resolves.
 		viewModel.sortOrder.observe(viewLifecycleOwner, MenuInvalidator(requireActivity()))
 
-		var seenIds = emptySet<Long>()
 		viewModel.state.observe(viewLifecycleOwner) { pageState ->
-			if (pageState.isLoading) return@observe
-			val validIds = viewModel.allLoadedMangaIds().toSet()
+			if (pageState.isLoading || pageState.error != null) return@observe
 			val controller = selectionController
-			if (controller != null) {
-				controller.retainAll(validIds + controller.snapshot().filterNot { it in seenIds })
+			if (controller != null && controller.count > 0) {
+				controller.retainAll(pageState.validIds())
 				if (pendingSelectAll && selectedIds.value.isNotEmpty()) {
+					val validIds = pageState.allMangaModels().mapTo(HashSet()) { it.id }
 					val newlyLoaded = validIds - pendingSelectAllSeen
 					if (newlyLoaded.isNotEmpty()) {
 						controller.addAll(newlyLoaded)
@@ -181,11 +180,11 @@ class FavouritesListFragment :
 					pendingSelectAllSeen = pendingSelectAllSeen + validIds
 					if (!pageState.canLoadMore) {
 						pendingSelectAll = false
+						viewModel.retainSelection(selectedIds.value)
 						pendingSelectAllSeen = emptySet()
 					}
 				}
 			}
-			seenIds = seenIds + validIds
 		}
 
 		viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(binding.host.composeView, this))
@@ -282,10 +281,7 @@ class FavouritesListFragment :
 
 	override fun onTogglePinnedCollapsed() = viewModel.togglePinnedCollapsed()
 
-	override fun onRequestMoreItems() = viewModel.requestMoreItems()
-
-	override fun onRequestAllItems() = viewModel.requestAllItems()
-
+	override fun onVisible(first: Int, last: Int) = viewModel.onVisible(first, last)
 
 	// endregion
 
@@ -293,6 +289,7 @@ class FavouritesListFragment :
 
 	override fun onSelectionChanged(controller: ListSelectionController, count: Int) {
 		selectedIds.value = if (count == 0) emptySet() else controller.peekCheckedIds().toSet()
+		if (!pendingSelectAll || count == 0) viewModel.retainSelection(selectedIds.value)
 		if (count == 0) {
 			pendingSelectAll = false
 			pendingSelectAllSeen = emptySet()

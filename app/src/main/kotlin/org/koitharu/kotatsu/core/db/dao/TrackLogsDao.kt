@@ -10,24 +10,45 @@ import androidx.room.Transaction
 import androidx.sqlite.db.SupportSQLiteQuery
 import kotlinx.coroutines.flow.Flow
 import org.koitharu.kotatsu.core.db.MangaQueryBuilder
+import org.koitharu.kotatsu.core.db.entity.MangaEntity
 import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.local.data.index.LocalMangaIndexEntity
 import org.koitharu.kotatsu.tracker.data.TrackLogEntity
 import org.koitharu.kotatsu.tracker.data.TrackLogWithManga
 
+data class FeedIndexRow(
+	val id: Long,
+	val mangaId: Long,
+	val createdAt: Long,
+	val source: String,
+	val unread: Boolean,
+	val chapterIds: String?,
+	val names: String?,
+)
+
 @Dao
 abstract class TrackLogsDao : MangaQueryBuilder.ConditionCallback {
 
-	fun observeAll(
-		limit: Int,
-		filterOptions: Set<ListFilterOption>,
-	): Flow<List<TrackLogWithManga>> = observeAllImpl(
-		MangaQueryBuilder("track_logs", this)
-			.filters(filterOptions)
-			.limit(limit)
-			.orderBy("created_at DESC")
-			.build(),
-	)
+	fun observeIndex(filterOptions: Set<ListFilterOption>): Flow<List<FeedIndexRow>> {
+		// Only the unread filter needs chapter data before a row comes into view.
+		val chapters = if (ListFilterOption.Unread in filterOptions) {
+			"chapter_ids AS chapterIds, chapters AS names"
+		} else {
+			"NULL AS chapterIds, NULL AS names"
+		}
+		return observeIndexImpl(
+			MangaQueryBuilder("track_logs", this)
+				.select("id, manga_id AS mangaId, created_at AS createdAt, unread, $chapters, " +
+					"(SELECT source FROM manga WHERE manga.manga_id = track_logs.manga_id) AS source")
+				.filters(filterOptions)
+				.orderBy("created_at DESC, id DESC")
+				.build(),
+		)
+	}
+
+	@Transaction
+	@Query("SELECT * FROM track_logs WHERE id IN (:ids)")
+	abstract suspend fun findRows(ids: List<Long>): List<TrackLogWithManga>
 
 	@Query("DELETE FROM track_logs")
 	abstract suspend fun clear()
@@ -93,9 +114,8 @@ abstract class TrackLogsDao : MangaQueryBuilder.ConditionCallback {
 	@Query("SELECT COUNT(*) FROM track_logs WHERE unread = 1")
 	abstract fun observeUnreadCount(): Flow<Int>
 
-	@Transaction
-	@RawQuery(observedEntities = [TrackLogEntity::class, LocalMangaIndexEntity::class])
-	protected abstract fun observeAllImpl(query: SupportSQLiteQuery): Flow<List<TrackLogWithManga>>
+	@RawQuery(observedEntities = [TrackLogEntity::class, LocalMangaIndexEntity::class, MangaEntity::class])
+	protected abstract fun observeIndexImpl(query: SupportSQLiteQuery): Flow<List<FeedIndexRow>>
 
 	override fun getCondition(option: ListFilterOption): String? = when (option) {
 		ListFilterOption.Downloaded -> "EXISTS(SELECT * FROM local_index WHERE local_index.manga_id = track_logs.manga_id)"

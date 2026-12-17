@@ -135,11 +135,11 @@ class TrackingRepository @Inject constructor(
 		)
 	}
 
-	fun observeTrackingLog(limit: Int, filterOptions: Set<ListFilterOption>): Flow<List<TrackingLogItem>> {
-		return db.getTrackLogsDao().observeAll(limit, filterOptions)
-			.mapItems { it.toTrackingLogItem() }
-			.onStart { gcIfNotCalled() }
-	}
+	fun observeFeedIndex(filters: Set<ListFilterOption>) =
+		db.getTrackLogsDao().observeIndex(filters).onStart { gcIfNotCalled() }
+
+	suspend fun loadFeedRows(ids: List<Long>): List<TrackingLogItem> =
+		if (ids.isEmpty()) emptyList() else db.getTrackLogsDao().findRows(ids).map { it.toTrackingLogItem() }
 
 	fun observeAllTracks(limit: Int, filterOptions: Set<ListFilterOption>): Flow<List<MangaTracking>> {
 		return db.getTracksDao().observeAllTracks(limit, filterOptions)

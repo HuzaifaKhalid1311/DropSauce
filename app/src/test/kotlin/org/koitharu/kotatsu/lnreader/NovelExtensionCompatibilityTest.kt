@@ -5,9 +5,11 @@ import eu.kanade.tachiyomi.source.RateLimited
 import eu.kanade.tachiyomi.source.SourceTracker
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.koitharu.kotatsu.core.network.webview.WebViewExecutor
 import java.io.File
 
 @Suppress("DEPRECATION")
@@ -62,12 +64,23 @@ class NovelExtensionCompatibilityTest {
 	fun `lnreader fetch and cloudflare webview share one user agent`() {
 		val jsHost = File("src/main/kotlin/org/koitharu/kotatsu/lnreader/js/JsHost.kt").readText()
 		val images = File("src/main/kotlin/org/koitharu/kotatsu/core/image/MangaSourceHeaderInterceptor.kt").readText()
+		val webView = File("src/main/kotlin/org/koitharu/kotatsu/core/util/ext/Android.kt").readText()
 
-		assertTrue(jsHost.contains("webViewExecutor.defaultUserAgent ?: UserAgents.FIREFOX_MOBILE"))
-		assertTrue(jsHost.contains("replace(Regex(\"; Android .*?\\\\)\"), \"; Android 10; K)\")"))
+		assertTrue(jsHost.contains("webViewExecutor.browserUserAgent"))
 		assertTrue(jsHost.contains("builder.header(CommonHeaders.USER_AGENT, userAgent)"))
 		assertTrue(images.contains("set(CommonHeaders.USER_AGENT, lnUserAgent)"))
-		assertTrue(images.contains("webViewExecutor.get().defaultUserAgent ?: UserAgents.FIREFOX_MOBILE"))
+		assertTrue(images.contains("webViewExecutor.get().browserUserAgent"))
+		assertTrue(webView.contains("userAgentOverride ?: WebViewExecutor.normalizeUserAgent"))
+	}
+
+	@Test
+	fun `webview user agent matches mobile chrome without device or webview markers`() {
+		val raw = "Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/ABC; wv) AppleWebKit/537.36 " +
+			"(KHTML, like Gecko) Version/4.0 Chrome/125.0.0.0 Mobile Safari/537.36"
+		val expected = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 " +
+			"(KHTML, like Gecko) Chrome/125.0.0.0 Mobile Safari/537.36"
+		assertEquals(expected, WebViewExecutor.normalizeUserAgent(raw))
+		assertEquals(expected, WebViewExecutor.normalizeUserAgent(expected))
 	}
 
 	@Test

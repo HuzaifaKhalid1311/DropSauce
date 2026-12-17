@@ -86,7 +86,9 @@ class FavouritesListViewModel @Inject constructor(
 
 	fun togglePinnedCollapsed() = controller.togglePinnedCollapsed()
 
-	fun requestMoreItems() = controller.requestMoreItems()
+	fun onVisible(first: Int, last: Int) = controller.onVisible(first, last)
+
+	fun retainSelection(ids: Set<Long>) = controller.retainSelection(ids)
 
 	fun requestAllItems() = controller.requestAllItems()
 

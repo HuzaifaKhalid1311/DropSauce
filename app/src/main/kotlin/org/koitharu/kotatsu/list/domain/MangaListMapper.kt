@@ -26,6 +26,8 @@ import org.koitharu.kotatsu.local.data.index.LocalMangaIndex
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaTag
 import org.koitharu.kotatsu.tracker.domain.TrackingRepository
+import org.koitharu.kotatsu.core.db.dao.FeedIndexRow
+import org.koitharu.kotatsu.tracker.data.parseLogChapters
 import org.koitharu.kotatsu.tracker.domain.model.TrackingLogItem
 import org.koitharu.kotatsu.tracker.ui.feed.model.FeedItem
 import javax.inject.Inject
@@ -172,46 +174,38 @@ class MangaListMapper @Inject constructor(
 		override = dataRepository.getOverride(manga.id),
 	)
 
+	private suspend fun <T> resolveChapters(
+		rows: Collection<T>,
+		mangaId: (T) -> Long,
+		chapters: (T) -> List<TrackingLogItem.Chapter>,
+	): Map<T, List<TrackingLogItem.Chapter>> {
+		val history = db.getHistoryDao().findChapterIds(rows.mapTo(HashSet(), mangaId))
+		val entries = rows.associateWith(chapters)
+		if (history.isEmpty()) return entries
+		val needed = history.values.toHashSet()
+		for ((row, list) in entries) {
+			if (mangaId(row) in history) list.mapNotNullTo(needed) { it.id }
+		}
+		val indices = db.getChaptersDao().findIndices(history.keys, needed)
+		return entries.mapValues { (row, list) ->
+			val id = mangaId(row)
+			val byChapter = indices[id] ?: return@mapValues list
+			val read = history[id]?.let(byChapter::get) ?: return@mapValues list
+			list.map { chapter ->
+				val index = chapter.id?.let(byChapter::get)
+				chapter.copy(isNew = index == null || index > read)
+			}
+		}
+	}
+
+	suspend fun unreadRows(rows: List<FeedIndexRow>): List<FeedIndexRow> =
+		resolveChapters(rows, { it.mangaId }) { parseLogChapters(it.names.orEmpty(), it.chapterIds.orEmpty()) }
+			.filterValues { chapters -> chapters.any { it.isNew } }.keys.toList()
+
 	suspend fun toFeedItems(logItems: Collection<TrackingLogItem>): List<FeedItem> {
 		if (logItems.isEmpty()) return emptyList()
 		val overrides = dataRepository.getOverrides()
-		val mangaIds = logItems.mapTo(HashSet(logItems.size)) { it.manga.id }
-		val historyChapterIds = db.getHistoryDao().findChapterIds(mangaIds)
-		val neededChapterIds = if (historyChapterIds.isNotEmpty()) {
-			HashSet<Long>().apply {
-				for (logItem in logItems) {
-					val lastReadId = historyChapterIds[logItem.manga.id] ?: continue
-					add(lastReadId)
-					for (chapter in logItem.chapters) {
-						chapter.id?.let(::add)
-					}
-				}
-			}
-		} else {
-			emptySet()
-		}
-		val chapterIndices = if (historyChapterIds.isNotEmpty() && neededChapterIds.isNotEmpty()) {
-			db.getChaptersDao().findIndices(historyChapterIds.keys, neededChapterIds)
-		} else {
-			emptyMap()
-		}
-		return logItems.map { logItem ->
-			val historyChapterId = historyChapterIds[logItem.manga.id]
-			val chapters = if (historyChapterId != null) {
-				val indexByChapter = chapterIndices[logItem.manga.id]
-				val lastReadChapterIndex = indexByChapter?.get(historyChapterId)
-				if (lastReadChapterIndex != null) {
-					logItem.chapters.map { chapter ->
-						val chapterIndex = chapter.id?.let { indexByChapter[it] }
-						val isNew = chapterIndex == null || chapterIndex > lastReadChapterIndex
-						chapter.copy(isNew = isNew)
-					}
-				} else {
-					logItem.chapters
-				}
-			} else {
-				logItem.chapters
-			}
+		return resolveChapters(logItems, { it.manga.id }, { it.chapters }).map { (logItem, chapters) ->
 			val isNew = logItem.isNew && chapters.any { it.isNew }
 			FeedItem(
 				id = logItem.id,

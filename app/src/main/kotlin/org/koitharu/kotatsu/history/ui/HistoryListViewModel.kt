@@ -1,21 +1,16 @@
 package org.koitharu.kotatsu.history.ui
 
 import androidx.collection.LongSet
+import kotlinx.coroutines.flow.StateFlow
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
 import org.koitharu.kotatsu.R
@@ -29,13 +24,12 @@ import org.koitharu.kotatsu.core.ui.util.ReversibleAction
 import org.koitharu.kotatsu.core.util.ext.call
 import org.koitharu.kotatsu.core.util.ext.flattenLatest
 import org.koitharu.kotatsu.history.data.HistoryRepository
-import org.koitharu.kotatsu.history.data.HistorySectionDates
+import org.koitharu.kotatsu.list.domain.MangaWindowLoader
 import org.koitharu.kotatsu.history.domain.HistoryListQuickFilter
 import org.koitharu.kotatsu.history.domain.MarkAsReadUseCase
-import org.koitharu.kotatsu.history.domain.model.MangaWithHistory
+import org.koitharu.kotatsu.list.ui.model.MangaSlot
 import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.list.domain.ListSortOrder
-import org.koitharu.kotatsu.list.domain.MangaListMapper
 import org.koitharu.kotatsu.list.domain.QuickFilterListener
 import org.koitharu.kotatsu.list.ui.MangaListViewModel
 import org.koitharu.kotatsu.list.ui.model.EmptyState
@@ -48,18 +42,14 @@ import org.koitharu.kotatsu.mihon.MihonExtensionManager
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.tracker.domain.TrackingRepository
 import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
-import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 
-private const val PAGE_SIZE = 24
 
 @HiltViewModel
 class HistoryListViewModel @Inject constructor(
 	private val repository: HistoryRepository,
+	private val loader: MangaWindowLoader,
 	private val settings: AppSettings,
-	private val mangaListMapper: MangaListMapper,
 	private val markAsReadUseCase: MarkAsReadUseCase,
 	private val quickFilter: HistoryListQuickFilter,
 	private val mihonExtensionManager: MihonExtensionManager,
@@ -85,39 +75,13 @@ class HistoryListViewModel @Inject constructor(
 		valueProducer = { isHistoryGroupingEnabled },
 	)
 
-	private val limit = MutableStateFlow(PAGE_SIZE)
-	private val isPaginationReady = AtomicBoolean(false)
-
-	/** Entries of the folded last section that aren't loaded yet; the next page skips past them in one go. */
 	@Volatile
-	private var foldedTail = 0
-
-	/** Latest loaded slice, so actions on a folded or still-diffing section still find every [Manga]. */
-	@Volatile
-	private var currentHistory: List<MangaWithHistory> = emptyList()
-
-	/** Rows mapped so far; a filter, fold or count change reuses them instead of re-reading every badge. */
-	private var mappedCache: MappedRows? = null
-	private var countsCache: CachedCounts? = null
+	private var currentHistory: List<Manga> = emptyList()
 
 	private val collapsedSections = settings.observeAsFlow(
 		key = AppSettings.KEY_HISTORY_COLLAPSED,
 		valueProducer = { historyCollapsedSections },
 	)
-
-	/** Dates across the whole matching history (no page limit), paired with the filters that produced them. */
-	private val sectionDates: Flow<Pair<Set<ListFilterOption>, List<HistorySectionDates>>?> = combine(
-		isGroupingSettingEnabled,
-		quickFilter.appliedOptions.combineWithSettings(),
-		::Pair,
-	).distinctUntilChanged().flatMapLatest { (grouped, filters) ->
-		// Downloaded entries are matched against local storage, which the database can't count.
-		if (!grouped || ListFilterOption.Downloaded in filters) {
-			flowOf(null)
-		} else {
-			repository.observeSectionDates(filters).map { rows -> filters to rows }
-		}
-	}
 
 	val isStatsEnabled = settings.observeAsStateFlow(
 		scope = viewModelScope + Dispatchers.Default,
@@ -131,29 +95,62 @@ class HistoryListViewModel @Inject constructor(
 		valueProducer = { isTitleTapToReadEnabled },
 	)
 
-	private val _canLoadMore = MutableStateFlow(false)
-	val canLoadMore: StateFlow<Boolean> = _canLoadMore
-
-	@Volatile
-	private var lastHasMore: Boolean = false
-
-	override val content = combine(
+	private val layout = combine(
 		observeHistory(),
 		isGroupingSettingEnabled,
-		// Wrapped so a re-emit from a trigger (e.g. an edited cover, or the tracker finding new chapters)
-		// is told apart and remaps the rows.
-		combine(observeListModeWithTriggers(), trackingRepository.observeTracksChanged().distinctUntilChanged()) { mode, _ ->
-			ModeEmission(mode)
-		},
-		combine(sectionDates, collapsedSections, ::Pair),
-	) { slice, groupingSetting, mode, (dates, collapsed) ->
-		val matchingDates = dates?.takeIf { it.first == slice.allFilters }?.second
-		mapList(slice, groupingSetting, mode, matchingDates, collapsed)
-	}.onEach {
-		_canLoadMore.value = lastHasMore
-		isPaginationReady.set(true)
+		collapsedSections,
+		observeListModeWithTriggers(),
+		trackingRepository.observeTracksChanged().distinctUntilChanged(),
+	) { slice, grouped, collapsed, mode, _ ->
+		val (rows, filters, allFilters) = slice
+		val result = ArrayList<ListModel>(rows.size + 8)
+		if (rows.isNotEmpty() || filters.isNotEmpty()) quickFilter.filterItem(filters)?.let(result::add)
+		if (rows.isEmpty()) {
+			result += getEmptyState(filters.isNotEmpty())
+		} else if (!grouped) {
+			rows.mapTo(result) { MangaSlot(it.id) }
+		} else {
+			val resolver = HistorySectionResolver()
+			val groups = rows.groupBy({ resolver.resolve(it.updatedAt) }, { it.id })
+			for ((key, ids) in groups) {
+				val folded = key in collapsed
+				result += HistorySection(key, ids.size, folded, emptyList(), emptyList(), ids)
+				if (!folded) ids.mapTo(result, ::MangaSlot)
+			}
+		}
+		result to loader.Page(mode, allFilters)
+	}
+
+	override val content = combine(layout, loader.window) { (slots, page), window ->
+		val ids = linkedSetOf<Long>()
+		for (i in window.range) {
+			when (val row = slots.getOrNull(i)) {
+				is MangaSlot -> ids += row.id
+				is HistorySection -> ids.addAll(row.allIds.take(3))
+				else -> Unit
+			}
+		}
+		if (window.retained.isNotEmpty()) {
+			for (row in slots) when (row) {
+				is MangaSlot -> if (row.id in window.retained) ids += row.id
+				is HistorySection -> if (row.isCollapsed) row.allIds.filterTo(ids) { it in window.retained }
+				else -> Unit
+			}
+		}
+		val mapped = page.load(ids).associateBy { it.id }
+		val overrides = dataRepository.getOverrides()
+		currentHistory = mapped.values.map { it.manga }
+		slots.map { row ->
+			when (row) {
+				is MangaSlot -> mapped[row.id] ?: row
+				is HistorySection -> row.copy(
+					itemIds = row.allIds.filter { it in mapped },
+					previews = row.allIds.take(3).mapNotNull { id -> mapped[id]?.manga?.withOverride(overrides[id]) },
+				)
+				else -> row
+			}
+		}
 	}.distinctUntilChanged().catch { e ->
-		_canLoadMore.value = false
 		emit(listOf(e.toErrorState(canRetry = false)))
 	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, listOf(LoadingState))
 
@@ -197,33 +194,12 @@ class HistoryListViewModel @Inject constructor(
 		}
 	}
 
-	fun requestMoreItems() {
-		if (limit.value != Int.MAX_VALUE && isPaginationReady.compareAndSet(true, false)) {
-			limit.value = (limit.value.toLong() + PAGE_SIZE + foldedTail).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
-		}
-	}
+	fun onVisible(first: Int, last: Int) = loader.move(first, last)
 
-	/** Loads the rest of a section that's only partly loaded (only the last one can be). */
-	fun requestRestOf(section: HistorySection) {
-		val missing = if (section.isCountExact) section.count - section.itemIds.size else PAGE_SIZE
-		if (missing > 0 && limit.value != Int.MAX_VALUE) {
-			limit.value = (limit.value.toLong() + missing).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
-		}
-	}
+	fun retainSelection(ids: Set<Long>, section: HistorySection? = null) =
+		loader.retain(if (section == null) ids else ids + section.allIds)
 
-	fun getLoadedManga(ids: LongSet): Set<Manga> {
-		val snapshot = currentHistory
-		if (snapshot.isEmpty() || ids.isEmpty()) return emptySet()
-		val result = LinkedHashSet<Manga>(ids.size)
-		for (item in snapshot) {
-			if (item.manga.id in ids) {
-				result.add(item.manga)
-			}
-		}
-		return result
-	}
-
-	fun allLoadedMangaIds(): List<Long> = currentHistory.map { it.manga.id }
+	fun getLoadedManga(ids: LongSet): Set<Manga> = currentHistory.filterTo(LinkedHashSet()) { it.id in ids }
 
 	fun setSectionCollapsed(key: String, isCollapsed: Boolean) {
 		val current = settings.historyCollapsedSections
@@ -237,14 +213,8 @@ class HistoryListViewModel @Inject constructor(
 	}
 
 	fun collapseAllSections() {
-		// Loaded sections plus every section the whole history has, so ones paged in later arrive folded too.
 		val keys = content.value.mapNotNullTo(HashSet()) { (it as? HistorySection)?.key }
-		countsCache?.counts?.keys?.let(keys::addAll)
 		settings.historyCollapsedSections += keys
-	}
-
-	override fun requestAllItems() {
-		limit.value = Int.MAX_VALUE
 	}
 
 	private fun observeHistory() = combine(
@@ -254,113 +224,13 @@ class HistoryListViewModel @Inject constructor(
 			settings.observeAsFlow(AppSettings.KEY_CONTENT_FILTER) { contentFilter },
 			settings.observeAsFlow(AppSettings.KEY_MIXED_SOURCE_NAMES) { mixedSourceNames },
 		) { filter, mixed -> settings.effectiveContentFilterOptions(filter, mixed) },
-		limit,
 		// Query again once extensions are loaded: entries read before that carry an unresolved source.
 		mihonExtensionManager.isReady,
-	) { order, userFilters, globalSfw, limit, _ ->
+	) { order, userFilters, globalSfw, _ ->
 		val allFilters = if (globalSfw.isEmpty()) userFilters else userFilters + globalSfw
-		isPaginationReady.set(false)
-		repository.observeAllWithHistory(order, allFilters, limit).map { list ->
-			HistorySlice(list, order, userFilters, allFilters, limit)
-		}
+		loader.prepare(allFilters)
+		repository.observeIndex(order, allFilters).map { Triple(it, userFilters, allFilters) }
 	}.flattenLatest()
-
-	private suspend fun mapList(
-		slice: HistorySlice,
-		grouped: Boolean,
-		mode: ModeEmission,
-		sectionDates: List<HistorySectionDates>?,
-		collapsed: Set<String>,
-	): List<ListModel> {
-		val list = slice.list
-		val filters = slice.userFilters
-		currentHistory = list
-		foldedTail = 0
-		lastHasMore = list.size >= slice.limit
-		if (list.isEmpty()) {
-			return if (filters.isEmpty()) {
-				listOf(getEmptyState(hasFilters = false))
-			} else {
-				listOfNotNull(quickFilter.filterItem(filters), getEmptyState(hasFilters = true))
-			}
-		}
-		val result = ArrayList<ListModel>(list.size + 8)
-		quickFilter.filterItem(filters)?.let(result::add)
-		val cache = mappedCache?.takeIf { it.mode === mode } ?: MappedRows(mode)
-		mappedCache = cache
-		suspend fun ensureMapped(items: List<MangaWithHistory>) {
-			val misses = items.filter { item ->
-				val cached = cache.rows[item.manga.id]
-				cached == null || cached.first != item
-			}
-			if (misses.isNotEmpty()) {
-				val mapped = mangaListMapper.toListModelList(misses.map { it.manga }, mode.mode)
-				for (i in misses.indices) {
-					val item = misses[i]
-					cache.rows[item.manga.id] = item to mapped[i]
-				}
-			}
-		}
-		if (!grouped) {
-			ensureMapped(list)
-			list.mapTo(result) { cache.rows.getValue(it.manga.id).second }
-			return result
-		}
-		val overrides = dataRepository.getOverrides()
-		val resolver = HistorySectionResolver()
-		val counts = sectionDates?.let { resolveCounts(it, resolver) }
-		val keys = list.map { (_, h) -> resolver.resolve(h.updatedAt.toEpochMilli()) }
-		val hasMore = list.size >= slice.limit
-		val sections = ArrayList<Pair<HistorySection, List<MangaWithHistory>>>()
-		val visibleItems = ArrayList<MangaWithHistory>(list.size)
-		var start = 0
-		while (start < list.size) {
-			val key = keys[start]
-			var end = start + 1
-			while (end < list.size && keys[end] == key) end++
-			val section = list.subList(start, end)
-			val isLast = end == list.size
-			val isCollapsed = key in collapsed
-			val total = counts?.get(key)
-			val header = HistorySection(
-				key = key,
-				count = maxOf(total ?: 0, section.size),
-				isCountExact = total != null || !(isLast && hasMore),
-				isCollapsed = isCollapsed,
-				itemIds = section.map { it.manga.id },
-				previews = section.take(3).map { it.manga.withOverride(overrides[it.manga.id]) },
-			)
-			if (isLast && isCollapsed && total != null) {
-				foldedTail = (total - section.size).coerceAtLeast(0)
-			}
-			sections += header to section
-			if (!isCollapsed) {
-				visibleItems.addAll(section)
-			}
-			start = end
-		}
-		ensureMapped(visibleItems)
-		for ((header, section) in sections) {
-			result += header
-			if (!header.isCollapsed) {
-				section.mapTo(result) { cache.rows.getValue(it.manga.id).second }
-			}
-		}
-		return result
-	}
-
-	private fun resolveCounts(rows: List<HistorySectionDates>, resolver: HistorySectionResolver): Map<String, Int> {
-		countsCache?.takeIf {
-			it.rows === rows && it.today == resolver.today && it.zone == resolver.zone
-		}?.let { return it.counts }
-		val counts = HashMap<String, Int>()
-		for (row in rows) {
-			val key = resolver.resolve(row.updatedAt)
-			counts[key] = (counts[key] ?: 0) + 1
-		}
-		countsCache = CachedCounts(rows, resolver.today, resolver.zone, counts)
-		return counts
-	}
 
 	private fun getEmptyState(hasFilters: Boolean) = if (hasFilters) {
 		EmptyState(
@@ -378,25 +248,3 @@ class HistoryListViewModel @Inject constructor(
 		)
 	}
 }
-
-private data class HistorySlice(
-	val list: List<MangaWithHistory>,
-	val order: ListSortOrder,
-	val userFilters: Set<ListFilterOption>,
-	val allFilters: Set<ListFilterOption>,
-	val limit: Int,
-)
-
-private class ModeEmission(val mode: ListMode)
-
-/** Mapped rows per manga id, with the entry they were mapped from; a new mode emission starts over. */
-private class MappedRows(val mode: ModeEmission) {
-	val rows = HashMap<Long, Pair<MangaWithHistory, ListModel>>()
-}
-
-private class CachedCounts(
-	val rows: List<HistorySectionDates>,
-	val today: LocalDate,
-	val zone: ZoneId,
-	val counts: Map<String, Int>,
-)

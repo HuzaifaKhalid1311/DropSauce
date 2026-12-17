@@ -5,7 +5,6 @@ import dagger.Reusable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
@@ -40,7 +39,6 @@ import javax.inject.Inject
 @Reusable
 class FavouritesRepository @Inject constructor(
 	private val db: MangaDatabase,
-	private val localObserver: LocalFavoritesObserver,
 	private val settings: AppSettings,
 ) {
 
@@ -74,48 +72,13 @@ class FavouritesRepository @Inject constructor(
 		return entities.toMangaList()
 	}
 
-	fun observeAll(
-		order: ListSortOrder,
-		filterOptions: Set<ListFilterOption>,
-		limit: Int,
-		pinned: List<Long> = emptyList(),
-	): Flow<List<Manga>> {
-		if (ListFilterOption.Downloaded in filterOptions) {
-			// ponytail: pins not applied to the downloaded-only local list
-			return localObserver.observeAll(order, filterOptions, limit)
-		}
-		return db.getFavouritesDao().observeAll(order, filterOptions, limit, pinned)
-			.map { it.toMangaList() }
-	}
-
 	suspend fun getManga(categoryId: Long): List<Manga> {
 		val entities = db.getFavouritesDao().findAll(categoryId)
 		return entities.toMangaList()
 	}
 
-	fun observeAll(
-		categoryId: Long,
-		order: ListSortOrder,
-		filterOptions: Set<ListFilterOption>,
-		limit: Int,
-		pinned: List<Long> = emptyList(),
-	): Flow<List<Manga>> {
-		if (ListFilterOption.Downloaded in filterOptions) {
-			return localObserver.observeAll(categoryId, order, filterOptions, limit)
-		}
-		return db.getFavouritesDao().observeAll(categoryId, order, filterOptions, limit, pinned)
-			.map { it.toMangaList() }
-	}
-
-	fun observeAll(
-		categoryId: Long,
-		filterOptions: Set<ListFilterOption>,
-		limit: Int,
-		pinned: List<Long> = emptyList(),
-	): Flow<List<Manga>> {
-		return observeOrder(categoryId)
-			.flatMapLatest { order -> observeAll(categoryId, order, filterOptions, limit, pinned) }
-	}
+	fun observeIndex(categoryId: Long, order: ListSortOrder, filters: Set<ListFilterOption>, pinned: List<Long>) =
+		db.getFavouritesDao().observeIndex(categoryId, order, filters, pinned)
 
 	fun observeMangaCount(): Flow<Int> {
 		return db.getFavouritesDao().observeMangaCount()
@@ -447,13 +410,6 @@ class FavouritesRepository @Inject constructor(
 			db.getChaptersDao().gc()
 		}
 		return ReversibleHandle { recoverToCategory(categoryId, ids) }
-	}
-
-	private fun observeOrder(categoryId: Long): Flow<ListSortOrder> {
-		return db.getFavouriteCategoriesDao().observe(categoryId)
-			.filterNotNull()
-			.map { x -> ListSortOrder(x.order, ListSortOrder.NEWEST) }
-			.distinctUntilChanged()
 	}
 
 	suspend fun getCategories(): List<FavouriteCategory> {

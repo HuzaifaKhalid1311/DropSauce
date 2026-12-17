@@ -41,17 +41,15 @@ class HistorySectionTest {
 	}
 
 	@Test
-	fun `section is fully loaded only when count is exact and all ids are present`() {
+	fun `section is fully loaded only when all ids are present`() {
 		val base = HistorySection(
 			key = "today",
 			count = 4,
-			isCountExact = true,
 			isCollapsed = false,
 			itemIds = listOf(1L, 2L, 3L, 4L),
 			previews = emptyList(),
 		)
 		assertTrue(base.isFullyLoaded)
 		assertFalse(base.copy(itemIds = listOf(1L, 2L)).isFullyLoaded)
-		assertFalse(base.copy(isCountExact = false).isFullyLoaded)
 	}
 }

@@ -50,7 +50,6 @@ import androidx.compose.material3.toPath
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -110,6 +109,10 @@ import org.koitharu.kotatsu.list.ui.compose.ExpressiveQuickFilterRow
 import org.koitharu.kotatsu.list.ui.compose.MangaCardJoinedGap
 import org.koitharu.kotatsu.list.ui.compose.MangaItemActions
 import org.koitharu.kotatsu.list.ui.compose.MangaListCell
+import org.koitharu.kotatsu.list.ui.compose.MangaPlaceholder
+import org.koitharu.kotatsu.list.ui.compose.MangaWindowEffect
+import org.koitharu.kotatsu.list.ui.model.MangaSlot
+import org.koitharu.kotatsu.list.ui.model.rowId
 import org.koitharu.kotatsu.list.ui.compose.rememberFilterChipHeightPx
 import org.koitharu.kotatsu.list.ui.compose.selectionMask
 import org.koitharu.kotatsu.list.ui.model.EmptyState
@@ -128,13 +131,11 @@ interface HistoryPageActions : MangaItemActions {
 	fun onSectionLongClick(section: HistorySection)
 	fun onFilterOptionClick(option: ListFilterOption)
 	fun onClearFiltersClick()
-	fun onRequestMoreItems()
-	fun onRequestAllItems()
+	fun onVisible(first: Int, last: Int)
 	fun onListScrolled(isUserDragging: Boolean)
 }
 
 private const val COMPACT_SPAN_COUNT = 2
-private const val PAGINATION_PREFETCH_ITEMS = 10
 
 private val ItemPlacementSpec = spring<androidx.compose.ui.unit.IntOffset>(
 	dampingRatio = Spring.DampingRatioNoBouncy,
@@ -148,7 +149,7 @@ private val SectionBouncySpring = spring<Float>(
 )
 
 private class HistorySectionLayout(
-	val mangaGroups: Map<Int, Pair<List<MangaListModel>, Int>>,
+	val mangaGroups: Map<Int, IntRange>,
 	val firstSectionIndex: Int,
 )
 
@@ -168,7 +169,6 @@ fun HistoryScreen(
 	settingsListMode: ListMode,
 	gridScale: Float,
 	isTitleTapToReadEnabled: Boolean,
-	canLoadMore: Boolean,
 	selectedIds: Set<Long>,
 	startInset: Dp,
 	endInset: Dp,
@@ -200,10 +200,8 @@ fun HistoryScreen(
 	val preferredGridWidthPx = with(density) { dimensionResource(R.dimen.preferred_grid_width).toPx() }
 	val gridSpacingPx = with(density) { dimensionResource(R.dimen.grid_spacing).toPx() }
 
-	val isIncreasedSpacing = remember(items) {
-		val sample = items.firstOrNull { it is MangaGridModel } as? MangaGridModel
-		sample?.isGridSpacingIncreased == true
-	}
+	val gridSample = remember(items) { items.firstOrNull { it is MangaGridModel } as? MangaGridModel }
+	val isIncreasedSpacing = gridSample?.isGridSpacingIncreased == true
 	val coverOuterPad = if (isGridMode) {
 		if (isIncreasedSpacing) gridSpacingOuterLarge else gridSpacingOuter
 	} else {
@@ -262,47 +260,25 @@ fun HistoryScreen(
 		320.dp
 	}
 
-	// Group contiguous MangaListModel runs by section so joined list cards round per section.
+	// Keep row positions stable when only part of a date section is in memory.
 	val sectionLayout = remember(items) {
-		val groups = HashMap<Int, Pair<List<MangaListModel>, Int>>(items.size)
-		var firstSection = -1
+		val groups = HashMap<Int, IntRange>()
+		val firstSection = items.indexOfFirst { it is HistorySection }
 		var i = 0
 		while (i < items.size) {
-			val entry = items[i]
-			if (entry is HistorySection && firstSection < 0) {
-				firstSection = i
-			}
-			if (entry is MangaListModel) {
-				val runStart = i
-				while (i < items.size && items[i] is MangaListModel) i++
-				val run = ArrayList<MangaListModel>(i - runStart)
-				for (j in runStart until i) {
-					run.add(items[j] as MangaListModel)
-				}
-				for (offset in run.indices) {
-					groups[runStart + offset] = run to offset
-				}
-			} else {
+			if (items[i].rowId == null) {
 				i++
+				continue
 			}
+			val start = i
+			while (i < items.size && items[i].rowId != null) i++
+			val range = start until i
+			for (j in range) if (items[j] is MangaListModel) groups[j] = range
 		}
 		HistorySectionLayout(groups, firstSection)
 	}
 
-	// Prefetch next page when within PAGINATION_PREFETCH_ITEMS of the end, or if folded sections leave room.
-	val shouldLoadMore by remember(gridState, items, canLoadMore) {
-		derivedStateOf {
-			if (!canLoadMore || items.isEmpty()) return@derivedStateOf false
-			val layoutInfo = gridState.layoutInfo
-			val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: return@derivedStateOf false
-			lastVisible >= layoutInfo.totalItemsCount - 1 - PAGINATION_PREFETCH_ITEMS || !gridState.canScrollForward
-		}
-	}
-	LaunchedEffect(shouldLoadMore, items) {
-		if (shouldLoadMore) {
-			currentActions.onRequestMoreItems()
-		}
-	}
+	MangaWindowEffect(gridState, actions::onVisible)
 
 	// Notify ListCheckpoint when the user drags or scrolls the grid.
 	LaunchedEffect(gridState) {
@@ -325,7 +301,7 @@ fun HistoryScreen(
 	// shifts LazyGridScrollPosition's lastKnownFirstItemKey downward, and snap back to (0, 0).
 	val topAnchor = remember(items) {
 		val firstKey = items.firstOrNull()?.let { historyItemKey(it, 0) }
-		val firstMangaId = (items.firstOrNull { it is MangaListModel } as? MangaListModel)?.id
+		val firstMangaId = items.firstNotNullOfOrNull { it.rowId }
 		firstKey to firstMangaId
 	}
 	val wasAtTop = remember { booleanArrayOf(true) }
@@ -352,7 +328,7 @@ fun HistoryScreen(
 	}
 
 	val hasScrollableContent = remember(items) {
-		items.any { it is MangaListModel || it is HistorySection }
+		items.any { it.rowId != null || it is HistorySection }
 	}
 
 	Box(
@@ -383,11 +359,13 @@ fun HistoryScreen(
 				count = items.size,
 				key = { index -> historyItemKey(items[index], index) },
 				span = { index ->
-					if (items[index] is MangaListModel) GridItemSpan(1) else GridItemSpan(maxLineSpan)
+					if (items[index].rowId != null) GridItemSpan(1) else GridItemSpan(maxLineSpan)
 				},
 				contentType = { index -> historyContentType(items[index], listMode) },
 			) { index ->
 				when (val model = items[index]) {
+					is MangaSlot -> MangaPlaceholder(listMode, gridSample, isCompactCover)
+
 					is LoadingState -> Box(
 						modifier = Modifier
 							.fillMaxWidth()
@@ -476,18 +454,22 @@ fun HistoryScreen(
 					}
 
 					is MangaListModel -> {
-						val (group, groupIndex) = sectionLayout.mangaGroups[index] ?: (listOf(model) to 0)
+						val group = sectionLayout.mangaGroups.getValue(index)
+						val groupIndex = index - group.first
+						val groupSize = group.last - group.first + 1
 						val isSelected = isSelecting && model.id in selectedIds
 						val mask = if (!isSelected || isGridMode) {
 							0
 						} else {
-							selectionMask(group, groupIndex, if (listMode == ListMode.LIST) resolvedColumns else 1, selectedIds)
+							selectionMask(groupSize, groupIndex, if (listMode == ListMode.LIST) resolvedColumns else 1, selectedIds) {
+								checkNotNull(items[group.first + it].rowId)
+							}
 						}
 						MangaListCell(
 							host = host,
 							item = model,
 							index = groupIndex,
-							sectionCount = group.size,
+							sectionCount = groupSize,
 							columns = resolvedColumns,
 							gridCoverWidthPx = gridCoverWidthPx,
 							isCompactCover = isCompactCover,
@@ -518,7 +500,6 @@ fun HistoryScreen(
 			onDragStateChanged = { dragging ->
 				if (dragging) {
 					actions.onListScrolled(isUserDragging = true)
-					actions.onRequestAllItems()
 				}
 			},
 		)
@@ -527,6 +508,7 @@ fun HistoryScreen(
 
 private fun historyItemKey(model: ListModel, index: Int): Any = when (model) {
 	is MangaListModel -> model.id
+	is MangaSlot -> model.id
 	is HistorySection -> "sec:${model.key}"
 	is QuickFilter -> "quick_filter"
 	is LoadingState -> "state_loading"
@@ -663,7 +645,7 @@ private fun HistoryCountBadge(section: HistorySection, selected: Int) {
 	val isActive = selected > 0
 	val container by animateColorAsState(if (isActive) colors.primary else colors.secondaryContainer, label = "badge")
 	val content by animateColorAsState(if (isActive) colors.onPrimary else colors.onSecondaryContainer, label = "badgeText")
-	val total = if (section.isCountExact) section.count.toString() else "${section.count}+"
+	val total = section.count.toString()
 	val style = MaterialTheme.typography.labelMedium
 	// Only the selected number rolls; the total after the slash stays put.
 	Row(

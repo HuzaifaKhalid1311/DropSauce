@@ -29,9 +29,7 @@ import org.koitharu.kotatsu.core.parser.MangaDataRepository
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.ProgressIndicatorMode
 import org.koitharu.kotatsu.core.ui.util.ReversibleHandle
-import org.koitharu.kotatsu.core.util.ext.mapItems
 import org.koitharu.kotatsu.core.util.ext.processLifecycleScope
-import org.koitharu.kotatsu.history.domain.model.MangaWithHistory
 import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.list.domain.ListSortOrder
 import org.koitharu.kotatsu.list.domain.ReadingProgress
@@ -60,7 +58,6 @@ class HistoryRepository @Inject constructor(
 	private val settings: AppSettings,
 	private val scrobblers: Set<@JvmSuppressWildcards Scrobbler>,
 	private val mangaRepository: MangaDataRepository,
-	private val localObserver: HistoryLocalObserver,
 	private val newChaptersUseCaseProvider: Provider<CheckNewChaptersUseCase>,
 ) {
 
@@ -98,24 +95,8 @@ class HistoryRepository @Inject constructor(
 		}
 	}
 
-	fun observeAllWithHistory(
-		order: ListSortOrder,
-		filterOptions: Set<ListFilterOption>,
-		limit: Int
-	): Flow<List<MangaWithHistory>> {
-		if (ListFilterOption.Downloaded in filterOptions) {
-			return localObserver.observeAll(order, filterOptions, limit)
-		}
-		return db.getHistoryDao().observeAll(order, filterOptions, limit).mapItems {
-			MangaWithHistory(
-				it.toManga(),
-				it.history.toMangaHistory(),
-			)
-		}
-	}
-
-	fun observeSectionDates(filterOptions: Set<ListFilterOption>) =
-		db.getHistoryDao().observeSectionDates(filterOptions)
+	fun observeIndex(order: ListSortOrder, filters: Set<ListFilterOption>) =
+		db.getHistoryDao().observeIndex(order, filters)
 
 	fun observeOne(id: Long): Flow<MangaHistory?> {
 		return db.getHistoryDao().observe(id).map {

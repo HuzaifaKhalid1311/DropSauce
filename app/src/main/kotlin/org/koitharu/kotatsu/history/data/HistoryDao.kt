@@ -28,6 +28,7 @@ import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.list.domain.ListSortOrder
 import org.koitharu.kotatsu.list.domain.ReadingProgress.Companion.PROGRESS_COMPLETED
 import org.koitharu.kotatsu.list.domain.toOrderBy
+import org.koitharu.kotatsu.local.data.index.LocalMangaIndexEntity
 
 @Dao
 abstract class HistoryDao : MangaQueryBuilder.ConditionCallback {
@@ -52,13 +53,9 @@ abstract class HistoryDao : MangaQueryBuilder.ConditionCallback {
 	@Query("SELECT * FROM history WHERE deleted_at = 0 ORDER BY updated_at DESC LIMIT :limit")
 	abstract fun observeAll(limit: Int): Flow<List<HistoryWithManga>>
 
-	fun observeAll(
-		order: ListSortOrder,
-		filterOptions: Set<ListFilterOption>,
-		limit: Int
-	): Flow<List<HistoryWithManga>> = observeAllImpl(
+	fun observeIndex(order: ListSortOrder, filterOptions: Set<ListFilterOption>): Flow<List<HistoryIndexRow>> = observeIndexImpl(
 		MangaQueryBuilder(TABLE_HISTORY, this)
-			.select("history.*")
+			.select("history.manga_id, history.updated_at")
 			.join("LEFT JOIN manga ON history.manga_id = manga.manga_id")
 			.where("history.deleted_at = 0")
 			.filters(filterOptions)
@@ -69,17 +66,6 @@ abstract class HistoryDao : MangaQueryBuilder.ConditionCallback {
 					progress = "history.percent",
 				),
 			)
-			.limit(limit)
-			.build(),
-	)
-
-	/** Just the columns the History date sections are built from, for every entry the filters match. */
-	fun observeSectionDates(filterOptions: Set<ListFilterOption>): Flow<List<HistorySectionDates>> = observeSectionDatesImpl(
-		MangaQueryBuilder(TABLE_HISTORY, this)
-			.select("history.updated_at")
-			.join("LEFT JOIN manga ON history.manga_id = manga.manga_id")
-			.where("history.deleted_at = 0")
-			.filters(filterOptions)
 			.build(),
 	)
 
@@ -272,14 +258,8 @@ abstract class HistoryDao : MangaQueryBuilder.ConditionCallback {
 	@Query("UPDATE history SET deleted_at = :deletedAt WHERE deleted_at = 0 AND NOT EXISTS(SELECT * FROM favourites WHERE history.manga_id = favourites.manga_id AND favourites.deleted_at = 0 AND EXISTS(SELECT 1 FROM favourite_categories WHERE favourite_categories.category_id = favourites.category_id AND favourite_categories.deleted_at = 0))")
 	protected abstract suspend fun setDeletedAtNotFavorite(deletedAt: Long)
 
-	// Both watch every table a filter can read (but tracks, rewritten all through a tracker check), so the
-	// filtered list and its section counts stay in sync when a favourite, a tag or a status changes.
-	@Transaction
-	@RawQuery(observedEntities = [HistoryEntity::class, MangaEntity::class, MangaTagsEntity::class, TagEntity::class, FavouriteEntity::class, FavouriteCategoryEntity::class])
-	protected abstract fun observeAllImpl(query: SupportSQLiteQuery): Flow<List<HistoryWithManga>>
-
-	@RawQuery(observedEntities = [HistoryEntity::class, MangaEntity::class, MangaTagsEntity::class, TagEntity::class, FavouriteEntity::class, FavouriteCategoryEntity::class])
-	protected abstract fun observeSectionDatesImpl(query: SupportSQLiteQuery): Flow<List<HistorySectionDates>>
+	@RawQuery(observedEntities = [HistoryEntity::class, MangaEntity::class, MangaTagsEntity::class, TagEntity::class, FavouriteEntity::class, FavouriteCategoryEntity::class, LocalMangaIndexEntity::class])
+	protected abstract fun observeIndexImpl(query: SupportSQLiteQuery): Flow<List<HistoryIndexRow>>
 
 	override fun getCondition(option: ListFilterOption): String? = when (option) {
 		is ListFilterOption.Favorite -> "EXISTS(SELECT * FROM favourites WHERE history.manga_id = favourites.manga_id AND category_id = ${option.category.id} AND favourites.deleted_at = 0)"
