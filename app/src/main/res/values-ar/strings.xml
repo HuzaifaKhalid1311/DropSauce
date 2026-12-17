@@ -131,6 +131,7 @@
     <string name="read_later">للقراءة لاحقًا</string>
     <string name="updates">التحديثات</string>
     <string name="updates_available">تتوفر تحديثات</string>
+    <string name="update_available">يتوفر تحديث</string>
     <string name="text_feed_holder_primary">لا يوجد جديد للقراءة</string>
     <string name="text_feed_holder">تظهر هنا الفصول الجديدة للأعمال التي تقرأها</string>
     <string name="search_results">نتائج البحث</string>

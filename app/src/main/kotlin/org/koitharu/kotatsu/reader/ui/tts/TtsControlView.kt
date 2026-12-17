@@ -37,6 +37,7 @@ class TtsControlView @JvmOverloads constructor(
 	lateinit var settings: AppSettings
 
 	var onVisibilityChangeListener: ScrollTimerControlView.OnVisibilityChangeListener? = null
+	var onPlayRequest: (() -> Unit)? = null
 
 	private val binding = ViewTtsControlBinding.inflate(LayoutInflater.from(context), this)
 	private var tts: ReaderTts? = null
@@ -72,6 +73,9 @@ class TtsControlView @JvmOverloads constructor(
 			)
 			// The voice list only exists once the engine is up, which is right about now.
 			updateVoices()
+		}
+		controller.isEngineReady.observe(lifecycleOwner) {
+			if (isVisible) updateVoices()
 		}
 		controller.sleepTimer.observe(lifecycleOwner) { state ->
 			binding.buttonSleepTimer.text = when (state) {
@@ -143,7 +147,7 @@ class TtsControlView @JvmOverloads constructor(
 		val controller = tts ?: return
 		when (v.id) {
 			R.id.button_close -> hide()
-			R.id.button_play -> controller.toggle()
+			R.id.button_play -> onPlayRequest?.invoke() ?: controller.toggle()
 			R.id.button_next -> controller.skip(1)
 			R.id.button_previous -> controller.skip(-1)
 			R.id.button_customize_voices -> showTtsVoicesDialog(context, controller, ::updateVoices)
@@ -172,6 +176,7 @@ class TtsControlView @JvmOverloads constructor(
 	fun show() {
 		setupVisibilityTransition()
 		isVisible = true
+		tts?.warmUp()
 		updateVoices()
 	}
 

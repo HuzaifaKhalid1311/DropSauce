@@ -47,14 +47,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.recyclerview.widget.RecyclerView
 import coil3.ImageLoader
 import com.google.android.material.appbar.AppBarLayout
+import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.alternatives.ui.AutoFixService
 import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
-import org.koitharu.kotatsu.explore.ui.openRandomManga
 import org.koitharu.kotatsu.core.model.isLocal
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.prefs.AppSettings
@@ -77,6 +79,7 @@ import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.core.util.ext.systemBarsInsets
 import org.koitharu.kotatsu.core.util.ext.toSet
+import org.koitharu.kotatsu.core.util.ext.viewLifecycleScope
 import kotlin.math.roundToInt
 import org.koitharu.kotatsu.favourites.ui.list.FavouritesHostBinding
 import org.koitharu.kotatsu.favourites.ui.list.FavouritesListFragment.Companion.NO_ID
@@ -95,6 +98,7 @@ import org.koitharu.kotatsu.main.ui.BottomBlurFactorProvider
 import org.koitharu.kotatsu.main.ui.MainNavigationDelegate.TabTransition
 import org.koitharu.kotatsu.main.ui.bottomBlurFactor
 import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
+import org.koitharu.kotatsu.main.ui.owners.BottomNavOwner
 import kotlin.math.abs
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.settings.compose.DropSauceTheme
@@ -465,7 +469,7 @@ class FavouritesContainerFragment :
 		}
 		actionModeDelegate.addListener(this)
 		viewModel.isEmpty.observe(viewLifecycleOwner, Lifecycle.State.STARTED, ::onEmptyStateChanged)
-		addMenuProvider(FavouritesContainerMenuProvider(router) { openRandomManga(viewModel::findRandomManga) })
+		addMenuProvider(FavouritesContainerMenuProvider(router, ::openRandomFromCurrentTab))
 		addMenuProvider(
 			FavouritesListMenuProvider(
 				router = router,
@@ -496,6 +500,23 @@ class FavouritesContainerFragment :
 	override fun onPause() {
 		super.onPause()
 		cancelActiveDrag()
+	}
+
+	private fun openRandomFromCurrentTab() {
+		val categoryId = pagerState?.currentPage?.let { tabsState.value.getOrNull(it)?.id } ?: activeCategoryId
+		viewLifecycleScope.launch {
+			val manga = withContext(Dispatchers.Default) { viewModel.findRandomManga(categoryId) }
+			if (!isResumed) return@launch
+			if (manga != null) {
+				router.openDetails(manga)
+			} else {
+				viewBinding?.host?.composeView?.let { anchor ->
+					Snackbar.make(anchor, R.string.nothing_found, Snackbar.LENGTH_SHORT)
+						.setAnchorView((activity as? BottomNavOwner)?.snackbarAnchor)
+						.show()
+				}
+			}
+		}
 	}
 
 	override fun onDestroyView() {

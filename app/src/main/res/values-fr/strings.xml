@@ -132,6 +132,7 @@
     <string name="read_later">À lire plus tard</string>
     <string name="updates">Mises à jour</string>
     <string name="updates_available">Mises à jour disponibles</string>
+    <string name="update_available">Mise à jour disponible</string>
     <string name="text_feed_holder_primary">Rien de nouveau à lire</string>
     <string name="text_feed_holder">Les nouveaux chapitres de vos lectures s\'affichent ici</string>
     <string name="search_results">Résultats de recherche</string>

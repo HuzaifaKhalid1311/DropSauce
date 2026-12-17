@@ -133,6 +133,7 @@
     <string name="read_later">Read later</string>
     <string name="updates">Updates</string>
     <string name="updates_available">Updates available</string>
+    <string name="update_available">Update available</string>
     <string name="text_feed_holder_primary">Nothing new to read</string>
     <string name="text_feed_holder">New chapters of what you are reading are shown here</string>
     <string name="search_results">Search results</string>

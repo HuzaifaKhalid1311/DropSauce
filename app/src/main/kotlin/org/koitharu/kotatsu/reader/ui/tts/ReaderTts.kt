@@ -72,6 +72,7 @@ class ReaderTts @Inject constructor(
 	private var spokenPrefix = 0
 
 	private val _isPlaying = MutableStateFlow(false)
+	private val _isEngineReady = MutableStateFlow(false)
 	private val _position = MutableStateFlow<Position?>(null)
 	private val _spokenPosition = MutableStateFlow<SpokenPosition?>(null)
 	private val _chapterFinished = MutableSharedFlow<Int>(extraBufferCapacity = 1)
@@ -79,6 +80,7 @@ class ReaderTts @Inject constructor(
 	private val _sleepTimer = MutableStateFlow<SleepTimer>(SleepTimer.Off)
 
 	val isPlaying: StateFlow<Boolean> = _isPlaying.asStateFlow()
+	val isEngineReady: StateFlow<Boolean> = _isEngineReady.asStateFlow()
 	val position: StateFlow<Position?> = _position.asStateFlow()
 	val spokenPosition: StateFlow<SpokenPosition?> = _spokenPosition.asStateFlow()
 	val sleepTimer: StateFlow<SleepTimer> = _sleepTimer.asStateFlow()
@@ -218,6 +220,13 @@ class ReaderTts @Inject constructor(
 		engineToStop?.stop()
 	}
 
+	/** Boots the TTS engine early so the settings panel can list voices before playback starts. */
+	fun warmUp() {
+		synchronized(lock) {
+			ensureEngineLocked()
+		}
+	}
+
 	/** Starts (or restarts) playback from the sentence containing [fromOffset] in the chapter text. */
 	fun play(fromOffset: Int = _position.value?.start ?: 0) {
 		val dispatch = synchronized(lock) {
@@ -286,6 +295,7 @@ class ReaderTts @Inject constructor(
 			_position.value = null
 			_spokenPosition.value = null
 			_isPlaying.value = false
+			_isEngineReady.value = false
 			e
 		}
 		engine?.stop()
@@ -369,10 +379,12 @@ class ReaderTts @Inject constructor(
 		val (engine, dispatch) = synchronized(lock) {
 			if (status != TextToSpeech.SUCCESS) {
 				isInitialized = false
+				_isEngineReady.value = false
 				pendingPlayFrom = null
 				return
 			}
 			isInitialized = true
+			_isEngineReady.value = true
 			val e = tts ?: return
 			val pending = pendingPlayFrom
 			pendingPlayFrom = null

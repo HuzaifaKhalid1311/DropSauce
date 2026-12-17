@@ -132,6 +132,7 @@
     <string name="read_later">나중에 읽기</string>
     <string name="updates">업데이트</string>
     <string name="updates_available">업데이트 있음</string>
+    <string name="update_available">업데이트 있음</string>
     <string name="text_feed_holder_primary">새로운 화가 없어요</string>
     <string name="text_feed_holder">읽고 있는 작품의 새 화가 여기에 표시돼요</string>
     <string name="search_results">검색 결과</string>

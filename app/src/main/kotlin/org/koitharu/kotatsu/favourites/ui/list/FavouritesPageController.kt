@@ -299,6 +299,12 @@ class FavouritesPageController @AssistedInject constructor(
 		return result
 	}
 
+	fun currentEffectiveFilters(): Set<ListFilterOption> {
+		val applied = quickFilter.appliedOptions.value
+		val global = settings.effectiveContentFilterOptions(settings.contentFilter, settings.mixedSourceNames)
+		return if (global.isEmpty()) applied else applied + global
+	}
+
 	fun close() {
 		scope.cancel()
 	}

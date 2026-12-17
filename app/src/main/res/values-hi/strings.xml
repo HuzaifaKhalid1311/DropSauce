@@ -132,6 +132,7 @@
     <string name="read_later">बाद में पढ़ें</string>
     <string name="updates">अपडेट</string>
     <string name="updates_available">अपडेट उपलब्ध हैं</string>
+    <string name="update_available">अपडेट उपलब्ध है</string>
     <string name="text_feed_holder_primary">पढ़ने के लिए कुछ नया नहीं</string>
     <string name="text_feed_holder">आप जो पढ़ रहे हैं उसके नए अध्याय यहां दिखते हैं</string>
     <string name="search_results">खोज परिणाम</string>

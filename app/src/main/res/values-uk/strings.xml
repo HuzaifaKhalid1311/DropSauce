@@ -132,6 +132,7 @@
     <string name="read_later">Прочитати пізніше</string>
     <string name="updates">Оновлення</string>
     <string name="updates_available">Доступні оновлення</string>
+    <string name="update_available">Доступне оновлення</string>
     <string name="text_feed_holder_primary">Немає нічого нового</string>
     <string name="text_feed_holder">Тут з\'являються нові розділи того, що ви читаєте</string>
     <string name="search_results">Результати пошуку</string>

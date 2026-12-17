@@ -132,6 +132,7 @@
     <string name="read_later">อ่านภายหลัง</string>
     <string name="updates">อัปเดต</string>
     <string name="updates_available">มีอัปเดตใหม่</string>
+    <string name="update_available">มีอัปเดตใหม่</string>
     <string name="text_feed_holder_primary">ยังไม่มีตอนใหม่</string>
     <string name="text_feed_holder">ตอนใหม่ของเรื่องที่คุณกำลังอ่านจะมาแสดงที่นี่</string>
     <string name="search_results">ผลการค้นหา</string>

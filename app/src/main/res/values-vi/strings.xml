@@ -132,6 +132,7 @@
     <string name="read_later">Đọc sau</string>
     <string name="updates">Cập nhật</string>
     <string name="updates_available">Có bản cập nhật mới</string>
+    <string name="update_available">Có bản cập nhật mới</string>
     <string name="text_feed_holder_primary">Chưa có chương mới</string>
     <string name="text_feed_holder">Các chương mới của truyện bạn đang đọc sẽ hiện ở đây</string>
     <string name="search_results">Kết quả tìm kiếm</string>

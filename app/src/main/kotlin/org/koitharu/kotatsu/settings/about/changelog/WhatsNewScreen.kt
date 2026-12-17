@@ -93,6 +93,10 @@ private fun LazyListScope.release(release: ReleaseNotes, isLatest: Boolean) {
 			Column { VersionHeader(release) }
 		}
 	}
+	releaseSections(release)
+}
+
+internal fun LazyListScope.releaseSections(release: ReleaseNotes) {
 	release.sections.forEachIndexed { sectionIndex, section ->
 		if (section.title.isNotEmpty()) {
 			item(key = "${release.version}/$sectionIndex", contentType = "section") {

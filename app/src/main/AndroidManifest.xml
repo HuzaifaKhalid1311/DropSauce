@@ -885,7 +885,7 @@
 			android:label="@string/alternatives" />
 		<activity
 			android:name="org.koitharu.kotatsu.settings.about.AppUpdateActivity"
-			android:label="@string/app_update_available" />
+			android:label="@string/update_available" />
 		<activity
 			android:name="org.koitharu.kotatsu.settings.about.changelog.WhatsNewActivity"
 			android:label="@string/whats_new" />

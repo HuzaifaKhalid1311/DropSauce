@@ -21,6 +21,7 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -486,30 +487,27 @@ private fun SuggestionsHeader(title: String, action: String, onAction: () -> Uni
 			color = MaterialTheme.colorScheme.onSurface,
 			modifier = Modifier.weight(1f),
 		)
-		Surface(
-			onClick = onAction,
-			shape = CircleShape,
-			color = MaterialTheme.colorScheme.surfaceContainerHigh,
-			modifier = Modifier.height(36.dp),
+		Row(
+			modifier = Modifier
+				.height(36.dp)
+				.clip(CircleShape)
+				.clickable(onClick = onAction)
+				.padding(start = 10.dp, end = 4.dp),
+			verticalAlignment = Alignment.CenterVertically,
+			horizontalArrangement = Arrangement.spacedBy(2.dp),
 		) {
-			Row(
-				modifier = Modifier.padding(start = 14.dp, end = 8.dp),
-				verticalAlignment = Alignment.CenterVertically,
-				horizontalArrangement = Arrangement.spacedBy(2.dp),
-			) {
-				Text(
-					text = action,
-					style = MaterialTheme.typography.labelMedium,
-					fontWeight = FontWeight.SemiBold,
-					color = MaterialTheme.colorScheme.primary,
-				)
-				Icon(
-					painter = painterResource(R.drawable.ic_chevron_right),
-					contentDescription = null,
-					tint = MaterialTheme.colorScheme.primary,
-					modifier = Modifier.size(16.dp),
-				)
-			}
+			Text(
+				text = action,
+				style = MaterialTheme.typography.labelMedium,
+				fontWeight = FontWeight.SemiBold,
+				color = MaterialTheme.colorScheme.primary,
+			)
+			Icon(
+				painter = painterResource(R.drawable.ic_chevron_right),
+				contentDescription = null,
+				tint = MaterialTheme.colorScheme.primary,
+				modifier = Modifier.size(16.dp),
+			)
 		}
 	}
 }
@@ -944,11 +942,24 @@ private fun ExtensionsToolbar(
 			onLongClick = actions::onKindLongClick,
 		)
 	}
-	val actionPair = @Composable {
-		ExtensionsActionPair(
+	val layoutButton = @Composable {
+		ExtensionLayoutButton(
 			layout = layout,
-			hasUpdates = hasExtensionUpdates,
 			onCycleLayout = actions::onCycleLayoutClick,
+		)
+	}
+	val switcherWithLayout = @Composable {
+		Row(
+			verticalAlignment = Alignment.CenterVertically,
+			horizontalArrangement = Arrangement.spacedBy(8.dp),
+		) {
+			switcher()
+			layoutButton()
+		}
+	}
+	val manageAction = @Composable {
+		ManageExtensionsButton(
+			hasUpdates = hasExtensionUpdates,
 			onManage = actions::onManageClick,
 		)
 	}
@@ -978,23 +989,24 @@ private fun ExtensionsToolbar(
 						enabled = enabled,
 						onClick = actions::onKindLongClick,
 					)
+					layoutButton()
 				}
 			}
 			if (isMultiKind && isWide) {
-				// Equal-weight sides keep the pill in the true centre of the row.
-				switcher()
-				Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { actionPair() }
+				// Equal-weight sides keep the switcher + layout button balanced in the row.
+				switcherWithLayout()
+				Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { manageAction() }
 			} else if (!isMultiKind) {
 				Spacer(Modifier.width(8.dp))
-				actionPair()
+				manageAction()
 			}
 		}
 		if (isMultiKind && !isWide) {
 			Spacer(Modifier.height(10.dp))
 			Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-				switcher()
+				switcherWithLayout()
 				Spacer(Modifier.weight(1f).widthIn(min = 8.dp))
-				actionPair()
+				manageAction()
 			}
 		}
 	}
@@ -1183,11 +1195,9 @@ internal fun PagerSwitcherPill(
 }
 
 @Composable
-private fun ExtensionsActionPair(
+private fun ExtensionLayoutButton(
 	layout: ExtensionLayout,
-	hasUpdates: Boolean,
 	onCycleLayout: () -> Unit,
-	onManage: () -> Unit,
 ) {
 	val colors = MaterialTheme.colorScheme
 	val layoutLabel = stringResource(
@@ -1199,72 +1209,75 @@ private fun ExtensionsActionPair(
 	)
 	val layoutDescription = stringResource(R.string.extension_layout) + ": " + layoutLabel
 
-	Row(horizontalArrangement = Arrangement.spacedBy(JoinedGap)) {
-		Surface(
-			onClick = onCycleLayout,
-			shape = RoundedCornerShape(topStart = 18.dp, bottomStart = 18.dp, topEnd = 6.dp, bottomEnd = 6.dp),
-			color = colors.surfaceContainerHigh,
-			modifier = Modifier.size(width = 38.dp, height = 36.dp),
-		) {
-			Box(contentAlignment = Alignment.Center) {
-				AnimatedContent(
-					targetState = layout,
-					transitionSpec = {
-						(scaleIn(initialScale = 0.75f) + fadeIn()) togetherWith
-							(scaleOut(targetScale = 0.75f) + fadeOut())
-					},
-					label = "layoutIcon",
-				) { mode ->
-					Icon(
-						painter = painterResource(
-							when (mode) {
-								ExtensionLayout.CHIPS -> R.drawable.ic_explore_layout_chips
-								ExtensionLayout.GRID -> R.drawable.ic_explore_layout_grid
-								ExtensionLayout.LIST -> R.drawable.ic_explore_layout_list
-							},
-						),
-						contentDescription = layoutDescription,
-						tint = topBarIconColor(),
-						modifier = Modifier.size(19.dp),
-					)
-				}
-			}
-		}
-		Box {
-			Surface(
-				onClick = onManage,
-				shape = RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 18.dp, bottomEnd = 18.dp),
-				color = colors.surfaceContainerHigh,
-				modifier = Modifier.height(36.dp),
-			) {
-				Row(
-					modifier = Modifier.padding(start = 12.dp, end = 8.dp),
-					verticalAlignment = Alignment.CenterVertically,
-					horizontalArrangement = Arrangement.spacedBy(2.dp),
-				) {
-					Text(
-						text = stringResource(R.string.manage),
-						style = MaterialTheme.typography.labelMedium,
-						fontWeight = FontWeight.SemiBold,
-						color = colors.primary,
-						maxLines = 1,
-						softWrap = false,
-					)
-					Icon(
-						painter = painterResource(R.drawable.ic_chevron_right),
-						contentDescription = null,
-						tint = colors.primary,
-						modifier = Modifier.size(16.dp),
-					)
-				}
-			}
-			if (hasUpdates) {
-				UpdateDot(
-					Modifier
-						.align(Alignment.TopEnd)
-						.padding(top = 2.dp, end = 2.dp),
+	Surface(
+		onClick = onCycleLayout,
+		shape = CircleShape,
+		color = colors.surfaceContainerHigh,
+		modifier = Modifier.size(40.dp),
+	) {
+		Box(contentAlignment = Alignment.Center) {
+			AnimatedContent(
+				targetState = layout,
+				transitionSpec = {
+					(scaleIn(initialScale = 0.75f) + fadeIn()) togetherWith
+						(scaleOut(targetScale = 0.75f) + fadeOut())
+				},
+				label = "layoutIcon",
+			) { mode ->
+				Icon(
+					painter = painterResource(
+						when (mode) {
+							ExtensionLayout.CHIPS -> R.drawable.ic_explore_layout_chips
+							ExtensionLayout.GRID -> R.drawable.ic_explore_layout_grid
+							ExtensionLayout.LIST -> R.drawable.ic_explore_layout_list
+						},
+					),
+					contentDescription = layoutDescription,
+					tint = topBarIconColor(),
+					modifier = Modifier.size(19.dp),
 				)
 			}
+		}
+	}
+}
+
+@Composable
+private fun ManageExtensionsButton(
+	hasUpdates: Boolean,
+	onManage: () -> Unit,
+) {
+	val colors = MaterialTheme.colorScheme
+	Box {
+		Row(
+			modifier = Modifier
+				.height(36.dp)
+				.clip(CircleShape)
+				.clickable(onClick = onManage)
+				.padding(start = 10.dp, end = 4.dp),
+			verticalAlignment = Alignment.CenterVertically,
+			horizontalArrangement = Arrangement.spacedBy(2.dp),
+		) {
+			Text(
+				text = stringResource(R.string.manage),
+				style = MaterialTheme.typography.labelMedium,
+				fontWeight = FontWeight.SemiBold,
+				color = colors.primary,
+				maxLines = 1,
+				softWrap = false,
+			)
+			Icon(
+				painter = painterResource(R.drawable.ic_chevron_right),
+				contentDescription = null,
+				tint = colors.primary,
+				modifier = Modifier.size(16.dp),
+			)
+		}
+		if (hasUpdates) {
+			UpdateDot(
+				Modifier
+					.align(Alignment.TopEnd)
+					.padding(top = 4.dp, end = 2.dp),
+			)
 		}
 	}
 }

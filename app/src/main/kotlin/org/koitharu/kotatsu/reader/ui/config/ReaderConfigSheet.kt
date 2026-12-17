@@ -577,15 +577,26 @@ class ReaderConfigSheet : BaseAdaptiveSheet<SheetReaderConfigBinding>() {
 					}
 
 					else -> {
+						val ttsEnabled by settings.observeAsFlow(AppSettings.KEY_READER_TTS_FAB) { isReaderTtsFabVisible }
+							.collectAsState(initial = settings.isReaderTtsFabVisible)
 						SheetActionGrid(
 							actions = listOf(
 								SheetAction(R.drawable.ic_timer, stringResource(R.string.automatic_scroll)) {
 									dismiss()
 									callback?.onScrollTimerClick(isLongClick = false)
 								},
-								SheetAction(R.drawable.ic_voice_over, stringResource(R.string.text_to_speech)) {
-									dismiss()
-									callback?.onTextToSpeechClick()
+								SheetAction(
+									icon = R.drawable.ic_voice_over,
+									label = stringResource(R.string.text_to_speech),
+									checked = ttsEnabled,
+									secondaryIcon = R.drawable.ic_settings,
+									secondaryContentDescription = stringResource(R.string.settings),
+									onSecondaryClick = {
+										dismiss()
+										callback?.onTextToSpeechSettingsClick()
+									},
+								) {
+									settings.isReaderTtsFabVisible = !ttsEnabled
 								},
 								SheetAction(R.drawable.ic_appearance, stringResource(R.string.theme)) {
 									isThemeSheetShown = true
@@ -1341,6 +1352,6 @@ class ReaderConfigSheet : BaseAdaptiveSheet<SheetReaderConfigBinding>() {
 
         fun onScrollTimerClick(isLongClick: Boolean)
 
-        fun onTextToSpeechClick()
+        fun onTextToSpeechSettingsClick()
     }
 }

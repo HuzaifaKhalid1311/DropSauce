@@ -14,6 +14,7 @@ import org.koitharu.kotatsu.core.db.TABLE_FAVOURITE_CATEGORIES
 import org.koitharu.kotatsu.core.db.entity.toEntities
 import org.koitharu.kotatsu.core.db.entity.toEntity
 import org.koitharu.kotatsu.core.db.entity.hasAllTags
+import org.koitharu.kotatsu.core.db.entity.toManga
 import org.koitharu.kotatsu.core.db.entity.toMangaList
 import org.koitharu.kotatsu.core.model.FavouriteCategory
 import org.koitharu.kotatsu.core.model.toMangaSources
@@ -79,6 +80,16 @@ class FavouritesRepository @Inject constructor(
 
 	fun observeIndex(categoryId: Long, order: ListSortOrder, filters: Set<ListFilterOption>, pinned: List<Long>) =
 		db.getFavouritesDao().observeIndex(categoryId, order, filters, pinned)
+
+	suspend fun findRandomManga(
+		categoryId: Long,
+		filters: Set<ListFilterOption>,
+		maxProgress: Float?,
+		excludeId: Long?,
+	): Manga? {
+		val id = db.getFavouritesDao().findRandomId(categoryId, filters, maxProgress, excludeId) ?: return null
+		return db.getMangaDao().find(id)?.toManga()
+	}
 
 	fun observeMangaCount(): Flow<Int> {
 		return db.getFavouritesDao().observeMangaCount()

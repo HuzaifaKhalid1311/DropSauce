@@ -132,6 +132,7 @@
     <string name="read_later">Sonra oku</string>
     <string name="updates">Güncellemeler</string>
     <string name="updates_available">Güncellemeler mevcut</string>
+    <string name="update_available">Güncelleme mevcut</string>
     <string name="text_feed_holder_primary">Okuyacak yeni bir şey yok</string>
     <string name="text_feed_holder">Okuduğunuz eserlerin yeni bölümleri burada gösterilir</string>
     <string name="search_results">Arama sonuçları</string>

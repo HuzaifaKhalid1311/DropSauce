@@ -27,7 +27,6 @@ import org.koitharu.kotatsu.core.ui.util.ReversibleAction
 import org.koitharu.kotatsu.core.ui.util.ReversibleHandle
 import org.koitharu.kotatsu.core.util.ext.MutableEventFlow
 import org.koitharu.kotatsu.core.util.ext.call
-import org.koitharu.kotatsu.explore.domain.ExploreRepository
 import org.koitharu.kotatsu.favourites.domain.FavouritesRepository
 import org.koitharu.kotatsu.favourites.ui.list.FavouritesListFragment.Companion.NO_ID
 import org.koitharu.kotatsu.favourites.ui.list.FavouritesPageController
@@ -43,12 +42,31 @@ class FavouritesContainerViewModel @Inject constructor(
 	private val favouritesRepository: FavouritesRepository,
 	private val pageControllerFactory: FavouritesPageController.Factory,
 	private val trackScheduler: TrackWorker.Scheduler,
-	private val exploreRepository: ExploreRepository,
 ) : BaseViewModel() {
 
 	val onActionDone = MutableEventFlow<ReversibleAction>()
 
-	suspend fun findRandomManga(): Manga = exploreRepository.findRandomManga(source = null)
+	@Volatile
+	private var lastRandomMangaId: Long? = null
+
+	/**
+	 * Picks a random title straight from [categoryId] (respecting active filters), skipping anything
+	 * already >= 90% read and avoiding immediate repeats. Falls back to any title in the tab if all
+	 * entries are already finished (e.g. a Completed category).
+	 */
+	suspend fun findRandomManga(categoryId: Long): Manga? {
+		val filters = pageControllerOrNull(categoryId)?.currentEffectiveFilters()
+			?: settings.effectiveContentFilterOptions(settings.contentFilter, settings.mixedSourceNames)
+		val lastId = lastRandomMangaId
+		val picked = favouritesRepository.findRandomManga(categoryId, filters, RANDOM_MAX_PROGRESS, lastId)
+			?: favouritesRepository.findRandomManga(categoryId, filters, RANDOM_MAX_PROGRESS, null)
+			?: favouritesRepository.findRandomManga(categoryId, filters, null, lastId)
+			?: favouritesRepository.findRandomManga(categoryId, filters, null, null)
+		if (picked != null) {
+			lastRandomMangaId = picked.id
+		}
+		return picked
+	}
 
 	private val pageCallbacks = object : FavouritesPageController.Callbacks {
 		override fun onActionDone(action: ReversibleAction) = onActionDone.call(action)
@@ -255,4 +273,8 @@ class FavouritesContainerViewModel @Inject constructor(
 		key = AppSettings.KEY_ALL_FAVOURITES_VISIBLE,
 		valueProducer = { isAllFavouritesVisible },
 	)
+
+	private companion object {
+		const val RANDOM_MAX_PROGRESS = 0.9f
+	}
 }

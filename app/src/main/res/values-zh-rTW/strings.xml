@@ -132,6 +132,7 @@
     <string name="read_later">稍後閱讀</string>
     <string name="updates">更新</string>
     <string name="updates_available">有可用更新</string>
+    <string name="update_available">有可用更新</string>
     <string name="text_feed_holder_primary">沒有新內容</string>
     <string name="text_feed_holder">閱讀中作品的新章節會顯示於此</string>
     <string name="search_results">搜尋結果</string>

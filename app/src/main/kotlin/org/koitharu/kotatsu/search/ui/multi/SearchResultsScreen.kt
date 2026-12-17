@@ -1030,32 +1030,29 @@ private fun SearchSourceSection(
 			}
 			if (canOpenMore) {
 				Spacer(Modifier.width(8.dp))
-				Surface(
-					onClick = onMoreClick,
-					shape = CircleShape,
-					color = colors.surfaceContainerHigh,
-					modifier = Modifier.height(28.dp),
+				Row(
+					modifier = Modifier
+						.height(32.dp)
+						.clip(CircleShape)
+						.clickable(onClick = onMoreClick)
+						.padding(start = 8.dp, end = 2.dp),
+					verticalAlignment = Alignment.CenterVertically,
+					horizontalArrangement = Arrangement.spacedBy(2.dp),
 				) {
-					Row(
-						modifier = Modifier.padding(start = 10.dp, end = 4.dp),
-						verticalAlignment = Alignment.CenterVertically,
-						horizontalArrangement = Arrangement.spacedBy(2.dp),
-					) {
-						Text(
-							text = stringResource(R.string.show_all),
-							style = MaterialTheme.typography.labelSmall,
-							fontWeight = FontWeight.SemiBold,
-							color = colors.primary,
-							maxLines = 1,
-							softWrap = false,
-						)
-						Icon(
-							painter = painterResource(R.drawable.ic_chevron_right),
-							contentDescription = null,
-							tint = colors.primary,
-							modifier = Modifier.size(15.dp),
-						)
-					}
+					Text(
+						text = stringResource(R.string.show_all),
+						style = MaterialTheme.typography.labelSmall,
+						fontWeight = FontWeight.SemiBold,
+						color = colors.primary,
+						maxLines = 1,
+						softWrap = false,
+					)
+					Icon(
+						painter = painterResource(R.drawable.ic_chevron_right),
+						contentDescription = null,
+						tint = colors.primary,
+						modifier = Modifier.size(15.dp),
+					)
 				}
 			}
 		}

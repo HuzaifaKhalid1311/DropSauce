@@ -13,6 +13,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -319,25 +320,22 @@ fun SearchSectionHeader(
 		) {
 			if (actionLabel != null && onActionClick != null) {
 				Spacer(Modifier.width(8.dp))
-				Surface(
-					onClick = onActionClick,
-					shape = CircleShape,
-					color = colors.surfaceContainerHigh,
-					modifier = Modifier.height(32.dp),
+				Box(
+					modifier = Modifier
+						.height(32.dp)
+						.clip(CircleShape)
+						.clickable(onClick = onActionClick)
+						.padding(horizontal = 8.dp),
+					contentAlignment = Alignment.Center,
 				) {
-					Box(
-						modifier = Modifier.padding(horizontal = 12.dp),
-						contentAlignment = Alignment.Center,
-					) {
-						Text(
-							text = actionLabel,
-							style = MaterialTheme.typography.labelMedium,
-							fontWeight = FontWeight.SemiBold,
-							color = colors.primary,
-							maxLines = 1,
-							softWrap = false,
-						)
-					}
+					Text(
+						text = actionLabel,
+						style = MaterialTheme.typography.labelMedium,
+						fontWeight = FontWeight.SemiBold,
+						color = colors.primary,
+						maxLines = 1,
+						softWrap = false,
+					)
 				}
 			}
 		}

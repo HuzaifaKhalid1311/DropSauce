@@ -237,11 +237,15 @@ class ReaderActivity :
         settings.observeAsFlow(AppSettings.KEY_GUIDED_READING) { isGuidedReadingEnabled }.observe(this) {
             syncGuidedReading(resetMode = true)
         }
+        settings.observeAsFlow(AppSettings.KEY_READER_TTS_FAB) { isReaderTtsFabVisible }.observe(this) { enabled ->
+            syncTtsEnabled(enabled)
+        }
         viewBinding.ttsControl.onVisibilityChangeListener = this
+        viewBinding.ttsControl.onPlayRequest = ::toggleOrStartTts
         viewBinding.ttsControl.attach(tts, this)
         // position also flips on stop() while paused, which isPlaying alone misses
         tts.position.observe(this) {
-            if (!tts.isAttached && isTtsPillPickMode) {
+            if (!isTtsFab() && isTtsPillPickMode) {
                 setTtsPillPickMode(false)
             } else {
                 updateScrollTimerButton()
@@ -472,21 +476,16 @@ class ReaderActivity :
 
     override fun onClick(v: View) {
         when (v.id) {
-            // One floating button for both: in active TTS mode it toggles tap-to-pick position.
-            R.id.button_timer_fab -> when {
-                tts.isAttached -> {
-                    v.hapticFeedback(HapticEffect.BUBBLE_POP)
-                    setTtsPillPickMode(!isTtsPillPickMode)
-                }
-                isTtsFab() -> {
-                    v.hapticFeedback(HapticEffect.BUBBLE_POP)
-                    onTextToSpeechClick()
-                }
-                else -> onScrollTimerClick(isLongClick = false)
+            // One floating button for both: in TTS mode it toggles tap-to-pick position.
+            R.id.button_timer_fab -> if (isTtsFab()) {
+                v.hapticFeedback(HapticEffect.BUBBLE_POP)
+                setTtsPillPickMode(!isTtsPillPickMode)
+            } else {
+                onScrollTimerClick(isLongClick = false)
             }
             R.id.button_tts_play -> {
                 v.hapticFeedback(HapticEffect.BUBBLE_POP)
-                tts.toggle()
+                toggleOrStartTts()
             }
             R.id.button_tts_previous -> {
                 v.hapticFeedback(HapticEffect.BUBBLE_POP)
@@ -500,7 +499,7 @@ class ReaderActivity :
     }
 
     private fun setTtsPillPickMode(enabled: Boolean) {
-        val active = enabled && tts.isAttached && !viewBinding.ttsControl.isVisible
+        val active = enabled && isTtsFab() && !viewBinding.ttsControl.isVisible
         if (isTtsPillPickMode == active) return
         isTtsPillPickMode = active
         if (active) {
@@ -514,8 +513,31 @@ class ReaderActivity :
     }
 
     private fun syncTtsPickMode() {
-        val active = viewBinding.ttsControl.isVisible || (tts.isAttached && isTtsPillPickMode)
+        val active = viewBinding.ttsControl.isVisible || (isTtsFab() && isTtsPillPickMode)
         (readerManager.currentReader as? EpubReaderFragment)?.setTtsPickMode(active)
+    }
+
+    private fun syncTtsEnabled(enabled: Boolean) {
+        if (enabled) {
+            scrollTimer.setActive(false)
+            viewBinding.timerControl.hide()
+        } else {
+            setTtsPillPickMode(false)
+            viewBinding.ttsControl.hide()
+            tts.stop()
+            ReaderTtsService.stop(this)
+        }
+        updateScrollTimerButton()
+    }
+
+    private fun toggleOrStartTts() {
+        if (tts.isAttached) {
+            tts.toggle()
+        } else {
+            val reader = readerManager.currentReader as? EpubReaderFragment ?: return
+            settings.isReaderTtsFabVisible = true
+            reader.startTts()
+        }
     }
 
     /** The spread button shares the corner: it sits beside a pill, or above the zoom buttons when there is none. */
@@ -1129,6 +1151,9 @@ class ReaderActivity :
 
     override fun onScrollTimerClick(isLongClick: Boolean) {
         guide?.overview()
+        if (readerManager.isEpub && settings.isReaderTtsFabVisible) {
+            settings.isReaderTtsFabVisible = false
+        }
         viewBinding.ttsControl.hide()
         if (isLongClick) {
             scrollTimer.setActive(!scrollTimer.isActive.value)
@@ -1137,14 +1162,10 @@ class ReaderActivity :
         }
     }
 
-    override fun onTextToSpeechClick() {
-        val reader = readerManager.currentReader as? EpubReaderFragment ?: return
-        settings.isReaderTtsFabVisible = true
+    override fun onTextToSpeechSettingsClick() {
+        if (readerManager.currentReader !is EpubReaderFragment) return
         viewBinding.timerControl.hide()
         viewBinding.ttsControl.show()
-        if (!tts.isAttached) {
-            reader.startTts()
-        }
     }
 
 	private fun openBookSearch() {
@@ -1345,27 +1366,18 @@ class ReaderActivity :
     private fun updateScrollTimerButton() {
         val button = viewBinding.groupTimerFab.root
         val isTts = isTtsFab()
-        val isButtonVisible = (scrollTimer.isActive.value || isTts)
-            && settings.isReaderAutoscrollFabVisible
+        val isButtonVisible = (isTts || (scrollTimer.isActive.value && settings.isReaderAutoscrollFabVisible && guide == null))
             && !viewBinding.timerControl.isVisible
             && !viewBinding.ttsControl.isVisible
-            && (guide == null || isTts)
         viewBinding.groupTimerFab.buttonTimerFab.run {
-            when {
-                tts.isAttached -> {
-                    setIconResource(R.drawable.ic_tts_pick)
-                    setContentDescriptionAndTooltip(R.string.tts_pick_position)
-                }
-                isTts -> {
-                    setIconResource(R.drawable.ic_voice_over)
-                    setContentDescriptionAndTooltip(R.string.text_to_speech)
-                }
-                else -> {
-                    setIconResource(R.drawable.ic_timelapse)
-                    setContentDescriptionAndTooltip(R.string.automatic_scroll)
-                }
+            if (isTts) {
+                setIconResource(R.drawable.ic_tts_pick)
+                setContentDescriptionAndTooltip(R.string.tts_pick_position)
+            } else {
+                setIconResource(R.drawable.ic_timelapse)
+                setContentDescriptionAndTooltip(R.string.automatic_scroll)
             }
-            val pickActive = tts.isAttached && isTtsPillPickMode
+            val pickActive = isTts && isTtsPillPickMode
             isActivated = pickActive
             backgroundTintList = ColorStateList.valueOf(
                 if (pickActive) getThemeColor(materialR.attr.colorSecondaryContainer) else Color.TRANSPARENT,
@@ -1376,9 +1388,15 @@ class ReaderActivity :
                 ),
             )
         }
-        // Expands into a pill with the playback buttons while speech is loaded.
-        with(viewBinding.groupTimerFab) { listOf(buttonTtsPrevious, buttonTtsPlay, buttonTtsNext) }
-            .forEach { it.isVisible = tts.isAttached }
+        // Full floating pill whenever TTS is toggled on (never a single-button blob).
+        with(viewBinding.groupTimerFab) {
+            buttonTtsPlay.isVisible = isTts
+            listOf(buttonTtsPrevious, buttonTtsNext).forEach {
+                it.isVisible = isTts
+                it.isEnabled = tts.isAttached
+                it.alpha = if (tts.isAttached) 1f else 0.38f
+            }
+        }
         // Compare against where the button is heading, not isVisible: mid fade-out it is still
         // visible, so a "show" arriving then was dropped and the fade finished hiding it for good.
         if (isTimerFabShown == isButtonVisible) {

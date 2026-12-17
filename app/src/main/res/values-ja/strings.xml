@@ -131,6 +131,7 @@
     <string name="read_later">あとで読む</string>
     <string name="updates">更新</string>
     <string name="updates_available">更新があります</string>
+    <string name="update_available">アップデートがあります</string>
     <string name="text_feed_holder_primary">新着チャプターはありません</string>
     <string name="text_feed_holder">読んでいる作品の新着チャプターがここに表示されます</string>
     <string name="search_results">検索結果</string>

@@ -132,6 +132,7 @@
     <string name="read_later">Basahin mamaya</string>
     <string name="updates">Mga update</string>
     <string name="updates_available">May mga update</string>
+    <string name="update_available">May available na update</string>
     <string name="text_feed_holder_primary">Walang bagong mababasa</string>
     <string name="text_feed_holder">Dito makikita ang mga bagong kabanata ng binabasa mo</string>
     <string name="search_results">Mga resulta ng paghahanap</string>

@@ -5,10 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -99,7 +96,6 @@ import java.util.Locale
 
 private const val DESCRIPTION_COLLAPSED_LINES = 5
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun DescriptionCard(
 	description: CharSequence?,
@@ -133,7 +129,30 @@ internal fun DescriptionCard(
 		animationSpec = tween(durationMillis = 220),
 		label = "descriptionFade",
 	)
-	SectionCard {
+	SectionCard(
+		onClick = if (text.isNotEmpty()) {
+			{
+				if (hasOverflow || expanded) {
+					expanded = !expanded
+					if (expanded) isSettledCollapsed = false
+				}
+			}
+		} else {
+			null
+		},
+		onLongClick = if (text.isNotEmpty()) {
+			{
+				haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+				context.copyToClipboard(context.getString(R.string.description), text)
+				// Android 13+ shows its own clipboard confirmation, so don't stack a second one.
+				if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+					context.toast(context.getString(R.string.copied_to_clipboard))
+				}
+			}
+		} else {
+			null
+		},
+	) {
 		val locale = details?.getLocale()
 		Row(
 			modifier = Modifier.fillMaxWidth(),
@@ -176,24 +195,7 @@ internal fun DescriptionCard(
 		Box(
 			modifier = Modifier
 				.fillMaxWidth()
-				.clip(RoundedCornerShape(12.dp))
-				.combinedClickable(
-					enabled = text.isNotEmpty(),
-					indication = null,
-					interactionSource = remember { MutableInteractionSource() },
-					onLongClick = {
-						haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-						context.copyToClipboard(context.getString(R.string.description), text)
-						// Android 13+ shows its own clipboard confirmation, so don't stack a second one.
-						if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-							context.toast(context.getString(R.string.copied_to_clipboard))
-						}
-					},
-					onClick = {
-						expanded = !expanded
-						if (expanded) isSettledCollapsed = false
-					},
-				),
+				.clip(RoundedCornerShape(12.dp)),
 		) {
 			Box(
 				modifier = Modifier

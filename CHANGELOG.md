@@ -8,10 +8,11 @@
 - What's new page after every update
 - Guided reading, which follows speech bubbles and narration boxes in reading order (reader menu)
 - Hold a speech bubble to zoom in on it
-- Random button in favourites, which picks from all your extensions (3-dot menu)
-- Jump to any line while TTS is playing (new button on the TTS pill)
+- Random button in favourites, picking an unfinished title from your current tab (3-dot menu)
+- Novel TTS toggle with settings button and tap-to-jump on the floating pill (reader menu)
 
 ### Improved
+- Redesigned update screen, matching the changelog with live download progress (GitHub version only)
 - Full translations for all 22 languages
 - Faster and lighter all round: jump anywhere in favourites, history and the feed
 - Downloaded files keep spaces, symbols and non-English letters in their names
@@ -23,6 +24,7 @@
 - One failed title or chapter stopping the whole bulk download
 - Downloads getting stuck on captchas (new solve button)
 - Novel reader crashing when selecting text
+- Crash when switching languages while browsing extensions
 - Broken extensions crashing the whole app
 - Swiping in the feed triggering pull to refresh
 - TTS pill missing in landscape and on tablets
