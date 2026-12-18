@@ -3,8 +3,6 @@ package org.koitharu.kotatsu.core.util.ext
 import android.database.Cursor
 import androidx.collection.ArraySet
 
-fun Cursor.getBoolean(columnIndex: Int) = getInt(columnIndex) > 0
-
 inline fun <T> Cursor.map(mapper: (Cursor) -> T): List<T> = mapTo(ArrayList(count), mapper)
 
 inline fun <T> Cursor.mapToSet(mapper: (Cursor) -> T): Set<T> = mapTo(ArraySet(count), mapper)

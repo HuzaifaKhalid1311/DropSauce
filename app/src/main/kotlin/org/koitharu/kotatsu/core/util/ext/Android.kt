@@ -14,7 +14,6 @@ import android.content.Context.POWER_SERVICE
 import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager.PERMISSION_GRANTED
-import android.content.pm.ResolveInfo
 import android.graphics.Bitmap
 import android.graphics.Outline
 import android.net.ConnectivityManager
@@ -73,13 +72,6 @@ suspend fun CoroutineWorker.trySetForeground(): Boolean = runCatchingCancellable
 	val info = getForegroundInfo()
 	setForeground(info)
 }.isSuccess
-
-@CheckResult
-fun <I> ActivityResultLauncher<I>.resolve(context: Context, input: I): ResolveInfo? {
-	val pm = context.packageManager
-	val intent = contract.createIntent(context, input)
-	return pm.resolveActivity(intent, 0)
-}
 
 @CheckResult
 fun <I> ActivityResultLauncher<I>.tryLaunch(

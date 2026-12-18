@@ -137,7 +137,6 @@
     <string name="text_feed_holder">Okuduğunuz eserlerin yeni bölümleri burada gösterilir</string>
     <string name="search_results">Arama sonuçları</string>
     <string name="new_version_s">Yeni sürüm: %s</string>
-    <string name="size_s">Boyut: %s</string>
     <string name="clear_updates_feed">Güncelleme akışını temizle</string>
     <string name="updates_feed_cleared">Temizlendi</string>
     <string name="rotate_screen">Ekranı döndür</string>
@@ -239,7 +238,6 @@
     <string name="restore_report_restored_simple">Geri yüklenen ögeler: %1$d manga</string>
     <string name="just_now">Az önce</string>
     <string name="yesterday">Dün</string>
-    <string name="long_ago">Uzun zaman önce</string>
     <string name="group">Grup</string>
     <string name="today">Bugün</string>
     <string name="tap_to_try_again">Tekrar denemek için dokunun</string>
@@ -882,7 +880,6 @@
     <string name="total_read_time">Toplam okuma süresi</string>
     <string name="reading_rate">Okuma hızı</string>
     <string name="other_manga">Diğer mangalar</string>
-    <string name="less_than_minute">Bir dakikadan az</string>
     <string name="statistics">İstatistikler</string>
     <string name="clear_stats">İstatistikleri temizle</string>
     <string name="stats_cleared">İstatistikler temizlendi</string>

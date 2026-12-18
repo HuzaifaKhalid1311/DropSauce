@@ -24,9 +24,6 @@
 	<plurals name="months_ago">
 		<item quantity="other">%1$d 個月前</item>
 	</plurals>
-	<plurals name="hours">
-		<item quantity="other">%1$d 小時</item>
-	</plurals>
 	<plurals name="minutes">
 		<item quantity="other">%1$d 分鐘</item>
 	</plurals>

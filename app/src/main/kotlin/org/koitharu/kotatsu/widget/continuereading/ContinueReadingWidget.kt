@@ -133,12 +133,12 @@ class ContinueReadingWidget : AppWidgetProvider() {
 		val colors = WidgetTheme.colors(context)
 		val wide = RemoteViews(context.packageName, R.layout.widget_continue_reading).also {
 			applyWide(it, manga.title, subtitle, chapterText, percent, wideCover)
-			wirePendingIntents(context, it, manga, history, wide = true)
+			wirePendingIntents(context, it, manga, history)
 			colors?.let { c -> WidgetTheme.apply(it, c) }
 		}
 		val small = RemoteViews(context.packageName, R.layout.widget_continue_reading_small).also {
 			applySmall(it, manga.title, percent, compactCover)
-			wirePendingIntents(context, it, manga, history, wide = false)
+			wirePendingIntents(context, it, manga, history)
 			colors?.let { c -> WidgetTheme.apply(it, c) }
 		}
 		return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -197,7 +197,6 @@ class ContinueReadingWidget : AppWidgetProvider() {
 		views: RemoteViews,
 		manga: Manga,
 		history: MangaHistory?,
-		@Suppress("UNUSED_PARAMETER") wide: Boolean,
 	) {
 		// Only the play button is tappable — the rest of the widget is decorative,
 		// so a misclick never opens the reader unexpectedly.

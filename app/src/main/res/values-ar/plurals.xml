@@ -64,14 +64,6 @@
         <item quantity="many">منذ %1$d شهرًا</item>
         <item quantity="other">منذ %1$d شهر</item>
     </plurals>
-    <plurals name="hours">
-        <item quantity="zero">%1$d ساعة</item>
-        <item quantity="one">ساعة واحدة (%1$d)</item>
-        <item quantity="two">ساعتان (%1$d)</item>
-        <item quantity="few">%1$d ساعات</item>
-        <item quantity="many">%1$d ساعة</item>
-        <item quantity="other">%1$d ساعة</item>
-    </plurals>
     <plurals name="minutes">
         <item quantity="zero">%1$d دقيقة</item>
         <item quantity="one">دقيقة واحدة (%1$d)</item>

@@ -137,7 +137,6 @@
     <string name="text_feed_holder">ตอนใหม่ของเรื่องที่คุณกำลังอ่านจะมาแสดงที่นี่</string>
     <string name="search_results">ผลการค้นหา</string>
     <string name="new_version_s">เวอร์ชันใหม่: %s</string>
-    <string name="size_s">ขนาด: %s</string>
     <string name="clear_updates_feed">ล้างฟีดอัปเดต</string>
     <string name="updates_feed_cleared">ล้างแล้ว</string>
     <string name="rotate_screen">หมุนหน้าจอ</string>
@@ -239,7 +238,6 @@
     <string name="restore_report_restored_simple">กู้คืนแล้ว: %1$d เรื่อง</string>
     <string name="just_now">เมื่อสักครู่</string>
     <string name="yesterday">เมื่อวาน</string>
-    <string name="long_ago">นานมาแล้ว</string>
     <string name="group">กลุ่ม</string>
     <string name="today">วันนี้</string>
     <string name="tap_to_try_again">แตะเพื่อลองอีกครั้ง</string>
@@ -880,7 +878,6 @@
     <string name="total_read_time">เวลาอ่านทั้งหมด</string>
     <string name="reading_rate">อัตราการอ่าน</string>
     <string name="other_manga">เรื่องอื่นๆ</string>
-    <string name="less_than_minute">ไม่ถึง 1 นาที</string>
     <string name="statistics">สถิติ</string>
     <string name="clear_stats">ล้างสถิติ</string>
     <string name="stats_cleared">ล้างสถิติแล้ว</string>

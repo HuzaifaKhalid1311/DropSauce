@@ -2,7 +2,6 @@ package org.koitharu.kotatsu.core.util.ext
 
 import android.net.Uri
 import androidx.core.net.toUri
-import okio.Path
 import java.io.File
 
 const val URI_SCHEME_ZIP = "file+zip"
@@ -29,8 +28,5 @@ fun Uri.isNetworkUri() = scheme.let {
 }
 
 fun File.toZipUri(entryPath: String): Uri = "$URI_SCHEME_ZIP://$absolutePath#$entryPath".toUri()
-
-fun File.toZipUri(entryPath: Path?): Uri =
-	toZipUri(entryPath?.toString()?.removePrefix(Path.DIRECTORY_SEPARATOR).orEmpty())
 
 fun String.toUriOrNull() = if (isEmpty()) null else this.toUri()

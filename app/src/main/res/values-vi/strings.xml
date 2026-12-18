@@ -137,7 +137,6 @@
     <string name="text_feed_holder">Các chương mới của truyện bạn đang đọc sẽ hiện ở đây</string>
     <string name="search_results">Kết quả tìm kiếm</string>
     <string name="new_version_s">Phiên bản mới: %s</string>
-    <string name="size_s">Dung lượng: %s</string>
     <string name="clear_updates_feed">Xóa bảng tin cập nhật</string>
     <string name="updates_feed_cleared">Đã xóa</string>
     <string name="rotate_screen">Xoay màn hình</string>
@@ -239,7 +238,6 @@
     <string name="restore_report_restored_simple">Đã khôi phục: %1$d truyện</string>
     <string name="just_now">Vừa xong</string>
     <string name="yesterday">Hôm qua</string>
-    <string name="long_ago">Từ lâu</string>
     <string name="group">Nhóm</string>
     <string name="today">Hôm nay</string>
     <string name="tap_to_try_again">Chạm để thử lại</string>
@@ -880,7 +878,6 @@
     <string name="total_read_time">Tổng thời gian đọc</string>
     <string name="reading_rate">Tốc độ đọc</string>
     <string name="other_manga">Truyện khác</string>
-    <string name="less_than_minute">Chưa tới 1 phút</string>
     <string name="statistics">Thống kê</string>
     <string name="clear_stats">Xóa thống kê</string>
     <string name="stats_cleared">Đã xóa thống kê</string>

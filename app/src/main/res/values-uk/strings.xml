@@ -137,7 +137,6 @@
     <string name="text_feed_holder">Тут з\'являються нові розділи того, що ви читаєте</string>
     <string name="search_results">Результати пошуку</string>
     <string name="new_version_s">Нова версія: %s</string>
-    <string name="size_s">Розмір: %s</string>
     <string name="clear_updates_feed">Очистити стрічку оновлень</string>
     <string name="updates_feed_cleared">Очищено</string>
     <string name="rotate_screen">Повернути екран</string>
@@ -239,7 +238,6 @@
     <string name="restore_report_restored_simple">Відновлено: %1$d манґ</string>
     <string name="just_now">Щойно</string>
     <string name="yesterday">Учора</string>
-    <string name="long_ago">Давно</string>
     <string name="group">Групувати</string>
     <string name="today">Сьогодні</string>
     <string name="tap_to_try_again">Торкніться, щоб спробувати ще раз</string>
@@ -886,7 +884,6 @@
     <string name="total_read_time">Загальний час читання</string>
     <string name="reading_rate">Швидкість читання</string>
     <string name="other_manga">Інша манґа</string>
-    <string name="less_than_minute">Менше хвилини</string>
     <string name="statistics">Статистика</string>
     <string name="clear_stats">Очистити статистику</string>
     <string name="stats_cleared">Статистику очищено</string>

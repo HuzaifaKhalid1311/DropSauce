@@ -5,14 +5,8 @@ class CompositeResult private constructor(
 	private val errors: List<Throwable>,
 ) {
 
-	val size: Int
-		get() = successCount + errors.size
-
 	val failures: List<Throwable>
 		get() = errors
-
-	val isEmpty: Boolean
-		get() = errors.isEmpty() && successCount == 0
 
 	val isAllSuccess: Boolean
 		get() = errors.isEmpty()

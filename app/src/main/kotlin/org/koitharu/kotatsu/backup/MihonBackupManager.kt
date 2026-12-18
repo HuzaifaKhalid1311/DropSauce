@@ -192,7 +192,7 @@ class MihonBackupManager @Inject constructor(
                     restorePreferences(backup.backupPreferences)
                 }
                 if (options.sourceSettings) {
-                    restoreSourcePreferences(backup.backupSourcePreferences, diagnostics)
+                    restoreSourcePreferences(backup.backupSourcePreferences)
                 }
                 if (options.extensionRepoSettings) {
                     restoreExtensionRepo(backup.backupExtensionRepo)
@@ -523,7 +523,7 @@ class MihonBackupManager @Inject constructor(
         }
     }
 
-    private fun restoreSourcePreferences(preferences: List<MihonBackupSourcePreferences>, @Suppress("UNUSED_PARAMETER") diagnostics: RestoreAccumulator) {
+    private fun restoreSourcePreferences(preferences: List<MihonBackupSourcePreferences>) {
         preferences.forEach { sourcePreferences ->
             val sourceId = parseSourceIdFromPreferenceKey(sourcePreferences.sourceKey)
                 ?: return@forEach

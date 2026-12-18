@@ -137,7 +137,6 @@
     <string name="text_feed_holder">읽고 있는 작품의 새 화가 여기에 표시돼요</string>
     <string name="search_results">검색 결과</string>
     <string name="new_version_s">새 버전: %s</string>
-    <string name="size_s">크기: %s</string>
     <string name="clear_updates_feed">업데이트 피드 비우기</string>
     <string name="updates_feed_cleared">피드를 비웠어요</string>
     <string name="rotate_screen">화면 회전</string>
@@ -239,7 +238,6 @@
     <string name="restore_report_restored_simple">복원된 항목: 작품 %1$d편</string>
     <string name="just_now">방금</string>
     <string name="yesterday">어제</string>
-    <string name="long_ago">오래전</string>
     <string name="group">그룹</string>
     <string name="today">오늘</string>
     <string name="tap_to_try_again">탭하여 다시 시도</string>
@@ -880,7 +878,6 @@
     <string name="total_read_time">총 독서 시간</string>
     <string name="reading_rate">읽기 속도</string>
     <string name="other_manga">기타 작품</string>
-    <string name="less_than_minute">1분 미만</string>
     <string name="statistics">통계</string>
     <string name="clear_stats">통계 초기화</string>
     <string name="stats_cleared">통계를 초기화했어요</string>

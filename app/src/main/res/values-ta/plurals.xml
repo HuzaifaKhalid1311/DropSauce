@@ -32,10 +32,6 @@
         <item quantity="one">%1$d மாதம் முன்</item>
         <item quantity="other">%1$d மாதங்கள் முன்</item>
     </plurals>
-    <plurals name="hours">
-        <item quantity="one">%1$d மணிநேரம்</item>
-        <item quantity="other">%1$d மணிநேரம்</item>
-    </plurals>
     <plurals name="minutes">
         <item quantity="one">%1$d நிமிடம்</item>
         <item quantity="other">%1$d நிமிடங்கள்</item>

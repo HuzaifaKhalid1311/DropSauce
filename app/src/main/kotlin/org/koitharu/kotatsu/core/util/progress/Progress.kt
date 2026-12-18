@@ -29,11 +29,6 @@ data class Progress(
 		)
 	}
 
-	operator fun plus(child: Progress) = Progress(
-		progress = progress * child.total + child.progress,
-		total = total * child.total,
-	)
-
 	companion object {
 
 		val INDETERMINATE = Progress(0, -1)

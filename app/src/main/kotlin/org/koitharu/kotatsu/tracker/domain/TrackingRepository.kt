@@ -1,6 +1,5 @@
 package org.koitharu.kotatsu.tracker.domain
 
-import androidx.annotation.VisibleForTesting
 import androidx.room.withTransaction
 import dagger.Reusable
 import kotlinx.coroutines.flow.Flow
@@ -140,20 +139,6 @@ class TrackingRepository @Inject constructor(
 
 	suspend fun loadFeedRows(ids: List<Long>): List<TrackingLogItem> =
 		if (ids.isEmpty()) emptyList() else db.getTrackLogsDao().findRows(ids).map { it.toTrackingLogItem() }
-
-	fun observeAllTracks(limit: Int, filterOptions: Set<ListFilterOption>): Flow<List<MangaTracking>> {
-		return db.getTracksDao().observeAllTracks(limit, filterOptions)
-			.mapItems {
-				MangaTracking(
-					manga = it.manga.toManga(it.tags.toMangaTags(), null),
-					lastChapterId = it.track.lastChapterId,
-					lastCheck = it.track.lastCheckTime.toInstantOrNull(),
-					lastChapterDate = it.track.lastChapterDate.toInstantOrNull(),
-					newChapters = it.track.newChapters,
-				)
-			}.distinctUntilChanged()
-			.onStart { gcIfNotCalled() }
-	}
 
 	suspend fun getLogsCount() = db.getTrackLogsDao().count()
 

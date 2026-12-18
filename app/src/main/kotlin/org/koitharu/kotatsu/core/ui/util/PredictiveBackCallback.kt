@@ -2,7 +2,6 @@ package org.koitharu.kotatsu.core.ui.util
 
 import android.animation.ValueAnimator
 import android.app.Activity
-import android.app.Dialog
 import android.graphics.Outline
 import android.view.View
 import android.view.ViewOutlineProvider
@@ -186,6 +185,3 @@ private class PredictiveBackTransform(val view: View) {
  * shrinks the whole screen rather than one fragment inside it.
  */
 fun Activity.predictiveBackTarget(): View? = findViewById(android.R.id.content)
-
-/** Same, for content hosted in a dialog (bottom sheets, side sheets). */
-fun Dialog.predictiveBackTarget(): View? = findViewById(android.R.id.content)

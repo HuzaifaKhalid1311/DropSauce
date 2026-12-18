@@ -894,7 +894,7 @@ class ReaderActivity :
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
-        return controlDelegate.onKeyUp(keyCode, event) || super.onKeyUp(keyCode, event)
+        return controlDelegate.onKeyUp(keyCode) || super.onKeyUp(keyCode, event)
     }
 
     override fun onChapterSelected(chapter: MangaChapter): Boolean {

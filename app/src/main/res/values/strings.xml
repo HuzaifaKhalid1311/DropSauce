@@ -138,7 +138,6 @@
     <string name="text_feed_holder">New chapters of what you are reading are shown here</string>
     <string name="search_results">Search results</string>
     <string name="new_version_s">New version: %s</string>
-    <string name="size_s">Size: %s</string>
     <string name="clear_updates_feed">Clear updates feed</string>
     <string name="updates_feed_cleared">Cleared</string>
     <string name="rotate_screen">Rotate screen</string>
@@ -240,7 +239,6 @@
     <string name="restore_report_restored_simple">Restored items: %1$d manga</string>
     <string name="just_now">Just now</string>
     <string name="yesterday">Yesterday</string>
-    <string name="long_ago">Long ago</string>
     <string name="group">Group</string>
     <string name="today">Today</string>
     <string name="tap_to_try_again">Tap to try again</string>
@@ -838,7 +836,6 @@
     <string name="mark_as_unread_prompt">Reset the reading progress of the selected manga to 0%?</string>
     <string name="mark_as_completed_prompt">Mark selected manga as completely read?\n\nWarning: current reading progress will be lost.</string>
     <string name="category_hidden_done">This category was hidden from the main screen and is accessible through Menu -> Manage categories</string>
-    <string name="remaining_time_pattern" translatable="false">%1$s %2$s</string>
     <string name="volume_">Volume %d</string>
     <string name="volume_unknown">Unknown volume</string>
     <plurals name="missing_chapters">
@@ -896,7 +893,6 @@
     <string name="reading_rate">Reading rate</string>
     <string name="minutes_per_chapter_short" translatable="false">%1$s min/ch</string>
     <string name="other_manga">Other manga</string>
-    <string name="less_than_minute">Less than a minute</string>
     <string name="statistics">Statistics</string>
     <string name="clear_stats">Clear statistics</string>
     <string name="stats_cleared">Statistics cleared</string>

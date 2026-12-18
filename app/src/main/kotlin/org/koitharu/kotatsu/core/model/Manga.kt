@@ -1,15 +1,10 @@
 package org.koitharu.kotatsu.core.model
 
 import android.content.res.Resources
-import android.net.Uri
-import android.text.SpannableStringBuilder
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.collection.MutableObjectIntMap
-import androidx.core.net.toUri
 import androidx.core.os.LocaleListCompat
-import androidx.core.text.buildSpannedString
-import androidx.core.text.strikeThrough
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.prefs.ChaptersSortOrder
 import org.koitharu.kotatsu.core.ui.model.MangaOverride
@@ -20,7 +15,6 @@ import org.koitharu.kotatsu.parsers.model.ContentRating
 import org.koitharu.kotatsu.parsers.model.Demographic
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaChapter
-import org.koitharu.kotatsu.parsers.model.MangaListFilter
 import org.koitharu.kotatsu.parsers.model.MangaState
 import org.koitharu.kotatsu.parsers.util.findById
 import org.koitharu.kotatsu.parsers.util.ifNullOrEmpty
@@ -209,43 +203,6 @@ fun Manga.chaptersCount(): Int {
 }
 
 fun Manga.isNsfw(): Boolean = contentRating == ContentRating.ADULT || source.isNsfw()
-
-fun MangaListFilter.getSummary() = buildSpannedString {
-	if (!query.isNullOrEmpty()) {
-		append(query)
-		if (tags.isNotEmpty() || tagsExclude.isNotEmpty()) {
-			append(' ')
-			append('(')
-			appendTagsSummary(this@getSummary)
-			append(')')
-		}
-	} else {
-		appendTagsSummary(this@getSummary)
-	}
-}
-
-private fun SpannableStringBuilder.appendTagsSummary(filter: MangaListFilter) {
-	var isFirst = true
-	val separator = ", "
-	for (tag in filter.tags) {
-		if (isFirst) {
-			isFirst = false
-		} else {
-			append(separator)
-		}
-		append(tag.title)
-	}
-	for (tag in filter.tagsExclude) {
-		if (isFirst) {
-			isFirst = false
-		} else {
-			append(separator)
-		}
-		strikeThrough {
-			append(tag.title)
-		}
-	}
-}
 
 fun MangaChapter.getLocalizedTitle(resources: Resources, index: Int = -1): String {
 	title?.let {

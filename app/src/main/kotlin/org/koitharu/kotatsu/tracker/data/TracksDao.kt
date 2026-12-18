@@ -16,12 +16,8 @@ import org.koitharu.kotatsu.local.data.index.LocalMangaIndexEntity
 @Dao
 abstract class TracksDao : MangaQueryBuilder.ConditionCallback {
 
-	@Transaction
-	@Query("SELECT * FROM tracks ORDER BY last_check_time ASC LIMIT :limit OFFSET :offset")
-	abstract suspend fun findAll(offset: Int, limit: Int): List<TrackWithManga>
-
 	/**
-	 * Rows eligible for a new-chapters check. Deliberately narrower than [findAll]: track rows are
+	 * Rows eligible for a new-chapters check. Track rows are
 	 * also kept alive for feed display/sync (see the track_logs pin in TrackingRepository), and those
 	 * pinned rows must NOT be checked — otherwise manga from untracked categories keep updating.
 	 *
@@ -125,10 +121,6 @@ abstract class TracksDao : MangaQueryBuilder.ConditionCallback {
 	@Query("SELECT IFNULL(SUM(chapters_new), 0) FROM tracks")
 	abstract fun observeNewChaptersSum(): Flow<Int>
 
-	@Transaction
-	@Query("SELECT * FROM tracks WHERE chapters_new > 0 ORDER BY last_chapter_date DESC")
-	abstract fun observeUpdatedManga(): Flow<List<MangaWithTrack>>
-
 	fun observeUpdatedManga(
 		limit: Int,
 		filterOptions: Set<ListFilterOption>,
@@ -140,20 +132,6 @@ abstract class TracksDao : MangaQueryBuilder.ConditionCallback {
 			.orderBy("last_chapter_date DESC")
 			.build(),
 	)
-
-	fun observeAllTracks(
-		limit: Int,
-		filterOptions: Set<ListFilterOption>,
-	): Flow<List<MangaWithTrack>> = observeMangaImpl(
-		MangaQueryBuilder("tracks", this)
-			.filters(filterOptions)
-			.limit(limit)
-			.orderBy("last_chapter_date DESC")
-			.build(),
-	)
-
-	@Query("DELETE FROM tracks")
-	abstract suspend fun clear()
 
 	@Query("UPDATE tracks SET chapters_new = 0")
 	abstract suspend fun clearCounters()

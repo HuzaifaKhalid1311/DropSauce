@@ -32,10 +32,6 @@
         <item quantity="one">Il y a %1$d mois</item>
         <item quantity="other">Il y a %1$d mois</item>
     </plurals>
-    <plurals name="hours">
-        <item quantity="one">%1$d heure</item>
-        <item quantity="other">%1$d heures</item>
-    </plurals>
     <plurals name="minutes">
         <item quantity="one">%1$d minute</item>
         <item quantity="other">%1$d minutes</item>

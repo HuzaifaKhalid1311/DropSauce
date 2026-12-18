@@ -137,7 +137,6 @@
     <string name="text_feed_holder">Здесь появляются новые главы того, что вы читаете</string>
     <string name="search_results">Результаты поиска</string>
     <string name="new_version_s">Новая версия: %s</string>
-    <string name="size_s">Размер: %s</string>
     <string name="clear_updates_feed">Очистить ленту обновлений</string>
     <string name="updates_feed_cleared">Очищено</string>
     <string name="rotate_screen">Повернуть экран</string>
@@ -239,7 +238,6 @@
     <string name="restore_report_restored_simple">Восстановлено тайтлов: %1$d</string>
     <string name="just_now">Только что</string>
     <string name="yesterday">Вчера</string>
-    <string name="long_ago">Давно</string>
     <string name="group">Группировать</string>
     <string name="today">Сегодня</string>
     <string name="tap_to_try_again">Нажмите, чтобы повторить</string>
@@ -886,7 +884,6 @@
     <string name="total_read_time">Время чтения</string>
     <string name="reading_rate">Темп чтения</string>
     <string name="other_manga">Другое</string>
-    <string name="less_than_minute">Меньше минуты</string>
     <string name="statistics">Статистика</string>
     <string name="clear_stats">Очистить статистику</string>
     <string name="stats_cleared">Статистика очищена</string>

@@ -72,7 +72,6 @@
 	<dimen name="chapter_check_size">16dp</dimen>
 	<dimen name="chapter_check_offset">6dp</dimen>
 
-	<dimen name="appwidget_corner_radius_inner">20dp</dimen>
 	<dimen name="appwidget_corner_radius_background">28dp</dimen>
 
 	<!-- FastScroller -->

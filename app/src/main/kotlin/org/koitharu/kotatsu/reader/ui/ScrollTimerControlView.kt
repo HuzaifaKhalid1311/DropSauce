@@ -170,11 +170,6 @@ class ScrollTimerControlView @JvmOverloads constructor(
 		onVisibilityChangeListener?.onVisibilityChanged(this, visibility)
 	}
 
-	fun show() {
-		setupVisibilityTransition()
-		isVisible = true
-	}
-
 	fun hide() {
 		setupVisibilityTransition()
 		isVisible = false

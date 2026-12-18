@@ -136,7 +136,6 @@
     <string name="text_feed_holder">فصل‌های جدید مانگاهایی که می‌خوانید اینجا نمایش داده می‌شوند</string>
     <string name="search_results">نتایج جستجو</string>
     <string name="new_version_s">نسخهٔ جدید: %s</string>
-    <string name="size_s">حجم: %s</string>
     <string name="clear_updates_feed">پاک کردن فید به‌روزرسانی‌ها</string>
     <string name="updates_feed_cleared">پاک شد</string>
     <string name="rotate_screen">چرخش صفحه</string>
@@ -238,7 +237,6 @@
     <string name="restore_report_restored_simple">موارد بازیابی‌شده: %1$d مانگا</string>
     <string name="just_now">همین الان</string>
     <string name="yesterday">دیروز</string>
-    <string name="long_ago">خیلی وقت پیش</string>
     <string name="group">گروه‌بندی</string>
     <string name="today">امروز</string>
     <string name="tap_to_try_again">برای تلاش مجدد ضربه بزنید</string>
@@ -880,7 +878,6 @@
     <string name="total_read_time">مجموع زمان مطالعه</string>
     <string name="reading_rate">سرعت مطالعه</string>
     <string name="other_manga">سایر مانگاها</string>
-    <string name="less_than_minute">کمتر از یک دقیقه</string>
     <string name="statistics">آمار</string>
     <string name="clear_stats">پاک کردن آمار</string>
     <string name="stats_cleared">آمار پاک شد</string>

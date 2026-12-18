@@ -13,11 +13,6 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.parsers.util.nullIfEmpty
 
 @CheckResult
-fun View.bindBadge(badge: BadgeDrawable?, counter: Int): BadgeDrawable? {
-	return bindBadgeImpl(badge, null, counter)
-}
-
-@CheckResult
 fun View.bindBadge(badge: BadgeDrawable?, text: String?): BadgeDrawable? {
 	return bindBadgeImpl(badge, text, 0)
 }

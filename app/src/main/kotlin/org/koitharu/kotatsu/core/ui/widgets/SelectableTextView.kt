@@ -39,9 +39,4 @@ class SelectableTextView @JvmOverloads constructor(
 	override fun scrollTo(x: Int, y: Int) {
 		super.scrollTo(0, 0)
 	}
-
-	fun selectAll() {
-		val spannableText = text as? Spannable ?: return
-		Selection.selectAll(spannableText)
-	}
 }

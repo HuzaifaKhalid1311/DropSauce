@@ -1,6 +1,5 @@
 package org.koitharu.kotatsu.core.ui
 
-import androidx.recyclerview.widget.AsyncListDiffer.ListListener
 import androidx.recyclerview.widget.DiffUtil
 import com.hannesdorfmann.adapterdelegates4.AdapterDelegate
 import com.hannesdorfmann.adapterdelegates4.ListDelegationAdapter
@@ -10,11 +9,8 @@ import kotlinx.coroutines.withContext
 import org.koitharu.kotatsu.list.ui.adapter.ListItemType
 import org.koitharu.kotatsu.list.ui.model.ListModel
 import org.koitharu.kotatsu.parsers.util.move
-import java.util.LinkedList
 
 open class ReorderableListAdapter<T : ListModel> : ListDelegationAdapter<List<T>>(), FlowCollector<List<T>?> {
-
-	private val listListeners = LinkedList<ListListener<T>>()
 
 	override suspend fun emit(value: List<T>?) {
 		val oldList = items.orEmpty()
@@ -25,7 +21,6 @@ open class ReorderableListAdapter<T : ListModel> : ListDelegationAdapter<List<T>
 		}
 		super.setItems(newList)
 		diffResult.dispatchUpdatesTo(this)
-		listListeners.forEach { it.onCurrentListChanged(oldList, newList) }
 	}
 
 	@Deprecated(
@@ -45,14 +40,6 @@ open class ReorderableListAdapter<T : ListModel> : ListDelegationAdapter<List<T>
 	fun addDelegate(type: ListItemType, delegate: AdapterDelegate<List<T>>): ReorderableListAdapter<T> {
 		delegatesManager.addDelegate(type.ordinal, delegate)
 		return this
-	}
-
-	fun addListListener(listListener: ListListener<T>) {
-		listListeners.add(listListener)
-	}
-
-	fun removeListListener(listListener: ListListener<T>) {
-		listListeners.remove(listListener)
 	}
 
 	protected class DiffCallback<T : ListModel>(

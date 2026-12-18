@@ -136,7 +136,6 @@
     <string name="text_feed_holder">你正在追看的作品有新章节时会显示在这里</string>
     <string name="search_results">搜索结果</string>
     <string name="new_version_s">新版本：%s</string>
-    <string name="size_s">大小：%s</string>
     <string name="clear_updates_feed">清空更新动态</string>
     <string name="updates_feed_cleared">已清空</string>
     <string name="rotate_screen">旋转屏幕</string>
@@ -238,7 +237,6 @@
     <string name="restore_report_restored_simple">已恢复项目：%1$d 部漫画</string>
     <string name="just_now">刚刚</string>
     <string name="yesterday">昨天</string>
-    <string name="long_ago">很久以前</string>
     <string name="group">分组</string>
     <string name="today">今天</string>
     <string name="tap_to_try_again">点击重试</string>
@@ -878,7 +876,6 @@
     <string name="total_read_time">累计阅读时长</string>
     <string name="reading_rate">阅读速度</string>
     <string name="other_manga">其他作品</string>
-    <string name="less_than_minute">不到 1 分钟</string>
     <string name="statistics">统计</string>
     <string name="clear_stats">清除统计数据</string>
     <string name="stats_cleared">统计数据已清除</string>

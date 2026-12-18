@@ -77,11 +77,9 @@ class MihonExtensionManager @Inject constructor(
 		successSources = { it.sources },
 		successPackageName = { it.pkgName },
 		successContentWarning = { it.contentWarning },
-		successCatalogueSources = { it.catalogueSources },
 		sourceId = { it.id },
 		asCatalogueSource = { it as? CatalogueSource },
 		catalogueSourceName = { it.name },
-		catalogueSourceLang = { it.lang },
 		buildWrappedSource = { catalogueSource, pkgName, contentWarning, hasLanguageSuffix ->
 			MihonMangaSource(catalogueSource, pkgName, contentWarning, hasLanguageSuffix)
 		},

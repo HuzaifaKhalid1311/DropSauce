@@ -32,10 +32,6 @@
 		<item quantity="one">%1$d buwan ang nakalipas</item>
 		<item quantity="other">%1$d buwan ang nakalipas</item>
 	</plurals>
-	<plurals name="hours">
-		<item quantity="one">%1$d oras</item>
-		<item quantity="other">%1$d oras</item>
-	</plurals>
 	<plurals name="minutes">
 		<item quantity="one">%1$d minuto</item>
 		<item quantity="other">%1$d minuto</item>

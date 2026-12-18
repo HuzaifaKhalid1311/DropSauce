@@ -137,7 +137,6 @@
     <string name="text_feed_holder">Dito makikita ang mga bagong kabanata ng binabasa mo</string>
     <string name="search_results">Mga resulta ng paghahanap</string>
     <string name="new_version_s">Bagong bersyon: %s</string>
-    <string name="size_s">Laki: %s</string>
     <string name="clear_updates_feed">I-clear ang updates feed</string>
     <string name="updates_feed_cleared">Na-clear na</string>
     <string name="rotate_screen">I-rotate ang screen</string>
@@ -239,7 +238,6 @@
     <string name="restore_report_restored_simple">Mga na-restore na item: %1$d manga</string>
     <string name="just_now">Ngayon lang</string>
     <string name="yesterday">Kahapon</string>
-    <string name="long_ago">Matagal na</string>
     <string name="group">Igrupo</string>
     <string name="today">Ngayon</string>
     <string name="tap_to_try_again">I-tap para subukan ulit</string>
@@ -882,7 +880,6 @@
     <string name="total_read_time">Kabuuang oras ng pagbabasa</string>
     <string name="reading_rate">Bilis ng pagbabasa</string>
     <string name="other_manga">Iba pang manga</string>
-    <string name="less_than_minute">Wala pang isang minuto</string>
     <string name="statistics">Statistika</string>
     <string name="clear_stats">I-clear ang statistika</string>
     <string name="stats_cleared">Na-clear ang statistika</string>

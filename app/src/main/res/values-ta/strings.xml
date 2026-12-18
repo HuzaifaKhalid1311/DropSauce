@@ -137,7 +137,6 @@
     <string name="text_feed_holder">நீங்கள் வாசிப்பவற்றின் புதிய அத்தியாயங்கள் இங்கே காட்டப்படும்</string>
     <string name="search_results">தேடல் முடிவுகள்</string>
     <string name="new_version_s">புதிய பதிப்பு: %s</string>
-    <string name="size_s">அளவு: %s</string>
     <string name="clear_updates_feed">புதுப்பிப்பு ஊட்டத்தை அழி</string>
     <string name="updates_feed_cleared">அழிக்கப்பட்டது</string>
     <string name="rotate_screen">திரையைச் சுழற்று</string>
@@ -239,7 +238,6 @@
     <string name="restore_report_restored_simple">மீட்டெடுக்கப்பட்டவை: %1$d மங்கா</string>
     <string name="just_now">இப்போது</string>
     <string name="yesterday">நேற்று</string>
-    <string name="long_ago">நீண்ட காலம் முன்</string>
     <string name="group">குழுவாக்கு</string>
     <string name="today">இன்று</string>
     <string name="tap_to_try_again">மீண்டும் முயற்சிக்கத் தட்டவும்</string>
@@ -882,7 +880,6 @@
     <string name="total_read_time">மொத்த வாசிப்பு நேரம்</string>
     <string name="reading_rate">வாசிப்பு வேகம்</string>
     <string name="other_manga">மற்ற மங்கா</string>
-    <string name="less_than_minute">ஒரு நிமிடத்திற்குக் குறைவு</string>
     <string name="statistics">புள்ளிவிவரங்கள்</string>
     <string name="clear_stats">புள்ளிவிவரங்களை அழி</string>
     <string name="stats_cleared">புள்ளிவிவரங்கள் அழிக்கப்பட்டன</string>

@@ -137,7 +137,6 @@
     <string name="text_feed_holder">Tutaj pojawiają się nowe rozdziały tego, co czytasz</string>
     <string name="search_results">Wyniki wyszukiwania</string>
     <string name="new_version_s">Nowa wersja: %s</string>
-    <string name="size_s">Rozmiar: %s</string>
     <string name="clear_updates_feed">Wyczyść aktualności</string>
     <string name="updates_feed_cleared">Wyczyszczono</string>
     <string name="rotate_screen">Obróć ekran</string>
@@ -239,7 +238,6 @@
     <string name="restore_report_restored_simple">Przywrócono: %1$d mang</string>
     <string name="just_now">Przed chwilą</string>
     <string name="yesterday">Wczoraj</string>
-    <string name="long_ago">Dawno temu</string>
     <string name="group">Grupuj</string>
     <string name="today">Dzisiaj</string>
     <string name="tap_to_try_again">Dotknij, aby spróbować ponownie</string>
@@ -886,7 +884,6 @@
     <string name="total_read_time">Łączny czas czytania</string>
     <string name="reading_rate">Tempo czytania</string>
     <string name="other_manga">Inne mangi</string>
-    <string name="less_than_minute">Mniej niż minuta</string>
     <string name="statistics">Statystyki</string>
     <string name="clear_stats">Wyczyść statystyki</string>
     <string name="stats_cleared">Wyczyszczono statystyki</string>

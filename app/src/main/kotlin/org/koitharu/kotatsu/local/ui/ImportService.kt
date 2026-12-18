@@ -58,7 +58,7 @@ class ImportService : CoroutineIntentService() {
 			}
 			result.exceptionOrNull()?.printStackTraceDebug()
 			if (applicationContext.checkNotificationPermission(CHANNEL_ID)) {
-				val notification = buildNotification(startId, result)
+				val notification = buildNotification(result)
 				notificationManager.notify(TAG, startId, notification)
 			}
 		}
@@ -66,7 +66,7 @@ class ImportService : CoroutineIntentService() {
 
 	override fun IntentJobContext.onError(error: Throwable) {
 		if (applicationContext.checkNotificationPermission(CHANNEL_ID)) {
-			val notification = runBlocking { buildNotification(startId, Result.failure(error)) }
+			val notification = runBlocking { buildNotification(Result.failure(error)) }
 			notificationManager.notify(TAG, startId, notification)
 		}
 	}
@@ -102,7 +102,7 @@ class ImportService : CoroutineIntentService() {
 		)
 	}
 
-	private suspend fun buildNotification(startId: Int, result: Result<List<Manga>>): Notification {
+	private suspend fun buildNotification(result: Result<List<Manga>>): Notification {
 		val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
 			.setPriority(NotificationCompat.PRIORITY_DEFAULT)
 			.setDefaults(0)

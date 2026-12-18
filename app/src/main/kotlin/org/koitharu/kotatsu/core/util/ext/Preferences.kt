@@ -6,8 +6,6 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.channels.trySendBlocking
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flow
 import org.json.JSONArray
 
 fun <E : Enum<E>> SharedPreferences.getEnumValue(key: String, enumClass: Class<E>): E? {
@@ -34,15 +32,6 @@ fun SharedPreferences.observeChanges(): Flow<String?> = callbackFlow {
 		unregisterOnSharedPreferenceChangeListener(listener)
 	}
 }
-
-fun <T> SharedPreferences.observe(key: String, valueProducer: suspend () -> T): Flow<T> = flow {
-	emit(valueProducer())
-	observeChanges().collect { upstreamKey ->
-		if (upstreamKey == key) {
-			emit(valueProducer())
-		}
-	}
-}.distinctUntilChanged()
 
 fun SharedPreferences.Editor.putAll(values: Map<String, *>) {
 	values.forEach { e ->

@@ -136,7 +136,6 @@
     <string name="text_feed_holder">読んでいる作品の新着チャプターがここに表示されます</string>
     <string name="search_results">検索結果</string>
     <string name="new_version_s">新バージョン: %s</string>
-    <string name="size_s">サイズ: %s</string>
     <string name="clear_updates_feed">更新フィードを消去</string>
     <string name="updates_feed_cleared">消去しました</string>
     <string name="rotate_screen">画面を回転</string>
@@ -238,7 +237,6 @@
     <string name="restore_report_restored_simple">復元済み: %1$d作品</string>
     <string name="just_now">たった今</string>
     <string name="yesterday">昨日</string>
-    <string name="long_ago">ずっと前</string>
     <string name="group">グループ</string>
     <string name="today">今日</string>
     <string name="tap_to_try_again">タップして再試行</string>
@@ -878,7 +876,6 @@
     <string name="total_read_time">合計読書時間</string>
     <string name="reading_rate">読書ペース</string>
     <string name="other_manga">その他の作品</string>
-    <string name="less_than_minute">1分未満</string>
     <string name="statistics">統計</string>
     <string name="clear_stats">統計を消去</string>
     <string name="stats_cleared">統計を消去しました</string>

@@ -3,7 +3,6 @@ package org.koitharu.kotatsu.sync.domain
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.koitharu.kotatsu.sync.data.model.FeedKeys
 import org.koitharu.kotatsu.sync.data.model.RHistory
 import org.koitharu.kotatsu.sync.data.model.RTombstone
 
@@ -115,13 +114,5 @@ class ReplicaMergerTest {
 	fun missingLocallyIsAdded() {
 		val changes = merge(emptyList(), listOf(history(2, 1, v = 5)))
 		assertEquals(2L, changes.upserts.single().mangaId)
-	}
-
-	@Test
-	fun feedKeyIgnoresOrderAndFormat() {
-		assertEquals(FeedKeys.of(5, "3\n1\n2", ""), FeedKeys.of(5, " 2\n3\n1\n", "whatever"))
-		assertEquals(FeedKeys.of(5, "", "Ch 2\nch 1"), FeedKeys.of(5, "", "ch 1\nCh 2"))
-		assertEquals(FeedKeys.of(-7, "2\n1", ""), FeedKeys.ofRaw("-7:1\n2"))
-		assertEquals(FeedKeys.of(7, "", "Ch 1"), FeedKeys.ofRaw("7:t:Ch 1"))
 	}
 }

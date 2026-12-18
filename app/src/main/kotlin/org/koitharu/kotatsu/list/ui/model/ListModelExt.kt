@@ -19,15 +19,6 @@ fun Throwable.toErrorFooter() = ErrorFooter(
 	exception = this,
 )
 
-operator fun ListModel.plus(list: List<ListModel>): List<ListModel> {
-	val result = ArrayList<ListModel>(list.size + 1)
-	result.add(this)
-	result.addAll(list)
-	return result
-}
-
-operator fun ListModel.plus(other: ListModel): List<ListModel> = listOf(this, other)
-
 /**
  * The mode [rows] were actually mapped with. A list-mode switch reaches the screen before the remapped
  * rows do, so laying out by the setting alone shows old grid covers in one wide column for a frame.

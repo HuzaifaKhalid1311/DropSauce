@@ -1121,9 +1121,6 @@ private fun joinedGridShape(index: Int, count: Int, columns: Int, inner: Dp, sel
 	)
 }
 
-fun selectionMask(items: List<MangaListModel>, index: Int, columns: Int, selectedIds: Set<Long>): Int =
-	selectionMask(items.size, index, columns, selectedIds) { items[it].id }
-
 internal inline fun selectionMask(size: Int, index: Int, columns: Int, selectedIds: Set<Long>, idAt: (Int) -> Long): Int {
 	if (idAt(index) !in selectedIds) return 0
 	val row = index / columns

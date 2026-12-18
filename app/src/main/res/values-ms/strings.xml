@@ -137,7 +137,6 @@
     <string name="text_feed_holder">Bab baharu bagi bacaan anda akan dipaparkan di sini</string>
     <string name="search_results">Hasil carian</string>
     <string name="new_version_s">Versi baharu: %s</string>
-    <string name="size_s">Saiz: %s</string>
     <string name="clear_updates_feed">Kosongkan suapan kemas kini</string>
     <string name="updates_feed_cleared">Dikosongkan</string>
     <string name="rotate_screen">Putar skrin</string>
@@ -239,7 +238,6 @@
     <string name="restore_report_restored_simple">Item dipulihkan: %1$d manga</string>
     <string name="just_now">Sebentar tadi</string>
     <string name="yesterday">Semalam</string>
-    <string name="long_ago">Lama dahulu</string>
     <string name="group">Kumpul</string>
     <string name="today">Hari ini</string>
     <string name="tap_to_try_again">Ketik untuk cuba lagi</string>
@@ -880,7 +878,6 @@
     <string name="total_read_time">Jumlah masa membaca</string>
     <string name="reading_rate">Kadar membaca</string>
     <string name="other_manga">Manga lain</string>
-    <string name="less_than_minute">Kurang daripada seminit</string>
     <string name="statistics">Statistik</string>
     <string name="clear_stats">Kosongkan statistik</string>
     <string name="stats_cleared">Statistik dikosongkan</string>

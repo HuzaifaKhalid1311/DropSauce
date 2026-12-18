@@ -78,14 +78,4 @@ sealed class DateTimeAgo {
 			val EPOCH_DATE: LocalDate = LocalDate.of(1970, 1, 1)
 		}
 	}
-
-	object LongAgo : DateTimeAgo() {
-		override fun format(context: Context): String {
-			return context.getString(R.string.long_ago)
-		}
-
-		override fun toString() = "long_ago"
-
-		override fun equals(other: Any?): Boolean = other === LongAgo
-	}
 }

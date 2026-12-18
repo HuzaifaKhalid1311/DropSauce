@@ -32,10 +32,6 @@
 		<item quantity="one">%1$d महीना पहले</item>
 		<item quantity="other">%1$d महीने पहले</item>
 	</plurals>
-	<plurals name="hours">
-		<item quantity="one">%1$d घंटा</item>
-		<item quantity="other">%1$d घंटे</item>
-	</plurals>
 	<plurals name="minutes">
 		<item quantity="one">%1$d मिनट</item>
 		<item quantity="other">%1$d मिनट</item>

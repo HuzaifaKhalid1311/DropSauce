@@ -137,7 +137,6 @@
     <string name="text_feed_holder">閱讀中作品的新章節會顯示於此</string>
     <string name="search_results">搜尋結果</string>
     <string name="new_version_s">新版本：%s</string>
-    <string name="size_s">大小：%s</string>
     <string name="clear_updates_feed">清除更新動態</string>
     <string name="updates_feed_cleared">已清除</string>
     <string name="rotate_screen">旋轉螢幕</string>
@@ -239,7 +238,6 @@
     <string name="restore_report_restored_simple">已還原項目：%1$d 部作品</string>
     <string name="just_now">剛剛</string>
     <string name="yesterday">昨天</string>
-    <string name="long_ago">很久以前</string>
     <string name="group">分組</string>
     <string name="today">今天</string>
     <string name="tap_to_try_again">輕觸以重試</string>
@@ -880,7 +878,6 @@
     <string name="total_read_time">總閱讀時間</string>
     <string name="reading_rate">閱讀速度</string>
     <string name="other_manga">其他作品</string>
-    <string name="less_than_minute">不到一分鐘</string>
     <string name="statistics">統計</string>
     <string name="clear_stats">清除統計資料</string>
     <string name="stats_cleared">已清除統計資料</string>

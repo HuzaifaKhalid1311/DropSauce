@@ -11,11 +11,7 @@ import org.koitharu.kotatsu.core.util.ext.setOptionalIconsVisibleCompat
 
 class PopupMenuMediator(
 	private val provider: MenuProvider,
-) : View.OnLongClickListener, View.OnContextClickListener {
-
-	override fun onContextClick(v: View): Boolean = onLongClick(v)
-
-	override fun onLongClick(v: View): Boolean = show(v, bounds = null)
+) {
 
 	fun show(v: View, bounds: Rect? = null): Boolean {
 		val menu = MenuPopup(v, bounds)
@@ -32,10 +28,5 @@ class PopupMenuMediator(
 		menu.setOnDismissListener { provider.onMenuClosed(menu.menu) }
 		menu.show()
 		return true
-	}
-
-	fun attach(view: View) {
-		view.setOnLongClickListener(this)
-		view.setOnContextClickListener(this)
 	}
 }

@@ -137,7 +137,6 @@
     <string name="text_feed_holder">आप जो पढ़ रहे हैं उसके नए अध्याय यहां दिखते हैं</string>
     <string name="search_results">खोज परिणाम</string>
     <string name="new_version_s">नया वर्ज़न: %s</string>
-    <string name="size_s">आकार: %s</string>
     <string name="clear_updates_feed">अपडेट फ़ीड साफ़ करें</string>
     <string name="updates_feed_cleared">साफ़ हो गया</string>
     <string name="rotate_screen">स्क्रीन घुमाएं</string>
@@ -239,7 +238,6 @@
     <string name="restore_report_restored_simple">रीस्टोर किए गए आइटम: %1$d मंगा</string>
     <string name="just_now">अभी</string>
     <string name="yesterday">कल</string>
-    <string name="long_ago">बहुत पहले</string>
     <string name="group">समूह</string>
     <string name="today">आज</string>
     <string name="tap_to_try_again">फिर से कोशिश करने के लिए टैप करें</string>
@@ -882,7 +880,6 @@
     <string name="total_read_time">कुल पढ़ने का समय</string>
     <string name="reading_rate">पढ़ने की गति</string>
     <string name="other_manga">अन्य मंगा</string>
-    <string name="less_than_minute">एक मिनट से कम</string>
     <string name="statistics">आंकड़े</string>
     <string name="clear_stats">आंकड़े साफ़ करें</string>
     <string name="stats_cleared">आंकड़े साफ़ हो गए</string>

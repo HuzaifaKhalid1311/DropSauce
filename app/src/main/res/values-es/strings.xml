@@ -137,7 +137,6 @@
     <string name="text_feed_holder">Aquí aparecerán los capítulos nuevos de lo que estás leyendo</string>
     <string name="search_results">Resultados de búsqueda</string>
     <string name="new_version_s">Nueva versión: %s</string>
-    <string name="size_s">Tamaño: %s</string>
     <string name="clear_updates_feed">Borrar novedades</string>
     <string name="updates_feed_cleared">Borrado</string>
     <string name="rotate_screen">Girar pantalla</string>
@@ -239,7 +238,6 @@
     <string name="restore_report_restored_simple">Elementos restaurados: %1$d mangas</string>
     <string name="just_now">Ahora mismo</string>
     <string name="yesterday">Ayer</string>
-    <string name="long_ago">Hace mucho</string>
     <string name="group">Grupo</string>
     <string name="today">Hoy</string>
     <string name="tap_to_try_again">Toca para reintentar</string>
@@ -882,7 +880,6 @@
     <string name="total_read_time">Tiempo total de lectura</string>
     <string name="reading_rate">Ritmo de lectura</string>
     <string name="other_manga">Otros mangas</string>
-    <string name="less_than_minute">Menos de un minuto</string>
     <string name="statistics">Estadísticas</string>
     <string name="clear_stats">Borrar estadísticas</string>
     <string name="stats_cleared">Estadísticas borradas</string>
