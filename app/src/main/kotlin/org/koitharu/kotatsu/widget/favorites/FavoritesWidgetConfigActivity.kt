@@ -36,7 +36,6 @@ import org.koitharu.kotatsu.widget.common.widgetEntryPoint
 class FavoritesWidgetConfigActivity : AppCompatActivity() {
 
 	private var widgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID
-	private var isReconfigure: Boolean = false
 	private val selectedIds = ArrayList<Long>(FavoritesWidgetPrefs.MAX_PINS)
 	private lateinit var adapter: PickerAdapter
 
@@ -47,7 +46,6 @@ class FavoritesWidgetConfigActivity : AppCompatActivity() {
 			AppWidgetManager.EXTRA_APPWIDGET_ID,
 			AppWidgetManager.INVALID_APPWIDGET_ID,
 		)
-		isReconfigure = intent.getBooleanExtra(EXTRA_RECONFIGURE, false)
 
 		// Cancel by default — system removes the widget if user backs out of the initial
 		// configuration. Reconfigure flow ignores RESULT_CANCELED (the widget already exists).
@@ -79,7 +77,6 @@ class FavoritesWidgetConfigActivity : AppCompatActivity() {
 		val imageLoader = entry.imageLoader
 		adapter = PickerAdapter(
 			selected = selectedIds,
-			limit = FavoritesWidgetPrefs.MAX_PINS,
 			imageLoader = imageLoader,
 			onClick = { manga ->
 				toggleSelection(manga)
@@ -161,7 +158,6 @@ class FavoritesWidgetConfigActivity : AppCompatActivity() {
 
 	private class PickerAdapter(
 		private val selected: MutableList<Long>,
-		private val limit: Int,
 		private val imageLoader: ImageLoader,
 		private val onClick: (Manga) -> Unit,
 	) : RecyclerView.Adapter<PickerAdapter.VH>() {
@@ -258,9 +254,5 @@ class FavoritesWidgetConfigActivity : AppCompatActivity() {
 		companion object {
 			private const val PAYLOAD_SELECTION = "selection"
 		}
-	}
-
-	companion object {
-		const val EXTRA_RECONFIGURE = "is_reconfigure"
 	}
 }

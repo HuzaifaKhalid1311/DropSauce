@@ -56,7 +56,7 @@ class KotatsuMigrationService : CoroutineIntentService() {
 		powerManager.withPartialWakeLock(TAG) {
 			legacy.forEachIndexed { index, item ->
 				updateForeground(this, done = index, total = legacy.size)
-				manager.onProgress(done = index, total = legacy.size, migrated = migrated)
+				manager.onProgress(done = index, total = legacy.size)
 				val outcome = runCatchingCancellable { useCase.migrate(item) }
 					.getOrElse { Outcome.Failed(it.message) }
 				when (outcome) {

@@ -88,7 +88,7 @@ class RemoteListFragment : MangaListFragment(), FilterCoordinator.Owner {
         return super.onCreateActionMode(controller, menuInflater, menu)
     }
 
-    override fun onFilterClick(view: View?) {
+    fun onFilterClick(view: View?) {
         router.showFilterSheet()
     }
 
@@ -142,7 +142,6 @@ class RemoteListFragment : MangaListFragment(), FilterCoordinator.Owner {
         tip.setTitle(R.string.extension_update_available)
         tip.setText(R.string.extension_update_available_summary)
         tip.setPrimaryButtonText(R.string.update)
-        tip.setClosable(false)
         tip.onButtonClickListener = object : TipView.OnButtonClickListener {
             override fun onPrimaryButtonClick(tipView: TipView) = installExtensionUpdate(packageName)
 

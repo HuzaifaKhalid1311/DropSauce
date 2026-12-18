@@ -40,7 +40,6 @@ import okhttp3.Request
 import org.koitharu.kotatsu.BuildConfig
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.MangaSource
-import org.koitharu.kotatsu.core.model.titleResId
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.network.BaseHttpClient
@@ -67,7 +66,6 @@ import org.koitharu.kotatsu.list.ui.adapter.ListHeaderClickListener
 import org.koitharu.kotatsu.list.ui.model.ListHeader
 import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
 import org.koitharu.kotatsu.extensions.runtime.getExternalExtensionLanguageLabel
-import org.koitharu.kotatsu.parsers.model.ContentType
 import java.io.File
 import java.io.IOException
 import java.util.Locale
@@ -278,14 +276,13 @@ class SourcesCatalogActivity : BaseActivity<ActivitySourcesCatalogBinding>(),
 		}
 		combine(
 			viewModel.appliedFilter,
-			viewModel.contentTypes,
 			viewModel.locales,
 			viewModel.contentFilter,
 			viewModel.currentPageId,
-		) { filter, contentTypes, locales, contentFilter, pageId ->
-			CatalogUiState(filter, contentTypes, locales, contentFilter, pageId)
+		) { filter, locales, contentFilter, pageId ->
+			CatalogUiState(filter, locales, contentFilter, pageId)
 		}.observe(this) {
-			updateFilers(it.filter, it.contentTypes, it.locales, it.contentFilter, it.pageId)
+			updateFilers(it.filter, it.locales, it.contentFilter, it.pageId)
 		}
 		addMenuProvider(SourcesCatalogMenuProvider(this, viewModel, this))
 		if (!settings.isShizukuInstallerEnabled && !settings.isPrivateInstallEnabled) {
@@ -343,7 +340,6 @@ class SourcesCatalogActivity : BaseActivity<ActivitySourcesCatalogBinding>(),
 
 	override fun onChipClick(chip: Chip, data: Any?) {
 		when (data) {
-			is ContentType -> viewModel.setContentType(data, !chip.isChecked)
 			FilterChip.CONTENT -> viewModel.cycleContentFilter()
 			FilterChip.TYPE -> viewModel.cycleContentKind()
 			FilterChip.LOCALE -> showLocalesMenu(chip)
@@ -402,12 +398,11 @@ class SourcesCatalogActivity : BaseActivity<ActivitySourcesCatalogBinding>(),
 
 	private fun updateFilers(
 		appliedFilter: SourcesCatalogFilter,
-		contentTypes: List<ContentType>,
 		locales: Set<String?>,
 		contentFilter: ContentWarning,
 		pageId: String,
 	) {
-		val chips = ArrayList<ChipModel>(contentTypes.size + 3)
+		val chips = ArrayList<ChipModel>(3)
 		if (locales.size > 1) {
 			chips += ChipModel(
 				title = appliedFilter.locale?.let(::getExternalExtensionLanguageLabel)
@@ -433,13 +428,6 @@ class SourcesCatalogActivity : BaseActivity<ActivitySourcesCatalogBinding>(),
 				isChecked = kind != null,
 				isCheckedIconVisible = false,
 				data = FilterChip.TYPE,
-			)
-		}
-		contentTypes.mapTo(chips) { type ->
-			ChipModel(
-				title = getString(type.titleResId),
-				isChecked = type in appliedFilter.types,
-				data = type,
 			)
 		}
 		viewBinding.chipsFilter.setChips(chips)
@@ -469,7 +457,6 @@ class SourcesCatalogActivity : BaseActivity<ActivitySourcesCatalogBinding>(),
 
 	private data class CatalogUiState(
 		val filter: SourcesCatalogFilter,
-		val contentTypes: List<ContentType>,
 		val locales: Set<String?>,
 		val contentFilter: ContentWarning,
 		val pageId: String,

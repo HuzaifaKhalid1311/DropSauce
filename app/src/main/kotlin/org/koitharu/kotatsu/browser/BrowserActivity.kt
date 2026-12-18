@@ -26,14 +26,10 @@ class BrowserActivity : BaseBrowserActivity() {
 
 	private var successCookieUrl: String? = null
 	private var successCookieName: String? = null
-	private var initialCookieValue: String? = null
 
 	override fun onCreate2(savedInstanceState: Bundle?, source: MangaSource, repository: MangaRepository?) {
 		successCookieUrl = intent?.getStringExtra(AppRouter.KEY_SUCCESS_COOKIE_URL)
 		successCookieName = intent?.getStringExtra(AppRouter.KEY_SUCCESS_COOKIE_NAME)
-		if (successCookieUrl != null && successCookieName != null) {
-			initialCookieValue = getCookieValue(successCookieUrl!!, successCookieName!!)
-		}
 
 		setDisplayHomeAsUp(isEnabled = true, showUpAsClose = true)
 		viewBinding.webView.webViewClient = BrowserClient(this, adBlock)

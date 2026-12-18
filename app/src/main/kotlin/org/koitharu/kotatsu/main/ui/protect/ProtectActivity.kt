@@ -106,6 +106,4 @@ class ProtectActivity :
 		biometricPrompt.launch(request)
 		return true
 	}
-
-	companion object
 }

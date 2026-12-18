@@ -7,7 +7,6 @@ import org.koitharu.kotatsu.databinding.ItemQuickFilterBinding
 import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.list.ui.compose.showCategoryFilterPopup
 import org.koitharu.kotatsu.list.ui.model.CategoryFilter
-import org.koitharu.kotatsu.list.ui.model.ExtensionFilter
 import org.koitharu.kotatsu.list.ui.model.ListModel
 import org.koitharu.kotatsu.list.ui.model.QuickFilter
 
@@ -20,7 +19,6 @@ fun quickFilterAD(
 	binding.chipsTags.onChipClickListener = ChipsView.OnChipClickListener { chip, data ->
 		when (data) {
 			is ListFilterOption -> listener.onFilterOptionClick(data)
-			is ExtensionFilter -> ExtensionFilterPopup.show(chip, data, listener)
 			is CategoryFilter -> showCategoryFilterPopup(
 				anchorView = chip,
 				anchorBounds = Rect(),

@@ -28,7 +28,7 @@ class ExternalBackupStorage @Inject constructor(
 			val name = df.name ?: return@mapNotNull null
 			if (!df.isFile || !df.canRead()) return@mapNotNull null
 			val date = BackupUtils.parseBackupDateTime(name) ?: return@mapNotNull null
-			BackupFile(uri = df.uri, name = name, dateTime = date)
+			BackupFile(uri = df.uri, dateTime = date)
 		}.sortedDescending()
 	}
 

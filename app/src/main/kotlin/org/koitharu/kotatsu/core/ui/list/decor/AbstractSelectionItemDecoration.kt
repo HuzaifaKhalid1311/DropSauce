@@ -29,7 +29,6 @@ abstract class AbstractSelectionItemDecoration : RecyclerView.ItemDecoration() {
 	private val fades = MutableLongLongMap()
 	private val fadeInterpolator = LinearOutSlowInInterpolator()
 
-	protected var hasBackground: Boolean = true
 	protected var hasForeground: Boolean = false
 	protected var isIncludeDecorAndMargins: Boolean = true
 
@@ -92,23 +91,15 @@ abstract class AbstractSelectionItemDecoration : RecyclerView.ItemDecoration() {
 		return if (isSelected) progress else 1f - progress
 	}
 
-	override fun onDraw(canvas: Canvas, parent: RecyclerView, state: RecyclerView.State) {
-		if (hasBackground) {
-			doDraw(canvas, parent, state, false)
-		} else {
-			super.onDraw(canvas, parent, state)
-		}
-	}
-
 	override fun onDrawOver(canvas: Canvas, parent: RecyclerView, state: RecyclerView.State) {
 		if (hasForeground) {
-			doDraw(canvas, parent, state, true)
+			doDraw(canvas, parent, state)
 		} else {
 			super.onDrawOver(canvas, parent, state)
 		}
 	}
 
-	private fun doDraw(canvas: Canvas, parent: RecyclerView, state: RecyclerView.State, isOver: Boolean) {
+	private fun doDraw(canvas: Canvas, parent: RecyclerView, state: RecyclerView.State) {
 		val checkpoint = canvas.save()
 		if (parent.clipToPadding) {
 			canvas.clipRect(
@@ -144,11 +135,7 @@ abstract class AbstractSelectionItemDecoration : RecyclerView.ItemDecoration() {
 				} else {
 					-1
 				}
-				if (isOver) {
-					onDrawForeground(canvas, parent, child, boundsF, state)
-				} else {
-					onDrawBackground(canvas, parent, child, boundsF, state)
-				}
+				onDrawForeground(canvas, parent, child, boundsF, state)
 				if (layer != -1) {
 					canvas.restoreToCount(layer)
 				}
@@ -186,14 +173,6 @@ abstract class AbstractSelectionItemDecoration : RecyclerView.ItemDecoration() {
 	}
 
 	abstract fun getItemId(parent: RecyclerView, child: View): Long
-
-	protected open fun onDrawBackground(
-		canvas: Canvas,
-		parent: RecyclerView,
-		child: View,
-		bounds: RectF,
-		state: RecyclerView.State,
-	) = Unit
 
 	protected open fun onDrawForeground(
 		canvas: Canvas,

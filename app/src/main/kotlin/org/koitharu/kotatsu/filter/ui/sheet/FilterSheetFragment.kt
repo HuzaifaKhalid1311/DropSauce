@@ -415,9 +415,4 @@ class FilterSheetFragment : BaseAdaptiveSheet<SheetFilterBinding>(), AdaptiveShe
 			modifier = Modifier.padding(horizontal = SheetContentPadding),
 		)
 	}
-
-	private companion object {
-		// Slide offset (0 = half, 1 = full screen) at which the drag handle starts collapsing. Kept above
-		// the half-expanded resting offset so the handle stays full at the centre position.
-	}
 }

@@ -79,7 +79,6 @@ class MihonBackupManager @Inject constructor(
 
   data class RestoreReport(
     val restoredMangaCount: Int,
-    val restoredTrackingCount: Int,
     val missingSources: List<String>,
     val missingTrackers: List<Int>,
   )
@@ -91,11 +90,9 @@ class MihonBackupManager @Inject constructor(
     val missingSources = missingSources.toMutableSet()
     val missingTrackers = missingTrackers.toMutableSet()
     var restoredMangaCount = 0
-    var restoredTrackingCount = 0
 
     fun toReport() = RestoreReport(
       restoredMangaCount = restoredMangaCount,
-      restoredTrackingCount = restoredTrackingCount,
       missingSources = missingSources.sorted(),
       missingTrackers = missingTrackers.sorted(),
     )
@@ -500,7 +497,6 @@ class MihonBackupManager @Inject constructor(
         pending.forEach { item ->
             item.scrobblings.forEach {
                 db.getScrobblingDao().upsert(it)
-                diagnostics.restoredTrackingCount += 1
             }
         }
 

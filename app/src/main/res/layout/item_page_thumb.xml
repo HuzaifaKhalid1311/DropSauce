@@ -31,7 +31,7 @@
 		android:textAlignment="center"
 		android:textColor="?attr/colorOnTertiary"
 		android:textSize="14sp"
-		tools:background="@drawable/bg_badge_default"
+		tools:background="@drawable/bg_badge_empty"
 		tools:text="2" />
 
 </com.google.android.material.card.MaterialCardView>

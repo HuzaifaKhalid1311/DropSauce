@@ -232,7 +232,7 @@ abstract class MangaListFragment :
 	protected open fun onCreateAdapter(): MangaListAdapter {
 		return MangaListAdapter(
 			listener = this,
-			sizeResolver = DynamicItemSizeResolver(resources, viewLifecycleOwner, settings, adjustWidth = false),
+			sizeResolver = DynamicItemSizeResolver(resources, viewLifecycleOwner, settings),
 		)
 	}
 
@@ -253,8 +253,6 @@ abstract class MangaListFragment :
 			filter.setFilterOption(option, false)
 		}
 	}
-
-	override fun onFilterClick(view: View?) = Unit
 
 	override fun onEmptyActionClick() = Unit
 

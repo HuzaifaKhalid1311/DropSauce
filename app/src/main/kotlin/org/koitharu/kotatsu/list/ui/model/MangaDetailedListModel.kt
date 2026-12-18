@@ -10,7 +10,6 @@ import org.koitharu.kotatsu.parsers.model.Manga
 data class MangaDetailedListModel(
 	override val manga: Manga,
 	override val override: MangaOverride?,
-	val subtitle: String?,
 	override val counter: Int,
 	val progress: ReadingProgress?,
 	val isFavorite: Boolean,

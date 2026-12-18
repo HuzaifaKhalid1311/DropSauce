@@ -180,7 +180,7 @@ class AppRouter private constructor(
     fun openDetails(link: Uri) {
         val context = contextOrNull() ?: return
         startActivity(
-            Intent(context, detailsActivityClassInstance())
+            Intent(context, DetailsExpressiveActivity::class.java)
                 .setData(link),
         )
     }
@@ -536,7 +536,7 @@ class AppRouter private constructor(
         ShareHelper(context).shareMangaLink(manga)
     }
 
-    fun showErrorDialog(error: Throwable, url: String? = null) {
+    fun showErrorDialog(error: Throwable) {
         val context = contextOrNull() ?: return
         context.copyToClipboard(context.getString(R.string.error), error.stackTraceToString())
     }
@@ -735,10 +735,6 @@ class AppRouter private constructor(
         )
     }
 
-	// Both details UI modes are rendered by the same Compose activity; the chosen style is read
-	// from settings at render time.
-	private fun detailsActivityClassInstance() = DetailsExpressiveActivity::class.java
-
     companion object {
 
         fun from(view: View): AppRouter? = runCatching {
@@ -747,13 +743,11 @@ class AppRouter private constructor(
             (view.context.findActivity() as? FragmentActivity)?.let(::AppRouter)
         }
 
-		private fun detailsActivityClass(context: Context) = DetailsExpressiveActivity::class.java
-
-        fun detailsIntent(context: Context, manga: Manga) = Intent(context, detailsActivityClass(context))
+        fun detailsIntent(context: Context, manga: Manga) = Intent(context, DetailsExpressiveActivity::class.java)
             .putExtra(KEY_MANGA, ParcelableManga(manga))
             .setData(shortMangaUrl(manga.id))
 
-        fun detailsIntent(context: Context, mangaId: Long) = Intent(context, detailsActivityClass(context))
+        fun detailsIntent(context: Context, mangaId: Long) = Intent(context, DetailsExpressiveActivity::class.java)
             .putExtra(KEY_ID, mangaId)
             .setData(shortMangaUrl(mangaId))
 

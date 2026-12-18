@@ -10,7 +10,6 @@ data class HistoryInfo(
 	val history: MangaHistory?,
 	val isIncognitoMode: Boolean,
 	val isChapterMissing: Boolean,
-	val canDownload: Boolean,
 	val estimatedTime: ReadingTime?,
 ) {
 	val isValid: Boolean
@@ -50,7 +49,6 @@ fun HistoryInfo(
 		history = history,
 		isIncognitoMode = isIncognitoMode,
 		isChapterMissing = history != null && manga?.isLoaded == true && manga.allChapters.none { it.id == history.chapterId },
-		canDownload = manga?.isLocal == false,
 		estimatedTime = estimatedTime,
 	)
 }

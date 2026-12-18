@@ -25,7 +25,6 @@ import org.koitharu.kotatsu.lnreader.model.LnMangaSource
 import org.koitharu.kotatsu.local.data.LocalMangaRepository
 import org.koitharu.kotatsu.mihon.MihonExtensionLoader
 import org.koitharu.kotatsu.mihon.MihonExtensionManager
-import org.koitharu.kotatsu.mihon.MihonMangaRepository
 import org.koitharu.kotatsu.mihon.model.MihonMangaSource
 import org.koitharu.kotatsu.parsers.model.MangaSource as ParsedMangaSource
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
@@ -65,14 +64,9 @@ class FaviconFetcher(
 		}
 
 		return when (val repo = mangaRepositoryFactoryProvider.get().create(mangaSource)) {
-			is MihonMangaRepository -> fetchMihonIcon(repo)
 			is LocalMangaRepository -> imageLoader.fetch(R.drawable.ic_storage, options)
 			else -> imageLoader.fetch(R.drawable.ic_manga_source, options)
 		}
-	}
-
-	private suspend fun fetchMihonIcon(repository: MihonMangaRepository): FetchResult {
-		return fetchMihonIcon(repository.source)
 	}
 
 	private suspend fun fetchMihonIcon(source: MihonMangaSource): FetchResult = fetchPackageIcon(source.pkgName)

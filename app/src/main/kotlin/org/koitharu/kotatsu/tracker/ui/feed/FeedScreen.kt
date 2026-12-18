@@ -143,10 +143,8 @@ import org.koitharu.kotatsu.list.ui.compose.ExpressiveQuickFilterRow
 import org.koitharu.kotatsu.list.ui.compose.rememberFilterChipHeightPx
 import org.koitharu.kotatsu.list.ui.model.CategoryFilter
 import org.koitharu.kotatsu.list.ui.model.EmptyState
-import org.koitharu.kotatsu.list.ui.model.ErrorFooter
 import org.koitharu.kotatsu.list.ui.model.ErrorState
 import org.koitharu.kotatsu.list.ui.model.ListModel
-import org.koitharu.kotatsu.list.ui.model.LoadingFooter
 import org.koitharu.kotatsu.list.ui.model.LoadingState
 import org.koitharu.kotatsu.list.ui.model.QuickFilter
 import org.koitharu.kotatsu.list.ui.model.TipModel
@@ -446,25 +444,6 @@ fun FeedScreen(
 								.defaultMinSize(minHeight = stateMinHeight)
 								.padding(start = startPad, end = endPad),
 						)
-
-						is LoadingFooter -> Box(
-							modifier = Modifier
-								.fillMaxWidth()
-								.padding(vertical = 16.dp),
-							contentAlignment = Alignment.Center,
-						) {
-							LoadingIndicator()
-						}
-
-						is ErrorFooter -> Text(
-							text = model.exception.getDisplayMessage(context.resources),
-							style = MaterialTheme.typography.bodyMedium,
-							color = MaterialTheme.colorScheme.error,
-							textAlign = TextAlign.Center,
-							modifier = Modifier
-								.fillMaxWidth()
-								.padding(horizontal = 24.dp, vertical = 12.dp),
-						)
 					}
 				}
 			}
@@ -495,8 +474,6 @@ private fun feedItemKey(model: ListModel, index: Int): Any = when (model) {
 	is LoadingState -> "state_loading"
 	is EmptyState -> "state_empty"
 	is ErrorState -> "state_error"
-	is LoadingFooter -> "footer_loading"
-	is ErrorFooter -> "footer_error"
 	else -> "other:$index"
 }
 
@@ -507,7 +484,6 @@ private fun feedContentType(model: ListModel): String = when (model) {
 	is FeedSection -> "section"
 	is FeedItem -> "feed_item"
 	is LoadingState, is EmptyState, is ErrorState -> "state"
-	is LoadingFooter, is ErrorFooter -> "footer"
 	else -> "other"
 }
 

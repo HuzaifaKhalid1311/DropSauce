@@ -3,7 +3,6 @@ package org.koitharu.kotatsu.local.data
 import androidx.annotation.WorkerThread
 import okio.FileSystem
 import okio.Path
-import okio.Path.Companion.toOkioPath
 import okio.buffer
 import org.jetbrains.annotations.Blocking
 import org.json.JSONArray
@@ -29,7 +28,6 @@ import org.koitharu.kotatsu.parsers.util.json.mapJSONToSet
 import org.koitharu.kotatsu.parsers.util.json.toStringSet
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import org.koitharu.kotatsu.parsers.util.toTitleCase
-import java.io.File
 
 class MangaIndex(source: String?) {
 
@@ -217,9 +215,5 @@ class MangaIndex(source: String?) {
 		}.onFailure { e ->
 			e.printStackTraceDebug()
 		}.getOrNull()
-
-		@Blocking
-		@WorkerThread
-		fun read(file: File): MangaIndex? = read(FileSystem.SYSTEM, file.toOkioPath())
 	}
 }

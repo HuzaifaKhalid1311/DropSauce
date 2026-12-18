@@ -62,8 +62,6 @@ class ChaptersPagesSheet : BaseAdaptiveSheet<SheetChaptersPagesBinding>(),
 
 	private val viewModel by ChaptersPagesViewModel.ActivityVMLazy(this)
 
-	private var keepTabsVisible = false
-
 	override fun getTheme(): Int {
 		return if (context?.resources?.getBoolean(R.bool.is_tablet) == true) {
 			super.getTheme()
@@ -98,8 +96,7 @@ class ChaptersPagesSheet : BaseAdaptiveSheet<SheetChaptersPagesBinding>(),
 		TabLayoutMediator(binding.tabs, binding.pager, adapter).attach()
 		binding.tabs.addOnTabSelectedListener(this)
 		binding.pager.setCurrentItem(defaultTab, false)
-		keepTabsVisible = false
-		binding.tabs.isVisible = adapter.itemCount > 1 || keepTabsVisible
+		binding.tabs.isVisible = adapter.itemCount > 1
 
 		val menuProvider = ChapterPagesMenuProvider(this, binding.pager, settings, viewModel, binding.layoutToolbarContent)
 		onBackPressedDispatcher.addCallback(viewLifecycleOwner, menuProvider)
@@ -268,7 +265,7 @@ class ChaptersPagesSheet : BaseAdaptiveSheet<SheetChaptersPagesBinding>(),
 		viewBinding?.run {
 			pager.isUserInputEnabled = !isLocked
 			tabs.visibility = when {
-				(pager.adapter?.itemCount ?: 0) <= 1 && !keepTabsVisible -> View.GONE
+				(pager.adapter?.itemCount ?: 0) <= 1 -> View.GONE
 				isLocked -> View.INVISIBLE
 				else -> View.VISIBLE
 			}

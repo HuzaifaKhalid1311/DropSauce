@@ -246,7 +246,6 @@ class FavoritesWidget : AppWidgetProvider() {
 	private fun configIntent(context: Context, widgetId: Int): PendingIntent {
 		val intent = Intent(context, FavoritesWidgetConfigActivity::class.java)
 			.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
-			.putExtra(FavoritesWidgetConfigActivity.EXTRA_RECONFIGURE, true)
 			.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
 		return PendingIntent.getActivity(
 			context,

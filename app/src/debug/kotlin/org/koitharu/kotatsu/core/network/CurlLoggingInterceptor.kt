@@ -12,9 +12,7 @@ import okio.Timeout
 import okio.buffer
 import org.koitharu.kotatsu.core.network.CommonHeaders.ACCEPT_ENCODING
 
-class CurlLoggingInterceptor(
-	private val curlOptions: String? = null
-) : Interceptor {
+class CurlLoggingInterceptor : Interceptor {
 
 	private val escapeRegex = Regex("([\\[\\]\"])")
 
@@ -27,9 +25,6 @@ class CurlLoggingInterceptor(
 
 		val curlCmd = StringBuilder()
 		curlCmd.append("curl")
-		if (curlOptions != null) {
-			curlCmd.append(' ').append(curlOptions)
-		}
 		curlCmd.append(" -X ").append(request.method)
 
 		for ((name, value) in request.headers) {

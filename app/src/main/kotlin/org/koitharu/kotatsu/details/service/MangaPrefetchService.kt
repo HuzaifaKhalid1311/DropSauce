@@ -38,11 +38,6 @@ class MangaPrefetchService : CoroutineIntentService() {
 
 	override suspend fun IntentJobContext.processIntent(intent: Intent) {
 		when (intent.action) {
-			ACTION_PREFETCH_DETAILS -> prefetchDetails(
-				manga = intent.getParcelableExtraCompat<ParcelableManga>(EXTRA_MANGA)?.manga
-					?: return,
-			)
-
 			ACTION_PREFETCH_PAGES -> prefetchPages(
 				manga = intent.getParcelableExtraCompat<ParcelableManga>(EXTRA_MANGA)?.manga
 					?: return,
@@ -55,11 +50,6 @@ class MangaPrefetchService : CoroutineIntentService() {
 	}
 
 	override fun IntentJobContext.onError(error: Throwable) = Unit
-
-	private suspend fun prefetchDetails(manga: Manga) {
-		val source = mangaRepositoryFactory.create(manga.source)
-		runCatchingCancellable { source.getDetails(manga) }
-	}
 
 	private suspend fun prefetchPages(manga: Manga, chapter: MangaChapter) {
 		val source = mangaRepositoryFactory.create(chapter.source)
@@ -88,7 +78,6 @@ class MangaPrefetchService : CoroutineIntentService() {
 
 		private const val EXTRA_MANGA = "manga"
 		private const val EXTRA_CHAPTER = "chapter"
-		private const val ACTION_PREFETCH_DETAILS = "details"
 		private const val ACTION_PREFETCH_PAGES = "pages"
 		private const val ACTION_PREFETCH_LAST = "last"
 

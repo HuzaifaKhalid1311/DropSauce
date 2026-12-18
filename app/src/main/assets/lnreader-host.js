@@ -328,10 +328,6 @@
     delete plugins[pluginId];
   };
 
-  host.isInstalled = function (pluginId) {
-    return !!plugins[pluginId];
-  };
-
   /* -------------------------------------------------------------- call bridge */
 
   host.call = function (id, pluginId, fn, argsJson) {

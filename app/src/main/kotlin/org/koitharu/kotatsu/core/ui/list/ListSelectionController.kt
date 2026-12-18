@@ -40,8 +40,6 @@ class ListSelectionController(
 	private var actionMode: ActionMode? = null
 	private var focusedItemId: LongSet? = null
 
-	var useActionMode: Boolean = true
-
 	val count: Int
 		get() = if (focusedItemId != null) 1 else decoration.checkedItemsCount
 
@@ -112,12 +110,8 @@ class ListSelectionController(
 
 	/** [view] null (Compose items) skips the press animation, haptics and the context menu fallback. */
 	fun onItemLongClick(view: View?, id: Long): Boolean {
-		val isFirstSelection = useActionMode && actionMode == null
-		val handled = if (useActionMode) {
-			startSelection(id)
-		} else {
-			view != null && onItemContextClick(view, id)
-		}
+		val isFirstSelection = actionMode == null
+		val handled = startSelection(id)
 		if (handled) {
 			view?.playSelectionPressAnimation(if (isFirstSelection) SelectionPress.ENTER else SelectionPress.SELECT)
 			view?.hapticFeedback(HapticEffect.LONG_PRESS)

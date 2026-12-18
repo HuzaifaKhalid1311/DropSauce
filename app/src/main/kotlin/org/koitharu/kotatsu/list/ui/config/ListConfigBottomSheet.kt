@@ -112,7 +112,6 @@ class ListConfigBottomSheet : BaseAdaptiveSheet<SheetListModeBinding>() {
 					modifier = Modifier.padding(top = 12.dp),
 					icon = R.drawable.ic_list_group,
 					shape = RoundedCornerShape(24.dp),
-					enabled = viewModel.isGroupingAvailable,
 				)
 			}
 

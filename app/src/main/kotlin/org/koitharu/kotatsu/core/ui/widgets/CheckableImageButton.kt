@@ -18,9 +18,6 @@ class CheckableImageButton @JvmOverloads constructor(
 ) : AppCompatImageButton(context, attrs, defStyleAttr), Checkable {
 
 	private var isCheckedInternal = false
-	private var isBroadcasting = false
-
-	var onCheckedChangeListener: OnCheckedChangeListener? = null
 
 	override fun isChecked() = isCheckedInternal
 
@@ -32,11 +29,6 @@ class CheckableImageButton @JvmOverloads constructor(
 		if (checked != isCheckedInternal) {
 			isCheckedInternal = checked
 			refreshDrawableState()
-			if (!isBroadcasting) {
-				isBroadcasting = true
-				onCheckedChangeListener?.onCheckedChanged(this, checked)
-				isBroadcasting = false
-			}
 		}
 	}
 
@@ -60,11 +52,6 @@ class CheckableImageButton @JvmOverloads constructor(
 		} else {
 			super.onRestoreInstanceState(state)
 		}
-	}
-
-	fun interface OnCheckedChangeListener {
-
-		fun onCheckedChanged(view: CheckableImageButton, isChecked: Boolean)
 	}
 
 	private class SavedState : AbsSavedState {

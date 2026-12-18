@@ -3,7 +3,6 @@ package org.koitharu.kotatsu.settings.sources.auth
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.view.MenuItem
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContract
 import dagger.hilt.android.AndroidEntryPoint
@@ -29,17 +28,6 @@ class SourceAuthActivity : BaseBrowserActivity() {
 			Toast.LENGTH_SHORT,
 		).show()
 		finishAfterTransition()
-	}
-
-	override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
-		android.R.id.home -> {
-			viewBinding.webView.stopLoading()
-			setResult(RESULT_CANCELED)
-			finishAfterTransition()
-			true
-		}
-
-		else -> super.onOptionsItemSelected(item)
 	}
 
 	class Contract : ActivityResultContract<MangaSource, Boolean>() {

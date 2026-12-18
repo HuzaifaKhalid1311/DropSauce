@@ -20,7 +20,6 @@ class DynamicItemSizeResolver(
 	resources: Resources,
 	private val lifecycleOwner: LifecycleOwner,
 	private val settings: AppSettings,
-	private val adjustWidth: Boolean,
 ) : ItemSizeResolver, DefaultLifecycleObserver, SharedPreferences.OnSharedPreferenceChangeListener {
 
 	private val gridWidth = resources.getDimension(R.dimen.preferred_grid_width)
@@ -33,9 +32,7 @@ class DynamicItemSizeResolver(
 		get() = settings.gridSize / 100f
 
 	override val cellWidth: Int
-		// Fixed-width rows (search) stay within the old 150% ceiling: the grid's single-column sizes
-		// would make a horizontal row show barely one card.
-		get() = (gridWidth * if (adjustWidth) scaleFactor.coerceAtMost(MAX_ROW_SCALE) else scaleFactor).roundToInt()
+		get() = (gridWidth * scaleFactor).roundToInt()
 
 	override fun attachToView(
 		view: View,
@@ -118,13 +115,6 @@ class DynamicItemSizeResolver(
 
 		fun update(view: View, newWidth: Int) {
 			textView?.adjustTextAppearance(newWidth)
-			if (adjustWidth) {
-				val lp = view.layoutParams
-				if (lp != null && lp.width != newWidth) {
-					lp.width = newWidth
-					view.layoutParams = lp
-				}
-			}
 			progressView?.adjustSize(newWidth)
 			iconsView?.setSmall(newWidth < widthThreshold)
 		}
@@ -146,10 +136,5 @@ class DynamicItemSizeResolver(
 				requestLayout()
 			}
 		}
-	}
-
-	private companion object {
-
-		const val MAX_ROW_SCALE = 1.5f
 	}
 }

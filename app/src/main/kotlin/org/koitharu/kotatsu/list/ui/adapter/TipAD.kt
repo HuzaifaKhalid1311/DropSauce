@@ -22,7 +22,6 @@ fun tipAD(
 			setIcon(item.icon)
 			setPrimaryButtonText(item.primaryButtonText)
 			setSecondaryButtonText(item.secondaryButtonText)
-			setClosable(false)
 		}
 	}
 }

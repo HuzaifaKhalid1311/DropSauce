@@ -7,7 +7,6 @@ import androidx.annotation.StringRes
 import androidx.collection.MutableScatterMap
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
-import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
@@ -60,7 +59,7 @@ class ExceptionResolver private constructor(
     }
 
     fun showErrorDetails(e: Throwable, url: String? = null) {
-        host.router.showErrorDialog(e, url)
+        host.router.showErrorDialog(e)
     }
 
     suspend fun resolve(e: Throwable): Boolean = host.lifecycleScope.async {
@@ -188,8 +187,6 @@ class ExceptionResolver private constructor(
 
         val router: AppRouter
 
-        val fragmentManager: FragmentManager
-
         inline fun withContext(block: Context.() -> Unit) {
             context?.apply(block)
         }
@@ -203,9 +200,6 @@ class ExceptionResolver private constructor(
 
             override val router: AppRouter
                 get() = activity.router
-
-            override val fragmentManager: FragmentManager
-                get() = activity.supportFragmentManager
         }
 
         class FragmentHost(val fragment: Fragment) : Host,
@@ -216,9 +210,6 @@ class ExceptionResolver private constructor(
 
             override val router: AppRouter
                 get() = fragment.router
-
-            override val fragmentManager: FragmentManager
-                get() = fragment.childFragmentManager
 
             override val lifecycle: Lifecycle
                 get() = fragment.viewLifecycleOwner.lifecycle

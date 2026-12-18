@@ -3,21 +3,12 @@ package org.koitharu.kotatsu.core.util.ext
 import android.content.Context
 import androidx.core.os.LocaleListCompat
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.parsers.util.Set
 import org.koitharu.kotatsu.parsers.util.toTitleCase
 import java.util.Locale
 
 operator fun LocaleListCompat.iterator(): ListIterator<Locale> = LocaleListCompatIterator(this)
 
 fun LocaleListCompat.toList(): List<Locale> = List(size()) { i -> getOrThrow(i) }
-
-inline fun <T> LocaleListCompat.map(block: (Locale) -> T): List<T> {
-	return List(size()) { i -> block(getOrThrow(i)) }
-}
-
-inline fun <T> LocaleListCompat.mapToSet(block: (Locale) -> T): Set<T> {
-	return Set(size()) { i -> block(getOrThrow(i)) }
-}
 
 fun LocaleListCompat.getOrThrow(index: Int) = get(index) ?: throw NoSuchElementException()
 

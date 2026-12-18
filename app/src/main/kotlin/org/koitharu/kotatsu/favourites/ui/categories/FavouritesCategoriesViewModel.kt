@@ -65,8 +65,6 @@ class FavouritesCategoriesViewModel @Inject constructor(
 		settings.isAllFavouritesVisible = isVisible
 	}
 
-	fun isEmpty(): Boolean = content.value.none { it is CategoryListModel }
-
 	fun saveOrder(snapshot: List<ListModel>) {
 		val prevJob = commitJob
 		commitJob = launchJob {

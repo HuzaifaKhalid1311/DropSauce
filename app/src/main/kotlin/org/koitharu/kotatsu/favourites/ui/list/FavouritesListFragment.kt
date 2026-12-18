@@ -9,14 +9,11 @@ import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import androidx.appcompat.view.ActionMode
-import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -26,8 +23,6 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.viewbinding.ViewBinding
 import coil3.ImageLoader
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.alternatives.ui.AutoFixService
 import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
@@ -53,7 +48,6 @@ import org.koitharu.kotatsu.core.util.ext.toSet
 import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.list.ui.model.ExtensionFilter
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
-import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import javax.inject.Inject
@@ -80,8 +74,6 @@ class FavouritesListFragment :
 	val viewModel by viewModels<FavouritesListViewModel>()
 
 	private var selectionController: ListSelectionController? = null
-	private var lazyGridState: LazyGridState? = null
-	private var composeScope: CoroutineScope? = null
 
 	private val selectedIds = mutableStateOf(emptySet<Long>())
 	private val leftInsetPx = mutableIntStateOf(0)
@@ -121,13 +113,7 @@ class FavouritesListFragment :
 			val sortOrder by viewModel.sortOrder.collectAsState()
 			val gridScale by viewModel.gridScale.collectAsState()
 			val titleTapToRead by viewModel.isTitleTapToReadEnabled.collectAsState()
-			val gridState = rememberLazyGridState().also { lazyGridState = it }
-			val scope = rememberCoroutineScope().also { composeScope = it }
-			DisposableEffect(scope) {
-				onDispose {
-					if (composeScope === scope) composeScope = null
-				}
-			}
+			val gridState = rememberLazyGridState()
 
 			val density = LocalDensity.current
 			val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -193,8 +179,6 @@ class FavouritesListFragment :
 
 	override fun onDestroyView() {
 		selectionController = null
-		lazyGridState = null
-		composeScope = null
 		super.onDestroyView()
 	}
 
@@ -207,22 +191,6 @@ class FavouritesListFragment :
 		return insets.consumeAll(
 			WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
 		)
-	}
-
-	fun scrollToTop(smooth: Boolean) {
-		(activity as? AppBarOwner)?.appBar?.setExpanded(true, smooth)
-		val state = lazyGridState ?: return
-		val scope = composeScope ?: return
-		scope.launch {
-			if (smooth) {
-				if (state.firstVisibleItemIndex > 24) {
-					state.scrollToItem(24)
-				}
-				state.animateScrollToItem(0)
-			} else {
-				state.scrollToItem(0)
-			}
-		}
 	}
 
 	// region FavouritesPageActions

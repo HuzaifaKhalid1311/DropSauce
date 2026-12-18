@@ -5,7 +5,6 @@ import java.util.Date
 
 data class BackupFile(
 	val uri: Uri,
-	val name: String,
 	val dateTime: Date,
 ) : Comparable<BackupFile> {
 

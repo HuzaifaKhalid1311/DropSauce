@@ -6,7 +6,6 @@ import android.os.Bundle
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
-import android.view.View
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.view.ActionMode
 import androidx.fragment.app.viewModels
@@ -66,10 +65,6 @@ class LocalListFragment : MangaListFragment(), FilterCoordinator.Owner {
 
 	override fun onEmptyActionClick() {
 		router.showImportDialog()
-	}
-
-	override fun onFilterClick(view: View?) {
-		router.showFilterSheet()
 	}
 
 	override fun onPrimaryButtonClick(tipView: TipView) {

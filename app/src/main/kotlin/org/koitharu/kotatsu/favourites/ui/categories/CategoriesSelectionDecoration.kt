@@ -30,7 +30,6 @@ class CategoriesSelectionDecoration(context: Context) : AbstractSelectionItemDec
 	init {
 		paint.strokeWidth = context.resources.getDimension(R.dimen.selection_stroke_width)
 		hasForeground = true
-		hasBackground = false
 		isIncludeDecorAndMargins = false
 	}
 

@@ -3,11 +3,7 @@ package org.koitharu.kotatsu.list.ui.adapter
 enum class ListItemType {
 
 	QUICK_FILTER,
-	FILTER_SORT,
 	FILTER_TAG,
-	FILTER_TAG_MULTI,
-	FILTER_STATE,
-	FILTER_LANGUAGE,
 	MIHON_SORT_OPTION,
 	MIHON_SORT_SECTION,
 	HEADER,

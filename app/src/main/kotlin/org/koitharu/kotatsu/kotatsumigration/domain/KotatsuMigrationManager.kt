@@ -30,14 +30,14 @@ class KotatsuMigrationManager @Inject constructor() {
 		get() = _state.value is MigrationState.Running
 
 	fun onStart(total: Int) {
-		_state.value = MigrationState.Running(done = 0, total = total, migrated = 0)
+		_state.value = MigrationState.Running(done = 0, total = total)
 		if (total > 0) {
 			onStarted.call(total)
 		}
 	}
 
-	fun onProgress(done: Int, total: Int, migrated: Int) {
-		_state.value = MigrationState.Running(done = done, total = total, migrated = migrated)
+	fun onProgress(done: Int, total: Int) {
+		_state.value = MigrationState.Running(done = done, total = total)
 	}
 
 	fun onFinish(summary: MigrationSummary) {
@@ -54,7 +54,7 @@ class KotatsuMigrationManager @Inject constructor() {
 
 sealed interface MigrationState {
 	data object Idle : MigrationState
-	data class Running(val done: Int, val total: Int, val migrated: Int) : MigrationState
+	data class Running(val done: Int, val total: Int) : MigrationState
 	data class Finished(val summary: MigrationSummary) : MigrationState
 }
 

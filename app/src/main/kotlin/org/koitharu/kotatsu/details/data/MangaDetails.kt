@@ -1,7 +1,6 @@
 package org.koitharu.kotatsu.details.data
 
 import org.koitharu.kotatsu.core.model.ScanlatorMerge
-import org.koitharu.kotatsu.core.model.getLocale
 import org.koitharu.kotatsu.core.model.isLocal
 import org.koitharu.kotatsu.core.model.sortedChapters
 import org.koitharu.kotatsu.core.model.withMergedBranches
@@ -63,12 +62,6 @@ data class MangaDetails(
     val local: LocalManga?
         get() = localManga ?: if (manga.isLocal) LocalManga(manga) else null
 
-    val coverUrl: String?
-        get() = override?.coverUrl
-            .ifNullOrEmpty { manga.coverUrl }
-            .ifNullOrEmpty { localManga?.manga?.coverUrl }
-            ?.nullIfEmpty()
-
     val backdropUrl: String?
         get() = override?.coverUrl
             .ifNullOrEmpty { manga.largeCoverUrl }
@@ -115,7 +108,7 @@ data class MangaDetails(
         findAppropriateLocale(chapters.keys.singleOrNull())?.let {
             return it
         }
-        return manga.source.getLocale()
+        return null
     }
 
     fun filterChapters(branch: String?) = copy(

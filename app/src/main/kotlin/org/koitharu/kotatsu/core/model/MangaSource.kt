@@ -14,7 +14,6 @@ import org.koitharu.kotatsu.mihon.MihonExtensionManager
 import org.koitharu.kotatsu.mihon.model.MihonMangaSource
 import org.koitharu.kotatsu.parsers.model.ContentType
 import org.koitharu.kotatsu.parsers.model.MangaSource
-import java.util.Locale
 
 data object LocalMangaSource : MangaSource {
 	override val name = "LOCAL"
@@ -101,13 +100,6 @@ val MangaSource.homeUrl: String?
 		else -> null
 	}?.takeIf { it.isHttpUrl() }
 
-val MangaSource.isBroken: Boolean
-	get() = when (unwrap()) {
-		is MissingMangaSource -> true
-		UnknownMangaSource -> true
-		else -> false
-	}
-
 val MangaSource.isLocal: Boolean
 	get() = unwrap() == LocalMangaSource
 
@@ -151,8 +143,6 @@ tailrec fun MangaSource.unwrap(): MangaSource = if (this is MangaSourceInfo) {
 } else {
 	this
 }
-
-fun MangaSource.getLocale(): Locale? = null
 
 fun MangaSource.getSummary(context: Context): String? = when (val source = unwrap()) {
 	// Same info the extension manager shows under each extension: language • version • repo.

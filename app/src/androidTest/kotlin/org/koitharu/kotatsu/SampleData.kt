@@ -26,8 +26,6 @@ object SampleData {
 		.add(KotlinJsonAdapterFactory())
 		.build()
 
-	val manga: Manga = loadAsset("manga/header.json", Manga::class)
-
 	val mangaDetails: Manga = loadAsset("manga/full.json", Manga::class)
 
 	val chapter = checkNotNull(mangaDetails.chapters)[2]

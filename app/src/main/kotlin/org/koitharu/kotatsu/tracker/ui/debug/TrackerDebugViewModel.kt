@@ -38,10 +38,8 @@ class TrackerDebugViewModel @Inject constructor(
 			val manga = it.manga.toManga(emptySet(), null)
 			TrackDebugItem(
 				manga = manga,
-				lastChapterId = it.track.lastChapterId,
 				newChapters = it.track.newChapters,
 				lastCheckTime = it.track.lastCheckTime.toInstantOrNull(),
-				lastChapterDate = it.track.lastChapterDate.toInstantOrNull(),
 				lastResult = it.track.lastResult,
 				lastError = it.track.lastError,
 				skipReasonRes = smartUpdateSkipReason(

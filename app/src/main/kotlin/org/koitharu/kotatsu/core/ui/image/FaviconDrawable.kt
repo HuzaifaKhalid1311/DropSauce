@@ -13,16 +13,10 @@ import androidx.annotation.RequiresApi
 import androidx.annotation.StyleRes
 import androidx.core.content.withStyledAttributes
 import androidx.core.graphics.withClip
-import coil3.Image
-import coil3.asImage
-import coil3.getExtra
-import coil3.request.ImageRequest
 import com.google.android.material.color.MaterialColors
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.util.KotatsuColors
 import org.koitharu.kotatsu.core.util.ext.hasFocusStateSpecified
-import org.koitharu.kotatsu.core.util.ext.mangaSourceKey
 
 open class FaviconDrawable(
 	context: Context,
@@ -129,17 +123,5 @@ open class FaviconDrawable(
 		paint.textSize = testTextSize
 		paint.getTextBounds(text, 0, text.length, tempRect)
 		return testTextSize * width / tempRect.width()
-	}
-
-	class Factory(
-		@StyleRes private val styleResId: Int,
-	) : ((ImageRequest) -> Image?) {
-
-		override fun invoke(request: ImageRequest): Image? {
-			val source = request.getExtra(mangaSourceKey) ?: return null
-			val context = request.context
-			val title = source.getTitle(context)
-			return FaviconDrawable(context, styleResId, title).asImage()
-		}
 	}
 }

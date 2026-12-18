@@ -61,7 +61,7 @@ internal class EpubCssStylesheet private constructor(
 		val specificity: Int
 			get() = (if (id != null) 100 else 0) + classes.size * 10 + (if (tag != null) 1 else 0)
 
-		fun matches(element: Element, tagName: String, elementId: String, elementClasses: Set<String>): Boolean {
+		fun matches(tagName: String, elementId: String, elementClasses: Set<String>): Boolean {
 			if (tag != null && !tagName.equals(tag, ignoreCase = true)) return false
 			if (id != null && elementId != id) return false
 			for (cls in classes) {
@@ -93,7 +93,7 @@ internal class EpubCssStylesheet private constructor(
 		val specificity: Int get() = (parent?.specificity ?: 0) + target.specificity
 
 		fun matches(element: Element, tagName: String, elementId: String, elementClasses: Set<String>): Boolean {
-			if (!target.matches(element, tagName, elementId, elementClasses)) return false
+			if (!target.matches(tagName, elementId, elementClasses)) return false
 			val p = parent ?: return true
 			return if (directChild) {
 				val parentEl = element.parent() ?: return false

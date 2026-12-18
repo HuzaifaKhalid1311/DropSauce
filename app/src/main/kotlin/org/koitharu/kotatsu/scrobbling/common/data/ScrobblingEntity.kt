@@ -21,20 +21,4 @@ class ScrobblingEntity(
 	@ColumnInfo(name = "chapter") val chapter: Int,
 	@ColumnInfo(name = "comment") val comment: String?,
 	@ColumnInfo(name = "rating") val rating: Float,
-) {
-
-	fun copy(
-		status: String?,
-		comment: String?,
-		rating: Float,
-	) = ScrobblingEntity(
-		scrobbler = scrobbler,
-		id = id,
-		mangaId = mangaId,
-		targetId = targetId,
-		status = status,
-		chapter = chapter,
-		comment = comment,
-		rating = rating,
-	)
-}
+)

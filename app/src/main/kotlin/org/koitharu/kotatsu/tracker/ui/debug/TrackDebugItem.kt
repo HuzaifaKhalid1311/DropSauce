@@ -7,10 +7,8 @@ import java.time.Instant
 
 data class TrackDebugItem(
 	val manga: Manga,
-	val lastChapterId: Long,
 	val newChapters: Int,
 	val lastCheckTime: Instant?,
-	val lastChapterDate: Instant?,
 	val lastResult: Int,
 	val lastError: String?,
 	@StringRes val skipReasonRes: Int? = null,

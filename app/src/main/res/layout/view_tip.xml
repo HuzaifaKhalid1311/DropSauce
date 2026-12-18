@@ -27,18 +27,6 @@
 			tools:drawableStartCompat="@drawable/ic_app_update"
 			tools:text="Уведомления отключены" />
 
-		<ImageButton
-			android:id="@+id/button_close"
-			android:layout_width="32dp"
-			android:layout_height="32dp"
-			android:layout_marginStart="8dp"
-			android:background="?selectableItemBackgroundBorderless"
-			android:contentDescription="@string/close"
-			android:scaleType="centerInside"
-			android:src="@drawable/ic_close_small"
-			android:visibility="gone"
-			tools:visibility="visible" />
-
 	</LinearLayout>
 
 	<TextView

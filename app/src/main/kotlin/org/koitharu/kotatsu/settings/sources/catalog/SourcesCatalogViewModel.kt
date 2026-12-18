@@ -41,10 +41,8 @@ import org.koitharu.kotatsu.lnreader.model.languageLabel
 import org.koitharu.kotatsu.mihon.MihonExtensionLoader
 import org.koitharu.kotatsu.mihon.model.MihonExtensionInfo
 import org.koitharu.kotatsu.mihon.model.MihonMangaSource
-import org.koitharu.kotatsu.parsers.model.ContentType
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import java.util.Comparator
-import java.util.EnumSet
 import java.util.LinkedHashSet
 import javax.inject.Inject
 import org.koitharu.kotatsu.core.model.ContentWarning
@@ -92,7 +90,6 @@ class SourcesCatalogViewModel @Inject constructor(
 		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, settings.isPrivateInstallEnabled)
 	val appliedFilter = MutableStateFlow(
 		SourcesCatalogFilter(
-			types = emptySet(),
 			locale = null,
 		),
 	)
@@ -121,8 +118,6 @@ class SourcesCatalogViewModel @Inject constructor(
 		localeSet.add(null)
 		localeSet
 	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, defaultLocales)
-
-	val contentTypes: StateFlow<List<ContentType>> = MutableStateFlow(emptyList())
 
 	val content: StateFlow<CatalogPageContent> = combine(
 		searchQuery,
@@ -188,18 +183,6 @@ class SourcesCatalogViewModel @Inject constructor(
 
 	fun setLocale(value: String?) {
 		appliedFilter.value = appliedFilter.value.copy(locale = value)
-	}
-
-	fun setContentType(value: ContentType, isAdd: Boolean) {
-		val filter = appliedFilter.value
-		val types = EnumSet.noneOf(ContentType::class.java)
-		types.addAll(filter.types)
-		if (isAdd) {
-			types.add(value)
-		} else {
-			types.remove(value)
-		}
-		appliedFilter.value = filter.copy(types = types)
 	}
 
 	fun hasExternalRepoConfigured(): Boolean = storeManager.stores().isNotEmpty()

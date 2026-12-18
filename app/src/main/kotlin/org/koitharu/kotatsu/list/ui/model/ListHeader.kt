@@ -11,46 +11,31 @@ data class ListHeader private constructor(
 	private val textRaw: Any,
 	@StringRes val buttonTextRes: Int,
 	val payload: Any?,
-	val badge: String?,
-	val buttonStyle: ButtonStyle,
 ) : ListModel {
-
-	enum class ButtonStyle {
-		TEXT,
-		OUTLINED,
-	}
 
 	constructor(
 		text: CharSequence,
 		@StringRes buttonTextRes: Int = 0,
 		payload: Any? = null,
-		badge: String? = null,
-		buttonStyle: ButtonStyle = ButtonStyle.TEXT,
-	) : this(textRaw = text, buttonTextRes, payload, badge, buttonStyle)
+	) : this(textRaw = text, buttonTextRes, payload)
 
 	constructor(
 		@StringRes textRes: Int,
 		@StringRes buttonTextRes: Int = 0,
 		payload: Any? = null,
-		badge: String? = null,
-		buttonStyle: ButtonStyle = ButtonStyle.TEXT,
-	) : this(textRaw = textRes, buttonTextRes, payload, badge, buttonStyle)
+	) : this(textRaw = textRes, buttonTextRes, payload)
 
 	constructor(
 		chapter: MangaChapter,
 		@StringRes buttonTextRes: Int = 0,
 		payload: Any? = null,
-		badge: String? = null,
-		buttonStyle: ButtonStyle = ButtonStyle.TEXT,
-	) : this(textRaw = chapter, buttonTextRes, payload, badge, buttonStyle)
+	) : this(textRaw = chapter, buttonTextRes, payload)
 
 	constructor(
 		dateTimeAgo: DateTimeAgo,
 		@StringRes buttonTextRes: Int = 0,
 		payload: Any? = null,
-		badge: String? = null,
-		buttonStyle: ButtonStyle = ButtonStyle.TEXT,
-	) : this(textRaw = dateTimeAgo, buttonTextRes, payload, badge, buttonStyle)
+	) : this(textRaw = dateTimeAgo, buttonTextRes, payload)
 
 	fun getText(context: Context): CharSequence? = when (textRaw) {
 		is CharSequence -> textRaw

@@ -128,7 +128,6 @@ class MangaListMapper @Inject constructor(
 					counter = counters[id] ?: 0,
 				)
 				ListMode.DETAILED_LIST -> MangaDetailedListModel(
-					subtitle = item.altTitles.firstOrNull(),
 					manga = item,
 					override = overrides[id],
 					counter = counters[id] ?: 0,
@@ -240,7 +239,6 @@ class MangaListMapper @Inject constructor(
 		@Options options: Int,
 		override: MangaOverride?,
 	) = MangaDetailedListModel(
-		subtitle = manga.altTitles.firstOrNull(),
 		manga = manga,
 		override = override,
 		counter = getCounter(manga.id),

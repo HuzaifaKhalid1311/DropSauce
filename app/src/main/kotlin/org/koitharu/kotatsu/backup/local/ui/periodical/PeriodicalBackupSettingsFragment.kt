@@ -118,7 +118,7 @@ private fun PeriodicalBackupScreen(
 	SettingsScaffold {
 		item {
 			SettingsGroup {
-				item { pos ->
+				item {
 					SwitchSettingsItem(
 						title = stringResource(R.string.periodic_backups_enable),
 						checked = enabled,

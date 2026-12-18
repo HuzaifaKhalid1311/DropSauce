@@ -148,7 +148,6 @@ fun registerExternalExtensionPackageObserver(
 data class ProcessedExternalExtensions<SuccessT, ErrorT, SourceT, WrappedSourceT>(
 	val successful: List<SuccessT>,
 	val failed: List<ErrorT>,
-	val sourceById: Map<Long, SourceT>,
 	val wrappedSourceById: Map<Long, WrappedSourceT>,
 )
 
@@ -167,7 +166,6 @@ fun <ResultT, SuccessT, ErrorT, SourceT, CatalogueSourceT : SourceT, WrappedSour
 ): ProcessedExternalExtensions<SuccessT, ErrorT, SourceT, WrappedSourceT> {
 	val successful = mutableListOf<SuccessT>()
 	val failed = mutableListOf<ErrorT>()
-	val sourceById = linkedMapOf<Long, SourceT>()
 	val catalogueSources = mutableListOf<Triple<CatalogueSourceT, String, ContentWarning>>()
 
 	results.forEach { result ->
@@ -177,7 +175,6 @@ fun <ResultT, SuccessT, ErrorT, SourceT, CatalogueSourceT : SourceT, WrappedSour
 			success != null -> {
 				successful += success
 				successSources(success).forEach { source ->
-					sourceById[sourceId(source)] = source
 					asCatalogueSource(source)?.let {
 						catalogueSources += Triple(it, successPackageName(success), successContentWarning(success))
 					}
@@ -201,7 +198,7 @@ fun <ResultT, SuccessT, ErrorT, SourceT, CatalogueSourceT : SourceT, WrappedSour
 		)
 	}
 
-	return ProcessedExternalExtensions(successful, failed, sourceById, wrappedSourceById)
+	return ProcessedExternalExtensions(successful, failed, wrappedSourceById)
 }
 
 class ExternalExtensionManagerRuntime<ResultT, SuccessT, ErrorT, SourceT, WrappedSourceT>(
@@ -223,8 +220,6 @@ class ExternalExtensionManagerRuntime<ResultT, SuccessT, ErrorT, SourceT, Wrappe
 	// Package broadcasts refresh on an IO coroutine while repositories resolve sources from other
 	// threads. Publish complete immutable snapshots atomically so a refresh never exposes Mihon
 	// sources as briefly uninstalled (or races a mutable HashMap read).
-	@Volatile
-	private var sourceCache: Map<Long, SourceT> = emptyMap()
 	@Volatile
 	private var wrappedSourceCache: Map<Long, WrappedSourceT> = emptyMap()
 	@Volatile
@@ -257,11 +252,8 @@ class ExternalExtensionManagerRuntime<ResultT, SuccessT, ErrorT, SourceT, Wrappe
 		_isLoading.value = true
 		try {
 			val processed = processResults(loadResults(context))
-			val newSourceCache = LinkedHashMap<Long, SourceT>(processed.sourceById.size)
 			val newWrappedSourceCache = LinkedHashMap<Long, WrappedSourceT>(processed.wrappedSourceById.size)
-			newSourceCache.putAll(processed.sourceById)
 			newWrappedSourceCache.putAll(processed.wrappedSourceById)
-			sourceCache = newSourceCache
 			wrappedSourceCache = newWrappedSourceCache
 			_installedExtensions.value = processed.successful
 			_failedExtensions.value = processed.failed

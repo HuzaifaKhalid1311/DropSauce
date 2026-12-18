@@ -30,7 +30,6 @@ open class MangaSelectionDecoration(context: Context) : AbstractSelectionItemDec
 	protected val defaultRadius = context.resources.getDimension(R.dimen.list_selector_corner)
 
 	init {
-		hasBackground = false
 		hasForeground = true
 		isIncludeDecorAndMargins = false
 

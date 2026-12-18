@@ -56,9 +56,6 @@ class ListConfigViewModel @Inject constructor(
 	val isGroupingSupported: Boolean
 		get() = section == ListConfigSection.History || section == ListConfigSection.Updated
 
-	val isGroupingAvailable: Boolean
-		get() = isGroupingSupported
-
 	var isGroupingEnabled: Boolean
 		get() = when (section) {
 			ListConfigSection.History -> settings.isHistoryGroupingEnabled
