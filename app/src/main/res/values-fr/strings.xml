@@ -1240,7 +1240,6 @@
     <string name="cover_source_file">Fichier image</string>
     <string name="cover_source_page">Page du manga</string>
     <string name="cover_source_url">Saisir une URL</string>
-    <string name="page_switch_timer">La page changera toutes les ~%d secondes</string>
     <string name="dont_ask_again">Ne plus demander</string>
     <string name="incognito_mode_hint_nsfw">Ce manga peut contenir du contenu pour adultes. Ouvrir en mode incognito&#160;?</string>
     <string name="incognito_for_nsfw">Mode incognito pour les mangas NSFW</string>
@@ -1261,6 +1260,7 @@
     <string name="changelog">Journal des modifications</string>
     <string name="changelog_summary">Historique des changements des versions récentes</string>
     <string name="collapse">Réduire</string>
+    <string name="reader_pill_hint">Balayez sur le côté pour réduire</string>
     <string name="expand">Développer</string>
     <string name="adblock">Bloqueur de pub du navigateur</string>
     <string name="adblock_summary">Bloquer les publicités dans le navigateur intégré (bêta)</string>
@@ -1355,7 +1355,7 @@
     <string name="tts_next_sentence">Phrase suivante</string>
     <string name="tts_previous_sentence">Phrase précédente</string>
     <string name="tts_voice">Voix</string>
-    <string name="tts_tap_hint">Appuyez sur un paragraphe pour lire à partir de là</string>
+    <string name="tts_tap_hint">Appuyez sur une phrase pour lire à partir de là</string>
     <string name="tts_pick_position">Changer la position de lecture</string>
     <string name="tts_pitch">Tonalité</string>
     <string name="tts_speed_value">%1$.2fx</string>

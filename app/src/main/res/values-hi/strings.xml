@@ -1240,7 +1240,6 @@
     <string name="cover_source_file">इमेज फ़ाइल</string>
     <string name="cover_source_page">मंगा पेज</string>
     <string name="cover_source_url">URL डालें</string>
-    <string name="page_switch_timer">पेज हर ~%d सेकंड में बदलेगा</string>
     <string name="dont_ask_again">फिर से न पूछें</string>
     <string name="incognito_mode_hint_nsfw">इस मंगा में वयस्क सामग्री हो सकती है। क्या आप इंकॉग्निटो मोड उपयोग करना चाहते हैं?</string>
     <string name="incognito_for_nsfw">NSFW मंगा के लिए इंकॉग्निटो मोड</string>
@@ -1261,6 +1260,7 @@
     <string name="changelog">चेंजलॉग</string>
     <string name="changelog_summary">हाल ही में रिलीज़ हुए वर्ज़न के बदलावों का इतिहास</string>
     <string name="collapse">समेटें</string>
+    <string name="reader_pill_hint">समेटने के लिए बाएँ या दाएँ स्वाइप करें</string>
     <string name="expand">फैलाएं</string>
     <string name="adblock">ब्राउज़र में विज्ञापन ब्लॉक करें</string>
     <string name="adblock_summary">अंतर्निहित ब्राउज़र में विज्ञापन ब्लॉक करें (बीटा)</string>
@@ -1355,7 +1355,7 @@
     <string name="tts_next_sentence">अगला वाक्य</string>
     <string name="tts_previous_sentence">पिछला वाक्य</string>
     <string name="tts_voice">आवाज़</string>
-    <string name="tts_tap_hint">वहां से सुनने के लिए किसी भी पैराग्राफ़ पर टैप करें</string>
+    <string name="tts_tap_hint">वहां से सुनने के लिए किसी भी वाक्य पर टैप करें</string>
     <string name="tts_pick_position">पढ़ने की स्थिति बदलें</string>
     <string name="tts_pitch">पिच</string>
     <string name="tts_speed_value">%1$.2fx</string>

@@ -1240,7 +1240,6 @@
     <string name="cover_source_file">படக் கோப்பு</string>
     <string name="cover_source_page">மங்கா பக்கம்</string>
     <string name="cover_source_url">URL உள்ளிடு</string>
-    <string name="page_switch_timer">~%d விநாடிகளுக்கு ஒருமுறை பக்கம் மாறும்</string>
     <string name="dont_ask_again">மீண்டும் கேட்காதே</string>
     <string name="incognito_mode_hint_nsfw">இந்த மங்காவில் வயதுவந்தோர் உள்ளடக்கம் இருக்கலாம். மறைநிலை பயன்முறையைப் பயன்படுத்தவா?</string>
     <string name="incognito_for_nsfw">18+ மங்காவிற்கு மறைநிலை பயன்முறை</string>
@@ -1261,6 +1260,7 @@
     <string name="changelog">மாற்றப் பதிவு</string>
     <string name="changelog_summary">சமீபத்தில் வெளியான பதிப்புகளின் மாற்ற வரலாறு</string>
     <string name="collapse">சுருக்கு</string>
+    <string name="reader_pill_hint">சுருக்கப் பக்கவாட்டில் ஸ்வைப் செய்யவும்</string>
     <string name="expand">விரிவாக்கு</string>
     <string name="adblock">உலாவியில் விளம்பரங்களைத் தடு</string>
     <string name="adblock_summary">உள்ளமைந்த உலாவியில் விளம்பரங்களைத் தடு (பீட்டா)</string>
@@ -1355,7 +1355,7 @@
     <string name="tts_next_sentence">அடுத்த வாக்கியம்</string>
     <string name="tts_previous_sentence">முந்தைய வாக்கியம்</string>
     <string name="tts_voice">குரல்</string>
-    <string name="tts_tap_hint">அங்கிருந்து வாசிக்க எந்தப் பத்தியையும் தட்டவும்</string>
+    <string name="tts_tap_hint">அங்கிருந்து வாசிக்க எந்த வாக்கியத்தையும் தட்டவும்</string>
     <string name="tts_pick_position">வாசிப்பு இடத்தை மாற்று</string>
     <string name="tts_pitch">குரல் சுருதி</string>
     <string name="tts_speed_value">%1$.2fx</string>

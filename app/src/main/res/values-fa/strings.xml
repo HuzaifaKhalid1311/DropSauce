@@ -1235,7 +1235,6 @@
     <string name="cover_source_file">فایل تصویر</string>
     <string name="cover_source_page">صفحهٔ مانگا</string>
     <string name="cover_source_url">وارد کردن نشانی</string>
-    <string name="page_switch_timer">صفحه هر ~%d ثانیه ورق می‌خورد</string>
     <string name="dont_ask_again">دیگر نپرس</string>
     <string name="incognito_mode_hint_nsfw">این مانگا ممکن است دارای محتوای بزرگسال باشد. حالت ناشناس فعال شود؟</string>
     <string name="incognito_for_nsfw">حالت ناشناس برای مانگاهای +۱۸</string>
@@ -1256,6 +1255,7 @@
     <string name="changelog">تغییرات نسخه</string>
     <string name="changelog_summary">تاریخچهٔ تغییرات نسخه‌های اخیر</string>
     <string name="collapse">جمع کردن</string>
+    <string name="reader_pill_hint">برای جمع کردن به چپ یا راست بکشید</string>
     <string name="expand">باز کردن</string>
     <string name="adblock">مسدودسازی تبلیغات در مرورگر</string>
     <string name="adblock_summary">مسدود کردن تبلیغات در مرورگر داخلی (آزمایشی)</string>
@@ -1350,7 +1350,7 @@
     <string name="tts_next_sentence">جملهٔ بعد</string>
     <string name="tts_previous_sentence">جملهٔ قبل</string>
     <string name="tts_voice">صدا</string>
-    <string name="tts_tap_hint">برای خواندن از هر پاراگراف، روی آن ضربه بزنید</string>
+    <string name="tts_tap_hint">برای خواندن از هر جمله، روی آن ضربه بزنید</string>
     <string name="tts_pick_position">تغییر محل خواندن</string>
     <string name="tts_pitch">زیر و بمی صدا</string>
     <string name="tts_speed_value">%1$.2fx</string>

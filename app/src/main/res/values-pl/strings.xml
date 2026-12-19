@@ -1256,7 +1256,6 @@
     <string name="cover_source_file">Plik obrazu</string>
     <string name="cover_source_page">Strona mangi</string>
     <string name="cover_source_url">Wpisz URL</string>
-    <string name="page_switch_timer">Strona zmieni się co ok. %d s</string>
     <string name="dont_ask_again">Nie pytaj ponownie</string>
     <string name="incognito_mode_hint_nsfw">Ten tytuł może zawierać treści dla dorosłych. Włączyć tryb incognito?</string>
     <string name="incognito_for_nsfw">Incognito dla treści NSFW</string>
@@ -1277,6 +1276,7 @@
     <string name="changelog">Lista zmian</string>
     <string name="changelog_summary">Historia zmian w ostatnich wydaniach</string>
     <string name="collapse">Zwiń</string>
+    <string name="reader_pill_hint">Przesuń w bok, aby zwinąć</string>
     <string name="expand">Rozwiń</string>
     <string name="adblock">Blokuj reklamy w przeglądarce</string>
     <string name="adblock_summary">Blokuj reklamy we wbudowanej przeglądarce (beta)</string>
@@ -1371,7 +1371,7 @@
     <string name="tts_next_sentence">Następne zdanie</string>
     <string name="tts_previous_sentence">Poprzednie zdanie</string>
     <string name="tts_voice">Głos</string>
-    <string name="tts_tap_hint">Dotknij dowolnego akapitu, aby czytać od tego miejsca</string>
+    <string name="tts_tap_hint">Dotknij dowolnego zdania, aby czytać od tego miejsca</string>
     <string name="tts_pick_position">Zmień pozycję czytania</string>
     <string name="tts_pitch">Wysokość głosu</string>
     <string name="tts_speed_value">%1$.2fx</string>

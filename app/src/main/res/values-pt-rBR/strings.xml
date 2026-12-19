@@ -1240,7 +1240,6 @@
     <string name="cover_source_file">Arquivo de imagem</string>
     <string name="cover_source_page">Página do mangá</string>
     <string name="cover_source_url">Inserir URL</string>
-    <string name="page_switch_timer">A página mudará a cada ~%d segundos</string>
     <string name="dont_ask_again">Não perguntar novamente</string>
     <string name="incognito_mode_hint_nsfw">Este mangá pode conter conteúdo adulto. Deseja abrir no modo anônimo?</string>
     <string name="incognito_for_nsfw">Modo anônimo para mangás +18</string>
@@ -1261,6 +1260,7 @@
     <string name="changelog">Notas da versão</string>
     <string name="changelog_summary">Histórico de mudanças das versões recentes</string>
     <string name="collapse">Recolher</string>
+    <string name="reader_pill_hint">Deslize para o lado para recolher</string>
     <string name="expand">Expandir</string>
     <string name="adblock">Bloquear anúncios no navegador</string>
     <string name="adblock_summary">Bloqueia anúncios no navegador integrado (beta)</string>
@@ -1355,7 +1355,7 @@
     <string name="tts_next_sentence">Próxima frase</string>
     <string name="tts_previous_sentence">Frase anterior</string>
     <string name="tts_voice">Voz</string>
-    <string name="tts_tap_hint">Toque em qualquer parágrafo para ler a partir dele</string>
+    <string name="tts_tap_hint">Toque em qualquer frase para ler a partir dela</string>
     <string name="tts_pick_position">Mudar ponto de leitura</string>
     <string name="tts_pitch">Tom</string>
     <string name="tts_speed_value">%1$.2fx</string>

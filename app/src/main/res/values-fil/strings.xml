@@ -1240,7 +1240,6 @@
     <string name="cover_source_file">File ng larawan</string>
     <string name="cover_source_page">Pahina ng manga</string>
     <string name="cover_source_url">Ilagay ang URL</string>
-    <string name="page_switch_timer">Lilipat ang pahina bawat ~%d segundo</string>
     <string name="dont_ask_again">Huwag nang itanong ulit</string>
     <string name="incognito_mode_hint_nsfw">Maaaring may pang-matandang nilalaman ang manga na ito. Gusto mo bang gumamit ng incognito mode?</string>
     <string name="incognito_for_nsfw">Incognito mode para sa NSFW manga</string>
@@ -1261,6 +1260,7 @@
     <string name="changelog">Mga pagbabago</string>
     <string name="changelog_summary">Kasaysayan ng mga pagbabago para sa mga bagong labas na bersyon</string>
     <string name="collapse">I-collapse</string>
+    <string name="reader_pill_hint">I-swipe patagilid para paliitin</string>
     <string name="expand">I-expand</string>
     <string name="adblock">I-block ang mga ad sa browser</string>
     <string name="adblock_summary">I-block ang mga ad sa built-in na browser (beta)</string>
@@ -1355,7 +1355,7 @@
     <string name="tts_next_sentence">Susunod na pangungusap</string>
     <string name="tts_previous_sentence">Nakaraang pangungusap</string>
     <string name="tts_voice">Boses</string>
-    <string name="tts_tap_hint">Mag-tap ng kahit anong talata para basahin mula roon</string>
+    <string name="tts_tap_hint">Mag-tap ng kahit anong pangungusap para basahin mula roon</string>
     <string name="tts_pick_position">Palitan ang puwesto ng pagbabasa</string>
     <string name="tts_pitch">Tono</string>
     <string name="tts_speed_value">%1$.2fx</string>

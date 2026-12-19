@@ -141,7 +141,7 @@ class ReaderControlDelegate(
 
 		fun onSavePageClick()
 
-		fun onScrollTimerClick(isLongClick: Boolean)
+		fun onScrollTimerClick()
 
 		fun toggleScreenOrientation()
 

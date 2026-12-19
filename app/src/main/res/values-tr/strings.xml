@@ -1240,7 +1240,6 @@
     <string name="cover_source_file">Görsel dosyası</string>
     <string name="cover_source_page">Manga sayfası</string>
     <string name="cover_source_url">Bağlantı gir</string>
-    <string name="page_switch_timer">Sayfa yaklaşık %d saniyede bir değişecek</string>
     <string name="dont_ask_again">Bir daha sorma</string>
     <string name="incognito_mode_hint_nsfw">Bu manga yetişkin içerik barındırıyor olabilir. Gizli modu kullanmak ister misiniz?</string>
     <string name="incognito_for_nsfw">+18 mangalar için gizli mod</string>
@@ -1261,6 +1260,7 @@
     <string name="changelog">Değişiklik günlüğü</string>
     <string name="changelog_summary">Son yayınlanan sürümlerin değişiklik geçmişi</string>
     <string name="collapse">Daralt</string>
+    <string name="reader_pill_hint">Daraltmak için yana kaydırın</string>
     <string name="expand">Genişlet</string>
     <string name="adblock">Tarayıcıda reklamları engelle</string>
     <string name="adblock_summary">Dahili tarayıcıda reklamları engelle (beta)</string>
@@ -1355,7 +1355,7 @@
     <string name="tts_next_sentence">Sonraki cümle</string>
     <string name="tts_previous_sentence">Önceki cümle</string>
     <string name="tts_voice">Ses</string>
-    <string name="tts_tap_hint">Oradan okumaya başlamak için herhangi bir paragrafa dokunun</string>
+    <string name="tts_tap_hint">Oradan okumaya başlamak için herhangi bir cümleye dokunun</string>
     <string name="tts_pick_position">Okuma konumunu değiştir</string>
     <string name="tts_pitch">Ses perdesi</string>
     <string name="tts_speed_value">%1$.2fx</string>

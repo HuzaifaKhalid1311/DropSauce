@@ -72,7 +72,7 @@ class ReaderTts @Inject constructor(
 	private var spokenPrefix = 0
 
 	private val _isPlaying = MutableStateFlow(false)
-	private val _isEngineReady = MutableStateFlow(false)
+	private val _isEngineReady = MutableStateFlow<Boolean?>(null)
 	private val _position = MutableStateFlow<Position?>(null)
 	private val _spokenPosition = MutableStateFlow<SpokenPosition?>(null)
 	private val _chapterFinished = MutableSharedFlow<Int>(extraBufferCapacity = 1)
@@ -80,7 +80,7 @@ class ReaderTts @Inject constructor(
 	private val _sleepTimer = MutableStateFlow<SleepTimer>(SleepTimer.Off)
 
 	val isPlaying: StateFlow<Boolean> = _isPlaying.asStateFlow()
-	val isEngineReady: StateFlow<Boolean> = _isEngineReady.asStateFlow()
+	val isEngineReady: StateFlow<Boolean?> = _isEngineReady.asStateFlow()
 	val position: StateFlow<Position?> = _position.asStateFlow()
 	val spokenPosition: StateFlow<SpokenPosition?> = _spokenPosition.asStateFlow()
 	val sleepTimer: StateFlow<SleepTimer> = _sleepTimer.asStateFlow()
@@ -295,7 +295,7 @@ class ReaderTts @Inject constructor(
 			_position.value = null
 			_spokenPosition.value = null
 			_isPlaying.value = false
-			_isEngineReady.value = false
+			_isEngineReady.value = null
 			e
 		}
 		engine?.stop()

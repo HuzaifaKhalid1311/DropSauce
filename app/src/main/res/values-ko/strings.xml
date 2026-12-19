@@ -1232,7 +1232,6 @@
     <string name="cover_source_file">이미지 파일</string>
     <string name="cover_source_page">작품 페이지</string>
     <string name="cover_source_url">URL 입력</string>
-    <string name="page_switch_timer">약 %d초마다 다음 페이지로 넘어가요</string>
     <string name="dont_ask_again">다시 묻지 않기</string>
     <string name="incognito_mode_hint_nsfw">성인용 콘텐츠가 포함되어 있을 수 있어요. 시크릿 모드로 읽을까요?</string>
     <string name="incognito_for_nsfw">18+ 작품 시크릿 모드</string>
@@ -1253,6 +1252,7 @@
     <string name="changelog">변경 내역</string>
     <string name="changelog_summary">최근 출시 버전의 변경 기록을 확인해요</string>
     <string name="collapse">접기</string>
+    <string name="reader_pill_hint">옆으로 밀어 접기</string>
     <string name="expand">펼치기</string>
     <string name="adblock">브라우저 광고 차단</string>
     <string name="adblock_summary">내장 브라우저에서 광고를 차단해요 (베타)</string>
@@ -1347,7 +1347,7 @@
     <string name="tts_next_sentence">다음 문장</string>
     <string name="tts_previous_sentence">이전 문장</string>
     <string name="tts_voice">음성</string>
-    <string name="tts_tap_hint">문단을 탭하면 그 위치부터 읽어요</string>
+    <string name="tts_tap_hint">문장을 탭하면 그 위치부터 읽어요</string>
     <string name="tts_pick_position">읽기 위치 변경</string>
     <string name="tts_pitch">음높이</string>
     <string name="tts_speed_value">%1$.2fx</string>

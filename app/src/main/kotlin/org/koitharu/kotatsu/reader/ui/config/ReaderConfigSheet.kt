@@ -341,8 +341,12 @@ class ReaderConfigSheet : BaseAdaptiveSheet<SheetReaderConfigBinding>() {
 						label = stringResource(if (isBookmarkAdded) R.string.bookmark_remove else R.string.bookmark_add),
 						checked = isBookmarkAdded,
 					) { viewModel.toggleBookmark() },
-					SheetAction(R.drawable.ic_timer, stringResource(R.string.automatic_scroll)) {
-						callback?.onScrollTimerClick(isLongClick = false)
+					SheetAction(
+						icon = R.drawable.ic_timer,
+						label = stringResource(R.string.automatic_scroll),
+						checked = viewModel.isAutoscrollEnabled.collectAsState().value,
+					) {
+						callback?.onScrollTimerClick()
 						dismissAllowingStateLoss()
 					},
 					SheetAction(R.drawable.ic_save, stringResource(R.string.save_page)) {
@@ -417,7 +421,10 @@ class ReaderConfigSheet : BaseAdaptiveSheet<SheetReaderConfigBinding>() {
 		var horizontalMargin by remember { mutableIntStateOf(settings.epubHorizontalPadding.coerceIn(0, 64)) }
 		var verticalMargin by remember { mutableIntStateOf(settings.epubVerticalPadding.coerceIn(0, 112)) }
 		var isThemeSheetShown by remember { mutableStateOf(false) }
-		val pagerState = rememberPagerState(pageCount = { 3 })
+		val pagerState = rememberPagerState(initialPage = remember { settings.lastEpubMenuTab }) { 3 }
+		LaunchedEffect(pagerState.settledPage) {
+			settings.lastEpubMenuTab = pagerState.settledPage
+		}
 		val scope = rememberCoroutineScope()
 		val callback = remember { findParentCallback(Callback::class.java) }
 		// Book formatting temporarily owns typography; reading behavior and page colors remain editable.
@@ -581,9 +588,13 @@ class ReaderConfigSheet : BaseAdaptiveSheet<SheetReaderConfigBinding>() {
 							.collectAsState(initial = settings.isReaderTtsFabVisible)
 						SheetActionGrid(
 							actions = listOf(
-								SheetAction(R.drawable.ic_timer, stringResource(R.string.automatic_scroll)) {
+								SheetAction(
+									icon = R.drawable.ic_timer,
+									label = stringResource(R.string.automatic_scroll),
+									checked = viewModel.isAutoscrollEnabled.collectAsState().value,
+								) {
 									dismiss()
-									callback?.onScrollTimerClick(isLongClick = false)
+									callback?.onScrollTimerClick()
 								},
 								SheetAction(
 									icon = R.drawable.ic_voice_over,
@@ -1350,7 +1361,7 @@ class ReaderConfigSheet : BaseAdaptiveSheet<SheetReaderConfigBinding>() {
 
         fun onSharePageClick()
 
-        fun onScrollTimerClick(isLongClick: Boolean)
+        fun onScrollTimerClick()
 
         fun onTextToSpeechSettingsClick()
     }

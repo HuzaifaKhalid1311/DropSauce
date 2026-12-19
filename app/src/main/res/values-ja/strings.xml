@@ -1222,7 +1222,6 @@
     <string name="cover_source_file">画像ファイル</string>
     <string name="cover_source_page">作品のページ</string>
     <string name="cover_source_url">URLを入力</string>
-    <string name="page_switch_timer">約%d秒ごとにページを切り替えます</string>
     <string name="dont_ask_again">今後表示しない</string>
     <string name="incognito_mode_hint_nsfw">この作品には成人向け表現が含まれる可能性があります。シークレットモードで開きますか？</string>
     <string name="incognito_for_nsfw">NSFW作品でシークレットモード</string>
@@ -1243,6 +1242,7 @@
     <string name="changelog">変更履歴</string>
     <string name="changelog_summary">最近リリースされたバージョンの変更点</string>
     <string name="collapse">折りたたむ</string>
+    <string name="reader_pill_hint">横にスワイプして折りたたむ</string>
     <string name="expand">展開</string>
     <string name="adblock">ブラウザの広告をブロック</string>
     <string name="adblock_summary">内蔵ブラウザで広告をブロックします（ベータ）</string>
@@ -1337,7 +1337,7 @@
     <string name="tts_next_sentence">次の文</string>
     <string name="tts_previous_sentence">前の文</string>
     <string name="tts_voice">音声</string>
-    <string name="tts_tap_hint">任意の段落をタップするとそこから読み上げます</string>
+    <string name="tts_tap_hint">任意の文をタップするとそこから読み上げます</string>
     <string name="tts_pick_position">読み上げ位置を変更</string>
     <string name="tts_pitch">声の高さ</string>
     <string name="tts_speed_value">%1$.2fx</string>

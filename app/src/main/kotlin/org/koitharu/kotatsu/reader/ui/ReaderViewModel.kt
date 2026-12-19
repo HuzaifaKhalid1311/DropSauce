@@ -165,14 +165,15 @@ class ReaderViewModel @Inject constructor(
 
     val isIncognitoMode = MutableStateFlow(savedStateHandle.get<Boolean>(ReaderIntent.EXTRA_INCOGNITO))
 
-    // Peek mode: the reader works as usual but never writes reading progress (history) —
-    // used when the user just looks into a chapter away from their current position.
+    val isAutoscrollEnabled = MutableStateFlow(false)
+
     /** Novels: the dock's highlight button armed - the next tapped sentence becomes a highlight. */
     val isHighlightPicking = MutableStateFlow(false)
 
     /** The current page's split: null when it isn't a split wide page, true while it's shown whole. */
     val pageSpread = MutableStateFlow<Boolean?>(null)
 
+    // Peek mode never writes reading progress.
     val isPeekMode = MutableStateFlow(savedStateHandle.get<Boolean>(ReaderIntent.EXTRA_PEEK) == true)
 
     val content = MutableStateFlow(ReaderContent(emptyList(), null))

@@ -273,16 +273,16 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		startTtsAt(locator.chapter, locator.offset)
 	}
 
-	/** While the TTS panel is open, a tap picks the paragraph to read from. */
 	fun setTtsPickMode(value: Boolean) {
 		isTtsPickMode = value
+		if (value) verticalView?.stopScroll()
 	}
 
 	private fun startTtsAt(chapter: Int, offset: Int) {
 		loadChapterForTts(chapter) { text ->
 			preloadAround(chapter)
 			tts.setChapter(chapter, text)
-			tts.play(paragraphStart(text, offset))
+			tts.play(offset)
 		}
 	}
 
@@ -299,7 +299,7 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		}
 		loadChapterForTts(next) { text ->
 			preloadAround(next)
-			goTo(Locator(next, 0), smooth = true)
+			if (!isTtsPickMode) goTo(Locator(next, 0), smooth = true)
 			tts.setChapter(next, text)
 			tts.play(0)
 		}
@@ -314,7 +314,7 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 				ensureChapterLoaded(index)
 				chapters.getOrNull(index)?.content?.toString()
 			}
-			if (!text.isNullOrEmpty()) onLoaded(text)
+			if (settings.isReaderTtsFabVisible && !text.isNullOrEmpty()) onLoaded(text)
 		}
 	}
 
@@ -358,6 +358,7 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 	 * so the caller knows the target view does not exist yet.
 	 */
 	private fun bringTtsOffsetIntoView(chapter: Int, offset: Int): Boolean {
+		if (isTtsPickMode) return true
 		val pager = pagerView ?: return true
 		val target = pages.indexOfFirst {
 			it.chapter == chapter && offset in it.start until it.end
@@ -409,6 +410,7 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 
 	/** Keeps the spoken line on screen in scroll mode without scrolling on every single sentence. */
 	private fun followTtsLine(host: TextView, offsetInView: Int) {
+		if (isTtsPickMode) return
 		val recycler = verticalView ?: return
 		if (recycler.scrollState != RecyclerView.SCROLL_STATE_IDLE) return
 		val layout = host.layout ?: return
@@ -423,7 +425,6 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		recycler.smoothScrollBy(0, top - visibleTop - (visibleBottom - visibleTop) / 3)
 	}
 
-	/** Rounds a tapped offset down to the start of its paragraph, which is what a tap means here. */
 	private fun paragraphStart(text: String, offset: Int): Int {
 		val at = offset.coerceIn(0, text.length - 1)
 		return text.lastIndexOf('\n', at).let { if (it < 0) 0 else it + 1 }

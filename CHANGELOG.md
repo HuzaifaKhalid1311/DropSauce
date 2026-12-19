@@ -9,15 +9,16 @@
 - Guided reading, which follows speech bubbles and narration boxes in reading order (reader menu)
 - Hold a speech bubble to zoom in on it
 - Random button in favourites, picking an unfinished title from your current tab (3-dot menu)
-- Novel TTS toggle with settings button and tap-to-jump on the floating pill (reader menu)
+- Novel TTS can start reading from any sentence (reader menu)
 
 ### Improved
+- Floating controls for autoscroll, TTS and guided reading (swipe sideways to collapse)
+- Novel reader menu remembers the last tab you opened
 - Redesigned update screen, matching the changelog with live download progress (GitHub version only)
 - Full translations for all 22 languages
 - Faster and lighter all round: jump anywhere in favourites, history and the feed
 - Downloaded files keep spaces, symbols and non-English letters in their names
-- Select all inside extensions, and more buttons in the selection bar
-- Global search now shows which extensions failed
+- Select all in extensions, and global search shows which extensions failed
 - Reversing chapters now also reverses the Pages tab
 
 ### Fixed
@@ -27,7 +28,6 @@
 - Crash when switching languages while browsing extensions
 - Broken extensions crashing the whole app
 - Swiping in the feed triggering pull to refresh
-- TTS pill missing in landscape and on tablets
 - Other small bug fixes
 
 ## 1.2.3 (2026-12-08)

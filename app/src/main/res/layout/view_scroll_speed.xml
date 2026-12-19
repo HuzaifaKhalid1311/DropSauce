@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto"
+	android:layout_width="292dp"
+	android:layout_height="56dp"
+	android:layout_gravity="top|start"
+	android:layout_marginHorizontal="12dp"
+	android:translationY="-8dp"
+	android:background="@drawable/bg_reader_panel"
+	android:elevation="6dp"
+	android:clickable="true"
+	android:gravity="center_vertical"
+	android:orientation="horizontal"
+	android:visibility="gone"
+	app:layout_anchor="@id/groupTimerFab"
+	app:layout_anchorGravity="top|end">
+
+	<org.koitharu.kotatsu.reader.ui.ScrollSpeedRuler
+		android:id="@+id/ruler"
+		android:layout_width="0dp"
+		android:layout_height="match_parent"
+		android:layout_weight="1"
+		android:paddingHorizontal="14dp"
+		android:saveEnabled="false"
+		android:background="@null"
+		android:thumb="@null"
+		android:progressDrawable="@null" />
+
+	<TextView
+		android:id="@+id/speed_value"
+		android:layout_width="wrap_content"
+		android:layout_height="wrap_content"
+		android:minWidth="72dp"
+		android:paddingEnd="12dp"
+		android:gravity="center"
+		android:singleLine="true"
+		android:textAppearance="?textAppearanceTitleMedium"
+		android:textColor="?colorOnSurfaceVariant" />
+</LinearLayout>

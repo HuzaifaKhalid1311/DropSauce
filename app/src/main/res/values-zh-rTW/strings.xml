@@ -1232,7 +1232,6 @@
     <string name="cover_source_file">圖片檔案</string>
     <string name="cover_source_page">作品頁面</string>
     <string name="cover_source_url">輸入網址</string>
-    <string name="page_switch_timer">約每 %d 秒自動切換一頁</string>
     <string name="dont_ask_again">不再詢問</string>
     <string name="incognito_mode_hint_nsfw">此作品可能包含成人內容，要使用無痕模式開啟嗎？</string>
     <string name="incognito_for_nsfw">18+ 作品自動啟用無痕模式</string>
@@ -1253,6 +1252,7 @@
     <string name="changelog">更新日誌</string>
     <string name="changelog_summary">近期發行版本的更新紀錄</string>
     <string name="collapse">收合</string>
+    <string name="reader_pill_hint">左右滑動即可收合</string>
     <string name="expand">展開</string>
     <string name="adblock">封鎖瀏覽器廣告</string>
     <string name="adblock_summary">在內建瀏覽器中封鎖廣告（測試版）</string>
@@ -1347,7 +1347,7 @@
     <string name="tts_next_sentence">下一句</string>
     <string name="tts_previous_sentence">上一句</string>
     <string name="tts_voice">語音</string>
-    <string name="tts_tap_hint">輕觸任一段落即可從該處開始朗讀</string>
+    <string name="tts_tap_hint">輕觸任一句子即可從該處開始朗讀</string>
     <string name="tts_pick_position">變更朗讀位置</string>
     <string name="tts_pitch">音調</string>
     <string name="tts_speed_value">%1$.2fx</string>

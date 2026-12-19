@@ -1256,7 +1256,6 @@
     <string name="cover_source_file">Файл изображения</string>
     <string name="cover_source_page">Страница манги</string>
     <string name="cover_source_url">По ссылке (URL)</string>
-    <string name="page_switch_timer">Страница переключается каждые ~%d с</string>
     <string name="dont_ask_again">Больше не спрашивать</string>
     <string name="incognito_mode_hint_nsfw">Здесь может быть контент для взрослых. Включить режим инкогнито?</string>
     <string name="incognito_for_nsfw">Инкогнито для 18+</string>
@@ -1277,6 +1276,7 @@
     <string name="changelog">История изменений</string>
     <string name="changelog_summary">Что нового в последних версиях</string>
     <string name="collapse">Свернуть</string>
+    <string name="reader_pill_hint">Смахните вбок, чтобы свернуть</string>
     <string name="expand">Развернуть</string>
     <string name="adblock">Блокировать рекламу в браузере</string>
     <string name="adblock_summary">Блокировка рекламы во встроенном браузере (бета)</string>
@@ -1371,7 +1371,7 @@
     <string name="tts_next_sentence">Следующее предложение</string>
     <string name="tts_previous_sentence">Предыдущее предложение</string>
     <string name="tts_voice">Голос</string>
-    <string name="tts_tap_hint">Нажмите на любой абзац, чтобы начать с него</string>
+    <string name="tts_tap_hint">Нажмите на любое предложение, чтобы начать с него</string>
     <string name="tts_pick_position">Изменить место чтения</string>
     <string name="tts_pitch">Тон</string>
     <string name="tts_speed_value">%1$.2fx</string>

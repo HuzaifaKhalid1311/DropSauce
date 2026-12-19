@@ -1240,7 +1240,6 @@
     <string name="cover_source_file">Bilddatei</string>
     <string name="cover_source_page">Manga-Seite</string>
     <string name="cover_source_url">URL eingeben</string>
-    <string name="page_switch_timer">Seitenwechsel ca. alle %d Sekunden</string>
     <string name="dont_ask_again">Nicht mehr fragen</string>
     <string name="incognito_mode_hint_nsfw">Dieser Manga könnte Inhalte für Erwachsene enthalten. Im Inkognito-Modus öffnen?</string>
     <string name="incognito_for_nsfw">Inkognito-Modus für NSFW-Manga</string>
@@ -1261,6 +1260,7 @@
     <string name="changelog">Änderungsprotokoll</string>
     <string name="changelog_summary">Neuerungen der letzten Versionen</string>
     <string name="collapse">Einklappen</string>
+    <string name="reader_pill_hint">Zum Einklappen zur Seite wischen</string>
     <string name="expand">Ausklappen</string>
     <string name="adblock">Werbung im Browser blockieren</string>
     <string name="adblock_summary">Werbung im integrierten Browser blockieren (Beta)</string>
@@ -1355,7 +1355,7 @@
     <string name="tts_next_sentence">Nächster Satz</string>
     <string name="tts_previous_sentence">Vorheriger Satz</string>
     <string name="tts_voice">Stimme</string>
-    <string name="tts_tap_hint">Tippe auf einen Absatz, um ab dort vorlesen zu lassen</string>
+    <string name="tts_tap_hint">Tippe auf einen Satz, um ab dort vorlesen zu lassen</string>
     <string name="tts_pick_position">Leseposition ändern</string>
     <string name="tts_pitch">Tonhöhe</string>
     <string name="tts_speed_value">%1$.2fx</string>

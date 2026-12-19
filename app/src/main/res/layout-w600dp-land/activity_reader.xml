@@ -17,6 +17,10 @@
 		layout="@layout/view_reader_pill" />
 
 	<include
+		android:id="@+id/scroll_speed_panel"
+		layout="@layout/view_scroll_speed" />
+
+	<include
 		android:id="@+id/guidedReading"
 		layout="@layout/view_guided_reading" />
 
@@ -44,30 +48,6 @@
 		android:padding="6dp"
 		android:textSize="12sp"
 		android:visibility="gone"
-		tools:visibility="visible" />
-
-	<org.koitharu.kotatsu.reader.ui.ScrollTimerControlView
-		android:id="@+id/timerControl"
-		android:layout_width="320dp"
-		android:layout_height="wrap_content"
-		android:layout_margin="@dimen/screen_padding"
-		android:background="@drawable/bg_reader_panel"
-		android:elevation="4dp"
-		android:visibility="gone"
-		app:layout_anchor="@id/appbar_top"
-		app:layout_anchorGravity="bottom|end"
-		tools:visibility="visible" />
-
-	<org.koitharu.kotatsu.reader.ui.tts.TtsControlView
-		android:id="@+id/ttsControl"
-		android:layout_width="320dp"
-		android:layout_height="wrap_content"
-		android:layout_margin="@dimen/screen_padding"
-		android:background="@drawable/bg_reader_panel"
-		android:elevation="4dp"
-		android:visibility="gone"
-		app:layout_anchor="@id/appbar_top"
-		app:layout_anchorGravity="bottom|end"
 		tools:visibility="visible" />
 
 	<com.google.android.material.appbar.AppBarLayout

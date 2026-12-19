@@ -1232,7 +1232,6 @@
     <string name="cover_source_file">ไฟล์รูปภาพ</string>
     <string name="cover_source_page">หน้ามังงะ</string>
     <string name="cover_source_url">ป้อน URL</string>
-    <string name="page_switch_timer">หน้าจะเปลี่ยนทุก ~%d วินาที</string>
     <string name="dont_ask_again">ไม่ต้องถามอีก</string>
     <string name="incognito_mode_hint_nsfw">เรื่องนี้อาจมีเนื้อหาสำหรับผู้ใหญ่ ต้องการเปิดโหมดไม่ระบุตัวตนไหม</string>
     <string name="incognito_for_nsfw">โหมดไม่ระบุตัวตนสำหรับเรื่อง 18+</string>
@@ -1253,6 +1252,7 @@
     <string name="changelog">บันทึกการเปลี่ยนแปลง</string>
     <string name="changelog_summary">ประวัติการเปลี่ยนแปลงของเวอร์ชันที่ออกล่าสุด</string>
     <string name="collapse">ย่อ</string>
+    <string name="reader_pill_hint">ปัดไปด้านข้างเพื่อย่อ</string>
     <string name="expand">ขยาย</string>
     <string name="adblock">บล็อกโฆษณาในเบราว์เซอร์</string>
     <string name="adblock_summary">บล็อกโฆษณาในเบราว์เซอร์ภายในแอป (เบต้า)</string>
@@ -1347,7 +1347,7 @@
     <string name="tts_next_sentence">ประโยคถัดไป</string>
     <string name="tts_previous_sentence">ประโยคก่อนหน้า</string>
     <string name="tts_voice">เสียงอ่าน</string>
-    <string name="tts_tap_hint">แตะย่อหน้าไหนก็ได้เพื่อเริ่มอ่านจากจุดนั้น</string>
+    <string name="tts_tap_hint">แตะประโยคไหนก็ได้เพื่อเริ่มอ่านจากจุดนั้น</string>
     <string name="tts_pick_position">เปลี่ยนตำแหน่งอ่าน</string>
     <string name="tts_pitch">ระดับเสียง</string>
     <string name="tts_speed_value">%1$.2fx</string>

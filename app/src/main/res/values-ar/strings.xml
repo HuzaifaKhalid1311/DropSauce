@@ -1262,7 +1262,6 @@
     <string name="cover_source_file">ملف صورة</string>
     <string name="cover_source_page">صفحة من المانجا</string>
     <string name="cover_source_url">إدخال رابط</string>
-    <string name="page_switch_timer">ستتبدل الصفحة كل نحو %d ثوانٍ</string>
     <string name="dont_ask_again">عدم السؤال مجددًا</string>
     <string name="incognito_mode_hint_nsfw">قد تحتوي هذه المانجا على محتوى للبالغين. هل تريد استخدام التصفح الخفي؟</string>
     <string name="incognito_for_nsfw">التصفح الخفي لمحتوى +18</string>
@@ -1283,6 +1282,7 @@
     <string name="changelog">سجل التغييرات</string>
     <string name="changelog_summary">سجل التغييرات للإصدارات الصادرة مؤخرًا</string>
     <string name="collapse">طي</string>
+    <string name="reader_pill_hint">اسحب جانبًا للطي</string>
     <string name="expand">توسيع</string>
     <string name="adblock">حظر الإعلانات في المتصفح</string>
     <string name="adblock_summary">حظر الإعلانات في المتصفح المدمج (تجريبي)</string>
@@ -1377,7 +1377,7 @@
     <string name="tts_next_sentence">الجملة التالية</string>
     <string name="tts_previous_sentence">الجملة السابقة</string>
     <string name="tts_voice">الصوت</string>
-    <string name="tts_tap_hint">انقر على أي فقرة لبدء القراءة منها</string>
+    <string name="tts_tap_hint">انقر على أي جملة لبدء القراءة منها</string>
     <string name="tts_pick_position">تغيير موضع القراءة</string>
     <string name="tts_pitch">حدة الصوت</string>
     <string name="tts_speed_value">%1$.2fx</string>

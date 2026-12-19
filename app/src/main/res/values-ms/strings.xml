@@ -1232,7 +1232,6 @@
     <string name="cover_source_file">Fail imej</string>
     <string name="cover_source_page">Halaman manga</string>
     <string name="cover_source_url">Masukkan URL</string>
-    <string name="page_switch_timer">Halaman akan bertukar setiap ~%d saat</string>
     <string name="dont_ask_again">Jangan tanya lagi</string>
     <string name="incognito_mode_hint_nsfw">Manga ini mungkin mengandungi kandungan dewasa. Mahu gunakan mod inkognito?</string>
     <string name="incognito_for_nsfw">Mod inkognito untuk manga NSFW</string>
@@ -1253,6 +1252,7 @@
     <string name="changelog">Log perubahan</string>
     <string name="changelog_summary">Sejarah perubahan bagi versi yang dikeluarkan baru-baru ini</string>
     <string name="collapse">Kuncupkan</string>
+    <string name="reader_pill_hint">Leret ke sisi untuk menciutkan</string>
     <string name="expand">Kembangkan</string>
     <string name="adblock">Sekat iklan dalam pelayar</string>
     <string name="adblock_summary">Sekat iklan dalam pelayar terbina (beta)</string>
@@ -1347,7 +1347,7 @@
     <string name="tts_next_sentence">Ayat seterusnya</string>
     <string name="tts_previous_sentence">Ayat sebelumnya</string>
     <string name="tts_voice">Suara</string>
-    <string name="tts_tap_hint">Ketik mana-mana perenggan untuk membaca dari situ</string>
+    <string name="tts_tap_hint">Ketik mana-mana ayat untuk membaca dari situ</string>
     <string name="tts_pick_position">Tukar kedudukan bacaan</string>
     <string name="tts_pitch">Nada</string>
     <string name="tts_speed_value">%1$.2fx</string>

@@ -137,7 +137,7 @@ fun showTtsVoicesDialog(context: Context, tts: ReaderTts, onClosed: () -> Unit) 
 
 /** One of the panel's numbered voice buttons, drawn the same way: outlined, filled when picked. */
 @Composable
-private fun SlotButton(number: Int, isSelected: Boolean, onClick: () -> Unit) {
+internal fun SlotButton(number: Int, isSelected: Boolean, onClick: () -> Unit) {
 	val colors = MaterialTheme.colorScheme
 	Surface(
 		onClick = onClick,

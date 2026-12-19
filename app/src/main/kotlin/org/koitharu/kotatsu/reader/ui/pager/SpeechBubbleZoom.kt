@@ -94,7 +94,6 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 		private val scope: CoroutineScope,
 		private val size: () -> Int,
 		private val turn: (Int) -> Unit,
-		private val onStep: () -> Unit = {},
 	) : ViewTreeObserver.OnPreDrawListener {
 		private val worker = Dispatchers.Default.limitedParallelism(1)
 		private var job: Job? = null
@@ -187,7 +186,6 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 		}
 
 		private fun move(delta: Int) {
-			onStep()
 			if (job?.isActive == true || visible.isEmpty()) {
 				pendingMove = delta
 				return

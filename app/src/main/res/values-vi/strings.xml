@@ -1232,7 +1232,6 @@
     <string name="cover_source_file">Tệp ảnh</string>
     <string name="cover_source_page">Trang truyện</string>
     <string name="cover_source_url">Nhập URL</string>
-    <string name="page_switch_timer">Trang sẽ chuyển sau khoảng %d giây</string>
     <string name="dont_ask_again">Không hỏi lại</string>
     <string name="incognito_mode_hint_nsfw">Truyện này có thể chứa nội dung 18+. Bạn có muốn mở ở chế độ ẩn danh không?</string>
     <string name="incognito_for_nsfw">Ẩn danh cho truyện 18+</string>
@@ -1253,6 +1252,7 @@
     <string name="changelog">Nhật ký thay đổi</string>
     <string name="changelog_summary">Lịch sử thay đổi của các phiên bản phát hành gần đây</string>
     <string name="collapse">Thu gọn</string>
+    <string name="reader_pill_hint">Vuốt sang bên để thu gọn</string>
     <string name="expand">Mở rộng</string>
     <string name="adblock">Chặn quảng cáo trong trình duyệt</string>
     <string name="adblock_summary">Chặn quảng cáo trong trình duyệt tích hợp sẵn (beta)</string>
@@ -1347,7 +1347,7 @@
     <string name="tts_next_sentence">Câu tiếp theo</string>
     <string name="tts_previous_sentence">Câu trước</string>
     <string name="tts_voice">Giọng đọc</string>
-    <string name="tts_tap_hint">Chạm vào đoạn bất kỳ để đọc từ đó</string>
+    <string name="tts_tap_hint">Chạm vào câu bất kỳ để đọc từ đó</string>
     <string name="tts_pick_position">Đổi vị trí đọc</string>
     <string name="tts_pitch">Cao độ</string>
     <string name="tts_speed_value">%1$.2fx</string>

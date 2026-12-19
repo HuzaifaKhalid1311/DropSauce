@@ -84,6 +84,10 @@ class ScrollTimer @AssistedInject constructor(
 			}.launchIn(coroutineScope)
 	}
 
+	fun previewSpeed(continuous: Boolean, value: Int) {
+		if (continuous) onSpeedChanged(value / 100f) else pageSwitchDelay = value * 1000L
+	}
+
 	fun setActive(value: Boolean) {
 		if (isRunning.value != value) {
 			isRunning.value = value

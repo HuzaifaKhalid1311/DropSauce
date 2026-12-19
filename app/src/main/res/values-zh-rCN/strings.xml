@@ -1222,7 +1222,6 @@
     <string name="cover_source_file">图片文件</string>
     <string name="cover_source_page">漫画页面</string>
     <string name="cover_source_url">输入链接</string>
-    <string name="page_switch_timer">每约 %d 秒自动翻页</string>
     <string name="dont_ask_again">不再询问</string>
     <string name="incognito_mode_hint_nsfw">此作品可能包含成人内容，是否开启无痕模式？</string>
     <string name="incognito_for_nsfw">成人内容自动开启无痕模式</string>
@@ -1243,6 +1242,7 @@
     <string name="changelog">版本更新日志</string>
     <string name="changelog_summary">近期发布版本的变更记录</string>
     <string name="collapse">收起</string>
+    <string name="reader_pill_hint">左右滑动即可收起</string>
     <string name="expand">展开</string>
     <string name="adblock">拦截浏览器广告</string>
     <string name="adblock_summary">屏蔽内置浏览器中的广告（Beta）</string>
@@ -1337,7 +1337,7 @@
     <string name="tts_next_sentence">下一句</string>
     <string name="tts_previous_sentence">上一句</string>
     <string name="tts_voice">语音</string>
-    <string name="tts_tap_hint">点击任意段落即可从该处开始朗读</string>
+    <string name="tts_tap_hint">点击任意句子即可从该处开始朗读</string>
     <string name="tts_pick_position">更改朗读位置</string>
     <string name="tts_pitch">音调</string>
     <string name="tts_speed_value">%1$.2fx</string>
