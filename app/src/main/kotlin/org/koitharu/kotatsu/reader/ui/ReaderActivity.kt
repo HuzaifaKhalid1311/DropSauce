@@ -240,6 +240,7 @@ class ReaderActivity :
                 viewBinding.toastView.hide()
             }
         }
+        // Only rotation retains the enabled flag here. A fresh reader restores it later, paused.
         if (viewModel.isAutoscrollEnabled.value && savedInstanceState?.getBoolean(STATE_SCROLL_RUNNING) == true) {
             scrollTimer.setActive(true)
         }
@@ -562,6 +563,11 @@ class ReaderActivity :
             return
         }
         readerManager.isEpub = viewModel.getMangaOrNull()?.isEpub == true
+        if (settings.isAutoscrollEnabled(readerManager.isEpub) && !isTtsFab()) {
+            viewModel.isAutoscrollEnabled.value = true
+        } else {
+            disableAutoscroll()
+        }
         if (readerManager.currentMode != mode) {
             readerManager.replace(mode)
         }
@@ -588,6 +594,7 @@ class ReaderActivity :
             if (current == null) {
                 disableAutoscroll()
                 dismissBubble(false)
+                viewBinding.guidedReading.root.resetExpanded()
                 guide = zoomController().Guide(
                     viewBinding.guidedReading,
                     lifecycleScope,
@@ -1135,13 +1142,14 @@ class ReaderActivity :
             settings.isGuidedReadingEnabled = false
             syncGuidedReading()
         }
+        settings.setAutoscrollEnabled(readerManager.isEpub, true)
         viewModel.isAutoscrollEnabled.value = true
-        scrollTimer.setActive(true)
         updateScrollTimerButton()
     }
 
     private fun disableAutoscroll() {
         if (!viewModel.isAutoscrollEnabled.value) return
+        settings.setAutoscrollEnabled(readerManager.isEpub, false)
         viewModel.isAutoscrollEnabled.value = false
         scrollTimer.setActive(false)
         updateScrollTimerButton()
@@ -1401,6 +1409,9 @@ class ReaderActivity :
         val isTts = isTtsFab()
         val scrolling = viewModel.isAutoscrollEnabled.value
         val isButtonVisible = isTts || scrolling
+        if (isButtonVisible && (!isTimerFabShown || viewBinding.groupTimerFab.buttonTimerFab.isVisible != isTts)) {
+            button.resetExpanded()
+        }
         viewBinding.actionsView.setTimerActive(scrolling)
         viewBinding.groupTimerFab.buttonTimerFab.run {
             isVisible = isTts

@@ -12,7 +12,7 @@
 - Novel TTS can start reading from any sentence (reader menu)
 
 ### Improved
-- Floating controls for autoscroll, TTS and guided reading (swipe sideways to collapse)
+- Floating controls for autoscroll, TTS and guided reading (swipe sideways to collapse). Autoscroll stays enabled but starts paused
 - Novel reader menu remembers the last tab you opened
 - Redesigned update screen, matching the changelog with live download progress (GitHub version only)
 - Full translations for all 22 languages

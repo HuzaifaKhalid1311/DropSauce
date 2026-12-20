@@ -26,8 +26,8 @@ class ReaderPill(context: Context, attrs: AttributeSet) : FrameLayout(context, a
 	private var downX = 0f
 	private var downY = 0f
 	private var open = 1f
-	private var folding = false
-	private var preview: ValueAnimator? = null
+	private var motion: ValueAnimator? = null
+	private var preview = false
 	var onFold: (() -> Unit)? = null
 
 	override fun onFinishInflate() {
@@ -42,12 +42,12 @@ class ReaderPill(context: Context, attrs: AttributeSet) : FrameLayout(context, a
 	}
 
 	override fun onInterceptTouchEvent(event: MotionEvent): Boolean {
-		if (event.actionMasked == MotionEvent.ACTION_DOWN && preview != null) {
+		if (event.actionMasked == MotionEvent.ACTION_DOWN && preview) {
 			val moving = open < 1f
-			preview?.end()
+			motion?.end()
 			if (moving) return true
 		}
-		if (folding) return true
+		if (motion != null) return true
 		when (event.actionMasked) {
 			MotionEvent.ACTION_DOWN -> {
 				downX = event.x
@@ -71,33 +71,44 @@ class ReaderPill(context: Context, attrs: AttributeSet) : FrameLayout(context, a
 		setMeasuredDimension(circle + ((measuredWidth - circle) * open).roundToInt(), measuredHeight)
 	}
 
+	fun resetExpanded() {
+		motion?.end()
+		if (open == 1f) return
+		open = 1f
+		controls.alpha = 1f
+		controls.scaleY = 1f
+		controls.isInvisible = false
+		expand.isInvisible = true
+		requestLayout()
+	}
+
 	fun previewFold() {
-		if (!context.isAnimationsEnabled || folding || open != 1f) return
+		if (!context.isAnimationsEnabled || motion != null || open != 1f) return
 		animateFold(false, demo = true)
 	}
 
 	private fun setFolded(fold: Boolean) {
-		preview?.end()
-		if (folding) return
+		if (preview) motion?.end()
+		if (motion != null) return
 		if (fold) onFold?.invoke()
 		hapticFeedback(HapticEffect.BUBBLE_POP)
 		animateFold(fold, demo = false)
 	}
 
 	private fun animateFold(fold: Boolean, demo: Boolean) {
-		folding = true
+		preview = demo
 		controls.isInvisible = false
 		expand.isInvisible = false
 		val spring = OvershootInterpolator(1.8f)
-		val motion = if (demo) ValueAnimator.ofFloat(1f, 1f, 0f, 0f, 1f, 1f)
+		val animator = if (demo) ValueAnimator.ofFloat(1f, 1f, 0f, 0f, 1f, 1f)
 			else ValueAnimator.ofFloat(open, if (fold) 0f else 1f)
-		motion.apply {
+		motion = animator
+		animator.apply {
 			duration = when {
 				!context.isAnimationsEnabled -> 0L
 				demo -> 2000L
 				else -> 300L
 			}
-			if (demo) preview = this
 			addUpdateListener {
 				open = it.animatedValue as Float
 				controls.alpha = (2f * open - 1f).coerceAtLeast(0f)
@@ -112,8 +123,8 @@ class ReaderPill(context: Context, attrs: AttributeSet) : FrameLayout(context, a
 			doOnEnd {
 				controls.isInvisible = fold
 				expand.isInvisible = !fold
-				preview = null
-				folding = false
+				preview = false
+				motion = null
 			}
 			start()
 		}

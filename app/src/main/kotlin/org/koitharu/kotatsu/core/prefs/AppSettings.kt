@@ -1303,6 +1303,13 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 	val defaultWebtoonZoomOut: Float
 		get() = prefs.getInt(KEY_WEBTOON_ZOOM_OUT, 0).coerceIn(0, 50) / 100f
 
+	fun isAutoscrollEnabled(isEpub: Boolean): Boolean =
+		prefs.getBoolean(if (isEpub) KEY_EPUB_AUTOSCROLL else KEY_MANGA_AUTOSCROLL, false)
+
+	fun setAutoscrollEnabled(isEpub: Boolean, enabled: Boolean) = prefs.edit {
+		putBoolean(if (isEpub) KEY_EPUB_AUTOSCROLL else KEY_MANGA_AUTOSCROLL, enabled)
+	}
+
 	@get:FloatRange(from = 0.0, to = 1.0)
 	var readerAutoscrollSpeed: Float
 		// 0 is unreachable from the slider and used to mean "never configured", which left the
@@ -1732,6 +1739,8 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		const val DEFAULT_AUTOSCROLL_SPEED = 0.5f
 		const val DEFAULT_AUTOSCROLL_PAGE_DELAY = 5
 
+		private const val KEY_EPUB_AUTOSCROLL = "epub_autoscroll_enabled"
+		private const val KEY_MANGA_AUTOSCROLL = "manga_autoscroll_enabled"
 		const val KEY_READER_AUTOSCROLL_SPEED = "as_speed"
 		const val KEY_READER_AUTOSCROLL_PAGE_DELAY = "as_page_delay"
 		const val KEY_READER_TTS_FAB = "tts_fab"
