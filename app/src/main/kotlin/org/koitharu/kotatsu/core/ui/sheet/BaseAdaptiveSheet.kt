@@ -181,19 +181,23 @@ abstract class BaseAdaptiveSheet<B : ViewBinding> : AppCompatDialogFragment(),
 			lockCounter = 0
 		}
 		val b = behavior ?: return
-		if (isExpanded) {
-			b.state = BottomSheetBehavior.STATE_EXPANDED
-		}
 		if (b is AdaptiveSheetBehavior.Bottom) {
-			b.isFitToContents = !isFitToContentsDisabled && !isExpanded
-			val rootView = dialog?.findViewById<View>(materialR.id.design_bottom_sheet)
-			rootView?.updateLayoutParams {
-				height = if (isFitToContentsDisabled || isExpanded) {
-					LayoutParams.MATCH_PARENT
-				} else {
-					LayoutParams.WRAP_CONTENT
-				}
+			val targetFitToContents = !isFitToContentsDisabled && !isExpanded
+			if (b.isFitToContents != targetFitToContents) {
+				b.isFitToContents = targetFitToContents
 			}
+			val targetHeight = if (isFitToContentsDisabled || isExpanded) {
+				LayoutParams.MATCH_PARENT
+			} else {
+				LayoutParams.WRAP_CONTENT
+			}
+			val rootView = dialog?.findViewById<View>(materialR.id.design_bottom_sheet)
+			if (rootView != null && rootView.layoutParams.height != targetHeight) {
+				rootView.updateLayoutParams { height = targetHeight }
+			}
+		}
+		if (isExpanded && b.state != BottomSheetBehavior.STATE_EXPANDED) {
+			b.state = BottomSheetBehavior.STATE_EXPANDED
 		}
 		b.isDraggable = !isLocked
 	}
@@ -259,7 +263,13 @@ abstract class BaseAdaptiveSheet<B : ViewBinding> : AppCompatDialogFragment(),
 	}
 
 	/** Skips the slide-out, for when nobody can see it - e.g. another screen already covers this one. */
-	fun dismissWithoutAnimation() = super.dismissAllowingStateLoss()
+	fun dismissWithoutAnimation() {
+		dialog?.window?.apply {
+			setWindowAnimations(0)
+			decorView.visibility = View.GONE
+		}
+		super.dismissAllowingStateLoss()
+	}
 
 	/**
 	 * Tries to dismiss the dialog fragment with the bottom sheet animation. Returns true if possible,

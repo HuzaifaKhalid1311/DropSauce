@@ -51,9 +51,6 @@ data class ChapterListItem(
 	val isNew: Boolean
 		get() = hasFlag(FLAG_NEW)
 
-	val isGrid: Boolean
-		get() = hasFlag(FLAG_GRID)
-
 	operator fun contains(query: String): Boolean = with(chapter) {
 		title?.contains(query, ignoreCase = true) == true
 			|| numberString()?.contains(query) == true
@@ -111,6 +108,5 @@ data class ChapterListItem(
 		const val FLAG_NEW: Byte = 8
 		const val FLAG_BOOKMARKED: Byte = 16
 		const val FLAG_DOWNLOADED: Byte = 32
-		const val FLAG_GRID: Byte = 64
 	}
 }

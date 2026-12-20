@@ -4,58 +4,69 @@
      No id on the root in any version: a LinearLayout and the single-column CoordinatorLayout sharing
      one id crashes the state restore on rotation. -->
 
-<LinearLayout
+<FrameLayout
 	xmlns:android="http://schemas.android.com/apk/res/android"
 	xmlns:app="http://schemas.android.com/apk/res-auto"
 	android:layout_width="match_parent"
 	android:layout_height="match_parent"
-	android:background="?android:colorBackground"
-	android:baselineAligned="false"
-	android:orientation="horizontal">
+	android:background="?android:colorBackground">
 
-	<androidx.coordinatorlayout.widget.CoordinatorLayout
-		android:layout_width="0dp"
+	<androidx.compose.ui.platform.ComposeView
+		android:id="@+id/composeView_backdrop"
+		android:layout_width="match_parent"
+		android:layout_height="match_parent" />
+
+	<LinearLayout
+		android:layout_width="match_parent"
 		android:layout_height="match_parent"
-		android:layout_weight="1"
-		android:fitsSystemWindows="false">
+		android:baselineAligned="false"
+		android:orientation="horizontal">
 
-		<org.koitharu.kotatsu.core.ui.widgets.LoadingIndicatorSwipeRefreshLayout
-			android:id="@+id/swipeRefreshLayout"
-			android:layout_width="match_parent"
-			android:layout_height="match_parent">
+		<androidx.coordinatorlayout.widget.CoordinatorLayout
+			android:layout_width="0dp"
+			android:layout_height="match_parent"
+			android:layout_weight="1"
+			android:fitsSystemWindows="false">
 
-			<androidx.compose.ui.platform.ComposeView
-				android:id="@+id/composeView"
+			<org.koitharu.kotatsu.core.ui.widgets.LoadingIndicatorSwipeRefreshLayout
+				android:id="@+id/swipeRefreshLayout"
 				android:layout_width="match_parent"
-				android:layout_height="match_parent" />
+				android:layout_height="match_parent">
 
-		</org.koitharu.kotatsu.core.ui.widgets.LoadingIndicatorSwipeRefreshLayout>
+				<androidx.compose.ui.platform.ComposeView
+					android:id="@+id/composeView"
+					android:layout_width="match_parent"
+					android:layout_height="match_parent" />
 
-		<com.google.android.material.appbar.AppBarLayout
-			android:id="@+id/appbar"
-			android:layout_width="match_parent"
-			android:layout_height="wrap_content"
-			android:background="@android:color/transparent"
-			android:clickable="false"
-			android:fitsSystemWindows="false"
-			android:stateListAnimator="@null"
-			app:elevation="0dp"
-			app:liftOnScroll="false">
+			</org.koitharu.kotatsu.core.ui.widgets.LoadingIndicatorSwipeRefreshLayout>
 
-			<com.google.android.material.appbar.MaterialToolbar
-				android:id="@id/toolbar"
+			<com.google.android.material.appbar.AppBarLayout
+				android:id="@+id/appbar"
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
-				android:background="@android:color/transparent" />
+				android:background="@android:color/transparent"
+				android:clickable="false"
+				android:fitsSystemWindows="false"
+				android:stateListAnimator="@null"
+				app:elevation="0dp"
+				app:liftOnScroll="false">
 
-		</com.google.android.material.appbar.AppBarLayout>
+				<com.google.android.material.appbar.MaterialToolbar
+					android:id="@id/toolbar"
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content"
+					android:background="@android:color/transparent" />
 
-	</androidx.coordinatorlayout.widget.CoordinatorLayout>
+			</com.google.android.material.appbar.AppBarLayout>
 
-	<androidx.fragment.app.FragmentContainerView
-		android:id="@+id/container_chapters"
-		android:layout_width="0dp"
-		android:layout_height="match_parent"
-		android:layout_weight="0.8" />
+		</androidx.coordinatorlayout.widget.CoordinatorLayout>
 
-</LinearLayout>
+		<androidx.fragment.app.FragmentContainerView
+			android:id="@+id/container_chapters"
+			android:layout_width="0dp"
+			android:layout_height="match_parent"
+			android:layout_weight="1.25" />
+
+	</LinearLayout>
+
+</FrameLayout>

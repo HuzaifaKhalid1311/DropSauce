@@ -19,7 +19,7 @@
 - Faster and lighter all round: jump anywhere in favourites, history and the feed
 - Downloaded files keep spaces, symbols and non-English letters in their names
 - Select all in extensions, and global search shows which extensions failed
-- Reversing chapters now also reverses the Pages tab
+- Redesigned chapters, pages and bookmarks sheet, with reversing also applying to Pages
 
 ### Fixed
 - One failed title or chapter stopping the whole bulk download

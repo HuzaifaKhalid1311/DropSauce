@@ -16,7 +16,6 @@ fun MangaDetails.mapChapters(
 	newCount: Int,
 	branch: String?,
 	bookmarks: List<Bookmark>,
-	isGrid: Boolean,
 	isDownloadedOnly: Boolean,
 ): List<ChapterListItem> {
 	val remoteChapters = chapters[branch].orEmpty()
@@ -48,7 +47,6 @@ fun MangaDetails.mapChapters(
 				isNew = !isCurrent && isUnread && chapter.id in newIds,
 				isDownloaded = local != null,
 				isBookmarked = chapter.id in bookmarked,
-				isGrid = isGrid,
 			)
 			if (isCurrent) {
 				isUnread = true
@@ -64,7 +62,6 @@ fun MangaDetails.mapChapters(
 				isNew = false,
 				isDownloaded = !isLocal,
 				isBookmarked = chapter.id in bookmarked,
-				isGrid = isGrid,
 			)
 			if (isCurrent) {
 				isUnread = true

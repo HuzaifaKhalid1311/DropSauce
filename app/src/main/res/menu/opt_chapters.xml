@@ -3,14 +3,6 @@
 	xmlns:android="http://schemas.android.com/apk/res/android"
 	xmlns:app="http://schemas.android.com/apk/res-auto">
 
-	<item
-		android:id="@+id/action_search"
-		android:icon="?actionModeWebSearchDrawable"
-		android:orderInCategory="0"
-		android:title="@string/search_chapters"
-		app:actionViewClass="androidx.appcompat.widget.SearchView"
-		app:showAsAction="ifRoom|collapseActionView" />
-
 	<group android:id="@+id/group_sort">
 
 		<item

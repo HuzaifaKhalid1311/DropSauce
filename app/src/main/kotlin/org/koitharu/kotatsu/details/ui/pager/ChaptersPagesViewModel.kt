@@ -35,7 +35,6 @@ import org.koitharu.kotatsu.core.ui.util.ReversibleAction
 import org.koitharu.kotatsu.core.util.LocaleStringComparator
 import org.koitharu.kotatsu.core.util.ext.MutableEventFlow
 import org.koitharu.kotatsu.core.util.ext.call
-import org.koitharu.kotatsu.core.util.ext.combine
 import org.koitharu.kotatsu.core.util.ext.requireValue
 import org.koitharu.kotatsu.core.util.ext.sortedWithSafe
 import org.koitharu.kotatsu.details.data.MangaDetails
@@ -147,21 +146,20 @@ abstract class ChaptersPagesViewModel(
 			selectedBranch,
 			newChaptersCount,
 			bookmarks,
-			isChaptersInGridView,
-			isDownloadedOnly,
-		) { manga, currentChapterId, branch, news, bookmarks, grid, downloadedOnly ->
-			manga?.mapChapters(
-				currentChapterId = currentChapterId,
-				newCount = news,
-				branch = branch,
-				bookmarks = bookmarks,
-				isGrid = grid,
-				isDownloadedOnly = downloadedOnly,
-			).orEmpty()
+		) { manga, currentChapterId, branch, news, bookmarks ->
+			ChaptersMapInputs(manga, currentChapterId, branch, news, bookmarks)
 		},
+		isDownloadedOnly,
 		isChaptersReversed,
 		chaptersQuery,
-	) { list, reversed, query ->
+	) { inputs, downloadedOnly, reversed, query ->
+		val list = inputs.manga?.mapChapters(
+			currentChapterId = inputs.currentChapterId,
+			newCount = inputs.news,
+			branch = inputs.branch,
+			bookmarks = inputs.bookmarks,
+			isDownloadedOnly = downloadedOnly,
+		).orEmpty()
 		(if (reversed) list.asReversed() else list).filterSearch(query)
 	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, emptyList())
 
@@ -199,6 +197,7 @@ abstract class ChaptersPagesViewModel(
 	abstract fun reload()
 
 	fun setScanlatorMerge(merge: ScanlatorMerge) {
+		if (merge == scanlatorMerge.value) return
 		launchJob(Dispatchers.Default) {
 			val manga = mangaDetails.requireValue().sourceManga
 			mangaDataRepository.setScanlatorMerge(manga, merge)
@@ -384,4 +383,12 @@ abstract class ChaptersPagesViewModel(
 	enum class ChapterOpenMode {
 		NORMAL, ASK
 	}
+
+	private class ChaptersMapInputs(
+		val manga: MangaDetails?,
+		val currentChapterId: Long,
+		val branch: String?,
+		val news: Int,
+		val bookmarks: List<org.koitharu.kotatsu.bookmarks.domain.Bookmark>,
+	)
 }

@@ -75,6 +75,7 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
@@ -232,8 +233,12 @@ fun ExpressiveQuickFilterRow(
 							}
 
 							is ListFilterOption -> {
+								val currentShown = pending[key] ?: chip
+								if (data is ListFilterOption.Branch && currentShown.isChecked) {
+									return@QuickFilterChip
+								}
 								val updated = pending.toMutableMap()
-								val next = nextChipModel(updated[key] ?: chip)
+								val next = nextChipModel(currentShown)
 								updated[key] = next
 								if (next.isChecked) {
 									chips.forEach { other ->
@@ -340,11 +345,14 @@ private fun nextChipModel(chip: ChipsView.ChipModel): ChipsView.ChipModel = when
 		else -> ListFilterOption.Macro.COMPLETED.toChipModel(isChecked = false).copy(isCheckedIconVisible = false)
 	}
 
+	is ListFilterOption.Branch -> chip.copy(isChecked = true)
+
 	else -> chip.copy(isChecked = !chip.isChecked)
 }
 
 private fun conflictsWith(other: Any?, applied: Any?): Boolean =
-	(applied is ListFilterOption.Inverted && other == applied.option) ||
+	(applied is ListFilterOption.Branch && other is ListFilterOption.Branch) ||
+		(applied is ListFilterOption.Inverted && other == applied.option) ||
 		(other is ListFilterOption.Inverted && other.option == applied)
 
 private const val PENDING_SETTLE_MS = 400L
@@ -383,6 +391,7 @@ private fun QuickFilterChip(
 	val colors = MaterialTheme.colorScheme
 	val haptic = rememberHapticEffect()
 	val isPopupChip = model.data is ExtensionFilter || model.data is CategoryFilter
+	val isSingleChoiceChip = model.data is ListFilterOption.Branch
 	val interactionSource = remember { MutableInteractionSource() }
 	val isPressed by interactionSource.collectIsPressedAsState()
 	val coordsHolder = remember { arrayOf<LayoutCoordinates?>(null) }
@@ -425,6 +434,7 @@ private fun QuickFilterChip(
 	}
 
 	val isChecked = model.isChecked
+	val isLockedSelected = isSingleChoiceChip && isChecked
 	val showCheck = isChecked && model.isCheckedIconVisible && !model.isDropdown
 	val hasIcon = model.isLoading || model.iconData != null || model.icon != 0
 	val pulseValue = pulse.value
@@ -504,9 +514,14 @@ private fun QuickFilterChip(
 				}
 			}
 			.clickable(
+				enabled = !isLockedSelected,
 				interactionSource = interactionSource,
 				indication = ripple(),
-				role = if (isPopupChip) Role.Button else Role.Checkbox,
+				role = when {
+					isPopupChip -> Role.Button
+					isSingleChoiceChip -> Role.RadioButton
+					else -> Role.Checkbox
+				},
 				onClick = {
 					val effect = when {
 						isPopupChip -> HapticEffect.LIGHT_CLICK
@@ -530,10 +545,10 @@ private fun QuickFilterChip(
 				},
 			)
 			.then(
-				if (isPopupChip) {
-					Modifier
-				} else {
-					Modifier.semantics {
+				when {
+					isPopupChip -> Modifier
+					isSingleChoiceChip -> Modifier.semantics { selected = isChecked }
+					else -> Modifier.semantics {
 						toggleableState = ToggleableState(isChecked)
 					}
 				},

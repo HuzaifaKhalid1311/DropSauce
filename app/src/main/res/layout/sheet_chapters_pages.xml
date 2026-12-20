@@ -12,56 +12,22 @@
         android:layout_height="wrap_content"
         app:title="@string/chapters" />
 
-    <com.google.android.material.appbar.MaterialToolbar
-        android:id="@+id/toolbar"
+    <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/composeView_header"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
-
-        <LinearLayout
-            android:id="@+id/layout_toolbar_content"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
-            android:baselineAligned="false"
-            android:orientation="horizontal">
-
-            <com.google.android.material.tabs.TabLayout
-                android:id="@+id/tabs"
-                style="?tabSecondaryStyle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_gravity="start|center_vertical"
-                android:layout_weight="1"
-                android:background="@null"
-                app:tabGravity="start"
-                app:tabIndicator="@drawable/bg_tab_pill"
-                app:tabIndicatorAnimationMode="fade"
-                app:tabIndicatorColor="?attr/colorSurfaceContainer"
-                app:tabIndicatorFullWidth="true"
-                app:tabIndicatorGravity="stretch"
-                app:tabIconTint="?attr/colorOnSurfaceVariant"
-                app:tabInlineLabel="true"
-                app:tabMinWidth="64dp"
-                app:tabPaddingTop="11dp"
-                app:tabPaddingBottom="11dp"
-                app:tabPaddingStart="6dp"
-                app:tabPaddingEnd="6dp"
-                app:tabMode="scrollable"
-                app:tabRippleColor="@android:color/transparent" />
-
-        </LinearLayout>
-
-    </com.google.android.material.appbar.MaterialToolbar>
+        android:layout_height="wrap_content" />
 
     <org.koitharu.kotatsu.core.ui.widgets.TouchBlockLayout
         android:id="@+id/layout_touchBlock"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
-        <androidx.viewpager2.widget.ViewPager2
-            android:id="@+id/pager"
+        <androidx.compose.ui.platform.ComposeView
+            android:id="@+id/composeView_pager"
             android:layout_width="match_parent"
             android:layout_height="match_parent" />
+
     </org.koitharu.kotatsu.core.ui.widgets.TouchBlockLayout>
 
 </LinearLayout>
