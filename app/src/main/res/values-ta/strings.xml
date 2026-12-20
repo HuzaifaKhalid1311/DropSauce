@@ -1469,4 +1469,12 @@
     <string name="app_auto_update_summary">நீங்கள் செயலியைப் பயன்படுத்தாதபோது Wi-Fi வழியாகப் புதிய பதிப்புகளைத் தானாக நிறுவும்</string>
     <string name="titles_not_loaded">ஏற்ற முடியாததால் தவிர்க்கப்பட்டவை: %s</string>
     <string name="random_searching">எழுமாறாக ஒன்றைத் தேடுகிறது…</string>
+    <string name="chapter_blank_page_title">அத்தியாயங்களுக்கு இடையில் வெற்றுப் பக்கம்</string>
+    <string name="chapter_blank_page_summary">அத்தியாயம் மாறுவதை எளிதாக அறிய அத்தியாயங்களுக்கு இடையில் ஒரு மாற்றப் பக்கத்தைக் காட்டு</string>
+    <string name="chapter_break_finished">முடிந்தது</string>
+    <string name="chapter_break_next">அடுத்தது</string>
+    <plurals name="chapter_break_missing_chapters">
+        <item quantity="one">%d அத்தியாயம் இல்லை</item>
+        <item quantity="other">%d அத்தியாயங்கள் இல்லை</item>
+    </plurals>
 </resources>

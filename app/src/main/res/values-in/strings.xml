@@ -1442,4 +1442,11 @@
     <string name="app_auto_update_summary">Memasang versi baru sendiri lewat Wi-Fi saat aplikasi tidak digunakan</string>
     <string name="titles_not_loaded">Dilewati karena tidak dapat dimuat: %s</string>
     <string name="random_searching">Mencari judul acak…</string>
+    <string name="chapter_blank_page_title">Halaman kosong antar bab</string>
+    <string name="chapter_blank_page_summary">Tampilkan halaman transisi antar bab agar pergantian bab mudah terlihat</string>
+    <string name="chapter_break_finished">Selesai</string>
+    <string name="chapter_break_next">Berikutnya</string>
+    <plurals name="chapter_break_missing_chapters">
+        <item quantity="other">%d bab hilang</item>
+    </plurals>
 </resources>

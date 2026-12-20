@@ -22,13 +22,19 @@ class ReaderToastView @JvmOverloads constructor(
 ) : MaterialTextView(context, attrs, defStyleAttr) {
 
 	private var currentAnimator: ViewPropertyAnimator? = null
+	private var isTemporary = false
+
+	val isShowingTemporary: Boolean
+		get() = isTemporary && isVisible
 
 	private var hideRunnable = Runnable {
-		hide()
+		isTemporary = false
+		hideImpl()
 	}
 
 	fun show(message: CharSequence) {
 		removeCallbacks(hideRunnable)
+		isTemporary = false
 		text = message
 		showImpl()
 	}
@@ -38,17 +44,29 @@ class ReaderToastView @JvmOverloads constructor(
 	}
 
 	fun showTemporary(message: CharSequence, duration: Long) {
-		show(message)
+		removeCallbacks(hideRunnable)
+		isTemporary = true
+		text = message
+		showImpl()
 		postDelayed(hideRunnable, duration)
 	}
 
 	fun hide() {
 		removeCallbacks(hideRunnable)
+		isTemporary = false
 		hideImpl()
+	}
+
+	/** Hides only persistent status messages (e.g. "Loading…"), leaving an active chapter popup intact. */
+	fun hidePersistent() {
+		if (!isTemporary) {
+			hide()
+		}
 	}
 
 	override fun onDetachedFromWindow() {
 		removeCallbacks(hideRunnable)
+		isTemporary = false
 		super.onDetachedFromWindow()
 	}
 
@@ -57,13 +75,20 @@ class ReaderToastView @JvmOverloads constructor(
 		clearAnimation()
 		if (!context.isAnimationsEnabled) {
 			currentAnimator = null
+			alpha = 1f
+			translationY = 0f
 			isVisible = true
 			return
 		}
-		alpha = 0f
+		val wasHidden = !isVisible || alpha < 0.05f
+		if (wasHidden) {
+			alpha = 0f
+			translationY = resources.displayMetrics.density * 8f
+		}
 		isVisible = true
 		currentAnimator = animate()
 			.alpha(1f)
+			.translationY(0f)
 			.setInterpolator(DecelerateInterpolator())
 			.setDuration(context.getAnimationDuration(R.integer.config_shorterAnimTime))
 			.setListener(null)
@@ -74,16 +99,19 @@ class ReaderToastView @JvmOverloads constructor(
 		clearAnimation()
 		if (!context.isAnimationsEnabled) {
 			currentAnimator = null
+			translationY = 0f
 			isGone = true
 			return
 		}
 		currentAnimator = animate()
 			.alpha(0f)
+			.translationY(resources.displayMetrics.density * 4f)
 			.setInterpolator(AccelerateInterpolator())
 			.setDuration(context.getAnimationDuration(R.integer.config_shorterAnimTime))
 			.setListener(
 				object : AnimatorListenerAdapter() {
 					override fun onAnimationEnd(animation: Animator) {
+						translationY = 0f
 						isGone = true
 					}
 				},

@@ -5,6 +5,9 @@ import android.view.View
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.activityViewModels
 import androidx.viewbinding.ViewBinding
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 import org.koitharu.kotatsu.core.prefs.ReaderAnimation
@@ -33,7 +36,22 @@ abstract class BaseReaderFragment<B : ViewBinding> : BaseFragment<B>(), ZoomCont
 
 	override fun onViewBindingCreated(binding: B, savedInstanceState: Bundle?) {
 		super.onViewBindingCreated(binding, savedInstanceState)
-		readerAdapter = onCreateAdapter()
+		readerAdapter = onCreateAdapter()?.apply {
+			chapterInfoProvider = viewModel::getChapterBreakInfo
+		}
+		viewModel.readerSettingsProducer
+			.map { it.isChapterBlankPageEnabled }
+			.distinctUntilChanged()
+			.observe(viewLifecycleOwner) { enabled ->
+				readerAdapter?.isChapterBlankPageEnabled = enabled
+			}
+		viewModel.readerSettingsProducer
+			.map { it.background }
+			.distinctUntilChanged()
+			.drop(1)
+			.observe(viewLifecycleOwner) {
+				readerAdapter?.refreshChapterBreaks()
+			}
 
 		viewModel.content.observe(viewLifecycleOwner) {
 			// Determine which state to use for restoring position:

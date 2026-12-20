@@ -61,7 +61,7 @@ class WebtoonRecyclerView @JvmOverloads constructor(
 		super.onLayout(changed, l, t, r, b)
 		// Pages reused after a jump keep their old inner scroll; a page cut by an edge must show the side facing the screen.
 		forEach { child ->
-			val ssiv = (child as WebtoonFrameLayout).target
+			val ssiv = (child as? WebtoonFrameLayout)?.target ?: return@forEach
 			val target = when {
 				child.top < 0 -> ssiv.getScrollRange()
 				child.top > 0 -> 0
@@ -109,15 +109,17 @@ class WebtoonRecyclerView @JvmOverloads constructor(
 			// or the visible page gets moved mid-scroll and its neighbour sticks to the screen edge.
 			dy > 0 -> {
 				val first = (0 until childCount).firstOrNull { getChildAt(it).bottom > 0 } ?: return 0
-				val child = getChildAt(first) as WebtoonFrameLayout
-				var consumedByChild = child.dispatchVerticalScroll(dy)
+				val child = getChildAt(first) as? WebtoonFrameLayout
+				var consumedByChild = child?.dispatchVerticalScroll(dy) ?: 0
 				if (consumedByChild < dy) {
 					if (first + 1 < childCount) {
-						val nextChild = getChildAt(first + 1) as WebtoonFrameLayout
-						val scrollNeededToAlign = nextChild.top.coerceAtLeast(0)
-						val unconsumed = dy - consumedByChild - scrollNeededToAlign
-						if (unconsumed > 0) {
-							consumedByChild += nextChild.dispatchVerticalScroll(unconsumed)
+						val nextChild = getChildAt(first + 1) as? WebtoonFrameLayout
+						if (nextChild != null) {
+							val scrollNeededToAlign = nextChild.top.coerceAtLeast(0)
+							val unconsumed = dy - consumedByChild - scrollNeededToAlign
+							if (unconsumed > 0) {
+								consumedByChild += nextChild.dispatchVerticalScroll(unconsumed)
+							}
 						}
 					}
 				}
@@ -126,15 +128,17 @@ class WebtoonRecyclerView @JvmOverloads constructor(
 
 			dy < 0 -> {
 				val last = (childCount - 1 downTo 0).firstOrNull { getChildAt(it).top < height } ?: return 0
-				val child = getChildAt(last) as WebtoonFrameLayout
-				var consumedByChild = child.dispatchVerticalScroll(dy)
+				val child = getChildAt(last) as? WebtoonFrameLayout
+				var consumedByChild = child?.dispatchVerticalScroll(dy) ?: 0
 				if (consumedByChild > dy) {
 					if (last > 0) {
-						val nextChild = getChildAt(last - 1) as WebtoonFrameLayout
-						val scrollNeededToAlign = (height - nextChild.bottom).coerceAtLeast(0)
-						val unconsumed = dy - consumedByChild + scrollNeededToAlign
-						if (unconsumed < 0) {
-							consumedByChild += nextChild.dispatchVerticalScroll(unconsumed)
+						val nextChild = getChildAt(last - 1) as? WebtoonFrameLayout
+						if (nextChild != null) {
+							val scrollNeededToAlign = (height - nextChild.bottom).coerceAtLeast(0)
+							val unconsumed = dy - consumedByChild + scrollNeededToAlign
+							if (unconsumed < 0) {
+								consumedByChild += nextChild.dispatchVerticalScroll(unconsumed)
+							}
 						}
 					}
 				}
@@ -158,10 +162,10 @@ class WebtoonRecyclerView @JvmOverloads constructor(
 
 	fun relayoutChildren() {
 		forEach { child ->
-			(child as WebtoonFrameLayout).target.requestLayout()
+			(child as? WebtoonFrameLayout)?.target?.requestLayout()
 		}
 		detachedViews.forEach { child ->
-			(child as WebtoonFrameLayout).target.requestLayout()
+			(child as? WebtoonFrameLayout)?.target?.requestLayout()
 		}
 	}
 
@@ -171,7 +175,7 @@ class WebtoonRecyclerView @JvmOverloads constructor(
 		}
 		isFixingScroll = true
 		for (child in this) {
-			val ssiv = (child as WebtoonFrameLayout).target
+			val ssiv = (child as? WebtoonFrameLayout)?.target ?: continue
 			if (adjustScroll(child, ssiv)) {
 				break
 			}

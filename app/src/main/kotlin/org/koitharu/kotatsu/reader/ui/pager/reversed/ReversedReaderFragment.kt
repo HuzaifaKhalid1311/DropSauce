@@ -42,7 +42,8 @@ class ReversedReaderFragment : BasePagerReaderFragment() {
 	}
 
 	override fun notifyPageChanged(page: Int) {
-		val pos = reversed(readerAdapter?.toSourcePosition(page) ?: page)
+		val srcPos = readerAdapter?.toSourcePositionOrNull(page) ?: return
+		val pos = reversed(srcPos)
 		viewModel.onCurrentPageChanged(pos, pos)
 	}
 

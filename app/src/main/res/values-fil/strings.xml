@@ -1469,4 +1469,12 @@
     <string name="app_auto_update_summary">Kusang ini-install ang mga bagong bersyon gamit ang Wi-Fi habang hindi mo ginagamit ang app</string>
     <string name="titles_not_loaded">Nilaktawan dahil hindi ma-load: %s</string>
     <string name="random_searching">Naghahanap ng kahit ano…</string>
+    <string name="chapter_blank_page_title">Blangkong pahina sa pagitan ng mga kabanata</string>
+    <string name="chapter_blank_page_summary">Magpakita ng transition page sa pagitan ng mga kabanata para madaling mapansin ang paglipat</string>
+    <string name="chapter_break_finished">Tapos na</string>
+    <string name="chapter_break_next">Susunod</string>
+    <plurals name="chapter_break_missing_chapters">
+        <item quantity="one">%d kabanata ang nawawala</item>
+        <item quantity="other">%d kabanata ang nawawala</item>
+    </plurals>
 </resources>

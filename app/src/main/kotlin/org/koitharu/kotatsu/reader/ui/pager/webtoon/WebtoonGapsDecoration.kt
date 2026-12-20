@@ -5,6 +5,7 @@ import android.graphics.Rect
 import android.view.View
 import androidx.recyclerview.widget.RecyclerView
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.reader.ui.pager.BaseReaderAdapter
 
 class WebtoonGapsDecoration : RecyclerView.ItemDecoration() {
 
@@ -13,7 +14,8 @@ class WebtoonGapsDecoration : RecyclerView.ItemDecoration() {
 	override fun getItemOffsets(outRect: Rect, view: View, parent: RecyclerView, state: RecyclerView.State) {
 		super.getItemOffsets(outRect, view, parent, state)
 		val position = parent.getChildAdapterPosition(view)
-		if (position > 0) {
+		val adapter = parent.adapter as? BaseReaderAdapter<*>
+		if (position > 0 && adapter?.isBlankPage(position) != true && adapter?.isBlankPage(position - 1) != true) {
 			outRect.top = getGap(parent.context)
 		}
 	}

@@ -149,6 +149,7 @@ private fun ReaderScreen(
 	var readerMultitask by rememberBooleanPref(AppSettings.KEY_READER_MULTITASK, false)
 	var readerBar by rememberBooleanPref(AppSettings.KEY_READER_BAR, true)
 	var chapterJumpDialog by rememberBooleanPref(AppSettings.KEY_CHAPTER_JUMP_DIALOG, true)
+	var chapterBlankPage by rememberBooleanPref(AppSettings.KEY_READER_CHAPTER_BLANK_PAGE, false)
 	var readerBackground by rememberStringPref(
 		AppSettings.KEY_READER_BACKGROUND,
 		ReaderBackground.DEFAULT.name,
@@ -580,6 +581,16 @@ private fun ReaderScreen(
 						onCheckedChange = { chapterJumpDialog = it },
 						icon = R.drawable.ic_eye,
 
+						shape = pos.shape,
+					)
+				}
+				item { pos ->
+					SwitchSettingsItem(
+						title = stringResource(R.string.chapter_blank_page_title),
+						subtitle = stringResource(R.string.chapter_blank_page_summary),
+						checked = chapterBlankPage,
+						onCheckedChange = { chapterBlankPage = it },
+						icon = R.drawable.ic_chapter_break,
 						shape = pos.shape,
 					)
 				}

@@ -74,12 +74,12 @@ open class DoubleReaderFragment : BaseReaderFragment<FragmentReaderDoubleBinding
 			}
 		}
 		if (pendingState != null) {
-			var position = pages.indexOfFirst {
+			val sourcePosition = pages.indexOfFirst {
 				it.chapterId == pendingState.chapterId && it.index == pendingState.page
 			}
 			items.join()
-			if (position != -1) {
-				position = position.toPagePosition()
+			if (sourcePosition != -1) {
+				val position = requireAdapter().toAdapterPosition(sourcePosition).toPagePosition()
 				with(requireViewBinding().recyclerView) {
 					firstVisibleItemPosition = position
 					awaitLayout()
@@ -123,7 +123,10 @@ open class DoubleReaderFragment : BaseReaderFragment<FragmentReaderDoubleBinding
 		rv.smoothScrollBy(distance, 0, AccelerateDecelerateInterpolator())
 	}
 
-	override fun switchPageTo(position: Int, smooth: Boolean) = scrollToAdapterPosition(position)
+	override fun switchPageTo(position: Int, smooth: Boolean) {
+		val target = readerAdapter?.toAdapterPosition(position) ?: position
+		scrollToAdapterPosition(target)
+	}
 
 	private fun scrollToAdapterPosition(position: Int) {
 		val lm = viewBinding?.recyclerView?.layoutManager as? LinearLayoutManager ?: return
@@ -133,7 +136,7 @@ open class DoubleReaderFragment : BaseReaderFragment<FragmentReaderDoubleBinding
 
 	override fun getCurrentState(): ReaderState? = viewBinding?.run {
 		val adapter = recyclerView.adapter as? BaseReaderAdapter<*>
-		val page = adapter?.getItemOrNull(getCurrentItem()) ?: return@run null
+		val page = adapter?.getNearestPageOrNull(getCurrentItem()) ?: return@run null
 		ReaderState(
 			chapterId = page.chapterId,
 			page = page.index,
@@ -142,7 +145,8 @@ open class DoubleReaderFragment : BaseReaderFragment<FragmentReaderDoubleBinding
 	}
 
 	protected open fun notifyPageChanged(lowerPos: Int, upperPos: Int) {
-		viewModel.onCurrentPageChanged(lowerPos, upperPos)
+		val range = readerAdapter?.toSourcePositionRange(lowerPos, upperPos) ?: return
+		viewModel.onCurrentPageChanged(range.first, range.last)
 	}
 
 	private fun getCurrentItem() = (requireViewBinding().recyclerView.layoutManager as LinearLayoutManager)

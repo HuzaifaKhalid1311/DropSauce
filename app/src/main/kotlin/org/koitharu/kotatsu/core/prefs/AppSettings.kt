@@ -583,6 +583,10 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		get() = prefs.getBoolean(KEY_CHAPTER_JUMP_DIALOG, true)
 		set(value) = prefs.edit { putBoolean(KEY_CHAPTER_JUMP_DIALOG, value) }
 
+	var isChapterBlankPageEnabled: Boolean
+		get() = prefs.getBoolean(KEY_READER_CHAPTER_BLANK_PAGE, false)
+		set(value) = prefs.edit { putBoolean(KEY_READER_CHAPTER_BLANK_PAGE, value) }
+
 	/**
 	 * The reader bottom bar layout: every control in the user's order, paired with whether it is
 	 * shown. Hidden controls keep their slot so re-enabling one puts it back where it was.
@@ -1710,6 +1714,7 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		const val KEY_READER_MULTITASK = "reader_multitask"
 		const val KEY_READER_BAR = "reader_bar"
 		const val KEY_CHAPTER_JUMP_DIALOG = "chapter_jump_dialog"
+		const val KEY_READER_CHAPTER_BLANK_PAGE = "reader_chapter_blank_page"
 		const val KEY_READER_BACKGROUND = "reader_background"
 		const val KEY_READER_SCREEN_ON = "reader_screen_on"
 		const val KEY_SHORTCUTS = "dynamic_shortcuts"

@@ -1454,4 +1454,11 @@
     <string name="app_auto_update_summary">앱을 사용하지 않을 때 Wi-Fi로 새 버전을 자동으로 설치해요</string>
     <string name="titles_not_loaded">불러올 수 없어 건너뛰었어요: %s</string>
     <string name="random_searching">무작위로 찾는 중…</string>
+    <string name="chapter_blank_page_title">챕터 사이 빈 페이지</string>
+    <string name="chapter_blank_page_summary">챕터가 바뀔 때 쉽게 알아볼 수 있도록 사이에 전환 페이지를 표시해요</string>
+    <string name="chapter_break_finished">완료</string>
+    <string name="chapter_break_next">다음</string>
+    <plurals name="chapter_break_missing_chapters">
+        <item quantity="other">%d개 챕터 누락</item>
+    </plurals>
 </resources>

@@ -1499,4 +1499,14 @@
     <string name="app_auto_update_summary">Sama instaluje nowe wersje przez Wi-Fi, gdy nie używasz aplikacji</string>
     <string name="titles_not_loaded">Pominięto, bo nie udało się wczytać: %s</string>
     <string name="random_searching">Szukam czegoś losowego…</string>
+    <string name="chapter_blank_page_title">Pusta strona między rozdziałami</string>
+    <string name="chapter_blank_page_summary">Wyświetlaj stronę przejściową między rozdziałami, aby łatwo zauważyć zmianę rozdziału</string>
+    <string name="chapter_break_finished">Zakończono</string>
+    <string name="chapter_break_next">Następny</string>
+    <plurals name="chapter_break_missing_chapters">
+        <item quantity="one">Brakuje %d rozdziału</item>
+        <item quantity="few">Brakuje %d rozdziałów</item>
+        <item quantity="many">Brakuje %d rozdziałów</item>
+        <item quantity="other">Brakuje %d rozdziału</item>
+    </plurals>
 </resources>

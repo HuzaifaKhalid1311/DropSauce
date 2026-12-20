@@ -1454,4 +1454,11 @@
     <string name="app_auto_update_summary">ติดตั้งเวอร์ชันใหม่ให้เองผ่าน Wi-Fi ขณะที่คุณไม่ได้ใช้แอป</string>
     <string name="titles_not_loaded">ข้ามไปเพราะโหลดไม่ได้: %s</string>
     <string name="random_searching">กำลังสุ่มหาเรื่อง…</string>
+    <string name="chapter_blank_page_title">หน้าคั่นระหว่างตอน</string>
+    <string name="chapter_blank_page_summary">แสดงหน้าคั่นระหว่างตอนเพื่อให้สังเกตเห็นการเปลี่ยนตอนได้ง่าย</string>
+    <string name="chapter_break_finished">จบตอน</string>
+    <string name="chapter_break_next">ตอนถัดไป</string>
+    <plurals name="chapter_break_missing_chapters">
+        <item quantity="other">ขาดไป %d ตอน</item>
+    </plurals>
 </resources>

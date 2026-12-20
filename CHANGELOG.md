@@ -10,6 +10,7 @@
 - Hold a speech bubble to zoom in on it
 - Random button in favourites, picking an unfinished title from your current tab (3-dot menu)
 - Novel TTS can start reading from any sentence (reader menu)
+- Blank page between chapters in the reader, plus a clearer chapter popup (settings > reader)
 
 ### Improved
 - Floating controls for autoscroll, TTS and guided reading (swipe sideways to collapse). Autoscroll stays enabled but starts paused

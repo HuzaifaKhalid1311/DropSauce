@@ -1464,4 +1464,12 @@
     <string name="app_auto_update_summary">نسخه‌های جدید را با Wi-Fi و وقتی از برنامه استفاده نمی‌کنید خودکار نصب می‌کند</string>
     <string name="titles_not_loaded">چون بارگیری نشدند رد شدند: %s</string>
     <string name="random_searching">در حال یافتن یک مورد تصادفی…</string>
+    <string name="chapter_blank_page_title">صفحه خالی بین فصل‌ها</string>
+    <string name="chapter_blank_page_summary">نمایش یک صفحه انتقال بین فصل‌ها تا تغییر فصل به‌راحتی مشخص باشد</string>
+    <string name="chapter_break_finished">پایان یافت</string>
+    <string name="chapter_break_next">بعدی</string>
+    <plurals name="chapter_break_missing_chapters">
+        <item quantity="one">%d فصل جا افتاده</item>
+        <item quantity="other">%d فصل جا افتاده</item>
+    </plurals>
 </resources>

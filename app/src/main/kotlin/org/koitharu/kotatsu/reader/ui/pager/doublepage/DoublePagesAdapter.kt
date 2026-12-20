@@ -16,7 +16,10 @@ class DoublePagesAdapter(
 	readerSettingsProducer: ReaderSettings.Producer,
 	networkState: NetworkState,
 	exceptionResolver: ExceptionResolver,
+	override val isReversed: Boolean = false,
 ) : BaseReaderAdapter<DoublePageHolder>(loader, readerSettingsProducer, networkState, exceptionResolver) {
+
+	override val isDoublePage = true
 
 	override fun onCreateViewHolder(
 		parent: ViewGroup,

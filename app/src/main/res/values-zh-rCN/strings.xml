@@ -1444,4 +1444,11 @@
     <string name="app_auto_update_summary">在您不使用应用时，通过 Wi-Fi 自动安装新版本</string>
     <string name="titles_not_loaded">因无法加载而跳过：%s</string>
     <string name="random_searching">正在随机查找…</string>
+    <string name="chapter_blank_page_title">章节间显示空白页</string>
+    <string name="chapter_blank_page_summary">在章节之间显示过渡页，让章节切换一目了然</string>
+    <string name="chapter_break_finished">已看完</string>
+    <string name="chapter_break_next">下一话</string>
+    <plurals name="chapter_break_missing_chapters">
+        <item quantity="other">缺失 %d 话</item>
+    </plurals>
 </resources>

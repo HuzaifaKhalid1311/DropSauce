@@ -1519,4 +1519,16 @@
     <string name="app_auto_update_summary">يثبّت الإصدارات الجديدة تلقائيًا عبر Wi-Fi عندما لا تستخدم التطبيق</string>
     <string name="titles_not_loaded">تم تخطي ما تعذّر تحميله: %s</string>
     <string name="random_searching">جارٍ البحث عن شيء عشوائي…</string>
+    <string name="chapter_blank_page_title">صفحة فارغة بين الفصول</string>
+    <string name="chapter_blank_page_summary">عرض صفحة انتقال بين الفصول لتسهيل ملاحظة الانتقال إلى فصل جديد</string>
+    <string name="chapter_break_finished">اكتمل</string>
+    <string name="chapter_break_next">التالي</string>
+    <plurals name="chapter_break_missing_chapters">
+        <item quantity="zero">لا توجد فصول مفقودة</item>
+        <item quantity="one">فصل واحد مفقود</item>
+        <item quantity="two">فصلان مفقودان</item>
+        <item quantity="few">%d فصول مفقودة</item>
+        <item quantity="many">%d فصلًا مفقودًا</item>
+        <item quantity="other">%d فصل مفقود</item>
+    </plurals>
 </resources>

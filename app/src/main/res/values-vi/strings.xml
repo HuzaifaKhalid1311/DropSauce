@@ -1454,4 +1454,11 @@
     <string name="app_auto_update_summary">Tự cài phiên bản mới qua Wi-Fi khi bạn không dùng ứng dụng</string>
     <string name="titles_not_loaded">Đã bỏ qua vì không tải được: %s</string>
     <string name="random_searching">Đang tìm ngẫu nhiên…</string>
+    <string name="chapter_blank_page_title">Trang trống giữa các chương</string>
+    <string name="chapter_blank_page_summary">Hiển thị trang chuyển tiếp giữa các chương để dễ nhận ra khi sang chương mới</string>
+    <string name="chapter_break_finished">Đã đọc xong</string>
+    <string name="chapter_break_next">Tiếp theo</string>
+    <plurals name="chapter_break_missing_chapters">
+        <item quantity="other">Thiếu %d chương</item>
+    </plurals>
 </resources>

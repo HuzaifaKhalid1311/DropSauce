@@ -242,7 +242,7 @@ abstract class BasePagerReaderFragment : BaseReaderFragment<FragmentReaderPagerB
 
 	override fun getCurrentState(): ReaderState? = viewBinding?.run {
 		val adapter = pager.adapter as? BaseReaderAdapter<*>
-		val page = adapter?.getItemOrNull(pager.currentItem) ?: return@run null
+		val page = adapter?.getNearestPageOrNull(pager.currentItem) ?: return@run null
 		ReaderState(
 			chapterId = page.chapterId,
 			page = page.index,
@@ -260,9 +260,9 @@ abstract class BasePagerReaderFragment : BaseReaderFragment<FragmentReaderPagerB
 		pager.offscreenPageLimit = 2
 	}
 
-	/** [page] is a pager position; the reader counts pages without the second halves of split ones. */
+	/** [page] is a pager position; the reader counts pages without split second halves or chapter breaks. */
 	protected open fun notifyPageChanged(page: Int) {
-		val pos = readerAdapter?.toSourcePosition(page) ?: page
+		val pos = readerAdapter?.toSourcePositionOrNull(page) ?: return
 		viewModel.onCurrentPageChanged(pos, pos)
 	}
 

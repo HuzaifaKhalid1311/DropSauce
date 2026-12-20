@@ -1454,4 +1454,11 @@
     <string name="app_auto_update_summary">Memasang versi baharu sendiri melalui Wi-Fi semasa anda tidak menggunakan aplikasi</string>
     <string name="titles_not_loaded">Dilangkau kerana tidak dapat dimuatkan: %s</string>
     <string name="random_searching">Mencari sesuatu secara rawak…</string>
+    <string name="chapter_blank_page_title">Halaman kosong antara bab</string>
+    <string name="chapter_blank_page_summary">Papar halaman peralihan antara bab supaya pertukaran bab mudah dilihat</string>
+    <string name="chapter_break_finished">Tamat</string>
+    <string name="chapter_break_next">Seterusnya</string>
+    <plurals name="chapter_break_missing_chapters">
+        <item quantity="other">%d bab hilang</item>
+    </plurals>
 </resources>

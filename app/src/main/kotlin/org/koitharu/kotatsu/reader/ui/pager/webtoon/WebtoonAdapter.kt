@@ -18,6 +18,8 @@ class WebtoonAdapter(
 	exceptionResolver: ExceptionResolver,
 ) : BaseReaderAdapter<WebtoonHolder>(loader, readerSettingsProducer, networkState, exceptionResolver) {
 
+	override val isCompactBreak = true
+
 	override fun onCreateViewHolder(
 		parent: ViewGroup,
 		loader: PageLoader,

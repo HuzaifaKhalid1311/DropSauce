@@ -1469,4 +1469,12 @@
     <string name="app_auto_update_summary">Instala las versiones nuevas por Wi-Fi mientras no usas la app</string>
     <string name="titles_not_loaded">Omitidos porque no se pudieron cargar: %s</string>
     <string name="random_searching">Buscando algo al azar…</string>
+    <string name="chapter_blank_page_title">Página en blanco entre capítulos</string>
+    <string name="chapter_blank_page_summary">Muestra una página de transición entre capítulos para notar fácilmente cada cambio</string>
+    <string name="chapter_break_finished">Terminado</string>
+    <string name="chapter_break_next">Siguiente</string>
+    <plurals name="chapter_break_missing_chapters">
+        <item quantity="one">Falta %d capítulo</item>
+        <item quantity="other">Faltan %d capítulos</item>
+    </plurals>
 </resources>

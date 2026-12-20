@@ -221,6 +221,7 @@ class SettingsSearchHelper @Inject constructor(
 			}
 			group(sectionCrumbs, "Reading info") { crumbs ->
 				addItem(AppSettings.KEY_READER_BAR, R.string.reader_info_bar, R.string.reader_info_bar_summary, crumbs, ReaderSettingsFragment::class.java)
+				addItem(AppSettings.KEY_READER_CHAPTER_BLANK_PAGE, R.string.chapter_blank_page_title, R.string.chapter_blank_page_summary, crumbs, ReaderSettingsFragment::class.java, keywordText = listOf("transition", "separator", "divider", "blank", "chapter"))
 			}
 			group(sectionCrumbs, "Background") { crumbs ->
 				addItem(AppSettings.KEY_READER_BACKGROUND, R.string.background, breadcrumbs = crumbs, fragmentClass = ReaderSettingsFragment::class.java, keywordArrayRes = intArrayOf(R.array.reader_backgrounds))

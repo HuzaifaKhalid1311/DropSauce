@@ -1490,4 +1490,12 @@
     <string name="app_auto_update_summary">Installs new versions by itself over Wi-Fi, while you\'re not using the app</string>
     <string name="titles_not_loaded">Skipped because they couldn\'t be loaded: %s</string>
     <string name="random_searching">Finding something random…</string>
+    <string name="chapter_blank_page_title">Blank page between chapters</string>
+    <string name="chapter_blank_page_summary">Show a transition page between chapters so chapter changes are easy to spot</string>
+    <string name="chapter_break_finished">Finished</string>
+    <string name="chapter_break_next">Next</string>
+    <plurals name="chapter_break_missing_chapters">
+        <item quantity="one">%d chapter missing</item>
+        <item quantity="other">%d chapters missing</item>
+    </plurals>
 </resources>

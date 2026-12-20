@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout
+	xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:tools="http://schemas.android.com/tools"
+	android:layout_width="match_parent"
+	android:layout_height="match_parent"
+	android:paddingHorizontal="32dp"
+	android:paddingVertical="32dp">
+
+	<LinearLayout
+		android:id="@+id/content"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:layout_gravity="center"
+		android:gravity="center_horizontal"
+		android:orientation="vertical">
+
+		<LinearLayout
+			android:id="@+id/group_finished"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:gravity="center_horizontal"
+			android:orientation="vertical">
+
+			<TextView
+				android:id="@+id/label_finished"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:letterSpacing="0.14"
+				android:text="@string/chapter_break_finished"
+				android:textAllCaps="true"
+				android:textSize="11sp"
+				android:textStyle="bold" />
+
+			<TextView
+				android:id="@+id/title_finished"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:layout_marginTop="6dp"
+				android:ellipsize="end"
+				android:gravity="center"
+				android:maxLines="2"
+				android:textAppearance="?attr/textAppearanceTitleMedium"
+				tools:text="Chapter 12: The Crossing" />
+
+		</LinearLayout>
+
+		<LinearLayout
+			android:id="@+id/group_divider"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:layout_marginVertical="22dp"
+			android:gravity="center_vertical"
+			android:orientation="horizontal">
+
+			<View
+				android:id="@+id/divider_start"
+				android:layout_width="40dp"
+				android:layout_height="1dp" />
+
+			<ImageView
+				android:id="@+id/icon_break"
+				android:layout_width="18dp"
+				android:layout_height="18dp"
+				android:layout_marginHorizontal="14dp"
+				android:contentDescription="@null"
+				android:src="@drawable/ic_chapter_break" />
+
+			<View
+				android:id="@+id/divider_end"
+				android:layout_width="40dp"
+				android:layout_height="1dp" />
+
+		</LinearLayout>
+
+		<LinearLayout
+			android:id="@+id/group_next"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:gravity="center_horizontal"
+			android:orientation="vertical">
+
+			<TextView
+				android:id="@+id/label_next"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:letterSpacing="0.14"
+				android:text="@string/chapter_break_next"
+				android:textAllCaps="true"
+				android:textSize="11sp"
+				android:textStyle="bold" />
+
+			<TextView
+				android:id="@+id/title_next"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:layout_marginTop="6dp"
+				android:ellipsize="end"
+				android:gravity="center"
+				android:maxLines="2"
+				android:textAppearance="?attr/textAppearanceTitleLarge"
+				tools:text="Chapter 13: New Horizons" />
+
+		</LinearLayout>
+
+		<TextView
+			android:id="@+id/text_missing_chapters"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:layout_marginTop="20dp"
+			android:gravity="center"
+			android:paddingHorizontal="14dp"
+			android:paddingVertical="6dp"
+			android:textAppearance="?attr/textAppearanceLabelMedium"
+			android:visibility="gone"
+			tools:text="2 chapters missing"
+			tools:visibility="visible" />
+
+	</LinearLayout>
+
+</FrameLayout>

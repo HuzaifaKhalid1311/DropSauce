@@ -1499,4 +1499,14 @@
     <string name="app_auto_update_summary">Само устанавливает новые версии по Wi-Fi, пока вы не пользуетесь приложением</string>
     <string name="titles_not_loaded">Пропущено, так как не удалось загрузить: %s</string>
     <string name="random_searching">Ищем что-нибудь случайное…</string>
+    <string name="chapter_blank_page_title">Пустая страница между главами</string>
+    <string name="chapter_blank_page_summary">Показывать переходную страницу между главами, чтобы смена главы была заметна</string>
+    <string name="chapter_break_finished">Прочитано</string>
+    <string name="chapter_break_next">Далее</string>
+    <plurals name="chapter_break_missing_chapters">
+        <item quantity="one">Пропущена %d глава</item>
+        <item quantity="few">Пропущено %d главы</item>
+        <item quantity="many">Пропущено %d глав</item>
+        <item quantity="other">Пропущено %d глав</item>
+    </plurals>
 </resources>

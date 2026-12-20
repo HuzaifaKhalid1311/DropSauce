@@ -237,7 +237,7 @@ class ReaderActivity :
             } else if (isTtsPillPickMode) {
                 viewBinding.toastView.show(R.string.tts_tap_hint)
             } else {
-                viewBinding.toastView.hide()
+                viewBinding.toastView.hidePersistent()
             }
         }
         // Only rotation retains the enabled flag here. A fresh reader restores it later, paused.
@@ -622,13 +622,15 @@ class ReaderActivity :
             viewBinding.layoutLoading.isVisible = showLoadingLayout
         }
         if (isLoading && hasPages) {
-            viewBinding.toastView.show(R.string.loading_)
+            if (!viewBinding.toastView.isShowingTemporary) {
+                viewBinding.toastView.show(R.string.loading_)
+            }
         } else if (viewModel.isHighlightPicking.value) {
             viewBinding.toastView.show(R.string.tap_sentence_to_highlight)
         } else if (isTtsPillPickMode) {
             viewBinding.toastView.show(R.string.tts_tap_hint)
         } else {
-            viewBinding.toastView.hide()
+            viewBinding.toastView.hidePersistent()
         }
         invalidateOptionsMenu()
     }
@@ -1516,7 +1518,7 @@ class ReaderActivity :
     companion object {
 
         private const val STATE_SCROLL_RUNNING = "scroll_running"
-        private const val TOAST_DURATION = 2000L
+        private const val TOAST_DURATION = 3500L
         private const val FAB_FADE_DURATION = 200L
         // matches androidx.transition's default duration, so the panel and the toolbar move together
         private const val PANEL_SLIDE_DURATION = 300L

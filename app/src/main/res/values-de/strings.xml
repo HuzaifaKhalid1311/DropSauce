@@ -1469,4 +1469,12 @@
     <string name="app_auto_update_summary">Installiert neue Versionen selbstständig über WLAN, während du die App nicht nutzt</string>
     <string name="titles_not_loaded">Übersprungen, da nicht ladbar: %s</string>
     <string name="random_searching">Suche etwas Zufälliges…</string>
+    <string name="chapter_blank_page_title">Leere Seite zwischen Kapiteln</string>
+    <string name="chapter_blank_page_summary">Zeigt eine Übergangsseite zwischen Kapiteln an, damit Kapitelwechsel leicht erkennbar sind</string>
+    <string name="chapter_break_finished">Beendet</string>
+    <string name="chapter_break_next">Nächstes</string>
+    <plurals name="chapter_break_missing_chapters">
+        <item quantity="one">%d Kapitel fehlt</item>
+        <item quantity="other">%d Kapitel fehlen</item>
+    </plurals>
 </resources>

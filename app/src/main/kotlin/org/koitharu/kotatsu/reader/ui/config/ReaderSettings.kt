@@ -44,6 +44,7 @@ data class ReaderSettings(
 	/** Wide pages open whole and split from the spread button instead of on their own. */
 	val isSplitWideManual: Boolean,
 	val isDoubleTapFill: Boolean,
+	val isChapterBlankPageEnabled: Boolean,
 ) {
 
 	private constructor(settings: AppSettings, colorFilterOverride: ReaderColorFilter?) : this(
@@ -66,6 +67,7 @@ data class ReaderSettings(
 		isSplitWideManual = settings.isReaderRotateWideEnabled && settings.isReaderWideSplit &&
 			settings.isReaderWideSplitManual,
 		isDoubleTapFill = settings.isReaderDoubleTapFill,
+		isChapterBlankPageEnabled = settings.isChapterBlankPageEnabled,
 	)
 
 	fun applyBackground(view: View) {
@@ -126,6 +128,7 @@ data class ReaderSettings(
 			AppSettings.KEY_READER_WIDE_SPLIT,
 			AppSettings.KEY_READER_WIDE_SPLIT_MANUAL,
 			AppSettings.KEY_READER_DOUBLE_TAP_FILL,
+			AppSettings.KEY_READER_CHAPTER_BLANK_PAGE,
 		)
 		private var job: Job? = null
 

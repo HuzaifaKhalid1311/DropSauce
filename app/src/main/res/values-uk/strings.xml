@@ -1499,4 +1499,14 @@
     <string name="app_auto_update_summary">Сам установлює нові версії через Wi-Fi, поки ви не користуєтеся застосунком</string>
     <string name="titles_not_loaded">Пропущено, бо не вдалося завантажити: %s</string>
     <string name="random_searching">Шукаємо щось випадкове…</string>
+    <string name="chapter_blank_page_title">Порожня сторінка між розділами</string>
+    <string name="chapter_blank_page_summary">Показувати перехідну сторінку між розділами, щоб легко помітити зміну розділу</string>
+    <string name="chapter_break_finished">Завершено</string>
+    <string name="chapter_break_next">Далі</string>
+    <plurals name="chapter_break_missing_chapters">
+        <item quantity="one">Пропущено %d розділ</item>
+        <item quantity="few">Пропущено %d розділи</item>
+        <item quantity="many">Пропущено %d розділів</item>
+        <item quantity="other">Пропущено %d розділів</item>
+    </plurals>
 </resources>

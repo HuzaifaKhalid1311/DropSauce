@@ -84,6 +84,7 @@ import org.koitharu.kotatsu.reader.domain.ChaptersLoader
 import org.koitharu.kotatsu.reader.domain.DetectReaderModeUseCase
 import org.koitharu.kotatsu.reader.domain.PageLoader
 import org.koitharu.kotatsu.reader.ui.config.ReaderSettings
+import org.koitharu.kotatsu.reader.ui.pager.ChapterBreakChapterInfo
 import org.koitharu.kotatsu.reader.ui.pager.ReaderPage
 import org.koitharu.kotatsu.reader.ui.pager.ReaderUiState
 import org.koitharu.kotatsu.scrobbling.discord.ui.DiscordRpc
@@ -654,6 +655,15 @@ class ReaderViewModel @Inject constructor(
             ?: return false
         val chapter = manga.findChapterById(chapterId) ?: return false
         return manga.getChapters(chapter.branch).lastOrNull()?.id != chapter.id
+    }
+
+    @AnyThread
+    fun getChapterBreakInfo(chapterId: Long): ChapterBreakChapterInfo? {
+        val chapter = chaptersLoader.peekChapter(chapterId) ?: return null
+        val index = mangaDetails.value?.chapters?.get(chapter.branch)
+            ?.indexOfFirst { it.id == chapter.id }
+            ?: -1
+        return ChapterBreakChapterInfo(id = chapter.id, chapter = chapter, index = index)
     }
 
     @AnyThread
