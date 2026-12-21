@@ -49,6 +49,8 @@ import org.koitharu.kotatsu.scrobbling.discord.ui.DiscordAuthActivity
 import org.koitharu.kotatsu.settings.compose.ActionSettingsItem
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
 import org.koitharu.kotatsu.settings.compose.DropSauceTheme
+import org.koitharu.kotatsu.settings.compose.EditTextSettingsItem
+import org.koitharu.kotatsu.settings.compose.ListSettingsItem
 import org.koitharu.kotatsu.settings.compose.SettingsGroup
 import org.koitharu.kotatsu.settings.compose.SettingsScaffold
 import org.koitharu.kotatsu.settings.compose.SwitchSettingsItem
@@ -94,6 +96,9 @@ private fun DiscordScreen(
 	var rpcEnabled by rememberBooleanPref(AppSettings.KEY_DISCORD_RPC, false)
 	var skipNsfw by rememberBooleanPref(AppSettings.KEY_DISCORD_RPC_SKIP_NSFW, false)
 	var token by rememberStringPref(AppSettings.KEY_DISCORD_TOKEN, "")
+	var activityType by rememberStringPref(AppSettings.KEY_DISCORD_RPC_TYPE, "3")
+	var activityName by rememberStringPref(AppSettings.KEY_DISCORD_RPC_NAME, "")
+	var statusDisplay by rememberStringPref(AppSettings.KEY_DISCORD_RPC_STATUS_DISPLAY, "0")
 
 	var showTokenDialog by remember { mutableStateOf(false) }
 
@@ -143,6 +148,58 @@ private fun DiscordScreen(
 						icon = R.drawable.ic_nsfw,
 						shape = pos.shape,
 						enabled = rpcEnabled,
+					)
+				}
+			}
+		}
+		item { Spacer(Modifier.height(8.dp).fillMaxWidth()) }
+		item {
+			SettingsGroup(title = stringResource(R.string.discord_presence_style)) {
+				item { pos ->
+					ListSettingsItem(
+						title = stringResource(R.string.discord_activity_type),
+						entries = listOf(
+							stringResource(R.string.discord_activity_playing),
+							stringResource(R.string.discord_activity_watching),
+							stringResource(R.string.discord_activity_listening),
+							stringResource(R.string.discord_activity_competing),
+						),
+						entryValues = listOf("0", "3", "2", "5"),
+						selectedValue = activityType,
+						onValueChange = { activityType = it },
+						icon = R.drawable.ic_play,
+						shape = pos.shape,
+						enabled = rpcEnabled,
+					)
+				}
+				item { pos ->
+					EditTextSettingsItem(
+						title = stringResource(R.string.discord_activity_name),
+						value = activityName,
+						hint = stringResource(R.string.app_name),
+						onValueChange = { activityName = it.trim() },
+						icon = R.drawable.ic_edit,
+						shape = pos.shape,
+						enabled = rpcEnabled,
+						dialogMessage = stringResource(R.string.discord_activity_name_description),
+						isValid = { it.trim().length <= 128 },
+					)
+				}
+				item { pos ->
+					ListSettingsItem(
+						title = stringResource(R.string.discord_status_display),
+						entries = listOf(
+							stringResource(R.string.discord_status_display_name),
+							stringResource(R.string.discord_status_display_title),
+							stringResource(R.string.discord_status_display_chapter),
+						),
+						entryValues = listOf("0", "2", "1"),
+						selectedValue = statusDisplay,
+						onValueChange = { statusDisplay = it },
+						icon = R.drawable.ic_eye,
+						shape = pos.shape,
+						// Only the Discord app route can set this; with a token presence goes through KizzyRPC
+						enabled = rpcEnabled && token.isBlank(),
 					)
 				}
 			}

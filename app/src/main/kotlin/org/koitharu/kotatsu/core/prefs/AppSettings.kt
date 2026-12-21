@@ -1351,6 +1351,19 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 	val isDiscordRpcSkipNsfw: Boolean
 		get() = prefs.getBoolean(KEY_DISCORD_RPC_SKIP_NSFW, false)
 
+	/** Discord activity type, the verb in front of the name: 0 Playing, 2 Listening to, 3 Watching, 5 Competing in */
+	val discordRpcActivityType: Int
+		get() = prefs.getString(KEY_DISCORD_RPC_TYPE, null)?.toIntOrNull()
+			?.takeIf { it == 0 || it == 2 || it == 3 || it == 5 } ?: 3
+
+	/** Activity name template, null for the app name; {title} and {source} get filled in */
+	val discordRpcName: String?
+		get() = prefs.getString(KEY_DISCORD_RPC_NAME, null)?.trim()?.nullIfEmpty()
+
+	/** What the short status (member list, DMs) shows after the verb: 0 the name, 1 the chapter, 2 the manga title */
+	val discordRpcStatusDisplay: Int
+		get() = prefs.getString(KEY_DISCORD_RPC_STATUS_DISPLAY, null)?.toIntOrNull()?.takeIf { it in 0..2 } ?: 0
+
 	var discordToken: String?
 		get() = prefs.getString(KEY_DISCORD_TOKEN, null)?.trim()?.nullIfEmpty()
 		set(value) = prefs.edit { putString(KEY_DISCORD_TOKEN, value?.nullIfEmpty()) }
@@ -1826,6 +1839,9 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		const val KEY_LAST_EXTENSION_UPDATE_NOTIFICATION_TIME = "last_extension_update_notification_time"
 		const val KEY_DISCORD_RPC = "discord_rpc"
 		const val KEY_DISCORD_RPC_SKIP_NSFW = "discord_rpc_skip_nsfw"
+		const val KEY_DISCORD_RPC_TYPE = "discord_rpc_type"
+		const val KEY_DISCORD_RPC_NAME = "discord_rpc_name"
+		const val KEY_DISCORD_RPC_STATUS_DISPLAY = "discord_rpc_status_display"
 		const val KEY_DISCORD_TOKEN = "discord_token"
 		const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
 		const val KEY_ONBOARDING_INSTALL_ID = "onboarding_install_id"

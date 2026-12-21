@@ -45,6 +45,7 @@ import javax.inject.Inject
 private const val STATUS_ONLINE = "online"
 private const val STATUS_IDLE = "idle"
 private const val BUTTON_TEXT_LIMIT = 32
+private const val NAME_LIMIT = 128
 private const val DEBOUNCE_TIMEOUT = 16_000L // 16 sec
 private const val TAG = "Discord"
 
@@ -106,10 +107,10 @@ class DiscordRpc @Inject constructor(
 			updateRpcAsync(
 				activity = Activity(
 					applicationId = appId,
-					name = appName,
+					name = settings.discordRpcName?.let { formatActivityName(it, manga) } ?: appName,
 					details = manga.title,
 					state = context.getString(R.string.chapter_d_of_d, state.chapterNumber, state.chaptersTotal),
-					type = 3,
+					type = settings.discordRpcActivityType,
 					timestamps = Timestamps(
 						start = lastActivity?.timestamps?.start ?: System.currentTimeMillis(),
 					),
@@ -164,7 +165,12 @@ class DiscordRpc @Inject constructor(
 				is Backend.App -> {
 					// The Discord app proxies external image URLs itself, no media proxy (and no token) needed
 					lastActivity = activity
-					target.client.setActivity(activity.toLocalRpcActivity(includeButtons = !hideButtons))
+					target.client.setActivity(
+						activity.toLocalRpcActivity(
+							includeButtons = !hideButtons,
+							statusDisplayType = settings.discordRpcStatusDisplay,
+						),
+					)
 				}
 			}
 			lastUpdate = SystemClock.elapsedRealtime()
@@ -229,13 +235,28 @@ class DiscordRpc @Inject constructor(
 		return client?.let { Backend.App(it) }
 	}
 
+	/** The user's activity name with its placeholders filled in, or null to fall back to the app name */
+	private fun formatActivityName(template: String, manga: Manga): String? {
+		val name = template
+			.replace("{title}", manga.title)
+			.replace("{source}", manga.source.getTitle(context))
+			.trim()
+		if (name.isEmpty()) return null
+		if (name.length <= NAME_LIMIT) return name
+		// Cut on a character boundary so a surrogate pair isn't split
+		val end = if (name[NAME_LIMIT - 1].isHighSurrogate()) NAME_LIMIT - 1 else NAME_LIMIT
+		return name.substring(0, end).trimEnd()
+	}
+
 	/**
 	 * Activity in the form the local RPC takes: the application comes from the connection,
 	 * and buttons carry their own URLs instead of the gateway's metadata.
 	 */
-	private fun Activity.toLocalRpcActivity(includeButtons: Boolean): JsonObject = buildJsonObject {
+	private fun Activity.toLocalRpcActivity(includeButtons: Boolean, statusDisplayType: Int): JsonObject = buildJsonObject {
 		name?.let { put("name", it) }
 		type?.let { put("type", it) }
+		// KizzyRPC's Activity has no field for this, so only the Discord app route can set it
+		if (statusDisplayType != 0) put("status_display_type", statusDisplayType)
 		details?.let { put("details", it) }
 		state?.let { put("state", it) }
 		timestamps?.let { ts ->

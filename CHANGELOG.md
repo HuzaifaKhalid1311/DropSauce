@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### New
+- Discord presence settings: pick the activity (Playing, Watching, Listening to, Competing in), set your own activity name with {title} and {source}, and choose whether the member list shows the name, the manga title or the chapter
 - Silent auto-update for the app, only on Wi-Fi and when you're not using it (settings > about, GitHub version only)
 - Extensions now auto-update too (GitHub version only)
 - What's new page after every update
