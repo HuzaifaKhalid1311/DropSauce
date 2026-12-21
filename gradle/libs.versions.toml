@@ -23,7 +23,6 @@ junit = "4.13.2"
 junitKtx = "1.3.0"
 junrar = "8.1.2"
 kotlinPlugin = "2.4.21"
-kizzyRpc = "ad8f2e32eb"
 ksp = "2.3.12"
 lifecycle = "2.11.0"
 markwon = "4.6.2"
@@ -101,7 +100,6 @@ hilt-android-compiler = { module = "com.google.dagger:hilt-android-compiler", ve
 hilt-android-testing = { module = "com.google.dagger:hilt-android-testing", version.ref = "dagger" }
 hilt-compiler = { module = "com.google.dagger:hilt-compiler", version.ref = "dagger" }
 junit = { module = "junit:junit", version.ref = "junit" }
-kizzyrpc = { module = "com.github.dead8309:KizzyRPC", version.ref = "kizzyRpc" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-guava = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-guava", version.ref = "coroutines" }

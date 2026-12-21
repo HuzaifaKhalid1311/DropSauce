@@ -117,6 +117,17 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 				putBoolean(KEY_APP_ICON_STATIC_RESET, true)
 			}
 		}
+		// Discord moved from the account token to Sign in with Discord: drop the full-access token
+		// (also stripped from old backups, see SENSITIVE_BACKUP_KEYS) and ask the user to sign in again.
+		if (prefs.contains(KEY_DISCORD_TOKEN_OLD)) {
+			val hadToken = !prefs.getString(KEY_DISCORD_TOKEN_OLD, null).isNullOrBlank()
+			prefs.edit {
+				if (hadToken && prefs.getBoolean(KEY_DISCORD_RPC, false)) {
+					putBoolean(KEY_DISCORD_SIGN_IN_NOTICE, true)
+				}
+				remove(KEY_DISCORD_TOKEN_OLD)
+			}
+		}
 	}
 	private val onboardingInstallId: String
 		get() {
@@ -1351,9 +1362,56 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 	val isDiscordRpcSkipNsfw: Boolean
 		get() = prefs.getBoolean(KEY_DISCORD_RPC_SKIP_NSFW, false)
 
-	var discordToken: String?
-		get() = prefs.getString(KEY_DISCORD_TOKEN, null)?.trim()?.nullIfEmpty()
-		set(value) = prefs.edit { putString(KEY_DISCORD_TOKEN, value?.nullIfEmpty()) }
+	val discordAccessToken: String?
+		get() = prefs.getString(KEY_DISCORD_ACCESS_TOKEN, null)
+
+	val discordRefreshToken: String?
+		get() = prefs.getString(KEY_DISCORD_REFRESH_TOKEN, null)
+
+	/** When [discordAccessToken] expires, in epoch millis. */
+	val discordTokenExpiry: Long
+		get() = prefs.getLong(KEY_DISCORD_TOKEN_EXPIRY, 0L)
+
+	fun setDiscordAuth(accessToken: String, refreshToken: String, expiry: Long, user: String?) = prefs.edit {
+		putString(KEY_DISCORD_ACCESS_TOKEN, accessToken)
+		putString(KEY_DISCORD_REFRESH_TOKEN, refreshToken)
+		putLong(KEY_DISCORD_TOKEN_EXPIRY, expiry)
+		if (user != null) putString(KEY_DISCORD_USER, user)
+	}
+
+	fun clearDiscordAuth() = prefs.edit {
+		remove(KEY_DISCORD_ACCESS_TOKEN)
+		remove(KEY_DISCORD_REFRESH_TOKEN)
+		remove(KEY_DISCORD_TOKEN_EXPIRY)
+		remove(KEY_DISCORD_USER)
+		remove(KEY_DISCORD_AUTH_VERIFIER)
+		remove(KEY_DISCORD_AUTH_STATE)
+	}
+
+	@Synchronized
+	fun setPendingDiscordAuth(verifier: String, state: String) = prefs.edit {
+		putString(KEY_DISCORD_AUTH_VERIFIER, verifier)
+		putString(KEY_DISCORD_AUTH_STATE, state)
+	}
+
+	@Synchronized
+	fun consumePendingDiscordAuth(state: String?): String? {
+		val verifier = prefs.getString(KEY_DISCORD_AUTH_VERIFIER, null)
+		val expectedState = prefs.getString(KEY_DISCORD_AUTH_STATE, null)
+		if (verifier == null || expectedState == null || state != expectedState) return null
+		prefs.edit {
+			remove(KEY_DISCORD_AUTH_VERIFIER)
+			remove(KEY_DISCORD_AUTH_STATE)
+		}
+		return verifier
+	}
+
+	/** True once after updating from the token sign-in while Discord status was on. */
+	fun consumeDiscordSignInNotice(): Boolean {
+		if (!prefs.getBoolean(KEY_DISCORD_SIGN_IN_NOTICE, false)) return false
+		prefs.edit { remove(KEY_DISCORD_SIGN_IN_NOTICE) }
+		return isDiscordRpcEnabled && discordAccessToken == null
+	}
 
 	var isVerboseLoggingEnabled: Boolean
 		get() = prefs.getBoolean(KEY_VERBOSE_LOGGING, false)
@@ -1826,7 +1884,14 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		const val KEY_LAST_EXTENSION_UPDATE_NOTIFICATION_TIME = "last_extension_update_notification_time"
 		const val KEY_DISCORD_RPC = "discord_rpc"
 		const val KEY_DISCORD_RPC_SKIP_NSFW = "discord_rpc_skip_nsfw"
-		const val KEY_DISCORD_TOKEN = "discord_token"
+		private const val KEY_DISCORD_TOKEN_OLD = "discord_token"
+		const val KEY_DISCORD_ACCESS_TOKEN = "discord_access_token"
+		private const val KEY_DISCORD_REFRESH_TOKEN = "discord_refresh_token"
+		private const val KEY_DISCORD_TOKEN_EXPIRY = "discord_token_expiry"
+		const val KEY_DISCORD_USER = "discord_user"
+		private const val KEY_DISCORD_AUTH_VERIFIER = "discord_auth_verifier"
+		private const val KEY_DISCORD_AUTH_STATE = "discord_auth_state"
+		private const val KEY_DISCORD_SIGN_IN_NOTICE = "discord_sign_in_notice"
 		const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
 		const val KEY_ONBOARDING_INSTALL_ID = "onboarding_install_id"
 
@@ -1846,6 +1911,14 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 			KEY_INCOGNITO_MODE,
 			KEY_ONBOARDING_COMPLETED,
 			KEY_ONBOARDING_INSTALL_ID,
+			KEY_DISCORD_TOKEN_OLD,
+			KEY_DISCORD_ACCESS_TOKEN,
+			KEY_DISCORD_REFRESH_TOKEN,
+			KEY_DISCORD_TOKEN_EXPIRY,
+			KEY_DISCORD_USER,
+			KEY_DISCORD_AUTH_VERIFIER,
+			KEY_DISCORD_AUTH_STATE,
+			KEY_DISCORD_SIGN_IN_NOTICE,
 		)
 
 		/**
@@ -1862,7 +1935,6 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 			KEY_BACKUP_PERIODICAL_OUTPUT,
 			KEY_SHIZUKU_INSTALLER,
 			KEY_PRIVATE_INSTALLER,
-			KEY_DISCORD_TOKEN,
 			KEY_EXTENSION_UPDATES_AVAILABLE,
 			KEY_LAST_EXTENSION_UPDATE_NOTIFICATION_TIME,
 			KEY_APP_VERSION,
@@ -1898,7 +1970,6 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 			KEY_WEBTOON_ZOOM_OUT, // depends on the screen size
 			KEY_FAVOURITES_DEFAULT_CATEGORY, // a category id, which is different on every device
 			KEY_FAVOURITES_QUICK_ADD, // goes with the category above
-			KEY_DISCORD_TOKEN,
 			KEY_EXTENSION_UPDATES_AVAILABLE,
 			KEY_LAST_EXTENSION_UPDATE_NOTIFICATION_TIME,
 			KEY_MIHON_REPO_INFOS,

@@ -21,6 +21,7 @@
 - Downloaded files keep spaces, symbols and non-English letters in their names
 - Select all in extensions, and global search shows which extensions failed
 - Redesigned chapters, pages and bookmarks sheet, with reversing also applying to Pages
+- Discord status uses Sign in with Discord, no more account token or flagged accounts (settings > services > discord)
 
 ### Fixed
 - One failed title or chapter stopping the whole bulk download

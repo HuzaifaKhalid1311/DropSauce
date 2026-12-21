@@ -3,41 +3,44 @@ package org.koitharu.kotatsu.scrobbling.discord.ui
 import android.content.Context
 import android.os.SystemClock
 import androidx.annotation.AnyThread
-import androidx.collection.ArrayMap
-import com.my.kizzyrpc.KizzyRPC
-import com.my.kizzyrpc.entities.presence.Activity
-import com.my.kizzyrpc.entities.presence.Assets
-import com.my.kizzyrpc.entities.presence.Metadata
-import com.my.kizzyrpc.entities.presence.Timestamps
 import dagger.hilt.android.ViewModelLifecycle
 import dagger.hilt.android.lifecycle.RetainedLifecycle
 import dagger.hilt.android.scopes.ViewModelScoped
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okio.utf8Size
+import org.json.JSONArray
+import org.json.JSONObject
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.LocalizedAppContext
 import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.model.isNsfw
 import org.koitharu.kotatsu.core.prefs.AppSettings
-import org.koitharu.kotatsu.core.util.ext.isHttpUrl
 import org.koitharu.kotatsu.core.util.ext.lifecycleScope
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
+import org.koitharu.kotatsu.core.util.ext.processLifecycleScope
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import org.koitharu.kotatsu.reader.ui.pager.ReaderUiState
 import org.koitharu.kotatsu.scrobbling.discord.data.DiscordRepository
-import java.util.Collections
 import javax.inject.Inject
 
-private const val STATUS_ONLINE = "online"
-private const val STATUS_IDLE = "idle"
+private const val ACTIVITY_TYPE_WATCHING = 3
 private const val BUTTON_TEXT_LIMIT = 32
+private const val TEXT_MIN_LENGTH = 2
+private const val TEXT_LIMIT = 128
+private const val URL_LIMIT = 512 // Discord turns the whole status down over these, so longer links are left out
+private const val IMAGE_URL_LIMIT = 256
 private const val DEBOUNCE_TIMEOUT = 16_000L // 16 sec
+private const val KEEP_ALIVE_INTERVAL = 15 * 60_000L // Discord drops the status 20 min after the last update
 
 @ViewModelScoped
 class DiscordRpc @Inject constructor(
@@ -52,15 +55,19 @@ class DiscordRpc @Inject constructor(
 	private val appName = context.getString(R.string.app_name)
 	private val appIcon = context.getString(R.string.app_icon_url)
 	private val placeholderImage = context.getString(R.string.discord_placeholder_url)
-	private val mpCache = Collections.synchronizedMap(ArrayMap<String, String>())
-	private var lastUpdate = 0L
-
-	private var rpc: KizzyRPC? = null
-
-	private var rpcUpdateJob: Job? = null
+	private val githubUrl = context.getString(R.string.url_github)
 
 	@Volatile
-	private var lastActivity: Activity? = null
+	private var lastUpdate = 0L
+
+	@Volatile
+	private var startTime = 0L
+
+	private var rpcUpdateJob: Job? = null
+	private val requestMutex = Mutex()
+
+	@Volatile
+	private var sessionToken: String? = null
 
 	init {
 		lifecycle.addOnClearedListener(this)
@@ -70,117 +77,99 @@ class DiscordRpc @Inject constructor(
 		clearRpc()
 	}
 
-	fun clearRpc() = synchronized(this) {
-		rpc?.closeRPC()
-		rpc = null
-		lastUpdate = 0L
-	}
-
-	fun setIdle() {
-		lastActivity?.let { activity ->
-			getRpc()?.updateRpcAsync(activity, idle = true)
+	fun clearRpc(): Unit = synchronized(this) {
+		val prevJob = rpcUpdateJob
+		if (prevJob?.isActive != true && sessionToken == null) {
+			return@synchronized
+		}
+		prevJob?.cancel()
+		rpcUpdateJob = processLifecycleScope.launch(Dispatchers.Default) {
+			// waits for a status still being created, so its session token isn't lost and left showing
+			requestMutex.withLock {
+				withContext(NonCancellable) {
+					val token = sessionToken ?: return@withContext
+					sessionToken = null
+					runCatchingCancellable { repository.deletePresence(token) }.onFailure { it.printStackTraceDebug() }
+					lastUpdate = 0L
+				}
+			}
 		}
 	}
 
 	@AnyThread
 	fun updateRpc(manga: Manga, state: ReaderUiState, coverUrl: String?) {
-		getRpc()?.run {
-			if (settings.isDiscordRpcSkipNsfw && manga.isNsfw()) {
-				clearRpc()
-				return
-			}
-			updateRpcAsync(
-				activity = Activity(
-					applicationId = appId,
-					name = appName,
-					details = manga.title,
-					state = context.getString(R.string.chapter_d_of_d, state.chapterNumber, state.chaptersTotal),
-					type = 3,
-					timestamps = Timestamps(
-						start = lastActivity?.timestamps?.start ?: System.currentTimeMillis(),
-					),
-					assets = Assets(
-						// Discord fetches cover URLs server-side, so a local file:// cover is unreachable;
-						// without one Discord would show its own default image instead.
-						largeImage = coverUrl?.takeIf { it.isHttpUrl() } ?: placeholderImage,
-						largeText = context.getString(R.string.reading_s, manga.title),
-						smallText = context.getString(R.string.discord_rpc_description),
-						smallImage = appIcon,
-					),
-					buttons = listOf(
-						context.getString(R.string.read_on_s, manga.source.getTitle(context)),
-					),
-					metadata = Metadata(listOf(manga.publicUrl)),
-				),
-				idle = false,
-			)
-		}
-	}
-
-	private fun KizzyRPC.updateRpcAsync(activity: Activity, idle: Boolean) {
-		val prevJob = rpcUpdateJob
-		rpcUpdateJob = coroutineScope.launch {
-			prevJob?.cancelAndJoin()
-			val debounceTime = lastUpdate + DEBOUNCE_TIMEOUT - SystemClock.elapsedRealtime()
-			if (debounceTime > 0) {
-				delay(debounceTime)
-			}
-			val hideButtons = activity.buttons?.any { it != null && it.utf8Size() > BUTTON_TEXT_LIMIT } ?: false
-			val mappedActivity = activity.copy(
-				assets = activity.assets?.let {
-					it.copy(
-						// a dead cover link falls back to the placeholder too
-						largeImage = it.largeImage?.toMediaProxyUrl() ?: placeholderImage.toMediaProxyUrl(),
-						smallImage = it.smallImage?.toMediaProxyUrl(),
-					)
-				},
-				buttons = activity.buttons.takeUnless { hideButtons },
-				metadata = activity.metadata.takeUnless { hideButtons },
-			)
-			lastActivity = mappedActivity
-			updateRPC(
-				activity = mappedActivity,
-				status = if (idle) STATUS_IDLE else STATUS_ONLINE,
-				since = activity.timestamps?.start ?: System.currentTimeMillis(),
-			)
-			lastUpdate = SystemClock.elapsedRealtime()
-		}
-	}
-
-	suspend fun String.toMediaProxyUrl(): String? {
-		if (repository.isMediaProxyUrl(this)) {
-			return this
-		}
-		mpCache[this]?.let {
-			return it
-		}
-		return runCatchingCancellable {
-			repository.getMediaProxyUrl(this)
-		}.onSuccess { url ->
-			mpCache[this] = url
-		}.onFailure {
-			it.printStackTraceDebug()
-		}.getOrNull()
-	}
-
-	private fun getRpc(): KizzyRPC? {
-		if (!settings.isDiscordRpcEnabled) {
-			// Setting may have been turned off mid-session (e.g. while a reader/RPC session is
-			// still alive) — tear down any RPC we already created instead of keeping it running
-			// until the reader closes.
+		if (!settings.isDiscordRpcEnabled || settings.discordAccessToken == null ||
+			(settings.isDiscordRpcSkipNsfw && manga.isNsfw())
+		) {
+			// also tears down a status left from before the setting was turned off mid-session
 			clearRpc()
-			return null
+			return
 		}
-		rpc?.let {
-			return it
-		}
-		return synchronized(this) {
-			rpc?.let {
-				return@synchronized it
+		val sessionStart = synchronized(this) {
+			if (startTime == 0L) {
+				startTime = System.currentTimeMillis()
 			}
-			settings.discordToken?.let { KizzyRPC(it) }.also {
-				rpc = it
+			startTime
+		}
+		val largeText = context.getString(R.string.reading_s, manga.title).truncateDiscordText()
+		val details = discordDetailsText(manga.title, largeText)
+		val button = context.getString(R.string.read_on_s, manga.source.getTitle(context))
+		val activity = JSONObject()
+			.put("application_id", appId)
+			.put("platform", "android")
+			.put("type", ACTIVITY_TYPE_WATCHING)
+			.put("name", appName)
+			.put("details", details)
+			.put("state", context.getString(R.string.chapter_d_of_d, state.chapterNumber, state.chaptersTotal).truncateDiscordText())
+			.put("timestamps", JSONObject().put("start", sessionStart))
+			.put(
+				"assets",
+				JSONObject()
+					// Discord fetches covers server-side, so a local file:// cover falls back to the placeholder
+					.put("large_image", coverUrl?.takeIf { it.isValidDiscordUrl(IMAGE_URL_LIMIT) } ?: placeholderImage)
+					.put("large_text", largeText)
+					.put("small_image", appIcon)
+					.put("small_text", context.getString(R.string.discord_rpc_description).truncateDiscordText())
+					.put("small_url", githubUrl), // clicking the app icon opens the app's GitHub page
+			)
+		if (button.isNotEmpty() && button.utf8Size() <= BUTTON_TEXT_LIMIT && manga.publicUrl.isValidDiscordUrl(URL_LIMIT)) {
+			activity.put("buttons", JSONArray().put(JSONObject().put("label", button).put("url", manga.publicUrl)))
+		}
+		synchronized(this) {
+			rpcUpdateJob?.cancel()
+			rpcUpdateJob = coroutineScope.launch {
+				while (settings.isDiscordRpcEnabled && settings.discordAccessToken != null) {
+					// one request at a time, and a newer page can't cut one off: two creating at once
+					// would each make a status, and the one whose token is lost stays showing
+					requestMutex.withLock {
+						val debounceTime = lastUpdate + DEBOUNCE_TIMEOUT - SystemClock.elapsedRealtime()
+						if (debounceTime > 0) {
+							delay(debounceTime)
+						}
+						withContext(NonCancellable) {
+							runCatchingCancellable {
+								sessionToken = repository.updatePresence(activity, sessionToken)
+							}.onFailure {
+								it.printStackTraceDebug()
+							}
+							lastUpdate = SystemClock.elapsedRealtime()
+						}
+					}
+					delay(KEEP_ALIVE_INTERVAL)
+				}
 			}
 		}
 	}
 }
+
+internal fun String.truncateDiscordText(limit: Int = TEXT_LIMIT): String {
+	if (length <= limit) return this
+	val end = if (this[limit - 1].isHighSurrogate()) limit - 1 else limit
+	return substring(0, end)
+}
+
+internal fun discordDetailsText(title: String, fallback: String): String =
+	title.trim().truncateDiscordText().takeIf { it.length >= TEXT_MIN_LENGTH } ?: fallback
+
+internal fun String.isValidDiscordUrl(limit: Int): Boolean =
+	length <= limit && !any(Char::isWhitespace) && toHttpUrlOrNull() != null

@@ -1,51 +1,34 @@
 package org.koitharu.kotatsu.settings.discord
 
+import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.withLink
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.fragment.app.viewModels
+import androidx.core.net.toUri
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.prefs.AppSettings
-import org.koitharu.kotatsu.core.ui.dialog.DialogCornerAction
-import org.koitharu.kotatsu.core.ui.dialog.ExpressiveDialogCard
-import org.koitharu.kotatsu.scrobbling.discord.ui.DiscordAuthActivity
+import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
+import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
+import org.koitharu.kotatsu.core.util.ext.processLifecycleScope
+import org.koitharu.kotatsu.scrobbling.discord.data.DiscordRepository
 import org.koitharu.kotatsu.settings.compose.ActionSettingsItem
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
 import org.koitharu.kotatsu.settings.compose.DropSauceTheme
@@ -54,11 +37,13 @@ import org.koitharu.kotatsu.settings.compose.SettingsScaffold
 import org.koitharu.kotatsu.settings.compose.SwitchSettingsItem
 import org.koitharu.kotatsu.settings.compose.rememberBooleanPref
 import org.koitharu.kotatsu.settings.compose.rememberStringPref
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class DiscordSettingsFragment : BaseComposeSettingsFragment(R.string.discord) {
 
-	private val viewModel by viewModels<DiscordSettingsViewModel>()
+	@Inject
+	lateinit var repository: DiscordRepository
 
 	override fun onCreateView(
 		inflater: LayoutInflater,
@@ -68,42 +53,46 @@ class DiscordSettingsFragment : BaseComposeSettingsFragment(R.string.discord) {
 		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
 		setContent {
 			DropSauceTheme {
+				val isSigningIn by repository.isSigningIn.collectAsState()
 				DiscordScreen(
-					tokenState = viewModel.tokenState,
-					onSignIn = ::openSignIn,
+					isSigningIn = isSigningIn,
+					onSignIn = { startDiscordSignIn(requireContext(), repository) },
+					onSignOut = ::confirmSignOut,
 				)
 			}
 		}
 	}
 
-	private fun openSignIn() {
-		startActivity(Intent(requireContext(), DiscordAuthActivity::class.java))
+	private fun confirmSignOut(user: String) {
+		showConfirmDialog(
+			context = requireContext(),
+			icon = R.drawable.ic_discord,
+			title = getString(R.string.discord),
+			message = getString(R.string.logged_in_as, user),
+			confirmLabel = getString(R.string.logout),
+		) {
+			processLifecycleScope.launch { repository.signOut() }
+		}
 	}
+}
+
+/** Opens Discord's sign-in page; [org.koitharu.kotatsu.scrobbling.discord.ui.DiscordAuthActivity] gets the answer. */
+@SuppressLint("UnsafeImplicitIntentLaunch")
+fun startDiscordSignIn(context: Context, repository: DiscordRepository) = runCatching {
+	context.startActivity(Intent(Intent.ACTION_VIEW, repository.createAuthUrl().toUri()))
+}.onFailure {
+	Toast.makeText(context, it.getDisplayMessage(context.resources), Toast.LENGTH_LONG).show()
 }
 
 @Composable
 private fun DiscordScreen(
-	tokenState: StateFlow<Pair<TokenState, String?>>,
+	isSigningIn: Boolean,
 	onSignIn: () -> Unit,
+	onSignOut: (String) -> Unit,
 ) {
-	val ctx = LocalContext.current
-	val tokenPair by tokenState.collectAsState()
-	val state = tokenPair.first
-	val stateToken = tokenPair.second
-
 	var rpcEnabled by rememberBooleanPref(AppSettings.KEY_DISCORD_RPC, false)
 	var skipNsfw by rememberBooleanPref(AppSettings.KEY_DISCORD_RPC_SKIP_NSFW, false)
-	var token by rememberStringPref(AppSettings.KEY_DISCORD_TOKEN, "")
-
-	var showTokenDialog by remember { mutableStateOf(false) }
-
-	val isWarning = state == TokenState.REQUIRED || state == TokenState.INVALID
-	val tokenSubtitle = when (state) {
-		TokenState.EMPTY, TokenState.REQUIRED -> stringResource(R.string.discord_token_summary)
-		TokenState.INVALID -> stringResource(R.string.invalid_token, stateToken ?: "")
-		TokenState.VALID -> stateToken
-		TokenState.CHECKING -> stringResource(R.string.loading_)
-	}
+	val user by rememberStringPref(AppSettings.KEY_DISCORD_USER, "")
 
 	SettingsScaffold {
 		item {
@@ -124,14 +113,24 @@ private fun DiscordScreen(
 		item {
 			SettingsGroup {
 				item { pos ->
-					ActionSettingsItem(
-						title = stringResource(R.string.discord_token),
-						subtitle = tokenSubtitle,
-						icon = if (isWarning) R.drawable.ic_alert_outline else R.drawable.ic_lock,
-						shape = pos.shape,
-						enabled = rpcEnabled,
-						onClick = { showTokenDialog = true },
-					)
+					if (user.isEmpty()) {
+						ActionSettingsItem(
+							title = stringResource(R.string.discord_sign_in),
+							subtitle = if (isSigningIn) stringResource(R.string.loading_) else null,
+							icon = R.drawable.ic_login,
+							shape = pos.shape,
+							enabled = rpcEnabled && !isSigningIn,
+							onClick = onSignIn,
+						)
+					} else {
+						ActionSettingsItem(
+							title = stringResource(R.string.logged_in_as, user),
+							subtitle = stringResource(R.string.logout),
+							icon = R.drawable.ic_person,
+							shape = pos.shape,
+							onClick = { onSignOut(user) },
+						)
+					}
 				}
 				item { pos ->
 					SwitchSettingsItem(
@@ -147,85 +146,5 @@ private fun DiscordScreen(
 			}
 		}
 		item { Spacer(Modifier.height(24.dp).fillMaxWidth()) }
-	}
-
-	if (showTokenDialog) {
-		DiscordTokenDialog(
-			initialValue = token,
-			message = ctx.getString(
-				R.string.discord_token_description,
-				ctx.getString(R.string.sign_in),
-			),
-			onConfirm = { token = it },
-			onSignIn = {
-				showTokenDialog = false
-				onSignIn()
-			},
-			onDismiss = { showTokenDialog = false },
-		)
-	}
-}
-
-@Composable
-private fun DiscordTokenDialog(
-	initialValue: String,
-	message: String,
-	onConfirm: (String) -> Unit,
-	onSignIn: () -> Unit,
-	onDismiss: () -> Unit,
-) {
-	var value by remember { mutableStateOf(initialValue) }
-	val submit = {
-		onConfirm(value)
-		onDismiss()
-	}
-	Dialog(
-		onDismissRequest = onDismiss,
-		properties = DialogProperties(usePlatformDefaultWidth = false),
-	) {
-		val signIn = stringResource(R.string.sign_in)
-		val linkStart = message.indexOf(signIn)
-		ExpressiveDialogCard(
-			icon = painterResource(R.drawable.ic_discord),
-			title = stringResource(R.string.discord_token),
-			cornerAction = DialogCornerAction(
-				icon = painterResource(R.drawable.ic_check),
-				label = stringResource(android.R.string.ok),
-				onClick = submit,
-			),
-		) {
-			Text(
-				text = if (linkStart < 0) AnnotatedString(message) else buildAnnotatedString {
-					append(message.substring(0, linkStart))
-					withLink(
-						LinkAnnotation.Clickable(
-							tag = "sign_in",
-							styles = TextLinkStyles(
-								style = SpanStyle(color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium),
-							),
-							linkInteractionListener = { onSignIn() },
-						),
-					) { append(signIn) }
-					append(message.substring(linkStart + signIn.length))
-				},
-				style = MaterialTheme.typography.bodyMedium,
-				color = MaterialTheme.colorScheme.onSurfaceVariant,
-				modifier = Modifier.fillMaxWidth(),
-			)
-			Spacer(Modifier.height(16.dp))
-			OutlinedTextField(
-				value = value,
-				onValueChange = { value = it },
-				placeholder = { Text(stringResource(R.string.discord_token_hint)) },
-				singleLine = true,
-				keyboardOptions = KeyboardOptions(
-					keyboardType = KeyboardType.Password,
-					imeAction = ImeAction.Done,
-				),
-				keyboardActions = KeyboardActions(onDone = { submit() }),
-				shape = RoundedCornerShape(16.dp),
-				modifier = Modifier.fillMaxWidth(),
-			)
-		}
 	}
 }

@@ -94,6 +94,26 @@ interface NetworkModule {
 			}
 		}.build()
 
+		/**
+		 * Carries the user's Discord sign-in, so it is built fresh rather than from [BaseHttpClient]:
+		 * the SSL bypass for manga sites must never apply here. Only proxy and DoH carry over.
+		 */
+		@Provides
+		@Singleton
+		@DiscordHttpClient
+		fun provideDiscordHttpClient(
+			@ApplicationContext context: Context,
+			cache: Cache,
+			settings: AppSettings,
+			proxyProvider: ProxyProvider,
+		): OkHttpClient = OkHttpClient.Builder().apply {
+			assertNotInMainThread()
+			proxySelector(proxyProvider.selector)
+			proxyAuthenticator(proxyProvider.authenticator)
+			dns(DoHManager(cache, settings))
+			installExtraCertificates(context)
+		}.build()
+
 		@Provides
 		@Singleton
 		@MangaHttpClient

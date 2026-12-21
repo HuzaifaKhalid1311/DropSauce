@@ -119,6 +119,15 @@ class SettingsActivity :
 		observeFoldHinge()
 	}
 
+	override fun onNewIntent(intent: Intent) {
+		super.onNewIntent(intent)
+		if (intent.action == AppRouter.ACTION_MANAGE_DISCORD &&
+			supportFragmentManager.findFragmentById(R.id.container) !is DiscordSettingsFragment
+		) {
+			openFragment(DiscordSettingsFragment::class.java, null, isFromRoot = false)
+		}
+	}
+
 	override fun dispatchNavigateUp() {
 		if (!isMasterDetails && intent.action == null && backToSections.isEnabled) {
 			backToSections.handleOnBackPressed()

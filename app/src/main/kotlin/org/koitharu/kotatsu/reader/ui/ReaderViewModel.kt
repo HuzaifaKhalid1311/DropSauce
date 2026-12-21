@@ -297,10 +297,6 @@ class ReaderViewModel @Inject constructor(
         discordRpc.clearRpc()
     }
 
-    fun onIdle() {
-        discordRpc.setIdle()
-    }
-
     fun switchMode(newMode: ReaderMode) {
         readerMode.value = newMode
         // No content re-emit with getCurrentState() here: the new reader restores from readingState

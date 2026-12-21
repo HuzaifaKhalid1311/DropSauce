@@ -1,52 +1,48 @@
 package org.koitharu.kotatsu.scrobbling.discord.ui
 
+import android.content.Intent
 import android.os.Bundle
-import android.view.MenuItem
+import android.widget.Toast
+import androidx.activity.ComponentActivity
 import dagger.hilt.android.AndroidEntryPoint
-import org.koitharu.kotatsu.browser.BaseBrowserActivity
-import org.koitharu.kotatsu.core.parser.MangaRepository
-import org.koitharu.kotatsu.core.prefs.AppSettings
-import org.koitharu.kotatsu.parsers.model.MangaSource
+import kotlinx.coroutines.launch
+import org.koitharu.kotatsu.core.nav.AppRouter
+import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
+import org.koitharu.kotatsu.core.util.ext.processLifecycleScope
+import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
+import org.koitharu.kotatsu.scrobbling.discord.data.DiscordRepository
+import org.koitharu.kotatsu.settings.SettingsActivity
 import javax.inject.Inject
 
+/**
+ * Receives the Sign in with Discord redirect (kotatsu://discord-auth), finishes signing in and
+ * brings back the Discord settings the sign-in was started from.
+ */
 @AndroidEntryPoint
-class DiscordAuthActivity : BaseBrowserActivity() {
+class DiscordAuthActivity : ComponentActivity() {
 
 	@Inject
-	lateinit var settings: AppSettings
+	lateinit var repository: DiscordRepository
 
-	override fun onCreate2(
-		savedInstanceState: Bundle?,
-		source: MangaSource,
-		repository: MangaRepository?
-	) {
-		setDisplayHomeAsUp(isEnabled = true, showUpAsClose = true)
-		viewBinding.webView.settings.userAgentString = USER_AGENT
-		viewBinding.webView.webViewClient = DiscordTokenWebClient(this)
-		if (savedInstanceState == null) {
-			viewBinding.webView.loadUrl(BASE_URL)
+	override fun onCreate(savedInstanceState: Bundle?) {
+		super.onCreate(savedInstanceState)
+		val uri = intent.data
+		val code = uri?.getQueryParameter("code")
+		if (savedInstanceState == null && !code.isNullOrEmpty()) {
+			val context = applicationContext
+			processLifecycleScope.launch {
+				runCatchingCancellable {
+					repository.signIn(code, uri.getQueryParameter("state"))
+				}.onFailure {
+					Toast.makeText(context, it.getDisplayMessage(context.resources), Toast.LENGTH_LONG).show()
+				}
+			}
 		}
-	}
-
-	override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
-		android.R.id.home -> {
-			viewBinding.webView.stopLoading()
-			finishAfterTransition()
-			true
-		}
-
-		else -> super.onOptionsItemSelected(item)
-	}
-
-	fun onTokenObtained(token: String) {
-		settings.discordToken = token
-		setResult(RESULT_OK)
+		startActivity(
+			Intent(this, SettingsActivity::class.java)
+				.setAction(AppRouter.ACTION_MANAGE_DISCORD)
+				.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+		)
 		finish()
-	}
-
-	private companion object {
-
-		const val BASE_URL = "https://discord.com/login"
-		private const val USER_AGENT = "Mozilla/5.0 (Linux; Android 14; SM-S921U; Build/UP1A.231005.007) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Mobile Safari/537.363"
 	}
 }
