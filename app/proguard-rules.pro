@@ -68,6 +68,12 @@
 }
 
 # Injekt dependency injection (used by extensions via injectLazy)
+# fullType<T>() (behind addSingletonFactory<T>, get<T>, injectLazy<T>) makes an anonymous
+# `object : FullTypeReference<T>() {}` at each call site, and Injekt reads T back from its generic
+# superclass. Unkept, R8 full mode merges those classes and drops the signature, and extension loading
+# throws "TypeReference constructed without actual type information". The broad mihon.compat keep used
+# to cover KotoInjektBridge's by accident.
+-keep,allowobfuscation class * extends uy.kohesive.injekt.api.FullTypeReference
 -keep class uy.kohesive.injekt.** { *; }
 -keep interface uy.kohesive.injekt.** { *; }
 -keepclassmembers class uy.kohesive.injekt.** {
