@@ -27,6 +27,7 @@
 - Peeking mode shows the chapter name alongside a Peeking badge in the reader
 
 ### Fixed
+- App lock being skipped when quickly reopening the app or returning from recents
 - One failed title or chapter stopping the whole bulk download
 - Downloads getting stuck on captchas (new solve button)
 - Novel reader crashing when selecting text
