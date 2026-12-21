@@ -27,6 +27,7 @@ abstract class BaseReaderAdapter<H : BasePageHolder<*>>(
 	private var sourceItems: List<ReaderPage> = emptyList()
 	private val splitPages = HashSet<ReaderPage>()
 	private var pendingCommit: CancellableContinuation<Unit>? = null
+	private var pendingRealign = false
 
 	/** The split page shown whole: its other half leaves the pager meanwhile, so paging skips it. */
 	var wholePage: ReaderPage? = null
@@ -135,16 +136,21 @@ abstract class BaseReaderAdapter<H : BasePageHolder<*>>(
 		sourceItems = items
 		pendingCommit?.cancel()
 		pendingCommit = cont
+		pendingRealign = false
 		submitItems()
 	}
 
 	// A split detected during a list diff supersedes that diff. Resume the original
-	// setItems waiter when the replacement commits, too.
+	// setItems waiter when the replacement commits, too, and keep any pending realign.
 	private fun submitItems(realign: Boolean = false) {
+		if (realign) pendingRealign = true
 		differ.submitList(buildAdapterItems(sourceItems)) {
 			val waiter = pendingCommit
 			pendingCommit = null
-			if (waiter != null) waiter.resume(Unit) else if (realign) onSpreadChanged?.invoke()
+			val shouldRealign = pendingRealign
+			pendingRealign = false
+			if (waiter != null && waiter.isActive) waiter.resume(Unit)
+			if (shouldRealign) onSpreadChanged?.invoke()
 		}
 	}
 

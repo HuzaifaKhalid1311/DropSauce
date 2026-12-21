@@ -16,12 +16,9 @@ import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePaddingRelative
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
-import androidx.fragment.app.FragmentFactory
 import androidx.fragment.app.commit
 import androidx.fragment.app.commitNow
 import androidx.lifecycle.lifecycleScope
-import androidx.preference.Preference
-import androidx.preference.PreferenceFragmentCompat
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.appbar.CollapsingToolbarLayout
 import com.google.android.material.transition.MaterialSharedAxis
@@ -33,7 +30,6 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.MangaSource
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.ui.BaseActivity
-import org.koitharu.kotatsu.core.util.ext.buildBundle
 import org.koitharu.kotatsu.core.util.ext.end
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
@@ -56,7 +52,6 @@ import org.koitharu.kotatsu.sync.SyncFeature
 @AndroidEntryPoint
 class SettingsActivity :
 	BaseActivity<ActivitySettingsBinding>(),
-	PreferenceFragmentCompat.OnPreferenceStartFragmentCallback,
 	AppBarOwner {
 
 	override val appBar: AppBarLayout
@@ -67,6 +62,7 @@ class SettingsActivity :
 
 	private val viewModel: SettingsSearchViewModel by viewModels()
 	internal val selectedSection = mutableStateOf<Class<out Fragment>?>(null)
+	private var isPoppingBackStackForSection = false
 
 	// A section picked on the rail has no phone back-stack entry after rotation.
 	private val backToSections by lazy {
@@ -103,9 +99,12 @@ class SettingsActivity :
 			}
 		}
 		if (isMasterDetails) {
-			// Back can restore the portrait section list, which is already on the left.
+			// Portrait pushes Root -> Section onto the back stack; in two-pane mode
+			// Root is already on the left, so popping back to it should exit Settings.
 			fm.addOnBackStackChangedListener {
-				if (fm.findFragmentById(R.id.container) is RootSettingsFragment) openDefaultFragment()
+				if (!isPoppingBackStackForSection && fm.findFragmentById(R.id.container) is RootSettingsFragment) {
+					finish()
+				}
 			}
 		} else if (intent.action == null) {
 			fun updateBack() {
@@ -153,19 +152,6 @@ class SettingsActivity :
 		findViewById<TextView>(R.id.text_title_search)?.bindExpandedSearchTitle(ctl, ctl.title, isSearchActive)
 	}
 
-	override fun onPreferenceStartFragment(
-		caller: PreferenceFragmentCompat,
-		pref: Preference,
-	): Boolean {
-		val fragmentName = pref.fragment ?: return false
-		openFragment(
-			fragmentClass = FragmentFactory.loadFragmentClass(classLoader, fragmentName),
-			args = pref.peekExtras(),
-			isFromRoot = false,
-		)
-		return true
-	}
-
 	fun setSectionTitle(title: CharSequence?) {
 		if (!hasViewBinding()) return
 		viewBinding.textViewHeader?.apply {
@@ -177,8 +163,13 @@ class SettingsActivity :
 	fun openFragment(fragmentClass: Class<out Fragment>, args: Bundle?, isFromRoot: Boolean) {
 		viewModel.discardSearch()
 		val fm = supportFragmentManager
-		if (isMasterDetails && isFromRoot && fm.backStackEntryCount > 0) {
-			fm.popBackStack(null as String?, FragmentManager.POP_BACK_STACK_INCLUSIVE)
+		if (isMasterDetails && isFromRoot && fm.backStackEntryCount > 0 && !fm.isStateSaved) {
+			isPoppingBackStackForSection = true
+			try {
+				fm.popBackStackImmediate(null as String?, FragmentManager.POP_BACK_STACK_INCLUSIVE)
+			} finally {
+				isPoppingBackStackForSection = false
+			}
 		}
 		val current = fm.findFragmentById(R.id.container)
 		val hasFragment = current != null
@@ -270,10 +261,7 @@ class SettingsActivity :
 	}
 
 	private fun navigateToPreference(item: SettingsItem) {
-		val args = buildBundle(1) {
-			putString(ARG_PREF_KEY, item.key)
-		}
-		openFragment(item.fragmentClass, args, true)
+		openFragment(item.fragmentClass, null, true)
 		// Ask the target Compose screen to flash the matching row once (matched by title).
 		org.koitharu.kotatsu.settings.compose.SettingsSearchHighlight.request(item.title.toString())
 	}
@@ -307,6 +295,5 @@ class SettingsActivity :
 	companion object {
 
 		private const val HOST_ABOUT = "about"
-		const val ARG_PREF_KEY = "pref_key"
 	}
 }

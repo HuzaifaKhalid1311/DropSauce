@@ -74,7 +74,7 @@ import kotlin.math.roundToInt
  * - Wide / tablet: [Bold Tab Title] —— [Settings (+update dot)] [Search Pill] [Overflow]
  *
  * Visually matches the existing top bar while reporting exact window bounds for the search pill
- * morph transition, the overflow expressive menu anchor, and the update bubble pointer tail.
+ * morph transition and the overflow expressive menu anchor.
  */
 @Composable
 fun MainTopBar(
@@ -100,7 +100,7 @@ fun MainTopBar(
 			start = startInset + if (isWide) 16.dp else 8.dp,
 			end = endInset + if (isWide) 12.dp else 8.dp,
 			top = 4.dp,
-			bottom = if (isWide) 0.dp else 4.dp,
+			bottom = if (isWide) 8.dp else 12.dp,
 		)
 
 	BoxWithConstraints(modifier = rowModifier) {
@@ -320,7 +320,7 @@ private fun InactiveSearchPill(
 
 /**
  * Animated banners that sit inside `AppBarLayout` directly below [MainTopBar]:
- * 1. App update prompt bubble (chat-style upward pointer aimed at the Settings button on both phone & tablet).
+ * 1. App update / what's new prompt bubble.
  * 2. Incognito mode notice with accent line and quick disable button.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -354,7 +354,7 @@ fun MainTopBanners(
 				buttonText = stringResource(R.string.update),
 				onButtonClick = onUpdateClick,
 				onDismissClick = onUpdateDismissClick,
-				modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
+				modifier = Modifier.padding(bottom = 10.dp),
 			)
 		}
 		AnimatedVisibility(
@@ -367,7 +367,7 @@ fun MainTopBanners(
 				buttonText = stringResource(R.string.whats_new),
 				onButtonClick = onWhatsNewClick,
 				onDismissClick = onWhatsNewDismissClick,
-				modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
+				modifier = Modifier.padding(bottom = 10.dp),
 			)
 		}
 		AnimatedVisibility(
@@ -377,7 +377,7 @@ fun MainTopBanners(
 		) {
 			IncognitoBanner(
 				onDisableClick = onDisableIncognitoClick,
-				modifier = Modifier.padding(top = 8.dp),
+				modifier = Modifier.padding(bottom = 8.dp),
 			)
 		}
 	}

@@ -988,8 +988,8 @@ class FavouritesContainerFragment :
 				AppBarLayout.LayoutParams.MATCH_PARENT,
 				AppBarLayout.LayoutParams.WRAP_CONTENT,
 			).apply {
-				// The tab labels carry their own space above them, so the strip sits a touch closer.
-				topMargin = (-2f * resources.displayMetrics.density).roundToInt()
+				// Pull the flat strip close under layout_search's bottom padding (matching legacy XML -10dp).
+				topMargin = (-10f * resources.displayMetrics.density).roundToInt()
 				scrollFlags = if (settings.isNavBarPinned) {
 					AppBarLayout.LayoutParams.SCROLL_FLAG_ENTER_ALWAYS or
 						AppBarLayout.LayoutParams.SCROLL_FLAG_SNAP

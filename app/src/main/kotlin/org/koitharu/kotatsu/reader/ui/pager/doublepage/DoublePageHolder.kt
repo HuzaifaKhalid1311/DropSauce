@@ -44,7 +44,10 @@ class DoublePageHolder(
 		binding.ssiv.panLimit = SubsamplingScaleImageView.PAN_LIMIT_INSIDE
 		// Inserting a spread can move an already bound page to the opposite side.
 		itemView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-			if (bindingAdapterPosition >= 0 && binding.ssiv.isReady) alignPageToCenterSeam()
+			if (bindingAdapterPosition >= 0) {
+				applySlotChrome()
+				if (binding.ssiv.isReady) alignImageToCenterSeam()
+			}
 		}
 	}
 
@@ -54,6 +57,7 @@ class DoublePageHolder(
 	override fun onBind(data: ReaderPage) {
 		super.onBind(data)
 		binding.textViewNumber.isVisible = settings.isPagesNumbersEnabled && !data.isSecondHalf
+		if (bindingAdapterPosition >= 0) applySlotChrome()
 	}
 
 	override fun onReady() {
@@ -70,16 +74,34 @@ class DoublePageHolder(
 				PointF(if (isEven) 0f else sWidth.toFloat(), sHeight / 2f),
 			)
 		}
-		alignPageToCenterSeam()
+		applySlotChrome()
+		alignImageToCenterSeam()
 		notifySplit()
 	}
 
-	private fun alignPageToCenterSeam() {
-		val ssiv = binding.ssiv
+	private fun applySlotChrome() {
 		val gap = if (viewModel.isSplit) 0 else halfCenterGap
-		binding.root.setPaddingRelative(if (isEven) 0 else gap, 0, if (isEven) gap else 0, 0)
-		(binding.textViewNumber.layoutParams as FrameLayout.LayoutParams)
-			.gravity = (if (isEven) Gravity.START else Gravity.END) or Gravity.BOTTOM
+		val padStart = if (isEven) 0 else gap
+		val padEnd = if (isEven) gap else 0
+		var needsLayout = false
+		if (binding.root.paddingStart != padStart || binding.root.paddingEnd != padEnd) {
+			binding.root.setPaddingRelative(padStart, 0, padEnd, 0)
+			needsLayout = true
+		}
+		val numberLp = binding.textViewNumber.layoutParams as FrameLayout.LayoutParams
+		val targetGravity = (if (isEven) Gravity.START else Gravity.END) or Gravity.BOTTOM
+		if (numberLp.gravity != targetGravity) {
+			numberLp.gravity = targetGravity
+			binding.textViewNumber.layoutParams = numberLp
+			needsLayout = true
+		}
+		if (needsLayout && itemView.isInLayout) {
+			itemView.post { itemView.requestLayout() }
+		}
+	}
+
+	private fun alignImageToCenterSeam() {
+		val ssiv = binding.ssiv
 		val pageWidth = ssiv.sWidth * ssiv.minScale
 		val extraSpace = ((ssiv.width - pageWidth) / 2f).coerceAtLeast(0f)
 		val left = isEven != (itemView.layoutDirection == View.LAYOUT_DIRECTION_RTL)

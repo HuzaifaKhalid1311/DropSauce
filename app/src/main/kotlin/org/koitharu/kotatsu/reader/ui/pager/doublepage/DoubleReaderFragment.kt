@@ -39,6 +39,7 @@ open class DoubleReaderFragment : BaseReaderFragment<FragmentReaderDoubleBinding
 
 	private var recyclerLifecycleDispatcher: RecyclerViewLifecycleDispatcher? = null
 	private var jumpTarget: ReaderPage? = null
+	private var hasPendingSpreadAlign = false
 
 	override fun onCreateViewBinding(
 		inflater: LayoutInflater,
@@ -53,29 +54,7 @@ open class DoubleReaderFragment : BaseReaderFragment<FragmentReaderDoubleBinding
 		with(binding.recyclerView) {
 			adapter = readerAdapter
 			itemAnimator = null
-			readerAdapter?.onSpreadChanged = {
-				// Re-align the visible page after a loaded spread inserts an extra half.
-				if (!isRestoringPosition && scrollState == RecyclerView.SCROLL_STATE_IDLE) {
-					val lm = layoutManager as LinearLayoutManager
-					val first = lm.findFirstCompletelyVisibleItemPosition()
-					val last = lm.findLastCompletelyVisibleItemPosition()
-					val start = findViewHolderForLayoutPosition(first) as? DoublePageHolder
-					val end = findViewHolderForLayoutPosition(last) as? DoublePageHolder
-					val anchor = when {
-						start == null -> end
-						end == null -> start
-						start.boundData == jumpTarget -> start
-						end.boundData == jumpTarget -> end
-						(readerAdapter as? DoublePagesAdapter)?.isReversed == true -> end
-						else -> start
-					}
-					val position = anchor?.bindingAdapterPosition ?: RecyclerView.NO_POSITION
-					if (position >= 0) {
-						scrollToAdapterPosition(position)
-						notifyPageChanged(position.toPagePosition(), position.toPagePosition() + 1)
-					}
-				}
-			}
+			readerAdapter?.onSpreadChanged = ::realignVisibleSpread
 			recyclerLifecycleDispatcher = RecyclerViewLifecycleDispatcher().also {
 				addOnScrollListener(it)
 			}
@@ -87,6 +66,7 @@ open class DoubleReaderFragment : BaseReaderFragment<FragmentReaderDoubleBinding
 	override fun onDestroyView() {
 		recyclerLifecycleDispatcher = null
 		jumpTarget = null
+		hasPendingSpreadAlign = false
 		readerAdapter?.onSpreadChanged = null
 		requireViewBinding().recyclerView.adapter = null
 		super.onDestroyView()
@@ -101,6 +81,7 @@ open class DoubleReaderFragment : BaseReaderFragment<FragmentReaderDoubleBinding
 			}
 		}
 		if (pendingState != null) {
+			hasPendingSpreadAlign = false
 			val sourcePosition = pages.indexOfFirst {
 				it.chapterId == pendingState.chapterId && it.index == pendingState.page
 			}
@@ -112,7 +93,15 @@ open class DoubleReaderFragment : BaseReaderFragment<FragmentReaderDoubleBinding
 					firstVisibleItemPosition = position
 					awaitLayout()
 				}
-				notifyPageChanged(position, position + 1)
+				val finalPosition = if (hasPendingSpreadAlign) {
+					hasPendingSpreadAlign = false
+					requireAdapter().toAdapterPosition(sourcePosition).toPagePosition().also { updated ->
+						if (updated != position) scrollToAdapterPosition(updated)
+					}
+				} else {
+					position
+				}
+				notifyPageChanged(finalPosition, finalPosition + 1)
 			} else {
 				Snackbar.make(requireView(), R.string.not_found_404, Snackbar.LENGTH_SHORT)
 					.show()
@@ -155,6 +144,37 @@ open class DoubleReaderFragment : BaseReaderFragment<FragmentReaderDoubleBinding
 		val target = readerAdapter?.toAdapterPosition(position) ?: position
 		jumpTarget = readerAdapter?.getItemOrNull(target)
 		scrollToAdapterPosition(target)
+	}
+
+	private fun realignVisibleSpread() {
+		if (isRestoringPosition) {
+			hasPendingSpreadAlign = true
+			return
+		}
+		val rv = viewBinding?.recyclerView ?: return
+		if (rv.scrollState != RecyclerView.SCROLL_STATE_IDLE) return
+		val lm = rv.layoutManager as LinearLayoutManager
+		val first = lm.findFirstCompletelyVisibleItemPosition()
+		val last = lm.findLastCompletelyVisibleItemPosition()
+		val start = rv.findViewHolderForLayoutPosition(first)
+		val end = rv.findViewHolderForLayoutPosition(last)
+		val startPage = (start as? DoublePageHolder)?.boundData
+		val endPage = (end as? DoublePageHolder)?.boundData
+		val isReversed = (readerAdapter as? DoublePagesAdapter)?.isReversed == true
+		val anchor = when {
+			startPage == null && endPage == null -> if (isReversed) end ?: start else start ?: end
+			startPage == null -> end
+			endPage == null -> start
+			startPage == jumpTarget -> start
+			endPage == jumpTarget -> end
+			isReversed -> end
+			else -> start
+		}
+		val position = anchor?.bindingAdapterPosition ?: RecyclerView.NO_POSITION
+		if (position >= 0) {
+			scrollToAdapterPosition(position)
+			notifyPageChanged(position.toPagePosition(), position.toPagePosition() + 1)
+		}
 	}
 
 	private fun scrollToAdapterPosition(position: Int) {
