@@ -530,7 +530,7 @@
     <string name="app_icon_static">固定</string>
     <string name="app_icon_themed">主题色</string>
     <string name="color_theme">配色方案</string>
-    <string name="extensions_per_row">每行扩展数</string>
+    <string name="extensions_per_row">每行最少扩展数</string>
     <string name="theme_name_miku">初音</string>
     <string name="theme_name_lime">柠檬</string>
     <string name="theme_name_amber">琥珀</string>

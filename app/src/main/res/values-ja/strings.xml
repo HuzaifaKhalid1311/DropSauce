@@ -530,7 +530,7 @@
     <string name="app_icon_static">静的</string>
     <string name="app_icon_themed">テーマ連動</string>
     <string name="color_theme">カラーテーマ</string>
-    <string name="extensions_per_row">1行あたりの拡張機能数</string>
+    <string name="extensions_per_row">1行あたりの拡張機能の最小数</string>
     <string name="theme_name_miku">ミク</string>
     <string name="theme_name_lime">レモン</string>
     <string name="theme_name_amber">アンバー</string>

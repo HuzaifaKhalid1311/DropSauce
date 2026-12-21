@@ -540,7 +540,7 @@
     <string name="app_icon_static">Static</string>
     <string name="app_icon_themed">Themed</string>
     <string name="color_theme">Color scheme</string>
-    <string name="extensions_per_row">Extensions per row</string>
+    <string name="extensions_per_row">Minimum extensions per row</string>
     <string name="theme_name_miku">Miku</string>
     <string name="theme_name_lime">Remon</string>
     <string name="theme_name_amber">Amber</string>

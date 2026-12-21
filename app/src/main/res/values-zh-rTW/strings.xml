@@ -531,7 +531,7 @@
     <string name="app_icon_static">固定</string>
     <string name="app_icon_themed">主題配色</string>
     <string name="color_theme">色彩主題</string>
-    <string name="extensions_per_row">每列擴充功能數</string>
+    <string name="extensions_per_row">每列最少擴充功能數</string>
     <string name="theme_name_miku">初音</string>
     <string name="theme_name_lime">檸檬</string>
     <string name="theme_name_amber">琥珀</string>

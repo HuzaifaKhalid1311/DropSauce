@@ -531,7 +531,7 @@
     <string name="app_icon_static">ایستا</string>
     <string name="app_icon_themed">همرنگ پوسته</string>
     <string name="color_theme">رنگ‌بندی</string>
-    <string name="extensions_per_row">افزونه‌ها در هر ردیف</string>
+    <string name="extensions_per_row">حداقل تعداد افزونه‌ها در هر ردیف</string>
     <string name="theme_name_miku">میکو</string>
     <string name="theme_name_lime">رمون</string>
     <string name="theme_name_amber">کهربایی</string>

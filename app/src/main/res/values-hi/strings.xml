@@ -532,7 +532,7 @@
     <string name="app_icon_static">स्टैटिक</string>
     <string name="app_icon_themed">थीम्ड</string>
     <string name="color_theme">रंग योजना</string>
-    <string name="extensions_per_row">प्रति पंक्ति एक्सटेंशन</string>
+    <string name="extensions_per_row">प्रति पंक्ति एक्सटेंशन की न्यूनतम संख्या</string>
     <string name="theme_name_miku">मिकु</string>
     <string name="theme_name_lime">रेमोन</string>
     <string name="theme_name_amber">एम्बर</string>

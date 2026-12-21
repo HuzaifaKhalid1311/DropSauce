@@ -531,7 +531,7 @@
     <string name="app_icon_static">Statik</string>
     <string name="app_icon_themed">Bertema</string>
     <string name="color_theme">Skema warna</string>
-    <string name="extensions_per_row">Sambungan setiap baris</string>
+    <string name="extensions_per_row">Bilangan minimum sambungan setiap baris</string>
     <string name="theme_name_miku">Miku</string>
     <string name="theme_name_lime">Remon</string>
     <string name="theme_name_amber">Ambar</string>

@@ -532,7 +532,7 @@
     <string name="app_icon_static">Sabit</string>
     <string name="app_icon_themed">Temalı</string>
     <string name="color_theme">Renk düzeni</string>
-    <string name="extensions_per_row">Satır başına uzantı</string>
+    <string name="extensions_per_row">Satır başına en az uzantı sayısı</string>
     <string name="theme_name_miku">Miku</string>
     <string name="theme_name_lime">Remon</string>
     <string name="theme_name_amber">Kehribar</string>

@@ -534,7 +534,7 @@
     <string name="app_icon_static">Статичний</string>
     <string name="app_icon_themed">Тематичний</string>
     <string name="color_theme">Колірна схема</string>
-    <string name="extensions_per_row">Розширень у рядку</string>
+    <string name="extensions_per_row">Мінімальна кількість розширень у рядку</string>
     <string name="theme_name_miku">Міку</string>
     <string name="theme_name_lime">Ремон</string>
     <string name="theme_name_amber">Бурштинова</string>

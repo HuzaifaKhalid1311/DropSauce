@@ -530,7 +530,7 @@
     <string name="app_icon_static">Statis</string>
     <string name="app_icon_themed">Bertema</string>
     <string name="color_theme">Skema warna</string>
-    <string name="extensions_per_row">Ekstensi per baris</string>
+    <string name="extensions_per_row">Jumlah minimum ekstensi per baris</string>
     <string name="theme_name_miku">Miku</string>
     <string name="theme_name_lime">Remon</string>
     <string name="theme_name_amber">Amber</string>

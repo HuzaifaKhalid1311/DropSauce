@@ -532,7 +532,7 @@
     <string name="app_icon_static">Estático</string>
     <string name="app_icon_themed">Temático</string>
     <string name="color_theme">Esquema de colores</string>
-    <string name="extensions_per_row">Extensiones por fila</string>
+    <string name="extensions_per_row">Mínimo de extensiones por fila</string>
     <string name="theme_name_miku">Miku</string>
     <string name="theme_name_lime">Remon</string>
     <string name="theme_name_amber">Ámbar</string>

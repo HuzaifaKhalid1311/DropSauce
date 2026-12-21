@@ -532,7 +532,7 @@
     <string name="app_icon_static">Static</string>
     <string name="app_icon_themed">Themed</string>
     <string name="color_theme">Scheme ng kulay</string>
-    <string name="extensions_per_row">Mga extension bawat row</string>
+    <string name="extensions_per_row">Pinakamababang bilang ng mga extension bawat row</string>
     <string name="theme_name_miku">Miku</string>
     <string name="theme_name_lime">Remon</string>
     <string name="theme_name_amber">Ambar</string>

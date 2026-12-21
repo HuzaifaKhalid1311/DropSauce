@@ -532,7 +532,7 @@
     <string name="app_icon_static">நிலையானது</string>
     <string name="app_icon_themed">தீம் நிறம்</string>
     <string name="color_theme">வண்ணத் தீம்</string>
-    <string name="extensions_per_row">வரிசையில் நீட்சிகள்</string>
+    <string name="extensions_per_row">ஒரு வரிசைக்கான குறைந்தபட்ச நீட்சிகளின் எண்ணிக்கை</string>
     <string name="theme_name_miku">மிகு</string>
     <string name="theme_name_lime">ரெமன்</string>
     <string name="theme_name_amber">ஆம்பர்</string>

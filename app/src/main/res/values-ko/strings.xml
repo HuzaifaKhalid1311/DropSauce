@@ -531,7 +531,7 @@
     <string name="app_icon_static">고정</string>
     <string name="app_icon_themed">테마 맞춤</string>
     <string name="color_theme">색상 테마</string>
-    <string name="extensions_per_row">한 줄당 확장 기능 수</string>
+    <string name="extensions_per_row">한 줄당 최소 확장 기능 수</string>
     <string name="theme_name_miku">미쿠</string>
     <string name="theme_name_lime">레몬</string>
     <string name="theme_name_amber">앰버</string>

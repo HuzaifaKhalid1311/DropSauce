@@ -531,7 +531,7 @@
     <string name="app_icon_static">คงที่</string>
     <string name="app_icon_themed">ตามธีม</string>
     <string name="color_theme">ชุดสี</string>
-    <string name="extensions_per_row">ส่วนขยายต่อแถว</string>
+    <string name="extensions_per_row">จำนวนส่วนขยายขั้นต่ำต่อแถว</string>
     <string name="theme_name_miku">มิกุ</string>
     <string name="theme_name_lime">เรมอน</string>
     <string name="theme_name_amber">อำพัน</string>

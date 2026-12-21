@@ -531,7 +531,7 @@
     <string name="app_icon_static">Tĩnh</string>
     <string name="app_icon_themed">Theo chủ đề</string>
     <string name="color_theme">Bảng màu</string>
-    <string name="extensions_per_row">Số tiện ích mỗi hàng</string>
+    <string name="extensions_per_row">Số tiện ích tối thiểu mỗi hàng</string>
     <string name="theme_name_miku">Miku</string>
     <string name="theme_name_lime">Remon</string>
     <string name="theme_name_amber">Hổ phách</string>

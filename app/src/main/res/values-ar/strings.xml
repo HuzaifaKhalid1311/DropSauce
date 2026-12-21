@@ -535,7 +535,7 @@
     <string name="app_icon_static">ثابتة</string>
     <string name="app_icon_themed">متناغمة</string>
     <string name="color_theme">نظام الألوان</string>
-    <string name="extensions_per_row">الإضافات في الصف</string>
+    <string name="extensions_per_row">الحد الأدنى لعدد الإضافات في كل صف</string>
     <string name="theme_name_miku">ميكو</string>
     <string name="theme_name_lime">ريمون</string>
     <string name="theme_name_amber">كهرماني</string>

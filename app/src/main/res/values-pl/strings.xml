@@ -534,7 +534,7 @@
     <string name="app_icon_static">Statyczna</string>
     <string name="app_icon_themed">Motywowa</string>
     <string name="color_theme">Schemat kolorów</string>
-    <string name="extensions_per_row">Rozszerzeń w rzędzie</string>
+    <string name="extensions_per_row">Minimalna liczba rozszerzeń w rzędzie</string>
     <string name="theme_name_miku">Miku</string>
     <string name="theme_name_lime">Remon</string>
     <string name="theme_name_amber">Bursztynowy</string>
