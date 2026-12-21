@@ -1,7 +1,9 @@
 package org.koitharu.kotatsu.settings.discord
 
+import android.content.Context
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -14,11 +16,13 @@ import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.ui.BaseViewModel
 import org.koitharu.kotatsu.core.util.ext.isNetworkError
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
+import org.koitharu.kotatsu.scrobbling.discord.data.DiscordAppClient
 import org.koitharu.kotatsu.scrobbling.discord.data.DiscordRepository
 import javax.inject.Inject
 
 @HiltViewModel
 class DiscordSettingsViewModel @Inject constructor(
+	@ApplicationContext private val context: Context,
 	private val settings: AppSettings,
 	private val repository: DiscordRepository,
 ) : BaseViewModel() {
@@ -36,6 +40,10 @@ class DiscordSettingsViewModel @Inject constructor(
 
 	private fun checkToken(): Flow<Pair<TokenState, String?>> = flow {
 		val token = settings.discordToken
+		if (token == null && DiscordAppClient.isDiscordAppInstalled(context)) {
+			emit(TokenState.NOT_REQUIRED to null)
+			return@flow
+		}
 		if (!settings.isDiscordRpcEnabled) {
 			emit(
 				if (token == null) {

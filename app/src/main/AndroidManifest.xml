@@ -44,6 +44,8 @@
 
 	<queries>
 		<package android:name="moe.shizuku.privileged.api" />
+		<!-- Discord Rich Presence through the Discord app (Social SDK RPC service) -->
+		<package android:name="com.discord" />
 		<intent>
 			<action android:name="android.intent.action.PROCESS_TEXT" />
 			<data android:mimeType="text/plain" />

@@ -103,6 +103,7 @@ private fun DiscordScreen(
 		TokenState.INVALID -> stringResource(R.string.invalid_token, stateToken ?: "")
 		TokenState.VALID -> stateToken
 		TokenState.CHECKING -> stringResource(R.string.loading_)
+		TokenState.NOT_REQUIRED -> stringResource(R.string.discord_token_not_required)
 	}
 
 	SettingsScaffold {

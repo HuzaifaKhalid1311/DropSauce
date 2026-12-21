@@ -1315,6 +1315,7 @@
     <string name="discord_token_hint">Paste your Discord Token here</string>
     <string name="discord_rpc_summary">Show your reading status on Discord</string>
     <string name="discord_rpc_description">Reading manga on DropSauce - a manga reader app</string>
+    <string name="discord_token_not_required">Optional. Without a token, Rich Presence goes through the Discord app on this device</string>
     <string name="reading_s">Reading %s</string>
     <string name="read_on_s">Read on %s</string>
     <string name="rpc_skip_nsfw_summary">Do not use RPC for adult content</string>
