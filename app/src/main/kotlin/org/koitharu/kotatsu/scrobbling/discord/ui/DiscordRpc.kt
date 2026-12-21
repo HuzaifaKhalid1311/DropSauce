@@ -29,6 +29,7 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.LocalizedAppContext
 import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.model.isNsfw
+import org.koitharu.kotatsu.core.logs.breadcrumb
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.util.ext.isHttpUrl
 import org.koitharu.kotatsu.core.util.ext.lifecycleScope
@@ -45,6 +46,7 @@ private const val STATUS_ONLINE = "online"
 private const val STATUS_IDLE = "idle"
 private const val BUTTON_TEXT_LIMIT = 32
 private const val DEBOUNCE_TIMEOUT = 16_000L // 16 sec
+private const val TAG = "Discord"
 
 @ViewModelScoped
 class DiscordRpc @Inject constructor(
@@ -212,12 +214,19 @@ class DiscordRpc @Inject constructor(
 	 */
 	private fun createBackend(): Backend? {
 		settings.discordToken?.let { token ->
+			breadcrumb(TAG) { "presence through the Discord gateway (token set)" }
 			return Backend.Gateway(KizzyRPC(token))
 		}
 		val applicationId = appId.toLongOrNull() ?: return null
-		return DiscordAppClient(context, applicationId)
-			.takeIf { it.isAvailable }
-			?.let { Backend.App(it) }
+		val client = DiscordAppClient(context, applicationId).takeIf { it.isAvailable }
+		breadcrumb(TAG) {
+			if (client != null) {
+				"presence through the Discord app (no token)"
+			} else {
+				"no token and no usable Discord app, presence off"
+			}
+		}
+		return client?.let { Backend.App(it) }
 	}
 
 	/**

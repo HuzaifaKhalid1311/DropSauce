@@ -7,9 +7,13 @@ import android.content.ServiceConnection
 import android.content.pm.ServiceInfo
 import android.os.IBinder
 import android.os.Process
-import android.util.Log
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -23,12 +27,12 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
-import org.koitharu.kotatsu.BuildConfig
+import org.koitharu.kotatsu.core.logs.breadcrumb
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import java.util.UUID
 
-private const val TAG = "DiscordAppClient"
+private const val TAG = "Discord"
 
 /**
  * The Discord app may have to cold-start before it answers, which takes a while on slow devices.
@@ -42,8 +46,13 @@ private const val READY_TIMEOUT_MS = 20_000L
  * Frames are the SET_ACTIVITY command of the Discord RPC (https://docs.discord.com/developers/topics/rpc).
  *
  * The connection is opened lazily by [setActivity] and re-opened after the Discord app drops it.
+ * Connecting runs in the client's own scope: the reader asks for an update on every page turn and
+ * cancels the previous one, and the Discord app can take seconds to start and answer, so a connection
+ * owned by the update would be torn down before it is ever ready. Callers share one attempt instead.
  * Once the Discord app refuses the application (signed out, unknown application ID, …) the client
  * stays refused, see [isRefused].
+ *
+ * Every step is logged under the "Discord" tag while log recording is on.
  */
 class DiscordAppClient(
 	context: Context,
@@ -51,10 +60,14 @@ class DiscordAppClient(
 ) {
 
 	private val context = context.applicationContext
-	private val mutex = Mutex()
+	private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+	private val sendMutex = Mutex()
 
 	@Volatile
 	private var session: Session? = null
+
+	@Volatile
+	private var connecting: Deferred<Session?>? = null
 
 	@Volatile
 	private var isClosed = false
@@ -70,19 +83,39 @@ class DiscordAppClient(
 	 * @param activity the activity in the local RPC format, or null to remove it from the profile
 	 * @return true if the Discord app took the frame
 	 */
-	suspend fun setActivity(activity: JsonObject?): Boolean = mutex.withLock {
-		withContext(Dispatchers.IO) {
-			val current = session?.takeIf { it.isAlive } ?: openSession() ?: return@withContext false
-			runCatchingCancellable {
-				current.send(setActivityFrame(activity))
-			}.onFailure {
-				it.printStackTraceDebug()
-				current.close()
-				if (session === current) {
-					session = null
-				}
-			}.isSuccess
+	suspend fun setActivity(activity: JsonObject?): Boolean {
+		val current = connectedSession() ?: return false
+		return sendMutex.withLock {
+			withContext(Dispatchers.IO) {
+				runCatchingCancellable {
+					current.send(setActivityFrame(activity))
+				}.onSuccess {
+					breadcrumb(TAG) { if (activity == null) "presence removed" else "presence sent to the Discord app" }
+				}.onFailure {
+					breadcrumb(TAG) { "sending the presence failed: $it" }
+					it.printStackTraceDebug()
+					current.close()
+					if (session === current) {
+						session = null
+					}
+				}.isSuccess
+			}
 		}
+	}
+
+	/**
+	 * The open session, or else the outcome of connecting. The attempt is shared and outlives a
+	 * cancelled caller, so the next update picks up a connection that became ready meanwhile.
+	 */
+	private suspend fun connectedSession(): Session? {
+		session?.takeIf { it.isAlive }?.let { return it }
+		val attempt = synchronized(this) {
+			if (isClosed || isRefused) {
+				return null
+			}
+			connecting?.takeIf { it.isActive } ?: scope.async { openSession() }.also { connecting = it }
+		}
+		return attempt.await()
 	}
 
 	/**
@@ -91,6 +124,7 @@ class DiscordAppClient(
 	 */
 	fun close() {
 		isClosed = true
+		scope.cancel()
 		val current = session ?: return
 		session = null
 		if (current.isAlive) {
@@ -107,19 +141,29 @@ class DiscordAppClient(
 		if (isClosed || isRefused) {
 			return null
 		}
-		val service = findRpcService(context) ?: return null
+		val service = findRpcService(context)
+		if (service == null) {
+			breadcrumb(TAG) { "Discord app RPC service not found (Discord not installed, too old, or hidden)" }
+			return null
+		}
+		breadcrumb(TAG) { "connecting to the Discord app (${service.packageName}/${service.name})" }
 		val newSession = Session(service.applicationInfo.uid)
 		var isOpen = false
 		try {
 			val result = runCatchingCancellable {
 				withTimeoutOrNull(READY_TIMEOUT_MS) {
 					newSession.open(ComponentName(service.packageName, service.name))
-				} ?: Readiness.LOST
+				} ?: Readiness.LOST.also { newSession.lostReason = "no READY within ${READY_TIMEOUT_MS / 1000}s" }
 			}.onFailure {
+				newSession.lostReason = it.toString()
 				it.printStackTraceDebug()
 			}.getOrDefault(Readiness.LOST)
-			if (BuildConfig.DEBUG) {
-				Log.d(TAG, "Discord app RPC session: $result")
+			breadcrumb(TAG) {
+				when (result) {
+					Readiness.READY -> "Discord app RPC ready"
+					Readiness.REFUSED -> "Discord app refused the presence: ${newSession.refusal}"
+					Readiness.LOST -> "Discord app RPC not connected: ${newSession.lostReason}"
+				}
 			}
 			when (result) {
 				Readiness.READY -> isOpen = !isClosed
@@ -157,6 +201,14 @@ class DiscordAppClient(
 		var isAlive = false
 			private set
 
+		/** Why the session never became ready or went away, for the log */
+		@Volatile
+		var lostReason: String = "unknown"
+
+		/** The ERROR the Discord app answered with before READY, for the log */
+		@Volatile
+		var refusal: String? = null
+
 		private val callback = object : DiscordAppIpc.Callback(discordUid) {
 
 			override fun onMessage(frame: String?) {
@@ -166,10 +218,8 @@ class DiscordAppClient(
 			}
 
 			override fun onClosed(code: Int, reason: String?) {
-				if (BuildConfig.DEBUG) {
-					Log.d(TAG, "Discord app closed the RPC connection: $code $reason")
-				}
-				onLost()
+				breadcrumb(TAG) { "Discord app closed the RPC connection: $code $reason" }
+				onLost("closed by the Discord app: $code $reason")
 			}
 		}
 
@@ -179,15 +229,22 @@ class DiscordAppClient(
 			isBound = try {
 				context.bindService(intent, this, Context.BIND_AUTO_CREATE)
 			} catch (e: SecurityException) {
+				lostReason = "not allowed to bind: $e"
 				e.printStackTraceDebug()
 				false
 			}
 			if (!isBound) {
+				if (lostReason == "unknown") {
+					lostReason = "bindService returned false (the system or a battery/autostart manager blocked starting Discord)"
+				}
 				return Readiness.LOST
 			}
 			val binder = serviceBinder.await() ?: return Readiness.LOST
 			connection = DiscordAppIpc.openConnection(binder, applicationId, callback)
-				?: return Readiness.LOST
+			if (connection == null) {
+				lostReason = "the Discord app opened no connection"
+				return Readiness.LOST
+			}
 			return readiness.await().also {
 				isAlive = it == Readiness.READY
 			}
@@ -219,17 +276,19 @@ class DiscordAppClient(
 			when (message["evt"]?.jsonPrimitive?.contentOrNull) {
 				"READY" -> readiness.complete(Readiness.READY)
 				"ERROR" -> {
-					if (BuildConfig.DEBUG) {
-						Log.w(TAG, "Discord app RPC error: ${message["data"]}")
-					}
+					breadcrumb(TAG) { "Discord app RPC error: ${message["data"]}" }
 					// Before READY this is the Discord app refusing us. After READY it's the answer
 					// to a single bad SET_ACTIVITY, which doesn't make the connection unusable.
+					refusal = message["data"].toString()
 					readiness.complete(Readiness.REFUSED)
 				}
 			}
 		}
 
-		private fun onLost() {
+		private fun onLost(reason: String) {
+			if (!readiness.isCompleted) {
+				lostReason = reason
+			}
 			isAlive = false
 			readiness.complete(Readiness.LOST)
 		}
@@ -240,17 +299,17 @@ class DiscordAppClient(
 
 		override fun onServiceDisconnected(name: ComponentName?) {
 			serviceBinder.complete(null)
-			onLost()
+			onLost("the Discord app's service disconnected")
 		}
 
 		override fun onBindingDied(name: ComponentName?) {
 			serviceBinder.complete(null)
-			onLost()
+			onLost("binding to the Discord app died")
 		}
 
 		override fun onNullBinding(name: ComponentName?) {
 			serviceBinder.complete(null)
-			onLost()
+			onLost("the Discord app's service returned no binder")
 		}
 	}
 
