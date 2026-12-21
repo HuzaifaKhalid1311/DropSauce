@@ -5,29 +5,53 @@ import okhttp3.Dns
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.dnsoverhttps.DnsOverHttps
+import org.koitharu.kotatsu.core.logs.breadcrumb
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
+import java.io.IOException
 import java.net.InetAddress
 import java.net.UnknownHostException
+import java.util.concurrent.TimeUnit
 
 class DoHManager(
 	cache: Cache,
 	private val settings: AppSettings,
+	private val connectionHealth: ConnectionHealth,
 ) : Dns {
 
 	private val bootstrapClient by lazy {
-		OkHttpClient.Builder().cache(cache).build()
+		OkHttpClient.Builder()
+			.cache(cache)
+			// The resolver's idle connection goes stale on mobile networks like any other, and then every lookup
+			// waited out the read timeout. Sharing the app's pool gives it the same short keep-alive and the same
+			// eviction on network change and sleep; connections are keyed by address, so nothing is mixed up.
+			.connectionPool(connectionHealth.connectionPool)
+			.connectTimeout(DOH_CONNECT_TIMEOUT_S, TimeUnit.SECONDS)
+			.addInterceptor(StaleConnectionInterceptor(connectionHealth, stallTimeoutMs = DOH_STALL_TIMEOUT_MS))
+			.build()
 	}
 
 	private var cachedDelegate: Dns? = null
 	private var cachedProvider: DoHProvider? = null
 
 	override fun lookup(hostname: String): List<InetAddress> {
+		val delegate = getDelegate()
 		return try {
-			getDelegate().lookup(hostname)
+			delegate.lookup(hostname)
 		} catch (e: UnknownHostException) {
 			// fallback
 			Dns.SYSTEM.lookup(hostname)
+		} catch (e: IOException) {
+			// OkHttp 5's resolver passes on the transport failure itself (a timeout, a refused connection) instead
+			// of wrapping it in UnknownHostException, so it used to skip the fallback and fail the request.
+			if (delegate === Dns.SYSTEM) throw e
+			breadcrumb("Network") { "DoH lookup of $hostname failed ($e), using the system resolver" }
+			try {
+				Dns.SYSTEM.lookup(hostname)
+			} catch (fallbackError: UnknownHostException) {
+				fallbackError.addSuppressed(e)
+				throw fallbackError
+			}
 		}
 	}
 
@@ -164,5 +188,14 @@ class DoHManager(
 	} catch (e: UnknownHostException) {
 		e.printStackTraceDebug()
 		null
+	}
+
+	private companion object {
+
+		/** A lookup answers in well under a second; a resolver that doesn't connect in 5 s is unreachable. */
+		const val DOH_CONNECT_TIMEOUT_S = 5L
+
+		/** Same idea as the main client's stall timeout, scaled to how fast a DNS answer should be. */
+		const val DOH_STALL_TIMEOUT_MS = 4_000
 	}
 }

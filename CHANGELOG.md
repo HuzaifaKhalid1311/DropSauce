@@ -90,6 +90,8 @@
 - Copy details on the crash popup copying nothing or crashing the app
 - Covers blowing up for a moment when switching to a list layout
 - The tracking sheet sometimes jumping to full screen when opened
+- Chapters hanging for minutes on mobile data after a few minutes of reading, and after switching networks or waking the phone
+- DNS over HTTPS failing requests instead of falling back to the normal resolver when the provider can't be reached
 - Other small bug fixes
 
 ## 1.2.0 (2026-11-27)

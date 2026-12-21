@@ -58,6 +58,7 @@ interface NetworkModule {
 			cookieJar: CookieJar,
 			settings: AppSettings,
 			proxyProvider: ProxyProvider,
+			connectionHealth: ConnectionHealth,
 		): OkHttpClient = OkHttpClient.Builder().apply {
 			assertNotInMainThread()
 			// Every client in the app is derived from this one with newBuilder(), so they all share
@@ -72,13 +73,15 @@ interface NetworkModule {
 					maxRequestsPerHost = 8
 				},
 			)
+			// Short keep-alive plus eviction on network change and sleep; shared by every derived client.
+			connectionPool(connectionHealth.connectionPool)
 			connectTimeout(20, TimeUnit.SECONDS)
 			readTimeout(60, TimeUnit.SECONDS)
 			writeTimeout(20, TimeUnit.SECONDS)
 			cookieJar(cookieJar)
 			proxySelector(proxyProvider.selector)
 			proxyAuthenticator(proxyProvider.authenticator)
-			dns(DoHManager(cache, settings))
+			dns(DoHManager(cache, settings, connectionHealth))
 			if (settings.isSSLBypassEnabled) {
 				disableCertificateVerification()
 			} else {
@@ -86,6 +89,9 @@ interface NetworkModule {
 			}
 			cache(cache)
 			addInterceptor(RecordingHttpLogInterceptor()) // outermost: sees each call's final outcome
+			// Next, so its one retry on a fresh connection runs the whole inner chain again. Extension clients
+			// keep it too: KotoNetworkHelper copies the base interceptors.
+			addInterceptor(StaleConnectionInterceptor(connectionHealth))
 			addInterceptor(GZipInterceptor())
 			addInterceptor(CloudFlareInterceptor())
 			addInterceptor(RateLimitInterceptor())
