@@ -1474,4 +1474,6 @@
         <item quantity="one">%d capítulo ausente</item>
         <item quantity="other">%d capítulos ausentes</item>
     </plurals>
+    <string name="use_system_font">Usar fonte do sistema</string>
+    <string name="use_system_font_summary">Não recomendado — substitui a fonte do app pela do seu dispositivo, o que pode afetar o layout do texto</string>
 </resources>

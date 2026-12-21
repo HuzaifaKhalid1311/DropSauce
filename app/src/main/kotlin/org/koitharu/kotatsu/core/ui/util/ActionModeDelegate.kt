@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.drawable.ColorDrawable
 import android.text.Editable
 import android.text.TextWatcher
+import android.graphics.Typeface
 import android.view.Gravity
 import android.view.Menu
 import android.view.MenuItem
@@ -27,6 +28,7 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.util.ext.getThemeColor
+import org.koitharu.kotatsu.settings.compose.DropSauceFonts
 import org.koitharu.kotatsu.core.util.ext.getThemeDimensionPixelOffset
 import org.koitharu.kotatsu.core.util.ext.isAnimationsEnabled
 import com.google.android.material.R as materialR
@@ -376,8 +378,13 @@ class ActionModeDelegate(
 		}
 
 		private fun createTitleTextView(context: Context): TextView = TextView(context).apply {
-			TextViewCompat.setTextAppearance(this, R.style.TextAppearance_Kotatsu_CollapsedTitle)
-			ResourcesCompat.getFont(context, R.font.gflex_topbar)?.let { typeface = it }
+			if (DropSauceFonts.useSystemFont) {
+				TextViewCompat.setTextAppearance(this, R.style.TextAppearance_Kotatsu_SystemFont_CollapsedTitle)
+				typeface = Typeface.DEFAULT_BOLD
+			} else {
+				TextViewCompat.setTextAppearance(this, R.style.TextAppearance_Kotatsu_CollapsedTitle)
+				ResourcesCompat.getFont(context, R.font.gflex_topbar)?.let { typeface = it }
+			}
 			setTextColor(context.getThemeColor(materialR.attr.colorOnSurface))
 			fontFeatureSettings = "tnum"
 			includeFontPadding = false

@@ -5,9 +5,16 @@ import android.app.assist.AssistContent
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.content.res.Configuration
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ReplacementSpan
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -1253,6 +1260,24 @@ class ReaderActivity :
         return true
     }
 
+    private fun buildPeekSubtitle(chapterTitle: String): CharSequence {
+        val label = getString(R.string.peek_mode)
+        val density = resources.displayMetrics.density
+        val span = PeekBadgeSpan(
+            backgroundColor = getThemeColor(androidx.appcompat.R.attr.colorPrimary),
+            textColor = getThemeColor(materialR.attr.colorOnPrimary),
+            horizontalPaddingPx = 7f * density,
+            trailingGapPx = if (chapterTitle.isNotEmpty()) 6f * density else 0f,
+            isRtl = resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL,
+        )
+        return SpannableStringBuilder(label).apply {
+            setSpan(span, 0, label.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            if (chapterTitle.isNotEmpty()) {
+                append(chapterTitle)
+            }
+        }
+    }
+
     private fun onReaderBarChanged(isBarEnabled: Boolean) {
         viewBinding.infoBar.isVisible = isBarEnabled && viewBinding.appbarTop.isGone
     }
@@ -1278,13 +1303,21 @@ class ReaderActivity :
         viewBinding.actionsView.isScrubPreviewEnabled = uiState.isSliderAvailable() &&
             getPageAt(uiState.currentPage) != null
         val chapterTitle = uiState.getChapterTitle(resources)
-        supportActionBar?.subtitle = when {
-            uiState.incognito -> getString(R.string.incognito_mode)
-            uiState.isPeek -> getString(R.string.peek_mode)
-            else -> chapterTitle
+        val prevChapterTitle = previous?.getChapterTitle(resources)
+        if (
+            previous == null ||
+            previous.incognito != uiState.incognito ||
+            previous.isPeek != uiState.isPeek ||
+            chapterTitle != prevChapterTitle
+        ) {
+            supportActionBar?.subtitle = when {
+                uiState.incognito -> getString(R.string.incognito_mode)
+                uiState.isPeek -> buildPeekSubtitle(chapterTitle)
+                else -> chapterTitle
+            }
         }
         if (
-            chapterTitle != previous?.getChapterTitle(resources) &&
+            chapterTitle != prevChapterTitle &&
             chapterTitle.isNotEmpty()
         ) {
             viewBinding.toastView.showTemporary(chapterTitle, TOAST_DURATION)
@@ -1521,5 +1554,72 @@ class ReaderActivity :
 		private const val EPUB_MODE_SCROLL = "scroll"
 
         private const val TOP_READER_BAR_ALPHA = 0.7f
+    }
+
+    private class PeekBadgeSpan(
+        private val backgroundColor: Int,
+        private val textColor: Int,
+        private val horizontalPaddingPx: Float,
+        private val trailingGapPx: Float,
+        private val isRtl: Boolean,
+    ) : ReplacementSpan() {
+
+        private val rect = RectF()
+        private val badgePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+        private fun prepareTextPaint(source: Paint) {
+            badgePaint.set(source)
+            badgePaint.color = textColor
+            badgePaint.textSize = source.textSize * 0.78f
+            badgePaint.typeface = Typeface.create(source.typeface, Typeface.BOLD)
+        }
+
+        override fun getSize(
+            paint: Paint,
+            text: CharSequence,
+            start: Int,
+            end: Int,
+            fm: Paint.FontMetricsInt?,
+        ): Int {
+            prepareTextPaint(paint)
+            val textWidth = badgePaint.measureText(text, start, end)
+            return kotlin.math.ceil(textWidth + horizontalPaddingPx * 2f + trailingGapPx).toInt()
+        }
+
+        override fun draw(
+            canvas: Canvas,
+            text: CharSequence,
+            start: Int,
+            end: Int,
+            x: Float,
+            top: Int,
+            y: Int,
+            bottom: Int,
+            paint: Paint,
+        ) {
+            prepareTextPaint(paint)
+            val textWidth = badgePaint.measureText(text, start, end)
+            val pillWidth = textWidth + horizontalPaddingPx * 2f
+            val lineFm = paint.fontMetrics
+            val safeTop = top.toFloat() + 0.5f
+            val safeBottom = bottom.toFloat() - 0.5f
+            val centerY = (y + (lineFm.ascent + lineFm.descent) / 2f).coerceIn(safeTop, safeBottom)
+            val badgeHeight = badgePaint.descent() - badgePaint.ascent()
+            val maxHalfHeight = minOf(centerY - safeTop, safeBottom - centerY).coerceAtLeast(0f)
+            val halfHeight = minOf(badgeHeight * 0.62f, maxHalfHeight)
+            val pillLeft = if (isRtl) x + trailingGapPx else x
+            rect.set(pillLeft, centerY - halfHeight, pillLeft + pillWidth, centerY + halfHeight)
+
+            val savedColor = paint.color
+            val savedStyle = paint.style
+            paint.color = backgroundColor
+            paint.style = Paint.Style.FILL
+            canvas.drawRoundRect(rect, halfHeight, halfHeight, paint)
+            paint.color = savedColor
+            paint.style = savedStyle
+
+            val textBaseline = centerY - (badgePaint.ascent() + badgePaint.descent()) / 2f
+            canvas.drawText(text, start, end, pillLeft + horizontalPaddingPx, textBaseline, badgePaint)
+        }
     }
 }

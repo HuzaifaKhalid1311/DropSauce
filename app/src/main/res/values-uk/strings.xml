@@ -1506,4 +1506,6 @@
         <item quantity="many">Пропущено %d розділів</item>
         <item quantity="other">Пропущено %d розділів</item>
     </plurals>
+    <string name="use_system_font">Використовувати системний шрифт</string>
+    <string name="use_system_font_summary">Не рекомендується — замінює шрифт застосунку на шрифт пристрою, що може вплинути на верстку тексту</string>
 </resources>

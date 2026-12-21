@@ -1458,4 +1458,6 @@
     <plurals name="chapter_break_missing_chapters">
         <item quantity="other">缺少 %d 話</item>
     </plurals>
+    <string name="use_system_font">使用系統字體</string>
+    <string name="use_system_font_summary">不推薦 — 使用裝置字體取代應用程式字體，可能會影響文字排版</string>
 </resources>

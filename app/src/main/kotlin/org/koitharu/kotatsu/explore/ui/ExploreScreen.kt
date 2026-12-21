@@ -239,7 +239,7 @@ fun ExploreScreen(
 	} else {
 		(config.screenWidthDp.dp - startPad - endPad).coerceAtLeast(280.dp)
 	}
-	val isWide = containerWidthDp >= 600.dp
+	val isWide = containerWidthDp >= 520.dp
 
 	Box(
 		modifier = Modifier

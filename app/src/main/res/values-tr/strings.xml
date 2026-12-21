@@ -1474,4 +1474,6 @@
         <item quantity="one">%d bölüm eksik</item>
         <item quantity="other">%d bölüm eksik</item>
     </plurals>
+    <string name="use_system_font">Sistem yazı tipini kullan</string>
+    <string name="use_system_font_summary">Önerilmez — uygulama yazı tipini cihazınızın yazı tipiyle değiştirir, bu da metin düzenini etkileyebilir</string>
 </resources>

@@ -19,7 +19,7 @@
 			android:drawablePadding="@dimen/screen_padding"
 			android:gravity="center_horizontal"
 			android:text="@string/kitsu"
-			android:textAppearance="@style/TextAppearance.Kotatsu.ExpandedTitle"
+			android:textAppearance="?attr/textAppearanceExpandedTitle"
 			app:drawableTint="?colorPrimary"
 			app:drawableTopCompat="@drawable/ic_kitsu" />
 

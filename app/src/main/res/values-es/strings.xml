@@ -1474,4 +1474,6 @@
         <item quantity="one">Falta %d capítulo</item>
         <item quantity="other">Faltan %d capítulos</item>
     </plurals>
+    <string name="use_system_font">Usar fuente del sistema</string>
+    <string name="use_system_font_summary">No recomendado — reemplaza la fuente de la app por la de tu dispositivo, lo que puede afectar el diseño del texto</string>
 </resources>

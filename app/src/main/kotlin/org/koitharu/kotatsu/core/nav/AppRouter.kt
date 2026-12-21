@@ -351,10 +351,8 @@ class AppRouter private constructor(
         startActivity(extensionsSettingsIntent(contextOrNull() ?: return))
     }
 
-    fun openSourceSettings(source: MangaSource, scrollToLanguage: Boolean = false) {
-        startActivity(sourceSettingsIntent(contextOrNull() ?: return, source).apply {
-            if (scrollToLanguage) putExtra(KEY_SCROLL_TO_LANGUAGE, true)
-        })
+    fun openSourceSettings(source: MangaSource) {
+        startActivity(sourceSettingsIntent(contextOrNull() ?: return, source))
     }
 
     fun openSuggestionsSettings() {
@@ -916,7 +914,6 @@ class AppRouter private constructor(
         const val KEY_SORT_ORDER = "sort_order"
         const val KEY_SOURCE_CATALOG_AUTO_MIGRATE = "source_catalog_auto_migrate"
         const val KEY_SOURCE = "source"
-        const val KEY_SCROLL_TO_LANGUAGE = "scroll_to_language"
         const val KEY_AUTO_DOWNLOAD = "auto_download"
         const val KEY_TAB = "tab"
         const val KEY_TITLE = "title"

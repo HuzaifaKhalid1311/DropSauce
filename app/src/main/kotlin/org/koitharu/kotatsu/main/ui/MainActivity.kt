@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.main.ui
 
+import android.animation.ValueAnimator
 import android.content.Intent
 import android.graphics.Rect
 import android.os.Build
@@ -29,8 +30,11 @@ import androidx.core.view.children
 import androidx.core.view.doOnLayout
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
+import androidx.core.animation.doOnEnd
+import androidx.core.view.doOnPreDraw
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
+import androidx.core.view.updatePaddingRelative
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -135,6 +139,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 	private var navSystemBarBottom: Int = 0
 	private var barBlur: BarBlur? = null
 	private var lastStatusBarZone: Int = 0
+	private var railSyncAnimator: ValueAnimator? = null
 
 	private val topBarLeftInsetPx = mutableIntStateOf(0)
 	private val topBarRightInsetPx = mutableIntStateOf(0)
@@ -205,6 +210,12 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 			fragmentManager = supportFragmentManager,
 			settings = settings,
 		)
+		navigationDelegate.onNavRailExpandedChanged = { startNavRailBodySync() }
+		viewBinding.navRail?.addOnLayoutChangeListener { _, left, _, right, _, _, _, _, _ ->
+			if (railSyncAnimator?.isRunning != true) {
+				syncMainContentRailMargin(right - left)
+			}
+		}
 		navigationDelegate.addOnFragmentChangedListener(this)
 		navigationDelegate.observeTitle().observe(this) { title ->
 			currentTabTitle.value = title?.toString().orEmpty()
@@ -257,6 +268,12 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		if (savedInstanceState?.getBoolean(KEY_SEARCH_OPEN, false) == true) {
 			openSearch()
 		}
+	}
+
+	override fun onDestroy() {
+		railSyncAnimator?.cancel()
+		railSyncAnimator = null
+		super.onDestroy()
 	}
 
 	override fun onSaveInstanceState(outState: Bundle) {
@@ -623,10 +640,16 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 			right = barsInsets.right,
 			bottom = barsInsets.bottom,
 		)
-		viewBinding.navRail?.updateLayoutParams<MarginLayoutParams> {
-			marginStart = maxOf(barsInsets.start(v), cutoutInsets.start(v))
-			topMargin = barsInsets.top
-			bottomMargin = barsInsets.bottom
+		val railStartInset = maxOf(barsInsets.start(v), cutoutInsets.start(v))
+		viewBinding.navRail?.let { rail ->
+			rail.updatePaddingRelative(
+				start = railStartInset,
+				top = barsInsets.top,
+				bottom = barsInsets.bottom,
+			)
+			if (railSyncAnimator?.isRunning != true && rail.width > 0) {
+				syncMainContentRailMargin(rail.width)
+			}
 		}
 		updateCheckpointMargin(barsInsets.bottom)
 		// No status bar to protect when it is hidden (the inset can still be non-zero on
@@ -680,6 +703,40 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		actionModeDelegate.runAfterActionModeExit {
 			viewBinding.layoutSearch.fadeInAfterActionMode()
 			updateContainerBottomMargin()
+		}
+	}
+
+	/**
+	 * Tracks [NavigationRailView]'s 500ms ChangeBounds width transition frame-by-frame during
+	 * Choreographer's animation pass (registered in doOnPreDraw, right after TransitionManager
+	 * starts its own animator) so mainContent resizes in exact 1:1 lockstep with the rail edge
+	 * on the same vsync without clipping or blank gaps.
+	 */
+	private fun startNavRailBodySync() {
+		val rail = viewBinding.navRail ?: return
+		railSyncAnimator?.cancel()
+		rail.doOnPreDraw {
+			railSyncAnimator?.cancel()
+			railSyncAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+				duration = RAIL_SYNC_DURATION_MS
+				addUpdateListener { syncMainContentRailMargin(rail.width) }
+				doOnEnd { syncMainContentRailMargin(rail.width) }
+				start()
+			}
+		}
+	}
+
+	private fun syncMainContentRailMargin(railWidth: Int) {
+		val content = viewBinding.mainContent ?: return
+		if (railWidth <= 0) return
+		val lp = content.layoutParams as? MarginLayoutParams ?: return
+		if (lp.marginStart != railWidth) {
+			if (content.isInLayout) {
+				content.post { syncMainContentRailMargin(viewBinding.navRail?.width ?: railWidth) }
+				return
+			}
+			lp.marginStart = railWidth
+			content.layoutParams = lp
 		}
 	}
 
@@ -991,6 +1048,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 
 		private const val FAB_SHRINK_DELAY_MS = 1500L
 		private const val ACTION_MODE_TOP_BAR_FADE_DURATION_MS = 150L
+		private const val RAIL_SYNC_DURATION_MS = 560L
 	}
 }
 

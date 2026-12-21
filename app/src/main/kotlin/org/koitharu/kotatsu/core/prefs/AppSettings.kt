@@ -246,6 +246,10 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		get() = prefs.getInt(KEY_UI_SCALE, 100)
 		set(value) = prefs.edit { putInt(KEY_UI_SCALE, value) }
 
+	var isSystemFontEnabled: Boolean
+		get() = prefs.getBoolean(KEY_USE_SYSTEM_FONT, false)
+		set(value) = prefs.edit { putBoolean(KEY_USE_SYSTEM_FONT, value) }
+
 	var isTitleOverCover: Boolean
 		get() = prefs.getBoolean(KEY_TITLE_OVER_COVER, true)
 		set(value) = prefs.edit { putBoolean(KEY_TITLE_OVER_COVER, value) }
@@ -1670,6 +1674,7 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		const val KEY_UPDATES_FEED_CLEAR = "updates_feed_clear"
 		const val KEY_GRID_SIZE = "grid_size"
 		const val KEY_UI_SCALE = "ui_scale"
+		const val KEY_USE_SYSTEM_FONT = "use_system_font"
 		// Bumped from "ui_scale_migrated": that pass skipped wide screens, so the reset has to run once
 		// more to reach the phones it left alone.
 		const val KEY_UI_SCALE_RESET = "ui_scale_reset_v2"

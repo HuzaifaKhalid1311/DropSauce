@@ -1458,4 +1458,6 @@
     <plurals name="chapter_break_missing_chapters">
         <item quantity="other">%d bab hilang</item>
     </plurals>
+    <string name="use_system_font">Gunakan fon sistem</string>
+    <string name="use_system_font_summary">Tidak disyorkan — menggantikan fon aplikasi dengan fon peranti anda, yang mungkin menjejaskan susun atur teks</string>
 </resources>

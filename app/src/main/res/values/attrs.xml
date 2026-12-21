@@ -15,6 +15,9 @@
 		of inheriting an on-colour meant for a container it never draws.
 	-->
 	<attr name="colorTopBarIcon" format="color" />
+	<attr name="textAppearanceCollapsedTitle" format="reference" />
+	<attr name="textAppearanceExpandedTitle" format="reference" />
+	<attr name="textAppearanceExpandedTitleLarge" format="reference" />
 
 	<attr name="listItemTextViewStyle" />
 	<attr name="fastScrollerStyle" />

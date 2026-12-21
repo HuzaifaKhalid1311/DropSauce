@@ -1458,4 +1458,6 @@
     <plurals name="chapter_break_missing_chapters">
         <item quantity="other">ขาดไป %d ตอน</item>
     </plurals>
+    <string name="use_system_font">ใช้ฟอนต์ของระบบ</string>
+    <string name="use_system_font_summary">ไม่แนะนำ — แทนที่ฟอนต์ของแอปด้วยฟอนต์ของอุปกรณ์ ซึ่งอาจส่งผลต่อการจัดวางข้อความ</string>
 </resources>

@@ -117,6 +117,9 @@ class SettingsSearchHelper @Inject constructor(
 				addItem(AppSettings.KEY_PROTECT_APP_TIMEOUT, R.string.require_unlock_after, breadcrumbs = crumbs, fragmentClass = AppearanceSettingsFragment::class.java)
 				addItem(AppSettings.KEY_SCREENSHOTS_POLICY, R.string.screenshots_policy, breadcrumbs = crumbs, fragmentClass = AppearanceSettingsFragment::class.java, keywordArrayRes = intArrayOf(R.array.screenshots_policy))
 			}
+			group(sectionCrumbs, ctx.getString(R.string.advanced)) { crumbs ->
+				addItem(AppSettings.KEY_USE_SYSTEM_FONT, R.string.use_system_font, R.string.use_system_font_summary, crumbs, AppearanceSettingsFragment::class.java, keywordText = listOf("font", "typeface", "google sans"))
+			}
 		}
 
 		SyncFeature.settingsFragmentClass?.let { sync ->

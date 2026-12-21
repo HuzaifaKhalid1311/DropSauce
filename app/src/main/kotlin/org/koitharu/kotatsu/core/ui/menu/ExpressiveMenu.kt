@@ -111,20 +111,29 @@ import kotlin.math.roundToInt
 import com.google.android.material.chip.Chip
 import com.google.android.material.R as materialR
 
-// Items marked with setMenuOption(): their trailing icon (0 for none). Only touched on the main thread.
-private val optionIcons = WeakHashMap<MenuItem, Int>()
+private class MenuOptionConfig(
+	@DrawableRes val trailingIcon: Int,
+	val keepOpen: Boolean,
+)
+
+// Items marked with setMenuOption(): their trailing icon (0 for none) and whether picking keeps the menu open.
+// Only touched on the main thread.
+private val optionConfigs = WeakHashMap<MenuItem, MenuOptionConfig>()
 
 /**
- * Makes this item an option: picking it keeps the menu open (the rows are read again, so the click handler
- * can update them) and it shows [trailingIcon] (0 for none) after its title instead of a leading icon.
+ * Makes this item an option: shows [trailingIcon] (0 for none) after its title instead of a leading icon.
+ * When [keepOpen] is true, picking it reloads the rows in place instead of dismissing the menu.
  */
-fun MenuItem.setMenuOption(@DrawableRes trailingIcon: Int): MenuItem = apply { optionIcons[this] = trailingIcon }
+fun MenuItem.setMenuOption(@DrawableRes trailingIcon: Int, keepOpen: Boolean = true): MenuItem = apply {
+	optionConfigs[this] = MenuOptionConfig(trailingIcon, keepOpen)
+}
 
 /** Drop-in for appcompat's PopupMenu that shows the app's Compose menu instead. */
 @SuppressLint("RestrictedApi")
 class MenuPopup(
 	private val anchor: View,
 	private val anchorBounds: Rect? = null,
+	private val preferBelow: Boolean = anchor is Chip,
 ) {
 
 	private val builder = MenuBuilder(anchor.context)
@@ -159,7 +168,9 @@ class MenuPopup(
 	}
 
 	fun show() {
-		showExpressiveMenu(anchor, builder, builder.visibleItems, forceShowIcon, anchorBounds) { onDismiss?.invoke() }
+		showExpressiveMenu(anchor, builder, builder.visibleItems, forceShowIcon, anchorBounds, preferBelow) {
+			onDismiss?.invoke()
+		}
 	}
 }
 
@@ -174,6 +185,7 @@ fun showExpressiveMenu(
 	items: List<MenuItemImpl>,
 	forceShowIcon: Boolean = false,
 	anchorBounds: Rect? = null,
+	preferBelow: Boolean = anchor is Chip,
 	onDismiss: () -> Unit = {},
 ) {
 	val root = anchor.rootView as? ViewGroup ?: return
@@ -196,7 +208,7 @@ fun showExpressiveMenu(
 	fun toEntries(owner: MenuBuilder, items: List<MenuItemImpl>, forceIcons: Boolean): List<MenuEntry> =
 		items.mapIndexed { index, item ->
 			val showIcon = forceIcons || item.shouldShowIcon()
-			val optionIcon = optionIcons[item]
+			val optionConfig = optionConfigs[item]
 			MenuEntry(
 				item = item,
 				title = item.title?.toString().orEmpty(),
@@ -217,8 +229,9 @@ fun showExpressiveMenu(
 				subEntries = (item.subMenu as? MenuBuilder)?.let { sub ->
 					{ toEntries(sub, sub.visibleItems, showIcon && sub.visibleItems.any { it.icon != null }) }
 				},
-				isOption = optionIcon != null,
-				trailingIcon = optionIcon?.takeIf { it != 0 }?.let { tinted(ContextCompat.getDrawable(context, it)) },
+				isOption = optionConfig != null,
+				keepOpenOnClick = optionConfig?.keepOpen == true,
+				trailingIcon = optionConfig?.trailingIcon?.takeIf { it != 0 }?.let { tinted(ContextCompat.getDrawable(context, it)) },
 			)
 		}
 	val backIcon = checkNotNull(tinted(ContextCompat.getDrawable(context, R.drawable.ic_arrow_back)))
@@ -229,7 +242,7 @@ fun showExpressiveMenu(
 				loadEntries = { toEntries(menu, items, forceShowIcon) },
 				backIcon = backIcon,
 				anchor = bounds,
-				preferBelow = anchor is Chip,
+				preferBelow = preferBelow,
 				safeArea = safeArea?.let { Rect(it.left, it.top, it.right, it.bottom) } ?: Rect(),
 				colors = colors,
 				// The menu is closed on dismiss instead, so tapping outside notifies its owner too, like before.
@@ -265,6 +278,7 @@ private class MenuEntry(
 	val hasDividerAbove: Boolean,
 	val subEntries: (() -> List<MenuEntry>)?, // read when the sub-menu opens
 	val isOption: Boolean,
+	val keepOpenOnClick: Boolean,
 	val trailingIcon: Painter?,
 )
 
@@ -391,6 +405,7 @@ private fun ExpressiveMenuOverlay(
 							hasDividerAbove = false,
 							subEntries = null,
 							isOption = false,
+							keepOpenOnClick = false,
 							trailingIcon = null,
 						)
 					},
@@ -407,7 +422,7 @@ private fun ExpressiveMenuOverlay(
 						when {
 							isClosing -> Unit
 							subEntries != null -> open(MenuPage(opener = entry, parent = page, load = subEntries))
-							entry.isOption -> {
+							entry.keepOpenOnClick -> {
 								onItemClick(entry.item)
 								rows = page.load()
 							}

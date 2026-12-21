@@ -1474,4 +1474,6 @@
         <item quantity="one">%d அத்தியாயம் இல்லை</item>
         <item quantity="other">%d அத்தியாயங்கள் இல்லை</item>
     </plurals>
+    <string name="use_system_font">கணினி எழுத்துருவைப் பயன்படுத்து</string>
+    <string name="use_system_font_summary">பரிந்துரைக்கப்படவில்லை — செயலியின் எழுத்துருவை உங்கள் சாதன எழுத்துருவாக மாற்றுகிறது, இது உரை அமைப்பை பாதிக்கலாம்</string>
 </resources>

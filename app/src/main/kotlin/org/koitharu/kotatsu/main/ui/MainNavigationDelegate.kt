@@ -67,6 +67,7 @@ class MainNavigationDelegate(
 	}
 
 	var onExploreReselected: (() -> Unit)? = null
+	var onNavRailExpandedChanged: (() -> Unit)? = null
 	private var isSyncingSelection = false
 
 	// Tabs are kept alive (see [setPrimaryFragment]); the "primary" one is whichever tab fragment
@@ -477,6 +478,7 @@ class MainNavigationDelegate(
 				root.setPadding(horizontalPadding, 0, horizontalPadding, 0)
 			}
 		}
+		onNavRailExpandedChanged?.invoke()
 	}
 
 	/** Direction the content moves in on a tab switch; [slideX]/[slideY] are that direction as a unit vector. */

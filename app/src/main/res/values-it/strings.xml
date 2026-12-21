@@ -1474,4 +1474,6 @@
         <item quantity="one">%d capitolo mancante</item>
         <item quantity="other">%d capitoli mancanti</item>
     </plurals>
+    <string name="use_system_font">Usa carattere di sistema</string>
+    <string name="use_system_font_summary">Non consigliato — sostituisce il carattere dell\'app con quello del dispositivo, il che potrebbe influire sul layout del testo</string>
 </resources>

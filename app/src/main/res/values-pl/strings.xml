@@ -1506,4 +1506,6 @@
         <item quantity="many">Brakuje %d rozdziałów</item>
         <item quantity="other">Brakuje %d rozdziału</item>
     </plurals>
+    <string name="use_system_font">Użyj czcionki systemowej</string>
+    <string name="use_system_font_summary">Niezalecane — zastępuje czcionkę aplikacji czcionką urządzenia, co może wpłynąć na układ tekstu</string>
 </resources>

@@ -1458,4 +1458,6 @@
     <plurals name="chapter_break_missing_chapters">
         <item quantity="other">Thiếu %d chương</item>
     </plurals>
+    <string name="use_system_font">Dùng phông chữ hệ thống</string>
+    <string name="use_system_font_summary">Không khuyến nghị — thay phông chữ ứng dụng bằng phông chữ thiết bị, có thể ảnh hưởng đến bố cục văn bản</string>
 </resources>

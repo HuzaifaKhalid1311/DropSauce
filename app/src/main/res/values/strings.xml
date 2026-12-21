@@ -1083,6 +1083,8 @@
     <string name="recent_sources">Recent sources</string>
     <string name="external_source">External/plugin</string>
     <string name="multi_language_sources">Multi-language sources</string>
+    <string name="use_system_font">Use system font</string>
+    <string name="use_system_font_summary">Not recommended — replaces the app font with your device\'s font, which may affect text layout</string>
     <string name="explore_language_note">Sources that support more than one language show only your selected language here. You can change the language anytime in the source\'s settings.</string>
     <string name="unhide">Unhide</string>
     <string name="extension_hidden">Extension hidden from Explore</string>

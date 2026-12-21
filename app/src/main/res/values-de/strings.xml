@@ -1474,4 +1474,6 @@
         <item quantity="one">%d Kapitel fehlt</item>
         <item quantity="other">%d Kapitel fehlen</item>
     </plurals>
+    <string name="use_system_font">Systemschriftart verwenden</string>
+    <string name="use_system_font_summary">Nicht empfohlen — ersetzt die App-Schriftart durch die deines Geräts, was das Textlayout beeinträchtigen kann</string>
 </resources>

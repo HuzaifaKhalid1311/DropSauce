@@ -1474,4 +1474,6 @@
         <item quantity="one">%d chapitre manquant</item>
         <item quantity="other">%d chapitres manquants</item>
     </plurals>
+    <string name="use_system_font">Utiliser la police système</string>
+    <string name="use_system_font_summary">Non recommandé — remplace la police de l\'application par celle de votre appareil, ce qui peut affecter la mise en page du texte</string>
 </resources>

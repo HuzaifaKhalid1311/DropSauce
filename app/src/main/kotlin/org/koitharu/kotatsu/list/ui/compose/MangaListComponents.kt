@@ -457,7 +457,9 @@ fun MangaGridCard(
 				.background(colors.surfaceContainer)
 				.indication(interactionSource, ripple(color = Color.White)),
 		) {
-			val targetW = coverWidthPx.coerceAtLeast(120)
+			// Bucket decode width to 64px steps rounded up so smooth width resizes (e.g. nav rail expand)
+			// don't cancel and re-decode every visible cover on every animation frame.
+			val targetW = ((coverWidthPx.coerceAtLeast(120) + 63) / 64) * 64
 			val targetH = (targetW * 18 / 13).coerceAtLeast(1)
 			AsyncImage(
 				model = remember(item.manga.id, item.coverUrl, targetW) {

@@ -1474,4 +1474,6 @@
         <item quantity="one">%d अध्याय गायब है</item>
         <item quantity="other">%d अध्याय गायब हैं</item>
     </plurals>
+    <string name="use_system_font">सिस्टम फ़ॉन्ट का उपयोग करें</string>
+    <string name="use_system_font_summary">अनुशंसित नहीं — ऐप फ़ॉन्ट को आपके डिवाइस के फ़ॉन्ट से बदल देता है, जिससे टेक्स्ट लेआउट प्रभावित हो सकता है</string>
 </resources>

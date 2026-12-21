@@ -1,6 +1,9 @@
 package org.koitharu.kotatsu.settings.compose
 
+import android.content.Context
 import android.content.res.Configuration
+import androidx.preference.PreferenceManager
+import org.koitharu.kotatsu.core.prefs.AppSettings
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.ripple.RippleAlpha
 import androidx.compose.material3.LocalContentColor
@@ -71,23 +74,52 @@ val DropSauceDisplayTitleFont: FontFamily = FontFamily(
 )
 
 /**
+ * Tracks whether the optional "Use system font" appearance override is active. Synced at app
+ * startup and on activity recreation so both Compose and View/TextStyle helpers stay consistent
+ * without hitting SharedPreferences during draws or recompositions.
+ */
+object DropSauceFonts {
+	@Volatile
+	private var _useSystemFont: Boolean = false
+
+	@Volatile
+	private var initialized: Boolean = false
+
+	var useSystemFont: Boolean
+		get() = _useSystemFont
+		set(value) {
+			_useSystemFont = value
+			initialized = true
+		}
+
+	fun sync(context: Context): Boolean {
+		val enabled = PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
+			.getBoolean(AppSettings.KEY_USE_SYSTEM_FONT, false)
+		useSystemFont = enabled
+		return enabled
+	}
+
+	fun isSystemFont(context: Context): Boolean = if (initialized) _useSystemFont else sync(context)
+}
+
+/**
  * Applies the sharper, wider, extra-heavy [DropSauceHeroFont] while preserving the style's
- * exact size and spacing. Pass [tabularNumbers] = true for live-updating KPI figures so
- * widths stay steady.
+ * exact size and spacing. Falls back to bold system font when [DropSauceFonts.useSystemFont] is on.
+ * Pass [tabularNumbers] = true for live-updating KPI figures so widths stay steady.
  */
 fun TextStyle.asHero(tabularNumbers: Boolean = false): TextStyle = copy(
-	fontFamily = DropSauceHeroFont,
-	fontWeight = FontWeight.Black,
+	fontFamily = if (DropSauceFonts.useSystemFont) FontFamily.Default else DropSauceHeroFont,
+	fontWeight = if (DropSauceFonts.useSystemFont) FontWeight.Bold else FontWeight.Black,
 	fontFeatureSettings = if (tabularNumbers) "tnum" else fontFeatureSettings,
 )
 
 /**
  * Applies [DropSauceDisplayTitleFont] (`wght` 800, `ROND` 25) while keeping the style's
- * exact size and spacing.
+ * exact size and spacing, or bold system font when [DropSauceFonts.useSystemFont] is on.
  */
 fun TextStyle.asDisplayTitle(tabularNumbers: Boolean = false): TextStyle = copy(
-	fontFamily = DropSauceDisplayTitleFont,
-	fontWeight = FontWeight.ExtraBold,
+	fontFamily = if (DropSauceFonts.useSystemFont) FontFamily.Default else DropSauceDisplayTitleFont,
+	fontWeight = if (DropSauceFonts.useSystemFont) FontWeight.Bold else FontWeight.ExtraBold,
 	fontFeatureSettings = if (tabularNumbers) "tnum" else fontFeatureSettings,
 )
 
@@ -96,10 +128,9 @@ private fun roundVariation(weight: Int) = FontVariation.Settings(
 	FontVariation.Setting("ROND", ROND_ROUNDED),
 )
 
-private val BumpedTypography: Typography = run {
-	val family = GoogleSansRounded
+private fun buildTypography(family: FontFamily): Typography {
 	val noPadding = PlatformTextStyle(includeFontPadding = false)
-	Typography(
+	return Typography(
 		displayLarge = TextStyle(
 			fontFamily = family, fontWeight = FontWeight.Bold,
 			fontSize = 48.sp, lineHeight = 56.sp, letterSpacing = 0.sp,
@@ -178,6 +209,95 @@ private val BumpedTypography: Typography = run {
 	)
 }
 
+private val BumpedTypography: Typography = buildTypography(GoogleSansRounded)
+
+/**
+ * Standard Material 3 system typography (un-bumped sizes and default system [FontFamily.Default])
+ * so enabling "Use system font" matches both the device's typeface and its standard font sizing
+ * (and scales natively with Android's system font size setting via sp).
+ */
+private val SystemTypography: Typography = run {
+	val family = FontFamily.Default
+	val noPadding = PlatformTextStyle(includeFontPadding = false)
+	Typography(
+		displayLarge = TextStyle(
+			fontFamily = family, fontWeight = FontWeight.Bold,
+			fontSize = 48.sp, lineHeight = 56.sp, letterSpacing = 0.sp,
+			platformStyle = noPadding,
+		),
+		displayMedium = TextStyle(
+			fontFamily = family, fontWeight = FontWeight.Bold,
+			fontSize = 36.sp, lineHeight = 44.sp, letterSpacing = 0.sp,
+			platformStyle = noPadding,
+		),
+		displaySmall = TextStyle(
+			fontFamily = family, fontWeight = FontWeight.Normal,
+			fontSize = 30.sp, lineHeight = 38.sp, letterSpacing = 0.sp,
+			platformStyle = noPadding,
+		),
+		headlineLarge = TextStyle(
+			fontFamily = family, fontWeight = FontWeight.Normal,
+			fontSize = 32.sp, lineHeight = 40.sp, letterSpacing = 0.sp,
+			platformStyle = noPadding,
+		),
+		headlineMedium = TextStyle(
+			fontFamily = family, fontWeight = FontWeight.Normal,
+			fontSize = 28.sp, lineHeight = 36.sp, letterSpacing = 0.sp,
+			platformStyle = noPadding,
+		),
+		headlineSmall = TextStyle(
+			fontFamily = family, fontWeight = FontWeight.Normal,
+			fontSize = 24.sp, lineHeight = 32.sp, letterSpacing = 0.sp,
+			platformStyle = noPadding,
+		),
+		titleLarge = TextStyle(
+			fontFamily = family, fontWeight = FontWeight.Normal,
+			fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = 0.sp,
+			platformStyle = noPadding,
+		),
+		titleMedium = TextStyle(
+			fontFamily = family, fontWeight = FontWeight.Medium,
+			fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.15.sp,
+			platformStyle = noPadding,
+		),
+		titleSmall = TextStyle(
+			fontFamily = family, fontWeight = FontWeight.Medium,
+			fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.1.sp,
+			platformStyle = noPadding,
+		),
+		bodyLarge = TextStyle(
+			fontFamily = family, fontWeight = FontWeight.Normal,
+			fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.5.sp,
+			platformStyle = noPadding,
+		),
+		bodyMedium = TextStyle(
+			fontFamily = family, fontWeight = FontWeight.Normal,
+			fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.25.sp,
+			platformStyle = noPadding,
+		),
+		bodySmall = TextStyle(
+			fontFamily = family, fontWeight = FontWeight.Normal,
+			fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.4.sp,
+			platformStyle = noPadding,
+		),
+		labelLarge = TextStyle(
+			fontFamily = family, fontWeight = FontWeight.Medium,
+			fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.1.sp,
+			platformStyle = noPadding,
+		),
+		labelMedium = TextStyle(
+			fontFamily = family, fontWeight = FontWeight.Medium,
+			fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.5.sp,
+			platformStyle = noPadding,
+		),
+		labelSmall = TextStyle(
+			fontFamily = family, fontWeight = FontWeight.Medium,
+			fontSize = 11.sp, lineHeight = 16.sp, letterSpacing = 0.5.sp,
+			platformStyle = noPadding,
+		),
+	)
+}
+
 /**
  * The app's corner scale, mirroring the Views side (`ShapeAppearance.Kotatsu.Corner*` in
  * styles.xml) so a Compose dialog and an XML bottom sheet round identically.
@@ -223,11 +343,12 @@ fun DropSauceTheme(content: @Composable () -> Unit) {
 			),
 		)
 	}
+	val useSystemFont = DropSauceFonts.isSystemFont(ctx)
 	MaterialExpressiveTheme(
 		colorScheme = scheme,
 		motionScheme = MotionScheme.expressive(),
 		shapes = DropSauceShapes,
-		typography = BumpedTypography,
+		typography = if (useSystemFont) SystemTypography else BumpedTypography,
 	) {
 		CompositionLocalProvider(
 			LocalContentColor provides scheme.onSurface,

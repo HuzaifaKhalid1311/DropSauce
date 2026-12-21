@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.search.ui
 
+import android.graphics.Typeface
 import android.os.Bundle
 import android.text.StaticLayout
 import android.text.TextPaint
@@ -31,6 +32,8 @@ import org.koitharu.kotatsu.core.model.parcelable.ParcelableMangaListFilter
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.ui.BaseActivity
+import org.koitharu.kotatsu.core.ui.menu.MenuPopup
+import org.koitharu.kotatsu.core.ui.menu.setMenuOption
 import org.koitharu.kotatsu.core.ui.model.titleRes
 import org.koitharu.kotatsu.core.util.ViewBadge
 import org.koitharu.kotatsu.core.util.ext.bindExpandedSearchTitle
@@ -47,6 +50,7 @@ import org.koitharu.kotatsu.explore.data.MangaSourcesRepository
 import org.koitharu.kotatsu.filter.ui.FilterCoordinator
 import org.koitharu.kotatsu.filter.ui.FilterHeaderFragment
 import org.koitharu.kotatsu.mihon.MihonFilterMapper
+import org.koitharu.kotatsu.mihon.model.MihonMangaSource
 import org.koitharu.kotatsu.list.ui.preview.PreviewFragment
 import org.koitharu.kotatsu.local.ui.LocalListFragment
 import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
@@ -55,6 +59,7 @@ import org.koitharu.kotatsu.parsers.model.MangaListFilter
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.model.SortOrder
 import org.koitharu.kotatsu.remotelist.ui.RemoteListFragment
+import org.koitharu.kotatsu.settings.compose.DropSauceFonts
 import kotlin.math.roundToInt
 
 private const val SORT_BUTTON_MAX_WIDTH_FRACTION = 0.45f
@@ -99,7 +104,7 @@ class MangaListActivity :
 		setDisplayHomeAsUp(isEnabled = true, showUpAsClose = false)
 		viewBinding.buttonOrder.setOnClickListener(this)
 		viewBinding.buttonLanguage.setOnClickListener {
-			router.openSourceSettings(source, scrollToLanguage = true)
+			showLanguageMenu(it)
 		}
 		configureSortButton()
 		applyTitle()
@@ -153,7 +158,11 @@ class MangaListActivity :
 		val row = button.parent as View
 		val titlePaint = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply {
 			// The toolbar loads its title font async (default font until the first frame), so measure with the real one.
-			typeface = ResourcesCompat.getFont(this@MangaListActivity, R.font.gflex_topbar)
+			typeface = if (DropSauceFonts.useSystemFont) {
+				Typeface.DEFAULT_BOLD
+			} else {
+				ResourcesCompat.getFont(this@MangaListActivity, R.font.gflex_topbar)
+			}
 			textSize = ctl.expandedTitleTextSize
 		}
 		// Wrap the name exactly like the expanded title does (up to two lines), so the button goes
@@ -256,6 +265,14 @@ class MangaListActivity :
 		}
 	}
 
+	private fun switchToLanguage(variant: MihonMangaSource) {
+		val resolved = sourcesRepository.setActiveLanguage(source, variant.language)
+		source = resolved.source
+		activeLanguageName = resolved.languageSubtitle
+		applyTitle()
+		reloadList(source)
+	}
+
 	override fun isNsfwContent(): Flow<Boolean> =
 		flowOf(MangaSource(intent.getStringExtra(AppRouter.KEY_SOURCE)).isNsfw())
 
@@ -282,6 +299,25 @@ class MangaListActivity :
 		when (v.id) {
 			R.id.button_order -> router.showSortSheet()
 		}
+	}
+
+	private fun showLanguageMenu(anchor: View) {
+		val variants = sourcesRepository.getLanguageVariants(source)
+		if (variants.size <= 1) return
+		val popup = MenuPopup(anchor, preferBelow = true)
+		variants.forEachIndexed { index, variant ->
+			val isSelected = variant.name == source.name
+			popup.menu.add(0, index, index, variant.languageDisplayName)
+				.setMenuOption(if (isSelected) R.drawable.ic_check else 0, keepOpen = false)
+		}
+		popup.setOnMenuItemClickListener { item ->
+			val picked = variants.getOrNull(item.itemId) ?: return@setOnMenuItemClickListener false
+			if (picked.name != source.name) {
+				switchToLanguage(picked)
+			}
+			true
+		}
+		popup.show()
 	}
 
 	fun showPreview(manga: Manga): Boolean = setSideFragment(

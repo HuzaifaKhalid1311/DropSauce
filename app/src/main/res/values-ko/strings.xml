@@ -1458,4 +1458,6 @@
     <plurals name="chapter_break_missing_chapters">
         <item quantity="other">%d개 챕터 누락</item>
     </plurals>
+    <string name="use_system_font">시스템 글꼴 사용</string>
+    <string name="use_system_font_summary">권장하지 않음 — 앱 글꼴을 기기 글꼴로 대체하며, 텍스트 레이아웃에 영향을 줄 수 있습니다</string>
 </resources>

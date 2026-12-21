@@ -1506,4 +1506,6 @@
         <item quantity="many">Пропущено %d глав</item>
         <item quantity="other">Пропущено %d глав</item>
     </plurals>
+    <string name="use_system_font">Использовать системный шрифт</string>
+    <string name="use_system_font_summary">Не рекомендуется — заменяет шрифт приложения шрифтом устройства, что может повлиять на вёрстку текста</string>
 </resources>

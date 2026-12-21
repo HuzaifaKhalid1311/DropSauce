@@ -1469,4 +1469,6 @@
         <item quantity="one">%d فصل جا افتاده</item>
         <item quantity="other">%d فصل جا افتاده</item>
     </plurals>
+    <string name="use_system_font">استفاده از فونت سیستم</string>
+    <string name="use_system_font_summary">توصیه نمی‌شود — فونت برنامه را با فونت دستگاه جایگزین می‌کند که ممکن است بر چیدمان متن تأثیر بگذارد</string>
 </resources>

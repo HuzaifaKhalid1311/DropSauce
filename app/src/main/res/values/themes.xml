@@ -74,6 +74,9 @@
 		<item name="textAppearanceLabelLarge">@style/TextAppearance.Kotatsu.LabelLarge</item>
 		<item name="textAppearanceLabelMedium">@style/TextAppearance.Kotatsu.LabelMedium</item>
 		<item name="textAppearanceLabelSmall">@style/TextAppearance.Kotatsu.LabelSmall</item>
+		<item name="textAppearanceCollapsedTitle">@style/TextAppearance.Kotatsu.CollapsedTitle</item>
+		<item name="textAppearanceExpandedTitle">@style/TextAppearance.Kotatsu.ExpandedTitle</item>
+		<item name="textAppearanceExpandedTitleLarge">@style/TextAppearance.Kotatsu.ExpandedTitle.Large</item>
 
 		<!-- Drawables (icons) -->
 		<item name="actionModeCloseDrawable">@drawable/ic_close</item>
@@ -224,6 +227,30 @@
 
 	<!-- Changes only for night -->
 	<style name="ThemeOverlay.Kotatsu.Amoled" parent="" />
+
+	<!-- Optional override replacing bundled Google Sans Flex with the device's system font -->
+	<style name="ThemeOverlay.Kotatsu.SystemFont" parent="">
+		<item name="android:fontFamily">sans-serif</item>
+		<item name="fontFamily">sans-serif</item>
+		<item name="textAppearanceDisplayLarge">@style/TextAppearance.Kotatsu.SystemFont.DisplayLarge</item>
+		<item name="textAppearanceDisplayMedium">@style/TextAppearance.Kotatsu.SystemFont.DisplayMedium</item>
+		<item name="textAppearanceDisplaySmall">@style/TextAppearance.Kotatsu.SystemFont.DisplaySmall</item>
+		<item name="textAppearanceHeadlineLarge">@style/TextAppearance.Kotatsu.SystemFont.HeadlineLarge</item>
+		<item name="textAppearanceHeadlineMedium">@style/TextAppearance.Kotatsu.SystemFont.HeadlineMedium</item>
+		<item name="textAppearanceHeadlineSmall">@style/TextAppearance.Kotatsu.SystemFont.HeadlineSmall</item>
+		<item name="textAppearanceTitleLarge">@style/TextAppearance.Kotatsu.SystemFont.TitleLarge</item>
+		<item name="textAppearanceTitleMedium">@style/TextAppearance.Kotatsu.SystemFont.TitleMedium</item>
+		<item name="textAppearanceTitleSmall">@style/TextAppearance.Kotatsu.SystemFont.TitleSmall</item>
+		<item name="textAppearanceBodyLarge">@style/TextAppearance.Kotatsu.SystemFont.BodyLarge</item>
+		<item name="textAppearanceBodyMedium">@style/TextAppearance.Kotatsu.SystemFont.BodyMedium</item>
+		<item name="textAppearanceBodySmall">@style/TextAppearance.Kotatsu.SystemFont.BodySmall</item>
+		<item name="textAppearanceLabelLarge">@style/TextAppearance.Kotatsu.SystemFont.LabelLarge</item>
+		<item name="textAppearanceLabelMedium">@style/TextAppearance.Kotatsu.SystemFont.LabelMedium</item>
+		<item name="textAppearanceLabelSmall">@style/TextAppearance.Kotatsu.SystemFont.LabelSmall</item>
+		<item name="textAppearanceCollapsedTitle">@style/TextAppearance.Kotatsu.SystemFont.CollapsedTitle</item>
+		<item name="textAppearanceExpandedTitle">@style/TextAppearance.Kotatsu.SystemFont.ExpandedTitle</item>
+		<item name="textAppearanceExpandedTitleLarge">@style/TextAppearance.Kotatsu.SystemFont.ExpandedTitle.Large</item>
+	</style>
 
 	<!-- App Widgets -->
 

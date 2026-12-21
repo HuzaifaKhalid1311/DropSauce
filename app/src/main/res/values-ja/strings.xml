@@ -1448,4 +1448,6 @@
     <plurals name="chapter_break_missing_chapters">
         <item quantity="other">%d話が欠けています</item>
     </plurals>
+    <string name="use_system_font">システムフォントを使用</string>
+    <string name="use_system_font_summary">非推奨 — アプリのフォントを端末のフォントに置き換えます。テキストの表示が崩れる場合があります</string>
 </resources>

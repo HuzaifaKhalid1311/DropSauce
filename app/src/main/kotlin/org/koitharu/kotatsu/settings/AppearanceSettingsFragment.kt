@@ -67,6 +67,7 @@ import org.koitharu.kotatsu.parsers.util.toTitleCase
 import org.koitharu.kotatsu.settings.appearance.PreviewSettingsFragment
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
 import org.koitharu.kotatsu.settings.compose.ColorSchemePickerRow
+import org.koitharu.kotatsu.settings.compose.DropSauceFonts
 import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import org.koitharu.kotatsu.settings.compose.ListSettingsItem
 import org.koitharu.kotatsu.settings.compose.MultiSelectSettingsItem
@@ -128,6 +129,10 @@ class AppearanceSettingsFragment : BaseComposeSettingsFragment(R.string.appearan
 			}
 			AppSettings.KEY_COLOR_THEME,
 			AppSettings.KEY_UI_SCALE -> {
+				activityRecreationHandle.recreateAll()
+			}
+			AppSettings.KEY_USE_SYSTEM_FONT -> {
+				DropSauceFonts.useSystemFont = settings.isSystemFontEnabled
 				activityRecreationHandle.recreateAll()
 			}
 			AppSettings.KEY_APP_LOCALE -> {
@@ -298,6 +303,7 @@ private fun AppearanceScreen(
 	val amoled by rememberBooleanPref(AppSettings.KEY_THEME_AMOLED, false)
 	var appIcon by rememberStringPref(AppSettings.KEY_APP_ICON, AppIcon.STATIC.name)
 	var uiScale by rememberIntPref(AppSettings.KEY_UI_SCALE, 100)
+	var useSystemFont by rememberBooleanPref(AppSettings.KEY_USE_SYSTEM_FONT, false)
 	var hapticFeedback by rememberBooleanPref(AppSettings.KEY_HAPTIC_FEEDBACK, true)
 	var hideStatusBar by rememberBooleanPref(AppSettings.KEY_HIDE_STATUS_BAR, false)
 	var locale by rememberStringPref(AppSettings.KEY_APP_LOCALE, "")
@@ -761,6 +767,21 @@ private fun AppearanceScreen(
 						onValueChange = { screenshotsPolicy = it },
 						icon = R.drawable.ic_eye,
 						
+						shape = pos.shape,
+					)
+				}
+			}
+		}
+		item { Spacer(Modifier.height(8.dp).fillMaxWidth()) }
+		item {
+			SettingsGroup(title = stringResource(R.string.advanced)) {
+				item { pos ->
+					SwitchSettingsItem(
+						title = stringResource(R.string.use_system_font),
+						subtitle = stringResource(R.string.use_system_font_summary),
+						checked = useSystemFont,
+						onCheckedChange = { useSystemFont = it },
+						icon = R.drawable.ic_system_font,
 						shape = pos.shape,
 					)
 				}

@@ -1448,4 +1448,6 @@
     <plurals name="chapter_break_missing_chapters">
         <item quantity="other">缺失 %d 话</item>
     </plurals>
+    <string name="use_system_font">使用系统字体</string>
+    <string name="use_system_font_summary">不推荐 — 使用设备字体替换应用内置字体，可能会影响文字排版</string>
 </resources>

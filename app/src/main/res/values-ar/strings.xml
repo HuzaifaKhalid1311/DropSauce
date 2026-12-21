@@ -1528,4 +1528,6 @@
         <item quantity="many">%d فصلًا مفقودًا</item>
         <item quantity="other">%d فصل مفقود</item>
     </plurals>
+    <string name="use_system_font">استخدام خط النظام</string>
+    <string name="use_system_font_summary">غير مُوصى به — يستبدل خط التطبيق بخط جهازك، مما قد يؤثر على تنسيق النص</string>
 </resources>

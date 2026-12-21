@@ -10,9 +10,10 @@
 - Random button in favourites, picking an unfinished title from your current tab (3-dot menu)
 - Novel TTS can start reading from any sentence (reader menu)
 - Blank page between chapters in the reader, plus a clearer chapter popup (settings > reader)
+- Option to use your device's system font (settings > appearance)
 
 ### Improved
-- Tablet and landscape layouts, with wide images filling both pages in two-page mode
+- Tablet and landscape layouts, with smoother side menu resizing and wide images filling two-page mode
 - Floating controls for autoscroll, TTS and guided reading (swipe sideways to collapse). Autoscroll stays enabled but starts paused
 - Novel reader menu remembers the last tab you opened
 - Redesigned update screen, matching the changelog with live download progress (GitHub version only)
@@ -22,6 +23,8 @@
 - Select all in extensions, and global search shows which extensions failed
 - Redesigned chapters, pages and bookmarks sheet, with reversing also applying to Pages
 - Discord status uses Sign in with Discord, no more account token or flagged accounts (settings > services > discord)
+- Quick language dropdown inside multi-language extensions
+- Peeking mode shows the chapter name alongside a Peeking badge in the reader
 
 ### Fixed
 - One failed title or chapter stopping the whole bulk download

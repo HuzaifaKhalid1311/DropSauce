@@ -1474,4 +1474,6 @@
         <item quantity="one">%d kabanata ang nawawala</item>
         <item quantity="other">%d kabanata ang nawawala</item>
     </plurals>
+    <string name="use_system_font">Gamitin ang font ng system</string>
+    <string name="use_system_font_summary">Hindi inirerekomenda — pinapalitan ang font ng app ng font ng iyong device, na maaaring makaapekto sa layout ng teksto</string>
 </resources>
