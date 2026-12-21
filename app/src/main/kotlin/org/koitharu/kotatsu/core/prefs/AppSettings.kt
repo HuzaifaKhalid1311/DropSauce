@@ -1351,6 +1351,10 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 	val isDiscordRpcSkipNsfw: Boolean
 		get() = prefs.getBoolean(KEY_DISCORD_RPC_SKIP_NSFW, false)
 
+	/** Package of the Discord app (official or a mod) to show the presence through, null to pick automatically */
+	val discordRpcAppPackage: String?
+		get() = prefs.getString(KEY_DISCORD_RPC_APP, null)?.trim()?.nullIfEmpty()
+
 	/** Discord activity type, the verb in front of the name: 0 Playing, 2 Listening to, 3 Watching, 5 Competing in */
 	val discordRpcActivityType: Int
 		get() = prefs.getString(KEY_DISCORD_RPC_TYPE, null)?.toIntOrNull()
@@ -1840,6 +1844,7 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		const val KEY_DISCORD_RPC = "discord_rpc"
 		const val KEY_DISCORD_RPC_SKIP_NSFW = "discord_rpc_skip_nsfw"
 		const val KEY_DISCORD_RPC_TYPE = "discord_rpc_type"
+		const val KEY_DISCORD_RPC_APP = "discord_rpc_app"
 		const val KEY_DISCORD_RPC_NAME = "discord_rpc_name"
 		const val KEY_DISCORD_RPC_STATUS_DISPLAY = "discord_rpc_status_display"
 		const val KEY_DISCORD_TOKEN = "discord_token"

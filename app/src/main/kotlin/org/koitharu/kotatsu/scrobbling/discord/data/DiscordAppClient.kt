@@ -40,7 +40,9 @@ private const val TAG = "Discord"
 private const val READY_TIMEOUT_MS = 20_000L
 
 /**
- * Publishes Rich Presence through the Discord app installed on this device.
+ * Publishes Rich Presence through a Discord app installed on this device: the official one, or a
+ * client mod (Revenge, Kettu, Rain, ...) that repackages it under another package name. All of them
+ * carry the same RPC service, so they're found by its intent action rather than by package.
  *
  * No login and no token: the Discord app shows the activity on whatever account it is signed in to.
  * Frames are the SET_ACTIVITY command of the Discord RPC (https://docs.discord.com/developers/topics/rpc).
@@ -57,6 +59,8 @@ private const val READY_TIMEOUT_MS = 20_000L
 class DiscordAppClient(
 	context: Context,
 	private val applicationId: Long,
+	/** The Discord app the user picked, or null to pick one automatically */
+	private val preferredPackage: String?,
 ) {
 
 	private val context = context.applicationContext
@@ -77,7 +81,7 @@ class DiscordAppClient(
 		private set
 
 	val isAvailable: Boolean
-		get() = !isClosed && !isRefused && isDiscordAppInstalled(context)
+		get() = !isClosed && !isRefused && findDiscordApps(context).isNotEmpty()
 
 	/**
 	 * @param activity the activity in the local RPC format, or null to remove it from the profile
@@ -141,12 +145,21 @@ class DiscordAppClient(
 		if (isClosed || isRefused) {
 			return null
 		}
-		val service = findRpcService(context)
-		if (service == null) {
-			breadcrumb(TAG) { "Discord app RPC service not found (Discord not installed, too old, or hidden)" }
+		val apps = findDiscordApps(context)
+		val app = pickDiscordApp(apps, preferredPackage)
+		if (app == null) {
+			breadcrumb(TAG) { "no Discord app with the RPC service found (none installed, too old, or hidden)" }
 			return null
 		}
-		breadcrumb(TAG) { "connecting to the Discord app (${service.packageName}/${service.name})" }
+		val service = app.service
+		breadcrumb(TAG) {
+			val choice = when {
+				preferredPackage == null -> "picked automatically"
+				preferredPackage == app.packageName -> "picked in settings"
+				else -> "the one picked in settings ($preferredPackage) is gone"
+			}
+			"connecting to ${app.label} (${service.packageName}/${service.name}), $choice, ${apps.size} Discord app(s) installed"
+		}
 		val newSession = Session(service.applicationInfo.uid)
 		var isOpen = false
 		try {
@@ -313,19 +326,49 @@ class DiscordAppClient(
 		}
 	}
 
+	/** A Discord app with the Social SDK RPC service: the official app or a client mod built on it */
+	class DiscordApp(
+		val packageName: String,
+		val label: String,
+		internal val service: ServiceInfo,
+	) {
+
+		val isOfficial: Boolean
+			get() = packageName == DiscordAppIpc.DISCORD_PACKAGE
+	}
+
 	companion object {
 
 		/**
 		 * @return true if a Discord app with the Social SDK RPC service (Discord 2026+) is installed
 		 */
-		fun isDiscordAppInstalled(context: Context): Boolean = findRpcService(context) != null
+		fun isDiscordAppInstalled(context: Context): Boolean = findDiscordApps(context).isNotEmpty()
 
-		private fun findRpcService(context: Context): ServiceInfo? = runCatching {
-			val intent = Intent(DiscordAppIpc.SERVICE_DESCRIPTOR).setPackage(DiscordAppIpc.DISCORD_PACKAGE)
-			context.packageManager.resolveService(intent, 0)?.serviceInfo?.takeIf { it.exported }
+		/**
+		 * Every installed app that exposes the RPC service, official Discord first, then by name.
+		 * Mods keep the service and its intent filter when they rename the package, so this finds them
+		 * without knowing their package names. A mod built on a Discord version older than the
+		 * service (such as Aliucord) has nothing to find.
+		 */
+		fun findDiscordApps(context: Context): List<DiscordApp> = runCatching {
+			val pm = context.packageManager
+			@Suppress("DEPRECATION")
+			pm.queryIntentServices(Intent(DiscordAppIpc.SERVICE_DESCRIPTOR), 0)
+				.mapNotNull { it.serviceInfo?.takeIf { info -> info.exported && info.isEnabled } }
+				.distinctBy { it.packageName }
+				.map { info ->
+					val label = runCatching { info.applicationInfo.loadLabel(pm).toString() }
+						.getOrNull()?.trim()?.takeUnless { it.isEmpty() } ?: info.packageName
+					DiscordApp(info.packageName, label, info)
+				}
+				.sortedWith(compareBy<DiscordApp> { !it.isOfficial }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.label })
 		}.onFailure {
 			it.printStackTraceDebug()
-		}.getOrNull()
+		}.getOrDefault(emptyList())
+
+		/** The app picked in settings while it's installed, otherwise the first: official Discord if present */
+		fun pickDiscordApp(apps: List<DiscordApp>, preferredPackage: String?): DiscordApp? =
+			apps.firstOrNull { it.packageName == preferredPackage } ?: apps.firstOrNull()
 
 		private fun setActivityFrame(activity: JsonObject?): String = buildJsonObject {
 			put("cmd", "SET_ACTIVITY")

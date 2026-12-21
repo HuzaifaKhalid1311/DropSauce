@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -40,11 +41,14 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.fragment.app.viewModels
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.withContext
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.ui.dialog.DialogCornerAction
 import org.koitharu.kotatsu.core.ui.dialog.ExpressiveDialogCard
+import org.koitharu.kotatsu.scrobbling.discord.data.DiscordAppClient
 import org.koitharu.kotatsu.scrobbling.discord.ui.DiscordAuthActivity
 import org.koitharu.kotatsu.settings.compose.ActionSettingsItem
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
@@ -97,6 +101,10 @@ private fun DiscordScreen(
 	var skipNsfw by rememberBooleanPref(AppSettings.KEY_DISCORD_RPC_SKIP_NSFW, false)
 	var token by rememberStringPref(AppSettings.KEY_DISCORD_TOKEN, "")
 	var activityType by rememberStringPref(AppSettings.KEY_DISCORD_RPC_TYPE, "3")
+	var discordAppPackage by rememberStringPref(AppSettings.KEY_DISCORD_RPC_APP, "")
+	val discordApps by produceState(emptyList<DiscordAppClient.DiscordApp>()) {
+		value = withContext(Dispatchers.IO) { DiscordAppClient.findDiscordApps(ctx) }
+	}
 	var activityName by rememberStringPref(AppSettings.KEY_DISCORD_RPC_NAME, "")
 	var statusDisplay by rememberStringPref(AppSettings.KEY_DISCORD_RPC_STATUS_DISPLAY, "0")
 
@@ -137,6 +145,30 @@ private fun DiscordScreen(
 						shape = pos.shape,
 						enabled = rpcEnabled,
 						onClick = { showTokenDialog = true },
+					)
+				}
+				item { pos ->
+					val autoApp = DiscordAppClient.pickDiscordApp(discordApps, null)
+					// Mods often keep the "Discord" name, so a shared name gets its package added
+					val appNames = discordApps.map { app ->
+						if (discordApps.count { it.label == app.label } > 1) "${app.label} (${app.packageName})" else app.label
+					}
+					ListSettingsItem(
+						title = stringResource(R.string.discord_app),
+						entries = listOf(
+							stringResource(
+								R.string.discord_app_automatic,
+								autoApp?.let { appNames[discordApps.indexOf(it)] } ?: stringResource(R.string.discord_app_none),
+							),
+						) + appNames,
+						entryValues = listOf("") + discordApps.map { it.packageName },
+						// a picked app that was uninstalled falls back to automatic, here as in the client
+						selectedValue = discordAppPackage.takeIf { p -> discordApps.any { it.packageName == p } } ?: "",
+						onValueChange = { discordAppPackage = it },
+						icon = R.drawable.ic_discord,
+						shape = pos.shape,
+						// with a token the presence goes through the gateway, not an app
+						enabled = rpcEnabled && token.isBlank(),
 					)
 				}
 				item { pos ->

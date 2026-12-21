@@ -224,7 +224,7 @@ class DiscordRpc @Inject constructor(
 			return Backend.Gateway(KizzyRPC(token))
 		}
 		val applicationId = appId.toLongOrNull() ?: return null
-		val client = DiscordAppClient(context, applicationId).takeIf { it.isAvailable }
+		val client = DiscordAppClient(context, applicationId, settings.discordRpcAppPackage).takeIf { it.isAvailable }
 		breadcrumb(TAG) {
 			if (client != null) {
 				"presence through the Discord app (no token)"
