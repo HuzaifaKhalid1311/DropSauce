@@ -6,16 +6,15 @@ import android.os.Bundle
 import android.text.Editable
 import android.view.KeyEvent
 import android.view.View
-import android.view.ViewGroup.MarginLayoutParams
 import android.widget.TextView
 import androidx.core.net.toUri
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.BaseActivity
 import org.koitharu.kotatsu.core.ui.util.DefaultTextWatcher
 import org.koitharu.kotatsu.core.util.ext.consume
+import org.koitharu.kotatsu.core.util.ext.listInsets
 import org.koitharu.kotatsu.databinding.ActivityKitsuAuthBinding
 import org.koitharu.kotatsu.parsers.util.urlEncoded
 
@@ -41,23 +40,10 @@ class KitsuAuthActivity : BaseActivity<ActivityKitsuAuthBinding>(),
 		v: View,
 		insets: WindowInsetsCompat
 	): WindowInsetsCompat {
-		val typeMask = WindowInsetsCompat.Type.systemBars()
-		val screenPadding = v.resources.getDimensionPixelOffset(R.dimen.screen_padding)
-		val barsInsets = insets.getInsets(typeMask)
-		viewBinding.root.updatePadding(top = barsInsets.top)
-		viewBinding.dockedToolbarChild.updateLayoutParams<MarginLayoutParams> {
-			leftMargin = barsInsets.left
-			rightMargin = barsInsets.right
-			bottomMargin = barsInsets.bottom
-		}
-		viewBinding.layoutEmail.updateLayoutParams<MarginLayoutParams> {
-			leftMargin = barsInsets.left + screenPadding
-			rightMargin = barsInsets.right + screenPadding
-		}
-		viewBinding.layoutPassword.updateLayoutParams<MarginLayoutParams> {
-			leftMargin = barsInsets.left + screenPadding
-			rightMargin = barsInsets.right + screenPadding
-		}
+		val typeMask = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime() or
+			WindowInsetsCompat.Type.displayCutout()
+		val safe = insets.getInsets(typeMask).listInsets(resources)
+		v.updatePadding(safe.left, safe.top, safe.right, safe.bottom)
 		return insets.consume(v, typeMask)
 	}
 

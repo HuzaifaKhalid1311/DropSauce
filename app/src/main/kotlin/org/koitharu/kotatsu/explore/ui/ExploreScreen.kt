@@ -174,7 +174,6 @@ import org.koitharu.kotatsu.main.ui.nav.DrawablePainter
 import org.koitharu.kotatsu.mihon.model.MihonMangaSource
 import org.koitharu.kotatsu.parsers.model.Manga
 import kotlin.math.PI
-import kotlin.math.ceil
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import androidx.appcompat.R as appcompatR
@@ -1404,12 +1403,7 @@ private fun SourcesGroupBlock(
 		}
 
 		ExtensionLayout.GRID -> {
-			val cellWidth = when (gridColumns) {
-				3 -> 150.dp
-				5 -> 84.dp
-				else -> 108.dp
-			}
-			val columns = ceil(maxWidth / cellWidth).toInt().coerceAtLeast(1)
+			val columns = gridColumns.coerceIn(3, 5)
 			SimpleGrid(sourceItems, columns, JoinedGap, MangaSourceItem::id) { index, item ->
 				SourceTile(
 					item = item,

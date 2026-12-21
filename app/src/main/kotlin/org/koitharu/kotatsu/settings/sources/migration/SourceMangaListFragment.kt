@@ -116,7 +116,7 @@ class SourceMangaListFragment : BaseComposeSettingsFragment(0) {
 
 	override fun onResume() {
 		super.onResume()
-		requireActivity().title = viewModel.sourceTitle
+		(activity as? org.koitharu.kotatsu.settings.SettingsActivity)?.setSectionTitle(viewModel.sourceTitle)
 	}
 
 	private fun syncActionMode(selectedIds: Set<Long>) {

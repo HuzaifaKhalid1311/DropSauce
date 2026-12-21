@@ -9,12 +9,13 @@
 
 	<com.google.android.material.floatingtoolbar.FloatingToolbarLayout
 		style="@style/Widget.Kotatsu.ReaderFloatingToolbar"
-		android:layout_width="match_parent"
+		android:layout_gravity="center_horizontal"
+		android:layout_width="wrap_content"
 		android:layout_height="wrap_content">
 
 		<org.koitharu.kotatsu.reader.ui.ReaderActionsView
 			android:id="@+id/actionsView"
-			android:layout_width="match_parent"
+			android:layout_width="wrap_content"
 			android:layout_height="wrap_content"
 			android:minHeight="?actionBarSize"
 			android:paddingHorizontal="@dimen/margin_small"

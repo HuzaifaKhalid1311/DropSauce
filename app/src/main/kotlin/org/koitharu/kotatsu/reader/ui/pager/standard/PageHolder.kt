@@ -58,8 +58,8 @@ open class PageHolder(
 	/** Which half of a split wide page is read first. */
 	protected open val isFirstHalfRight = false
 
-	/** Wide pages aren't split where pages already sit side by side. */
-	protected open val isSplitSupported = true
+	/** In two-page mode a wide image occupies both facing slots, regardless of portrait preferences. */
+	protected open val isDoublePage = false
 
 	/** The split page the reader's spread button shows whole; it goes back to its half once left. */
 	private var wholePage: ReaderPage? = null
@@ -68,7 +68,7 @@ open class PageHolder(
 	private var manualSplitPage: ReaderPage? = null
 
 	private fun isShownWhole(data: ReaderPage): Boolean = data == wholePage ||
-		(settings.isSplitWideManual && isSplitSupported && !data.isSecondHalf && data != manualSplitPage)
+		(settings.isSplitWideManual && !isDoublePage && !data.isSecondHalf && data != manualSplitPage)
 
 	/** Toggling a split page reloads it: it opens at [spreadStart] and, with [isZoomingToRest], glides to its zoom. */
 	private var spreadStart: ImageViewState? = null
@@ -242,14 +242,14 @@ open class PageHolder(
 		if (isShownWhole(data)) null else splitSideIgnoringWhole(data)
 
 	private fun splitSideIgnoringWhole(data: ReaderPage): PageViewModel.SplitSide? = when {
-		!isSplitSupported || !settings.isSplitWideEnabled -> null
+		!isDoublePage && !settings.isSplitWideEnabled -> null
 		data.isSecondHalf != isFirstHalfRight -> PageViewModel.SplitSide.RIGHT
 		else -> PageViewModel.SplitSide.LEFT
 	}
 
 	override fun onConfigChanged(settings: ReaderSettings) {
 		super.onConfigChanged(settings)
-		binding.textViewNumber.isVisible = settings.isPagesNumbersEnabled
+		binding.textViewNumber.isVisible = settings.isPagesNumbersEnabled && (!isDoublePage || boundData?.isSecondHalf != true)
 		// "Split wide pages" was switched: load the page again whole or halved
 		val data = boundData
 		if (data != null && splitSide(data) != viewModel.splitSide) {

@@ -22,7 +22,6 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
-import androidx.fragment.app.commit
 import androidx.fragment.app.commitNow
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -314,22 +313,36 @@ class DetailsExpressiveActivity :
 		}
 	}
 
-	/**
-	 * Wide screens get the chapters sheet embedded as a permanent right pane. After a rotation or resize
-	 * into the single-column layout the restored pane has no container any more, so it's dropped before
-	 * the fragment manager tries to create its view.
-	 */
+	// Transfer the open sheet when the window gains or loses the chapters pane.
 	private fun setupChaptersPane() {
 		val fm = supportFragmentManager
 		val pane = fm.findFragmentByTag(TAG_CHAPTERS_PANE)
+		val popup = fm.fragments.filterIsInstance<ChaptersPagesSheet>().firstOrNull { it !== pane }
 		val container = viewBinding.containerChapters
 		if (container == null) {
-			if (pane != null) fm.commitNow { remove(pane) }
-		} else {
-			styleFloatingChaptersSidebar(container)
-			if (pane == null) {
-				fm.commit { add(R.id.container_chapters, ChaptersPagesSheet(), TAG_CHAPTERS_PANE) }
+			if (pane == null) return
+			val reopen = pane.arguments?.getBoolean(RETURN_TO_SHEET) == true || viewModel.chaptersQuery.value.isNotEmpty()
+			val state = if (reopen) fm.saveFragmentInstanceState(pane) else null
+			fm.commitNow { remove(pane) }
+			if (reopen && popup == null) {
+				ChaptersPagesSheet().apply {
+					setInitialSavedState(state)
+					show(fm, javaClass.name)
+				}
 			}
+			return
+		}
+		styleFloatingChaptersSidebar(container)
+		if (pane != null && popup == null) return
+		val replacement = ChaptersPagesSheet()
+		if (popup != null) {
+			replacement.setInitialSavedState(fm.saveFragmentInstanceState(popup))
+			replacement.arguments = Bundle().apply { putBoolean(RETURN_TO_SHEET, true) }
+		}
+		fm.commitNow {
+			if (popup != null) remove(popup)
+			if (pane != null) remove(pane)
+			add(R.id.container_chapters, replacement, TAG_CHAPTERS_PANE)
 		}
 	}
 
@@ -399,12 +412,15 @@ class DetailsExpressiveActivity :
 		val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
 		topInset.intValue = bars.top
 		bottomInset.intValue = bars.bottom
-		viewBinding.appbar.updatePadding(top = bars.top)
+		val rtl = v.layoutDirection == View.LAYOUT_DIRECTION_RTL
+		val split = viewBinding.containerChapters != null
+		val left = if (split && rtl) 0 else safe.left
+		val right = if (split && !rtl) 0 else safe.right
+		viewBinding.swipeRefreshLayout.updatePadding(left = left, right = right)
+		viewBinding.appbar.updatePadding(left = left, right = right, top = bars.top)
 		viewBinding.containerChapters?.let { sidebar ->
-			val gapDp = if (resources.getBoolean(R.bool.is_tablet)) 14f else 8f
-			val gapPx = (resources.displayMetrics.density * gapDp).roundToInt()
-			val isRtl = v.layoutDirection == View.LAYOUT_DIRECTION_RTL
-			val endSafe = if (isRtl) safe.left else safe.right
+			val gapPx = (resources.displayMetrics.density * 14f).roundToInt()
+			val endSafe = if (rtl) safe.left else safe.right
 			sidebar.updateLayoutParams<ViewGroup.MarginLayoutParams> {
 				topMargin = bars.top + gapPx
 				bottomMargin = bars.bottom + gapPx
@@ -420,6 +436,7 @@ class DetailsExpressiveActivity :
 
 	private companion object {
 		const val TAG_CHAPTERS_PANE = "chapters_pane"
+		const val RETURN_TO_SHEET = "return_to_sheet"
 	}
 
 	private class PrefetchObserver(

@@ -1,6 +1,7 @@
 package org.koitharu.kotatsu.reader.ui.pager.doublepage
 
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import androidx.lifecycle.LifecycleOwner
 import org.koitharu.kotatsu.core.exceptions.resolve.ExceptionResolver
@@ -16,7 +17,7 @@ class DoublePagesAdapter(
 	readerSettingsProducer: ReaderSettings.Producer,
 	networkState: NetworkState,
 	exceptionResolver: ExceptionResolver,
-	override val isReversed: Boolean = false,
+	public override val isReversed: Boolean = false,
 ) : BaseReaderAdapter<DoublePageHolder>(loader, readerSettingsProducer, networkState, exceptionResolver) {
 
 	override val isDoublePage = true
@@ -29,6 +30,7 @@ class DoublePagesAdapter(
 		exceptionResolver: ExceptionResolver,
 	) = DoublePageHolder(
 		owner = lifecycleOwner,
+		isFirstHalfRight = isReversed != (parent.layoutDirection == View.LAYOUT_DIRECTION_RTL),
 		binding = ItemPageBinding.inflate(LayoutInflater.from(parent.context), parent, false),
 		loader = loader,
 		readerSettingsProducer = readerSettingsProducer,

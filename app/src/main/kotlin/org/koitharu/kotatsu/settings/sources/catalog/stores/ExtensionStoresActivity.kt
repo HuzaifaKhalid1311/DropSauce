@@ -37,6 +37,8 @@ import androidx.recyclerview.widget.RecyclerView
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.util.ext.end
+import org.koitharu.kotatsu.core.util.ext.listInsets
 import org.koitharu.kotatsu.core.util.ext.roundTopCorners
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.ui.BaseActivity
@@ -87,11 +89,13 @@ class ExtensionStoresActivity : BaseActivity<ActivityExtensionStoresBinding>(),
 	}
 
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
-		val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+		val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+			.listInsets(resources)
 		viewBinding.recyclerView.updatePadding(left = bars.left, right = bars.right)
 		viewBinding.content.updatePadding(bottom = bars.bottom)
 		viewBinding.appbar.updatePadding(left = bars.left, right = bars.right, top = bars.top)
 		viewBinding.fabAdd.updateLayoutParams<androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams> {
+			marginEnd = bars.end(v) + resources.getDimensionPixelOffset(R.dimen.margin_normal)
 			bottomMargin = bars.bottom + resources.getDimensionPixelOffset(R.dimen.margin_normal)
 		}
 		return WindowInsetsCompat.Builder(insets)

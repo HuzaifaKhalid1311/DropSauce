@@ -40,7 +40,6 @@ object GridColumns {
 		val gridWidth = resources.getDimension(R.dimen.preferred_grid_width)
 		val spacing = resources.getDimension(R.dimen.grid_spacing)
 		val scale = (width.toFloat() / columns - spacing) / gridWidth
-		// Rounded down: a cell even a pixel wider than the list would fail GridSpanResolver's width check.
 		return (scale * 100).toInt().coerceAtLeast((MIN_SCALE * 100).roundToInt())
 	}
 

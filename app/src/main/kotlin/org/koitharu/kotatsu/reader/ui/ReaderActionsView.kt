@@ -67,6 +67,7 @@ class ReaderActionsView @JvmOverloads constructor(
 	private var isSliderTracking = false
 	private var lastSliderStep = Float.NaN
 	private var scrubPreview: PageScrubPreview? = null
+	private val slots = ArrayList<FrameLayout>(8)
 
 	var isSliderEnabled: Boolean
 		get() = binding.slider.isEnabled
@@ -373,12 +374,33 @@ class ReaderActionsView @JvmOverloads constructor(
 		)
 	}
 
+	// The toolbar and its settings preview share the same target width. Reserve
+	// space for scrubbing even with every button enabled.
+	override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+		val density = resources.displayMetrics.density
+		val slider = binding.slider.isVisible
+		val margins = slots.sumOf { (it.layoutParams as LayoutParams).let { p -> p.leftMargin + p.rightMargin } }
+		val maxSlot = (48 * density).roundToInt()
+		val scrubWidth = if (slider) (112 * density).roundToInt() else 0
+		val desired = maxOf((400 * density).roundToInt(), slots.size * maxSlot + margins + scrubWidth) +
+			paddingLeft + paddingRight
+		val width = resolveSize(desired, widthMeasureSpec)
+		if (slider && slots.isNotEmpty()) {
+			val available = width - paddingLeft - paddingRight - margins - (88 * density).roundToInt()
+			val size = (available / slots.size).coerceIn((32 * density).roundToInt(), maxSlot)
+			for (slot in slots) (slot.layoutParams as LayoutParams).width = size
+		}
+		super.onMeasure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), heightMeasureSpec)
+	}
+
 	private fun adjustLayoutParams() {
+		slots.clear()
 		val isSliderVisible = binding.slider.isVisible
 		repeat(childCount) { i ->
 			val child = getChildAt(i)
 			if (child is FrameLayout) {
 				child.isVisible = child.hasVisibleChildren
+				if (child.isVisible) slots.add(child)
 				child.updateLayoutParams<LayoutParams> {
 					width = if (isSliderVisible) LayoutParams.WRAP_CONTENT else 0
 					weight = if (isSliderVisible) 0f else 1f

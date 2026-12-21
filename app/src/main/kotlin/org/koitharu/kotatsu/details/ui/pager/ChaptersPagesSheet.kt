@@ -160,6 +160,9 @@ class ChaptersPagesSheet : BaseAdaptiveSheet<SheetChaptersPagesBinding>(),
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
+		// The same saved state can move between a popup and a two-pane host.
+		showsDialog = id == 0
+		currentPagerPage = savedInstanceState?.getInt(STATE_CURRENT_TAB, -1) ?: -1
 		pageSaveHelper = pageSaveHelperFactory.create(this)
 		viewModel.mangaDetails.observe(this, bookmarksViewModel)
 		if (settings.isPagesTabEnabled) {
@@ -191,9 +194,8 @@ class ChaptersPagesSheet : BaseAdaptiveSheet<SheetChaptersPagesBinding>(),
 		val args = arguments ?: Bundle.EMPTY
 		var isEpubState by mutableStateOf(viewModel.getMangaOrNull()?.isEpub == true)
 		val initialTabs = buildTabs(isEpub = isEpubState)
-		val savedPage = savedInstanceState?.getInt(STATE_CURRENT_TAB, -1) ?: -1
-		var defaultTab = if (savedPage >= 0) {
-			savedPage
+		var defaultTab = if (currentPagerPage >= 0) {
+			currentPagerPage
 		} else {
 			var tab = args.getInt(AppRouter.KEY_TAB, settings.defaultDetailsTab)
 			if (isEpubState) {

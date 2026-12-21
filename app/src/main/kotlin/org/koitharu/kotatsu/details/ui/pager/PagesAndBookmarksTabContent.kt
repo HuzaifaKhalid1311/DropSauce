@@ -40,6 +40,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -137,7 +138,7 @@ internal fun PagesTabContent(
 	}
 
 	// Scroll to the active reading page once thumbnails first load.
-	var hasInitialScrolled by remember { mutableStateOf(false) }
+	var hasInitialScrolled by rememberSaveable { mutableStateOf(false) }
 	LaunchedEffect(items, columns) {
 		if (!hasInitialScrolled && items.isNotEmpty()) {
 			hasInitialScrolled = true

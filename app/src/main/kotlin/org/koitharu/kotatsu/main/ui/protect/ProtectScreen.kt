@@ -3,15 +3,18 @@ package org.koitharu.kotatsu.main.ui.protect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -64,14 +67,6 @@ fun ProtectScreen(
 	val focusRequester = remember { FocusRequester() }
 	val keyboardController = LocalSoftwareKeyboardController.current
 
-	// PIN mode: put the caret in the field and raise the numpad right away, so unlocking is one action.
-	LaunchedEffect(isPinMode) {
-		if (isPinMode) {
-			focusRequester.requestFocus()
-			keyboardController?.show()
-		}
-	}
-
 	fun submit() {
 		if (pin.length < MIN_PIN_LENGTH) return
 		if (!onVerifyPin(pin)) {
@@ -79,104 +74,115 @@ fun ProtectScreen(
 		}
 	}
 
-	Column(
+	BoxWithConstraints(
 		modifier = Modifier
 			.fillMaxSize()
 			.background(MaterialTheme.colorScheme.background)
-			.systemBarsPadding()
-			.imePadding()
-			.padding(horizontal = 24.dp, vertical = 48.dp),
-		horizontalAlignment = Alignment.CenterHorizontally,
-		verticalArrangement = Arrangement.SpaceBetween,
+			.safeDrawingPadding(),
+		contentAlignment = Alignment.Center,
 	) {
-		// Top: identity + PIN entry.
+		val compact = maxHeight < 480.dp
 		Column(
 			modifier = Modifier
+				.widthIn(max = 448.dp)
 				.fillMaxWidth()
-				.widthIn(max = 400.dp),
+				.verticalScroll(rememberScrollState())
+				.heightIn(min = maxHeight)
+				.padding(horizontal = 24.dp, vertical = if (compact) 8.dp else 48.dp),
 			horizontalAlignment = Alignment.CenterHorizontally,
+			verticalArrangement = Arrangement.SpaceBetween,
 		) {
-			Box(
-				modifier = Modifier
-					.size(96.dp)
-					.background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
-				contentAlignment = Alignment.Center,
+			// Top: identity + PIN entry.
+			Column(
+				modifier = Modifier.fillMaxWidth(),
+				horizontalAlignment = Alignment.CenterHorizontally,
 			) {
-				Icon(
-					painter = painterResource(R.drawable.ic_lock),
-					contentDescription = null,
-					tint = MaterialTheme.colorScheme.onSecondaryContainer,
-					modifier = Modifier.size(44.dp),
+				if (!compact) {
+					Box(
+						modifier = Modifier
+							.size(96.dp)
+							.background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
+						contentAlignment = Alignment.Center,
+					) {
+						Icon(
+							painter = painterResource(R.drawable.ic_lock),
+							contentDescription = null,
+							tint = MaterialTheme.colorScheme.onSecondaryContainer,
+							modifier = Modifier.size(44.dp),
+						)
+					}
+					Spacer(Modifier.height(24.dp))
+					Text(
+						text = stringResource(R.string.app_name),
+						style = MaterialTheme.typography.headlineMedium.asHero(),
+						color = MaterialTheme.colorScheme.onSurface,
+						textAlign = TextAlign.Center,
+					)
+					Spacer(Modifier.height(8.dp))
+				}
+				Text(
+					text = stringResource(if (isPinMode) R.string.enter_pin else R.string.require_unlock),
+					style = MaterialTheme.typography.bodyLarge,
+					color = MaterialTheme.colorScheme.onSurfaceVariant,
+					textAlign = TextAlign.Center,
 				)
+				if (isPinMode) {
+					Spacer(Modifier.height(if (compact) 8.dp else 32.dp))
+					LaunchedEffect(Unit) {
+						focusRequester.requestFocus()
+						keyboardController?.show()
+					}
+					OutlinedTextField(
+						value = pin,
+						onValueChange = { new ->
+							isError = false
+							pin = new.filter(Char::isDigit).take(MAX_PIN_LENGTH)
+						},
+						singleLine = true,
+						isError = isError,
+						supportingText = if (isError) {
+							{ Text(stringResource(R.string.wrong_pin)) }
+						} else {
+							null
+						},
+						visualTransformation = PasswordVisualTransformation(),
+						keyboardOptions = KeyboardOptions(
+							keyboardType = KeyboardType.NumberPassword,
+							imeAction = ImeAction.Done,
+						),
+						keyboardActions = KeyboardActions(onDone = { submit() }),
+						shape = RoundedCornerShape(16.dp),
+						modifier = Modifier
+							.fillMaxWidth()
+							.focusRequester(focusRequester),
+					)
+				}
 			}
-			Spacer(Modifier.height(24.dp))
-			Text(
-				text = stringResource(R.string.app_name),
-				style = MaterialTheme.typography.headlineMedium.asHero(),
-				color = MaterialTheme.colorScheme.onSurface,
-				textAlign = TextAlign.Center,
-			)
-			Spacer(Modifier.height(8.dp))
-			Text(
-				text = stringResource(if (isPinMode) R.string.enter_pin else R.string.require_unlock),
-				style = MaterialTheme.typography.bodyLarge,
-				color = MaterialTheme.colorScheme.onSurfaceVariant,
-				textAlign = TextAlign.Center,
-			)
-			if (isPinMode) {
-				Spacer(Modifier.height(32.dp))
-				OutlinedTextField(
-					value = pin,
-					onValueChange = { new ->
-						isError = false
-						pin = new.filter(Char::isDigit).take(MAX_PIN_LENGTH)
-					},
-					singleLine = true,
-					isError = isError,
-					supportingText = if (isError) {
-						{ Text(stringResource(R.string.wrong_pin)) }
-					} else {
-						null
-					},
-					visualTransformation = PasswordVisualTransformation(),
-					keyboardOptions = KeyboardOptions(
-						keyboardType = KeyboardType.NumberPassword,
-						imeAction = ImeAction.Done,
-					),
-					keyboardActions = KeyboardActions(onDone = { submit() }),
-					shape = RoundedCornerShape(16.dp),
+			// Bottom: actions.
+			Column(
+				modifier = Modifier.fillMaxWidth(),
+				horizontalAlignment = Alignment.CenterHorizontally,
+			) {
+				Button(
+					onClick = { if (isPinMode) submit() else onBiometric() },
+					enabled = !isPinMode || pin.length >= MIN_PIN_LENGTH,
+					shape = RoundedCornerShape(28.dp),
 					modifier = Modifier
 						.fillMaxWidth()
-						.focusRequester(focusRequester),
-				)
-			}
-		}
-		// Bottom: actions.
-		Column(
-			modifier = Modifier
-				.fillMaxWidth()
-				.widthIn(max = 400.dp),
-			horizontalAlignment = Alignment.CenterHorizontally,
-		) {
-			Button(
-				onClick = { if (isPinMode) submit() else onBiometric() },
-				enabled = !isPinMode || pin.length >= MIN_PIN_LENGTH,
-				shape = RoundedCornerShape(28.dp),
-				modifier = Modifier
-					.fillMaxWidth()
-					.height(56.dp),
-			) {
-				Text(
-					text = stringResource(R.string.unlock_app),
-					style = MaterialTheme.typography.labelLarge,
-				)
-			}
-			Spacer(Modifier.height(8.dp))
-			TextButton(
-				onClick = onCancel,
-				modifier = Modifier.fillMaxWidth(),
-			) {
-				Text(text = stringResource(android.R.string.cancel))
+						.height(56.dp),
+				) {
+					Text(
+						text = stringResource(R.string.unlock_app),
+						style = MaterialTheme.typography.labelLarge,
+					)
+				}
+				Spacer(Modifier.height(8.dp))
+				TextButton(
+					onClick = onCancel,
+					modifier = Modifier.fillMaxWidth(),
+				) {
+					Text(text = stringResource(android.R.string.cancel))
+				}
 			}
 		}
 	}

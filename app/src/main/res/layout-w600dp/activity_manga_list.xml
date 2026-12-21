@@ -127,7 +127,7 @@
 		app:layout_constraintStart_toEndOf="@id/coordinator"
 		app:layout_constraintTop_toTopOf="parent"
 		app:layout_constraintWidth_max="600dp"
-		app:layout_constraintWidth_min="320dp"
+		app:layout_constraintWidth_min="280dp"
 		app:layout_constraintWidth_percent="0.4">
 
 		<androidx.fragment.app.FragmentContainerView

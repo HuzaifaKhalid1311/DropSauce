@@ -696,6 +696,9 @@ private fun FeedEntryRow(
 
 	// Horizontal swipe state with crisp exit tween (zero spring-tail lag), cancel safety, and Undo slide-back
 	var rowWidthPx by remember { mutableIntStateOf(0) }
+	val swipeThreshold by remember(density) {
+		derivedStateOf { minOf(rowWidthPx * SWIPE_COMMIT_THRESHOLD, with(density) { 160.dp.toPx() }) }
+	}
 	val rawDragX = remember { Animatable(0f) }
 	var isDraggingSwipe by remember { mutableStateOf(false) }
 	var wasUnreadAtDragStart by remember { mutableStateOf(item.isNew) }
@@ -756,7 +759,7 @@ private fun FeedEntryRow(
 					}
 				}
 			} else if (dx != 0f) {
-				val passed = abs(dx) >= SWIPE_COMMIT_THRESHOLD * width
+				val passed = abs(dx) >= swipeThreshold
 				if (passed && !confirmHapticFired) {
 					confirmHapticFired = true
 					view.hapticFeedback(HapticEffect.CONFIRM)
@@ -782,7 +785,7 @@ private fun FeedEntryRow(
 	val detachThresholdPx = with(density) { 44.dp.toPx() }
 	val detachFraction by remember(detachThresholdPx) {
 		derivedStateOf {
-			val dx = computeEffectiveDx(rawDragX.value, rowWidthPx, wasUnreadAtDragStart, isDismissed, rejectShake.value)
+			val dx = computeEffectiveDx(rawDragX.value, rowWidthPx, swipeThreshold, wasUnreadAtDragStart, isDismissed, rejectShake.value)
 			if (rowWidthPx > 0) (abs(dx) / detachThresholdPx).coerceIn(0f, 1f) else 0f
 		}
 	}
@@ -839,6 +842,7 @@ private fun FeedEntryRow(
 				val dx = computeEffectiveDx(
 					dx = rawDragX.value,
 					widthPx = rowWidthPx,
+					thresholdPx = swipeThreshold,
 					wasUnread = wasUnreadAtDragStart,
 					dismissed = isDismissed,
 					shake = rejectShake.value,
@@ -875,7 +879,7 @@ private fun FeedEntryRow(
 
 				val iconBasePx = 22.dp.toPx()
 				if (revealedWidth >= iconBasePx * 0.9f) {
-					val progress = (abs(dx) / (size.width * SWIPE_COMMIT_THRESHOLD)).coerceIn(0f, 1f)
+					val progress = (abs(dx) / swipeThreshold.coerceAtLeast(1f)).coerceIn(0f, 1f)
 					val pop = badgePop.value.coerceAtLeast(0f)
 					val cx = (left + right) / 2f
 					val cy = size.height / 2f
@@ -987,13 +991,13 @@ private fun FeedEntryRow(
 								val width = rowWidthPx
 								val dx = rawDragX.value
 								val vx = velocityTracker.calculateVelocity().x.coerceIn(-5000f, 5000f)
-								if (width > 0 && dx <= -SWIPE_COMMIT_THRESHOLD * width && wasUnreadAtDragStart) {
+								if (width > 0 && dx <= -swipeThreshold && wasUnreadAtDragStart) {
 									currentActions.onSwipeMarkRead(currentItem)
 									scope.launch {
 										launch { badgePop.animateTo(0f, spring(stiffness = 700f)) }
 										rawDragX.animateTo(0f, swipeSettleSpec, initialVelocity = vx * 0.35f)
 									}
-								} else if (width > 0 && dx >= SWIPE_COMMIT_THRESHOLD * width) {
+								} else if (width > 0 && dx >= swipeThreshold) {
 									val remaining = (width - dx).coerceAtLeast(0f)
 									val speedPxPerSec = maxOf(vx, width * 4.2f)
 									val exitDurationMs = ((remaining / speedPxPerSec) * 1000f).roundToInt().coerceIn(70, 145)
@@ -1032,6 +1036,7 @@ private fun FeedEntryRow(
 					translationX = computeEffectiveDx(
 						dx = rawDragX.value,
 						widthPx = rowWidthPx,
+						thresholdPx = swipeThreshold,
 						wasUnread = wasUnreadAtDragStart,
 						dismissed = isDismissed,
 						shake = rejectShake.value,
@@ -1666,6 +1671,7 @@ private fun FeedErrorState(
 private fun computeEffectiveDx(
 	dx: Float,
 	widthPx: Int,
+	thresholdPx: Float,
 	wasUnread: Boolean,
 	dismissed: Boolean,
 	shake: Float,
@@ -1678,7 +1684,6 @@ private fun computeEffectiveDx(
 	}
 
 	dx < 0f -> {
-		val thresholdPx = widthPx * SWIPE_COMMIT_THRESHOLD
 		val absDx = abs(dx)
 		if (absDx <= thresholdPx) {
 			dx

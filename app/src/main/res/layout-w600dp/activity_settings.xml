@@ -31,12 +31,22 @@
 		android:layout_width="0dp"
 		android:layout_height="0dp"
 		app:layout_constraintBottom_toBottomOf="parent"
-		app:layout_constraintEnd_toStartOf="@id/container"
+		app:layout_constraintEnd_toStartOf="@id/foldHingeSpacer"
 		app:layout_constraintStart_toStartOf="parent"
 		app:layout_constraintTop_toBottomOf="@id/appbar"
 		app:layout_constraintWidth_max="400dp"
-		app:layout_constraintWidth_min="320dp"
+		app:layout_constraintWidth_min="280dp"
 		app:layout_constraintWidth_percent="0.4" />
+
+	<View
+		android:id="@+id/foldHingeSpacer"
+		android:layout_width="0dp"
+		android:layout_height="0dp"
+		android:visibility="gone"
+		app:layout_constraintBottom_toBottomOf="parent"
+		app:layout_constraintEnd_toStartOf="@id/container"
+		app:layout_constraintStart_toEndOf="@id/container_master"
+		app:layout_constraintTop_toTopOf="parent" />
 
 	<TextView
 		android:id="@+id/textView_header"
@@ -50,7 +60,7 @@
 		android:singleLine="true"
 		android:textAppearance="?textAppearanceTitleSmall"
 		app:layout_constraintEnd_toEndOf="parent"
-		app:layout_constraintStart_toEndOf="@id/container_master"
+		app:layout_constraintStart_toEndOf="@id/foldHingeSpacer"
 		app:layout_constraintTop_toTopOf="parent"
 		tools:text="@string/appearance" />
 
@@ -60,7 +70,7 @@
 		android:layout_height="0dp"
 		app:layout_constraintBottom_toBottomOf="parent"
 		app:layout_constraintEnd_toEndOf="parent"
-		app:layout_constraintStart_toEndOf="@id/container_master"
+		app:layout_constraintStart_toEndOf="@id/foldHingeSpacer"
 		app:layout_constraintTop_toBottomOf="@id/textView_header"
 		tools:layout="@layout/fragment_settings_sources" />
 

@@ -26,12 +26,6 @@
 			app:paddingTopSystemWindowInsets="false"
 			app:scrollingEnabled="true" />
 
-		<View
-			android:id="@+id/foldHingeSpacer"
-			android:layout_width="0dp"
-			android:layout_height="match_parent"
-			android:visibility="gone" />
-
 		<androidx.coordinatorlayout.widget.CoordinatorLayout
 			android:layout_width="0dp"
 			android:layout_height="match_parent"

@@ -39,6 +39,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.koitharu.kotatsu.BuildConfig
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.util.ext.listInsets
 import org.koitharu.kotatsu.core.model.MangaSource
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.nav.router
@@ -173,6 +174,9 @@ class SourcesCatalogActivity : BaseActivity<ActivitySourcesCatalogBinding>(),
 		super.onCreate(savedInstanceState)
 		clearOldApks()
 		setContentView(ActivitySourcesCatalogBinding.inflate(layoutInflater))
+		if (resources.configuration.screenHeightDp < 480) {
+			viewBinding.appbar.setExpanded(false, false)
+		}
 		setDisplayHomeAsUp(isEnabled = true, showUpAsClose = false)
 		pagesAdapter = SourcesCatalogPagesAdapter(
 			extensionActionListener = this,
@@ -321,7 +325,8 @@ class SourcesCatalogActivity : BaseActivity<ActivitySourcesCatalogBinding>(),
 	}
 
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
-		val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+		val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+			.listInsets(resources)
 		applyRecyclerPadding(bars)
 		viewBinding.appbar.updatePadding(
 			left = bars.left,

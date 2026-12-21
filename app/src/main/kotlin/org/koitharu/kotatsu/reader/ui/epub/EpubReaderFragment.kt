@@ -217,6 +217,7 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 	override fun onViewBindingCreated(binding: FragmentReaderEpubBinding, savedInstanceState: Bundle?) {
 		super.onViewBindingCreated(binding, savedInstanceState)
 		appContext = requireContext().applicationContext
+		binding.root.setBackgroundColor(backgroundColor)
 		binding.root.post(::updateTopClearances)
 		settings.observeAsFlow(AppSettings.KEY_EPUB_THEME) { epubTheme }
 			.observe(viewLifecycleOwner) {
@@ -467,7 +468,13 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 			?.takeIf { it > 0 }
 			?: (SCROLL_INFO_BAR_HEIGHT_DP * density).toInt()
 		updateScrollTopClearance(scrollClearance)
-		v.updatePadding(0, 0, 0, 0)
+		// Constrain the host so pagination, illustrations and scrolling use the same width.
+		val safe = insets.getInsetsIgnoringVisibility(
+			WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.navigationBars(),
+		)
+		val width = resources.configuration.screenWidthDp
+		val gutter = ((width - 760).coerceAtLeast(0) * density / 2).toInt()
+		v.updatePadding(maxOf(gutter, safe.left), 0, maxOf(gutter, safe.right), 0)
 		v.post(::updateTopClearances)
 		return insets
 	}

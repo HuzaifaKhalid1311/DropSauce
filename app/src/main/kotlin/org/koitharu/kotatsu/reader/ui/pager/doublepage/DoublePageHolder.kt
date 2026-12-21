@@ -2,7 +2,9 @@ package org.koitharu.kotatsu.reader.ui.pager.doublepage
 
 import android.graphics.PointF
 import android.view.Gravity
+import android.view.View
 import android.widget.FrameLayout
+import androidx.core.view.isVisible
 import androidx.lifecycle.LifecycleOwner
 import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView
 import org.koitharu.kotatsu.R
@@ -17,6 +19,7 @@ import org.koitharu.kotatsu.reader.ui.pager.standard.PageHolder
 class DoublePageHolder(
 	owner: LifecycleOwner,
 	binding: ItemPageBinding,
+	override val isFirstHalfRight: Boolean,
 	loader: PageLoader,
 	readerSettingsProducer: ReaderSettings.Producer,
 	networkState: NetworkState,
@@ -39,24 +42,19 @@ class DoublePageHolder(
 
 	init {
 		binding.ssiv.panLimit = SubsamplingScaleImageView.PAN_LIMIT_INSIDE
+		// Inserting a spread can move an already bound page to the opposite side.
+		itemView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+			if (bindingAdapterPosition >= 0 && binding.ssiv.isReady) alignPageToCenterSeam()
+		}
 	}
 
-	// Spreads already fit side by side here
+	override val isDoublePage = true
 	override fun pageOrientation() = SubsamplingScaleImageView.ORIENTATION_0
 
 	override fun onBind(data: ReaderPage) {
 		super.onBind(data)
-		binding.root.setPaddingRelative(
-			if (isEven) 0 else halfCenterGap,
-			0,
-			if (isEven) halfCenterGap else 0,
-			0,
-		)
-		(binding.textViewNumber.layoutParams as FrameLayout.LayoutParams)
-			.gravity = (if (isEven) Gravity.START else Gravity.END) or Gravity.BOTTOM
+		binding.textViewNumber.isVisible = settings.isPagesNumbersEnabled && !data.isSecondHalf
 	}
-
-	override val isSplitSupported = false
 
 	override fun onReady() {
 		with(binding.ssiv) {
@@ -73,12 +71,18 @@ class DoublePageHolder(
 			)
 		}
 		alignPageToCenterSeam()
+		notifySplit()
 	}
 
 	private fun alignPageToCenterSeam() {
 		val ssiv = binding.ssiv
+		val gap = if (viewModel.isSplit) 0 else halfCenterGap
+		binding.root.setPaddingRelative(if (isEven) 0 else gap, 0, if (isEven) gap else 0, 0)
+		(binding.textViewNumber.layoutParams as FrameLayout.LayoutParams)
+			.gravity = (if (isEven) Gravity.START else Gravity.END) or Gravity.BOTTOM
 		val pageWidth = ssiv.sWidth * ssiv.minScale
 		val extraSpace = ((ssiv.width - pageWidth) / 2f).coerceAtLeast(0f)
-		ssiv.translationX = if (isEven) extraSpace else -extraSpace
+		val left = isEven != (itemView.layoutDirection == View.LAYOUT_DIRECTION_RTL)
+		ssiv.translationX = if (left) extraSpace else -extraSpace
 	}
 }

@@ -45,6 +45,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -129,7 +130,7 @@ internal fun ChaptersTabContent(
 	}
 
 	// Scroll once on initial load so the current chapter sits comfortably near the top.
-	var hasInitialScrolled by remember { mutableStateOf(false) }
+	var hasInitialScrolled by rememberSaveable { mutableStateOf(false) }
 	LaunchedEffect(items, isGridView) {
 		if (!hasInitialScrolled && items.isNotEmpty()) {
 			hasInitialScrolled = true

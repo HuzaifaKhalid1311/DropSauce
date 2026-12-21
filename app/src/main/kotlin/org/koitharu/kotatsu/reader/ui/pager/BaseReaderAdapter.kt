@@ -4,13 +4,14 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.AsyncListDiffer
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
+import kotlinx.coroutines.CancellableContinuation
+import kotlinx.coroutines.suspendCancellableCoroutine
 import org.koitharu.kotatsu.core.exceptions.resolve.ExceptionResolver
 import org.koitharu.kotatsu.core.os.NetworkState
 import org.koitharu.kotatsu.core.util.ext.resetTransformations
 import org.koitharu.kotatsu.reader.domain.PageLoader
 import org.koitharu.kotatsu.reader.ui.config.ReaderSettings
 import kotlin.coroutines.resume
-import kotlin.coroutines.suspendCoroutine
 
 @Suppress("LeakingThis")
 abstract class BaseReaderAdapter<H : BasePageHolder<*>>(
@@ -25,6 +26,7 @@ abstract class BaseReaderAdapter<H : BasePageHolder<*>>(
 	/** The pages as the reader gave them, without the second halves of split wide pages or chapter breaks. */
 	private var sourceItems: List<ReaderPage> = emptyList()
 	private val splitPages = HashSet<ReaderPage>()
+	private var pendingCommit: CancellableContinuation<Unit>? = null
 
 	/** The split page shown whole: its other half leaves the pager meanwhile, so paging skips it. */
 	var wholePage: ReaderPage? = null
@@ -47,7 +49,7 @@ abstract class BaseReaderAdapter<H : BasePageHolder<*>>(
 			if (field != value) {
 				field = value
 				if (sourceItems.isNotEmpty()) {
-					differ.submitList(buildAdapterItems(sourceItems))
+					submitItems()
 				}
 			}
 		}
@@ -62,6 +64,7 @@ abstract class BaseReaderAdapter<H : BasePageHolder<*>>(
 
 	/** A page finished loading, so whether it's split may have changed. */
 	var onPageShown: (() -> Unit)? = null
+	var onSpreadChanged: (() -> Unit)? = null
 
 	init {
 		stateRestorationPolicy = StateRestorationPolicy.PREVENT
@@ -128,10 +131,20 @@ abstract class BaseReaderAdapter<H : BasePageHolder<*>>(
 		else -> onCreateViewHolder(parent, loader, readerSettingsProducer, networkState, exceptionResolver)
 	}
 
-	suspend fun setItems(items: List<ReaderPage>) = suspendCoroutine { cont ->
+	suspend fun setItems(items: List<ReaderPage>) = suspendCancellableCoroutine<Unit> { cont ->
 		sourceItems = items
-		differ.submitList(buildAdapterItems(items)) {
-			cont.resume(Unit)
+		pendingCommit?.cancel()
+		pendingCommit = cont
+		submitItems()
+	}
+
+	// A split detected during a list diff supersedes that diff. Resume the original
+	// setItems waiter when the replacement commits, too.
+	private fun submitItems(realign: Boolean = false) {
+		differ.submitList(buildAdapterItems(sourceItems)) {
+			val waiter = pendingCommit
+			pendingCommit = null
+			if (waiter != null) waiter.resume(Unit) else if (realign) onSpreadChanged?.invoke()
 		}
 	}
 
@@ -147,21 +160,21 @@ abstract class BaseReaderAdapter<H : BasePageHolder<*>>(
 	/** A wide page turned out to be split: add the pager item for its second half (the Mihon way). */
 	fun onPageSplit(page: ReaderPage) {
 		if (splitPages.add(page)) {
-			differ.submitList(buildAdapterItems(sourceItems))
+			submitItems(realign = true)
 		}
 	}
 
 	fun setWholePage(page: ReaderPage?) {
 		if (wholePage != page) {
 			wholePage = page
-			if (splitPages.isNotEmpty()) differ.submitList(buildAdapterItems(sourceItems))
+			if (splitPages.isNotEmpty()) submitItems()
 		}
 	}
 
 	/** Manual splitting: pages left behind go back to being one whole item. */
 	fun retainSplit(page: ReaderPage?) {
 		if (splitPages.retainAll { it == page }) {
-			differ.submitList(buildAdapterItems(sourceItems))
+			submitItems()
 		}
 	}
 
@@ -169,7 +182,7 @@ abstract class BaseReaderAdapter<H : BasePageHolder<*>>(
 		if (splitPages.isNotEmpty()) {
 			splitPages.clear()
 			wholePage = null
-			differ.submitList(buildAdapterItems(sourceItems))
+			submitItems()
 		}
 	}
 
@@ -235,7 +248,8 @@ abstract class BaseReaderAdapter<H : BasePageHolder<*>>(
 			oldItem is ReaderItem.ChapterBreak && newItem is ReaderItem.ChapterBreak ->
 				oldItem.finishedChapterId == newItem.finishedChapterId &&
 					oldItem.nextChapterId == newItem.nextChapterId &&
-					oldItem.slot == newItem.slot
+					oldItem.slot == newItem.slot &&
+					(oldItem.slot != ChapterBreakSlot.PADDING || oldItem.anchorSourceIndex == newItem.anchorSourceIndex)
 
 			else -> false
 		}
@@ -265,50 +279,42 @@ internal fun buildReaderItems(
 ): List<ReaderItem> {
 	if (items.isEmpty()) return emptyList()
 	val result = ArrayList<ReaderItem>(items.size + splitPages.size + 4)
-	for (index in items.indices) {
+	// Build pairs in reading order, so padding always follows a lone page.
+	// RTL source positions already run backwards and stay valid as anchors.
+	val indices = if (isReversed) items.indices.reversed() else items.indices
+	for (index in indices) {
 		val page = items[index]
-		if (insertChapterBreaks && index > 0) {
-			val prev = items[index - 1]
-			if (prev.chapterId != page.chapterId) {
-				val finishedId = if (isReversed) page.chapterId else prev.chapterId
-				val nextId = if (isReversed) prev.chapterId else page.chapterId
-				val anchor = if (isReversed) index else index - 1
-				if (isDoublePage) {
-					// Close an odd-length chapter's trailing spread with a pure blank half so the
-					// chapter break always lands on its own even spread and never shifts spread parity.
-					if (result.size % 2 == 1) {
-						result.add(
-							ReaderItem.ChapterBreak(
-								finishedChapterId = finishedId,
-								nextChapterId = nextId,
-								slot = ChapterBreakSlot.PADDING,
-								anchorSourceIndex = anchor,
-							),
-						)
-					}
-					val firstSlot = if (isReversed) ChapterBreakSlot.NEXT else ChapterBreakSlot.FINISHED
-					val secondSlot = if (isReversed) ChapterBreakSlot.FINISHED else ChapterBreakSlot.NEXT
-					result.add(ReaderItem.ChapterBreak(finishedId, nextId, firstSlot, anchor))
-					result.add(ReaderItem.ChapterBreak(finishedId, nextId, secondSlot, anchor))
-				} else {
-					result.add(ReaderItem.ChapterBreak(finishedId, nextId, ChapterBreakSlot.FULL, anchor))
-				}
+		val prevIndex = index - indices.step
+		val prev = items.getOrNull(prevIndex)
+		val chapterBreak = insertChapterBreaks && prev != null && prev.chapterId != page.chapterId
+		val split = page in splitPages
+		if (isDoublePage && (chapterBreak || split) && result.size % 2 != 0 && prev != null) {
+			result.add(ReaderItem.ChapterBreak(prev.chapterId, page.chapterId, ChapterBreakSlot.PADDING, prevIndex))
+		}
+		if (chapterBreak) {
+			if (isDoublePage) {
+				result.add(ReaderItem.ChapterBreak(prev.chapterId, page.chapterId, ChapterBreakSlot.FINISHED, prevIndex))
+				result.add(ReaderItem.ChapterBreak(prev.chapterId, page.chapterId, ChapterBreakSlot.NEXT, prevIndex))
+			} else {
+				result.add(ReaderItem.ChapterBreak(prev.chapterId, page.chapterId, ChapterBreakSlot.FULL, prevIndex))
 			}
 		}
-		if (page !in splitPages) {
+		if (!split) {
 			result.add(ReaderItem.Page(page))
 			continue
 		}
 		val secondHalf = page.copy(isSecondHalf = true)
 		if (wholePage != null && (wholePage == page || wholePage == secondHalf)) {
 			result.add(ReaderItem.Page(wholePage))
-		} else if (isReversed) {
-			result.add(ReaderItem.Page(secondHalf))
-			result.add(ReaderItem.Page(page))
 		} else {
 			result.add(ReaderItem.Page(page))
 			result.add(ReaderItem.Page(secondHalf))
 		}
 	}
-	return result
+	// A lone final page otherwise snaps back alongside half of the preceding spread.
+	if (isDoublePage && result.size % 2 != 0) {
+		val last = items[indices.last]
+		result.add(ReaderItem.ChapterBreak(last.chapterId, last.chapterId, ChapterBreakSlot.PADDING, indices.last))
+	}
+	return if (isReversed) result.asReversed() else result
 }

@@ -6,13 +6,13 @@
 - Silent auto-update for the app, only on Wi-Fi and when you're not using it (settings > about, GitHub version only)
 - Extensions now auto-update too (GitHub version only)
 - What's new page after every update
-- Guided reading, which follows speech bubbles and narration boxes in reading order (reader menu)
-- Hold a speech bubble to zoom in on it
+- Guided reading through speech bubbles and narration boxes (reader menu, hold a bubble to zoom)
 - Random button in favourites, picking an unfinished title from your current tab (3-dot menu)
 - Novel TTS can start reading from any sentence (reader menu)
 - Blank page between chapters in the reader, plus a clearer chapter popup (settings > reader)
 
 ### Improved
+- Tablet and landscape layouts, with wide images filling both pages in two-page mode
 - Floating controls for autoscroll, TTS and guided reading (swipe sideways to collapse). Autoscroll stays enabled but starts paused
 - Novel reader menu remembers the last tab you opened
 - Redesigned update screen, matching the changelog with live download progress (GitHub version only)
@@ -26,8 +26,7 @@
 - One failed title or chapter stopping the whole bulk download
 - Downloads getting stuck on captchas (new solve button)
 - Novel reader crashing when selecting text
-- Crash when switching languages while browsing extensions
-- Broken extensions crashing the whole app
+- Crashes from broken extensions or switching languages while browsing them
 - Swiping in the feed triggering pull to refresh
 - Other small bug fixes
 

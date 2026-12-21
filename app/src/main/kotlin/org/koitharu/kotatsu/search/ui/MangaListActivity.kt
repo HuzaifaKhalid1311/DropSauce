@@ -15,6 +15,7 @@ import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePaddingRelative
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.commit
+import androidx.fragment.app.commitNow
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.appbar.CollapsingToolbarLayout
 import dagger.hilt.android.AndroidEntryPoint
@@ -244,6 +245,7 @@ class MangaListActivity :
 	 * fragment, so only the title would change while the content stayed on the old language.
 	 */
 	private fun reloadList(newSource: MangaSource) {
+		hidePreview()
 		supportFragmentManager.commit {
 			setReorderingAllowed(true)
 			replace(R.id.container, RemoteListFragment.newInstance(newSource))
@@ -258,7 +260,7 @@ class MangaListActivity :
 		flowOf(MangaSource(intent.getStringExtra(AppRouter.KEY_SOURCE)).isNsfw())
 
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
-		val barsInsets = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+		val barsInsets = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
 		viewBinding.cardSide?.updateLayoutParams<ViewGroup.MarginLayoutParams> {
 			marginEnd = barsInsets.end(v) + resources.getDimensionPixelOffset(R.dimen.side_card_offset)
 			topMargin = barsInsets.top + resources.getDimensionPixelOffset(R.dimen.grid_spacing_outer_double)
@@ -309,7 +311,16 @@ class MangaListActivity :
 	private fun initList(source: MangaSource, filter: MangaListFilter?, sortOrder: SortOrder?) {
 		val fm = supportFragmentManager
 		val existingFragment = fm.findFragmentById(R.id.container)
-		if (existingFragment is FilterCoordinator.Owner) {
+		fm.findFragmentById(R.id.container_side)?.let { preview ->
+			val card = viewBinding.cardSide
+			if (card != null) card.isVisible = true else fm.commitNow { remove(preview) }
+		}
+		if (existingFragment is RemoteListFragment &&
+			existingFragment.arguments?.getString(RemoteListFragment.ARG_SOURCE) != source.name
+		) {
+			// The language can change while this activity is being recreated in the background.
+			reloadList(source)
+		} else if (existingFragment is FilterCoordinator.Owner) {
 			initFilter(existingFragment)
 		} else {
 			fm.commit {

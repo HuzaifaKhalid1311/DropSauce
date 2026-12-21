@@ -8,7 +8,6 @@ import android.os.Process
 import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup.MarginLayoutParams
-import android.widget.LinearLayout
 import androidx.activity.viewModels
 import androidx.appcompat.view.ActionMode
 import androidx.compose.runtime.collectAsState
@@ -27,6 +26,7 @@ import androidx.core.view.MenuProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.children
+import androidx.core.view.doOnLayout
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
@@ -184,7 +184,13 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		viewBinding.statusBarScrim.background = StatusBarScrim.drawable(this)
 
 		viewBinding.fab?.setOnClickListener(this)
-		viewBinding.navRail?.headerView?.findViewById<View>(R.id.railFab)?.setOnClickListener(this)
+		viewBinding.navRail?.headerView?.findViewById<View>(R.id.railFab)?.apply {
+			setOnClickListener(this@MainActivity)
+			setOnLongClickListener {
+				viewModel.openLastDetails()
+				true
+			}
+		}
 		viewBinding.bottomNav?.setOnContinueClickListener { viewModel.openLastReader() }
 		viewBinding.bottomNav?.setOnContinueLongClickListener { viewModel.openLastDetails() }
 		fadingAppbarMediator = FadingAppbarMediator(viewBinding.appbar, viewBinding.layoutSearch)
@@ -613,7 +619,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 			bottom = barsInsets.bottom,
 		)
 		viewBinding.navRail?.updateLayoutParams<MarginLayoutParams> {
-			marginStart = barsInsets.start(v)
+			marginStart = maxOf(barsInsets.start(v), cutoutInsets.start(v))
 			topMargin = barsInsets.top
 			bottomMargin = barsInsets.bottom
 		}
@@ -944,20 +950,22 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 	}
 
 	private fun observeFoldHinge() {
-		val spacer = viewBinding.foldHingeSpacer ?: return
+		if (viewBinding.navRail == null) return
 		lifecycleScope.launch {
 			WindowInfoTracker.getOrCreate(this@MainActivity)
 				.windowLayoutInfo(this@MainActivity)
 				.collect { layoutInfo ->
-					val hingeWidth = layoutInfo.displayFeatures
-						.filterIsInstance<FoldingFeature>()
+					val hinge = layoutInfo.displayFeatures.filterIsInstance<FoldingFeature>()
 						.firstOrNull { it.isSeparating && it.orientation == FoldingFeature.Orientation.VERTICAL }
-						?.bounds
-						?.width()
-						?: 0
-					spacer.isVisible = hingeWidth > 0
-					spacer.updateLayoutParams<LinearLayout.LayoutParams> {
-						width = hingeWidth
+						?.bounds?.takeIf { it.width() > 0 }
+					// A continuous home list cannot draw through an opaque hinge.
+					val root = viewBinding.root
+					root.doOnLayout {
+						when {
+							hinge == null -> root.updatePadding(left = 0, right = 0)
+							hinge.left < root.width - hinge.right -> root.updatePadding(left = hinge.right, right = 0)
+							else -> root.updatePadding(left = 0, right = root.width - hinge.left)
+						}
 					}
 				}
 		}

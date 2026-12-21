@@ -31,7 +31,7 @@ import org.koitharu.kotatsu.core.ui.dialog.showComposeDialog
 import org.koitharu.kotatsu.core.ui.list.OnListItemClickListener
 import org.koitharu.kotatsu.core.ui.util.RecyclerViewOwner
 import org.koitharu.kotatsu.core.util.ext.consumeAllSystemBarsInsets
-import org.koitharu.kotatsu.core.util.ext.container
+import org.koitharu.kotatsu.settings.SettingsActivity
 import org.koitharu.kotatsu.core.util.ext.end
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.start
@@ -100,12 +100,11 @@ class NavConfigFragment : BaseFragment<FragmentSettingsSourcesBinding>(), Recycl
 
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
 		val barsInsets = insets.systemBarsInsets
-		val isTablet = !resources.getBoolean(R.bool.is_tablet)
-		val isMaster = container?.id == R.id.container_master
+		val isDetail = activity?.findViewById<View>(R.id.container_master) != null
 		v.setPaddingRelative(
-			if (isTablet && !isMaster) 0 else barsInsets.start(v),
+			if (isDetail) 0 else barsInsets.start(v),
 			0,
-			if (isTablet && isMaster) 0 else barsInsets.end(v),
+			barsInsets.end(v),
 			barsInsets.bottom,
 		)
 		return insets.consumeAllSystemBarsInsets()
@@ -113,7 +112,7 @@ class NavConfigFragment : BaseFragment<FragmentSettingsSourcesBinding>(), Recycl
 
 	override fun onResume() {
 		super.onResume()
-		activity?.setTitle(R.string.main_screen_sections)
+		(activity as? SettingsActivity)?.setSectionTitle(getText(R.string.main_screen_sections))
 	}
 
 	override fun onDestroyView() {

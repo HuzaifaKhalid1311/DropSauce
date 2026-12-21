@@ -1,9 +1,17 @@
 package org.koitharu.kotatsu.core.util.ext
 
+import android.content.res.Resources
 import android.view.View
 import androidx.core.graphics.Insets
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsCompat.Type.InsetsType
+
+/** Keep row actions within reach on large windows, centred between the safe edges. */
+fun Insets.listInsets(resources: Resources): Insets {
+	val extra = ((resources.configuration.screenWidthDp - 840) * resources.displayMetrics.density).toInt()
+	val gutter = ((extra - left - right) / 2).coerceAtLeast(0)
+	return Insets.of(left + gutter, top, right + gutter, bottom)
+}
 
 fun Insets.end(view: View): Int {
 	return if (view.isRtl) left else right

@@ -5,6 +5,7 @@ package org.koitharu.kotatsu.details.ui
 import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -102,17 +103,17 @@ fun DetailsExpressiveScreen(
 	val scheme = MaterialTheme.colorScheme
 	val accentColor = scheme.primary
 	val scrollState = rememberScrollState()
-	val centered = style != DetailsUiMode.COMPACT
 
 	LaunchedEffect(scrollState) {
 		snapshotFlow { scrollState.value }.collect(onScroll)
 	}
 
-	Box(
+	BoxWithConstraints(
 		modifier = Modifier
 			.fillMaxSize()
 			.then(if (showBackdrop) Modifier.background(scheme.surface) else Modifier),
 	) {
+		val centered = style != DetailsUiMode.COMPACT || maxWidth < 320.dp
 		if (showBackdrop && isBackdropEnabled && backdropUrl != null) {
 			ExpressiveBackdrop(
 				url = backdropUrl,

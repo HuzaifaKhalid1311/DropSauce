@@ -73,6 +73,47 @@ class ChapterBreakItemsTest {
 	}
 
 	@Test
+	fun `wide images occupy a complete spread in both directions without losing neighbouring pages`() {
+		val wide = page(1, 1)
+		val pages = listOf(page(1, 0), wide, page(1, 2))
+		for (rtl in listOf(false, true)) {
+			val source = if (rtl) pages.reversed() else pages
+			val items = buildReaderItems(source, setOf(wide), isReversed = rtl, isDoublePage = true)
+			assertEquals(6, items.size)
+			assertEquals(ReaderItem.Page(source.first()), items[if (rtl) 1 else 0])
+			assertEquals(ChapterBreakSlot.PADDING, (items[if (rtl) 0 else 1] as ReaderItem.ChapterBreak).slot)
+			assertEquals(ReaderItem.Page(wide.copy(isSecondHalf = rtl)), items[2])
+			assertEquals(ReaderItem.Page(wide.copy(isSecondHalf = !rtl)), items[3])
+			assertEquals(ReaderItem.Page(source.last()), items[if (rtl) 5 else 4])
+			assertEquals(ChapterBreakSlot.PADDING, (items[if (rtl) 4 else 5] as ReaderItem.ChapterBreak).slot)
+		}
+	}
+
+	@Test
+	fun `odd RTL chapter pairs its first two pages and pads the last beside the break`() {
+		val pages = listOf(page(1, 0), page(1, 1), page(1, 2), page(2, 0)).reversed()
+		val items = buildReaderItems(pages, isReversed = true, isDoublePage = true, insertChapterBreaks = true)
+		assertEquals(ReaderItem.Page(page(1, 0)), items[7])
+		assertEquals(ReaderItem.Page(page(1, 1)), items[6])
+		assertEquals(ReaderItem.Page(page(1, 2)), items[5])
+		val pad = items[4] as ReaderItem.ChapterBreak
+		assertEquals(ChapterBreakSlot.PADDING, pad.slot)
+		assertEquals(page(1, 2), pages[pad.anchorSourceIndex])
+		assertEquals(ChapterBreakSlot.FINISHED, (items[3] as ReaderItem.ChapterBreak).slot)
+		assertEquals(ChapterBreakSlot.NEXT, (items[2] as ReaderItem.ChapterBreak).slot)
+	}
+
+	@Test
+	fun `consecutive spreads and chapter breaks each take one turn`() {
+		val pages = listOf(page(1, 0), page(1, 1), page(2, 0))
+		val items = buildReaderItems(pages, pages.toSet(), isDoublePage = true, insertChapterBreaks = true)
+		assertEquals(8, items.size)
+		assertEquals(ChapterBreakSlot.FINISHED, (items[4] as ReaderItem.ChapterBreak).slot)
+		assertEquals(ChapterBreakSlot.NEXT, (items[5] as ReaderItem.ChapterBreak).slot)
+		assertEquals(pages, items.filterIsInstance<ReaderItem.Page>().map { it.page }.filterNot { it.isSecondHalf })
+	}
+
+	@Test
 	fun `missing chapter count ignores consecutive, decimal, and unnumbered chapters`() {
 		assertEquals(0, computeMissingChapterCount(12f, 13f))
 		assertEquals(0, computeMissingChapterCount(12f, 12.5f))

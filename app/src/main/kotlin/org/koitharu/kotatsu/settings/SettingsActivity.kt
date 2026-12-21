@@ -5,12 +5,17 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
+import androidx.activity.addCallback
 import androidx.activity.viewModels
+import androidx.compose.runtime.mutableStateOf
+import androidx.constraintlayout.widget.ConstraintLayout
+import androidx.core.view.doOnLayout
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePaddingRelative
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.FragmentFactory
 import androidx.fragment.app.commit
 import androidx.fragment.app.commitNow
@@ -61,6 +66,15 @@ class SettingsActivity :
 		get() = viewBinding.containerMaster != null
 
 	private val viewModel: SettingsSearchViewModel by viewModels()
+	internal val selectedSection = mutableStateOf<Class<out Fragment>?>(null)
+
+	// A section picked on the rail has no phone back-stack entry after rotation.
+	private val backToSections by lazy {
+		onBackPressedDispatcher.addCallback(this, enabled = false) {
+			isEnabled = false
+			openDefaultFragment()
+		}
+	}
 
 	override fun setTitle(title: CharSequence?) {
 		super.setTitle(title)
@@ -80,19 +94,42 @@ class SettingsActivity :
 		if (currentFragment == null || (isMasterDetails && currentFragment is RootSettingsFragment)) {
 			openDefaultFragment()
 		}
-		if (isMasterDetails && fm.findFragmentById(R.id.container_master) == null) {
+		val master = fm.findFragmentById(R.id.container_master)
+		if (!isMasterDetails && master != null) fm.commitNow { remove(master) }
+		if (isMasterDetails && master == null) {
 			supportFragmentManager.commit {
 				setReorderingAllowed(true)
 				replace(R.id.container_master, RootSettingsFragment())
 			}
+		}
+		if (isMasterDetails) {
+			// Back can restore the portrait section list, which is already on the left.
+			fm.addOnBackStackChangedListener {
+				if (fm.findFragmentById(R.id.container) is RootSettingsFragment) openDefaultFragment()
+			}
+		} else if (intent.action == null) {
+			fun updateBack() {
+				backToSections.isEnabled = fm.backStackEntryCount == 0 &&
+					fm.findFragmentById(R.id.container)?.let { it !is RootSettingsFragment } == true
+			}
+			updateBack()
+			fm.addOnBackStackChangedListener { updateBack() }
 		}
 		viewModel.isSearchActive.observe(this, ::toggleSearchMode)
 		viewModel.onNavigateToPreference.observeEvent(this, ::navigateToPreference)
 		observeFoldHinge()
 	}
 
+	override fun dispatchNavigateUp() {
+		if (!isMasterDetails && intent.action == null && backToSections.isEnabled) {
+			backToSections.handleOnBackPressed()
+		} else {
+			super.dispatchNavigateUp()
+		}
+	}
+
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
-		val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+		val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
 		val isTablet = viewBinding.containerMaster != null
 		viewBinding.appbar.updatePaddingRelative(
 			start = bars.start(v),
@@ -130,14 +167,19 @@ class SettingsActivity :
 	}
 
 	fun setSectionTitle(title: CharSequence?) {
+		if (!hasViewBinding()) return
 		viewBinding.textViewHeader?.apply {
 			textAndVisible = title
+			selectedSection.value = supportFragmentManager.findFragmentById(R.id.container)?.javaClass
 		} ?: setTitle(title ?: getString(R.string.settings))
 	}
 
 	fun openFragment(fragmentClass: Class<out Fragment>, args: Bundle?, isFromRoot: Boolean) {
 		viewModel.discardSearch()
 		val fm = supportFragmentManager
+		if (isMasterDetails && isFromRoot && fm.backStackEntryCount > 0) {
+			fm.popBackStack(null as String?, FragmentManager.POP_BACK_STACK_INCLUSIVE)
+		}
 		val current = fm.findFragmentById(R.id.container)
 		val hasFragment = current != null
 		// M3 Expressive shared-axis (X) transitions. They are seekable androidx Transitions,
@@ -238,19 +280,25 @@ class SettingsActivity :
 
 	private fun observeFoldHinge() {
 		val spacer = viewBinding.foldHingeSpacer ?: return
+		val master = viewBinding.containerMaster ?: return
+		val original = ConstraintLayout.LayoutParams(master.layoutParams as ConstraintLayout.LayoutParams)
 		lifecycleScope.launch {
 			WindowInfoTracker.getOrCreate(this@SettingsActivity)
 				.windowLayoutInfo(this@SettingsActivity)
 				.collect { layoutInfo ->
-					val hingeWidth = layoutInfo.displayFeatures
-						.filterIsInstance<FoldingFeature>()
+					val hinge = layoutInfo.displayFeatures.filterIsInstance<FoldingFeature>()
 						.firstOrNull { it.isSeparating && it.orientation == FoldingFeature.Orientation.VERTICAL }
 						?.bounds
-						?.width()
-						?: 0
-					spacer.isVisible = hingeWidth > 0
-					spacer.updateLayoutParams {
-						width = hingeWidth
+					viewBinding.root.doOnLayout { root ->
+						spacer.isVisible = hinge != null && hinge.width() > 0
+						spacer.updateLayoutParams { width = hinge?.width() ?: 0 }
+						master.layoutParams = ConstraintLayout.LayoutParams(original).apply {
+							if (hinge != null) {
+								width = if (root.layoutDirection == View.LAYOUT_DIRECTION_RTL) {
+									root.width - hinge.right
+								} else hinge.left
+							}
+						}
 					}
 				}
 		}

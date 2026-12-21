@@ -11,6 +11,8 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
+import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.settings.SettingsActivity
 
 /**
  * Common base for any Compose-hosted settings screen.
@@ -91,7 +93,12 @@ abstract class BaseComposeSettingsFragment(
 
 	private fun updateTitle() {
 		if (titleId != 0) {
-			activity?.setTitle(titleId)
+			val host = activity
+			if (host is SettingsActivity && id == R.id.container) {
+				host.setSectionTitle(getText(titleId))
+			} else {
+				host?.setTitle(titleId)
+			}
 		}
 	}
 }

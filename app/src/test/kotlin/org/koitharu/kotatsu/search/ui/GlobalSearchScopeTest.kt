@@ -10,7 +10,7 @@ class GlobalSearchScopeTest {
 	fun `all main layouts host the compose top bar and search overlay`() {
 		val layouts = listOf(
 			"layout/activity_main.xml",
-			"layout-w600dp-land/activity_main.xml",
+			"layout-w600dp/activity_main.xml",
 			"layout-w840dp/activity_main.xml",
 		)
 

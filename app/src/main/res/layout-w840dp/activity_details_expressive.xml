@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Landscape and wide screens (same rule as settings' two panes): details on the left, the chapters
-     list always open on the right. Keep in sync with layout-w600dp-land/activity_details_expressive.xml.
+     list always open on the right. Keep in sync with layout-w600dp/activity_details_expressive.xml.
      No id on the root in any version: a LinearLayout and the single-column CoordinatorLayout sharing
      one id crashes the state restore on rotation. -->
 
