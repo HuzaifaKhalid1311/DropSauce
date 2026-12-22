@@ -5,7 +5,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.list.ui.model.ButtonFooter
 import org.koitharu.kotatsu.list.ui.model.ListHeader
 
 class ExtensionCatalogPagesTest {
@@ -62,9 +61,8 @@ class ExtensionCatalogPagesTest {
 
 		assertEquals(
 			listOf(
-				ListHeader(R.string.updates_available),
+				ListHeader(R.string.updates_available, buttonTextRes = R.string.update_all),
 				update,
-				ButtonFooter(R.string.update_all),
 				ListHeader(R.string.installed),
 				installed,
 			),
@@ -85,7 +83,7 @@ class ExtensionCatalogPagesTest {
 		val after = catalogRowKeys(buildAvailablePageItems(listOf(update), listOf(installed, installed), false))
 
 		assertEquals(before.first(), after.first())
-		assertEquals(before.last(), after[4])
+		assertEquals(before.last(), after[3])
 		assertEquals(after.size, after.toSet().size)
 	}
 

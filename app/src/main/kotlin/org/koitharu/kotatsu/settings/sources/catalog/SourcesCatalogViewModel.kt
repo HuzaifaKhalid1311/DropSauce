@@ -33,7 +33,6 @@ import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.list.ui.model.ListModel
 import org.koitharu.kotatsu.list.ui.model.ListHeader
 import org.koitharu.kotatsu.list.ui.model.LoadingState
-import org.koitharu.kotatsu.list.ui.model.ButtonFooter
 import org.koitharu.kotatsu.lnreader.LnPluginManager
 import org.koitharu.kotatsu.extensions.runtime.getExternalExtensionLanguageLabel
 import org.koitharu.kotatsu.lnreader.model.langCode
@@ -1058,9 +1057,8 @@ internal fun buildAvailablePageItems(
 		)
 	}
 	if (updates.isNotEmpty()) {
-		add(ListHeader(R.string.updates_available))
+		add(ListHeader(R.string.updates_available, buttonTextRes = R.string.update_all))
 		addAll(updates)
-		add(ButtonFooter(R.string.update_all))
 	}
 	if (installed.isNotEmpty()) {
 		add(ListHeader(if (isPrivateMode) R.string.enabled else R.string.installed))

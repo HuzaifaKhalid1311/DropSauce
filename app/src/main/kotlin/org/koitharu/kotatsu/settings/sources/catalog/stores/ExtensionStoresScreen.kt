@@ -64,6 +64,7 @@ import coil3.request.ImageRequest
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.exceptions.resolve.CaptchaHandler.Companion.suppressCaptchaErrors
+import org.koitharu.kotatsu.core.ui.util.RoundedTopShape
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.copyToClipboard
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
@@ -94,7 +95,8 @@ internal fun ExtensionStoresScreen(
 	val scroll = rememberScrollState()
 	val context = LocalContext.current
 	val wide = LocalConfiguration.current.screenWidthDp >= 600
-	val tileShape = RoundedCornerShape(dimensionResource(R.dimen.tile_corner))
+	val tileCorner = dimensionResource(R.dimen.tile_corner)
+	val tileShape = RoundedCornerShape(tileCorner)
 	val margin = dimensionResource(R.dimen.tile_margin_horizontal)
 	val bottomClearance = with(LocalDensity.current) { bottomInset.toPx() }
 	val haptic = rememberHapticEffect()
@@ -133,7 +135,9 @@ internal fun ExtensionStoresScreen(
 	}
 	Box(Modifier.fillMaxSize()) {
 		Column(
-			Modifier.fillMaxSize().nestedScroll(rememberNestedScrollInteropConnection())
+			Modifier.fillMaxSize()
+				.clip(RoundedTopShape(radius = tileCorner, inset = margin))
+				.nestedScroll(rememberNestedScrollInteropConnection())
 				.verticalScroll(scroll).padding(bottom = bottomInset + 88.dp),
 		) {
 			order.forEachIndexed { index, original ->

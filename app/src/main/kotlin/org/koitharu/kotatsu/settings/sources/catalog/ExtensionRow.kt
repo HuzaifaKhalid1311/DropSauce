@@ -1,26 +1,38 @@
 package org.koitharu.kotatsu.settings.sources.catalog
 
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,9 +42,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
@@ -51,9 +68,18 @@ import org.koitharu.kotatsu.search.ui.TonalActionItem
 import org.koitharu.kotatsu.settings.sources.catalog.SourceCatalogItem.Extension
 import org.koitharu.kotatsu.settings.sources.catalog.SourceCatalogItem.Extension.Action
 
+private val CardOuterCorner = 24.dp
+private val CardInnerCorner = 4.dp
+private val CardPressedSeamCorner = 14.dp
+private val ActionButtonSize = 40.dp
+private val ActionButtonGap = 2.dp
+private val ThreeActionsWidth = ActionButtonSize * 3 + ActionButtonGap * 2
+
 @Composable
 internal fun ExtensionRow(
 	item: Extension,
+	hasAbove: Boolean,
+	hasBelow: Boolean,
 	imageLoader: ImageLoader,
 	viewModel: SourcesCatalogViewModel,
 	router: AppRouter,
@@ -77,21 +103,46 @@ internal fun ExtensionRow(
 			add(TonalActionItem(item.action.iconRes, label) { viewModel.onInstallEntryClick(item) })
 		}
 	}
+	val interactionSource = remember { MutableInteractionSource() }
+	val isPressed by interactionSource.collectIsPressedAsState()
+	val seamCorner by animateDpAsState(
+		targetValue = if (isPressed && source != null) CardPressedSeamCorner else CardInnerCorner,
+		animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+		label = "extensionRowCorner",
+	)
+	val topCorner = if (hasAbove) seamCorner else CardOuterCorner
+	val bottomCorner = if (hasBelow) seamCorner else CardOuterCorner
+	val shape = RoundedCornerShape(
+		topStart = topCorner,
+		topEnd = topCorner,
+		bottomEnd = bottomCorner,
+		bottomStart = bottomCorner,
+	)
 	Row(
-		modifier = Modifier.fillMaxWidth()
-			.then(if (source == null) Modifier else Modifier.clickable { router.openList(MangaSource(source), null, null) })
-			.padding(start = 16.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+		modifier = Modifier
+			.fillMaxWidth()
+			.padding(start = 12.dp, end = 12.dp, bottom = if (hasBelow) 2.dp else 0.dp)
+			.clip(shape)
+			.background(MaterialTheme.colorScheme.surfaceContainer)
+			.then(
+				if (source == null) Modifier
+				else Modifier.clickable(interactionSource = interactionSource, indication = LocalIndication.current) {
+					router.openList(MangaSource(source), null, null)
+				},
+			)
+			.padding(start = 12.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
 		verticalAlignment = Alignment.CenterVertically,
 	) {
 		ExtensionIcon(item, installed, imageLoader)
-		Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+		Column(Modifier.weight(1f).padding(start = 12.dp, end = 10.dp)) {
 			Text(
 				text = item.title,
-				style = MaterialTheme.typography.titleSmall,
+				style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 20.sp),
 				color = MaterialTheme.colorScheme.onSurface,
 				maxLines = 1,
 				overflow = TextOverflow.Ellipsis,
 			)
+			Spacer(Modifier.height(2.dp))
 			Row(verticalAlignment = Alignment.CenterVertically) {
 				Text(
 					text = item.subtitle,
@@ -114,20 +165,74 @@ internal fun ExtensionRow(
 				}
 			}
 		}
-		CatalogActions(
-			actions = actions,
-			enabled = !item.isInProgress,
-			containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.85f),
-		)
+		if (actions.size == 1) {
+			SingleCatalogActionPill(
+				action = actions[0],
+				textRes = item.action.titleRes,
+				enabled = !item.isInProgress,
+			)
+		} else {
+			CatalogActions(
+				actions = actions,
+				enabled = !item.isInProgress,
+			)
+		}
+	}
+}
+
+@Composable
+private fun SingleCatalogActionPill(
+	action: TonalActionItem,
+	@StringRes textRes: Int,
+	enabled: Boolean,
+	containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+) {
+	val contentColor = topBarIconColor()
+	val description = stringResource(action.contentDescription)
+	Surface(
+		onClick = action.onClick,
+		enabled = enabled,
+		shape = CircleShape,
+		color = containerColor,
+		contentColor = contentColor,
+		modifier = Modifier
+			.height(ActionButtonSize)
+			.widthIn(min = ThreeActionsWidth, max = 148.dp)
+			.alpha(if (enabled) 1f else 0.45f)
+			.semantics { contentDescription = description },
+	) {
+		Row(
+			modifier = Modifier.padding(horizontal = 12.dp),
+			horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+			verticalAlignment = Alignment.CenterVertically,
+		) {
+			Icon(
+				painter = painterResource(action.icon),
+				contentDescription = null,
+				tint = contentColor,
+				modifier = Modifier.size(18.dp),
+			)
+			Text(
+				text = stringResource(textRes),
+				style = MaterialTheme.typography.labelMedium,
+				fontWeight = FontWeight.SemiBold,
+				color = contentColor,
+				maxLines = 1,
+				softWrap = false,
+				overflow = TextOverflow.Ellipsis,
+			)
+		}
 	}
 }
 
 @Composable
 private fun ExtensionIcon(item: Extension, installed: Boolean, imageLoader: ImageLoader) {
 	val context = LocalContext.current
-	val size = Modifier.size(32.dp)
+	val size = Modifier.size(42.dp)
 	if (item.isInProgress) {
-		LoadingIndicator(size)
+		Box(size, contentAlignment = Alignment.Center) {
+			LoadingIndicator(Modifier.size(36.dp))
+		}
 		return
 	}
 	val fallback = remember(context, item.title) {
@@ -150,7 +255,7 @@ private fun ExtensionIcon(item: Extension, installed: Boolean, imageLoader: Imag
 		error = fallback,
 		fallback = fallback,
 		contentScale = ContentScale.Crop,
-		modifier = size.clip(MaterialTheme.shapes.small),
+		modifier = size.clip(RoundedCornerShape(12.dp)),
 	)
 }
 

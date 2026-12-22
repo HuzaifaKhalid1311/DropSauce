@@ -11,15 +11,23 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.gestures.stopScroll
 import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -28,9 +36,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -61,8 +67,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
@@ -79,9 +88,9 @@ import org.koitharu.kotatsu.core.exceptions.resolve.CaptchaHandler.Companion.sup
 import org.koitharu.kotatsu.core.model.ContentWarning
 import org.koitharu.kotatsu.core.model.toChipModel
 import org.koitharu.kotatsu.core.nav.AppRouter
-import org.koitharu.kotatsu.core.ui.compose.topBarIconColor
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ComposeFastScroller
 import org.koitharu.kotatsu.core.ui.menu.MenuPopup
+import org.koitharu.kotatsu.core.ui.util.RoundedTopShape
 import org.koitharu.kotatsu.core.ui.widgets.ChipsView.ChipModel
 import org.koitharu.kotatsu.core.util.LocaleComparator
 import org.koitharu.kotatsu.core.util.ext.isAnimationsEnabled
@@ -91,7 +100,6 @@ import org.koitharu.kotatsu.favourites.ui.container.FavouriteTabModel
 import org.koitharu.kotatsu.favourites.ui.container.FavouritesCategoryTabStrip
 import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.list.ui.compose.ExpressiveQuickFilterRow
-import org.koitharu.kotatsu.list.ui.model.ButtonFooter
 import org.koitharu.kotatsu.list.ui.model.ListHeader
 import org.koitharu.kotatsu.list.ui.model.LoadingState
 
@@ -258,8 +266,10 @@ private fun CatalogPage(
 			var scrollJob: Job? = null
 			scrollToTop.filter { it == pageId }.collect {
 				scrollJob?.cancel()
-				onScrollToTop()
 				scrollJob = launch {
+					// Cancel any active fling first so it neither aborts smoothScrollToTop nor fights appBar expansion.
+					state.stopScroll()
+					onScrollToTop()
 					state.smoothScrollToTop(animated = context.isAnimationsEnabled)
 				}
 			}
@@ -268,25 +278,27 @@ private fun CatalogPage(
 		LazyColumn(
 			state = state,
 			contentPadding = PaddingValues(bottom = bottomInset + 64.dp),
-			modifier = Modifier.fillMaxSize().nestedScroll(rememberNestedScrollInteropConnection()),
+			modifier = Modifier
+				.fillMaxSize()
+				.clip(RoundedTopShape(radius = 24.dp, inset = 12.dp))
+				.nestedScroll(rememberNestedScrollInteropConnection()),
 		) {
-			itemsIndexed(rows, key = { index, _ -> content.keys[index] }, contentType = { _, row -> row::class }) { _, row ->
+			itemsIndexed(rows, key = { index, _ -> content.keys[index] }, contentType = { _, row -> row::class }) { index, row ->
 				when (row) {
-					is SourceCatalogItem.Extension -> ExtensionRow(row, imageLoader, viewModel, router)
-					is ListHeader -> Text(
-						text = row.getText(context).toString(),
-						style = MaterialTheme.typography.titleSmall,
-						color = MaterialTheme.colorScheme.onSurfaceVariant,
-						modifier = Modifier.semantics { heading() }.padding(start = 20.dp, top = 10.dp, bottom = 2.dp),
+					is SourceCatalogItem.Extension -> ExtensionRow(
+						item = row,
+						hasAbove = rows.getOrNull(index - 1) is SourceCatalogItem.Extension,
+						hasBelow = rows.getOrNull(index + 1) is SourceCatalogItem.Extension,
+						imageLoader = imageLoader,
+						viewModel = viewModel,
+						router = router,
 					)
-					is ButtonFooter -> FilledTonalButton(
-						onClick = viewModel::updateAllExtensions,
-						colors = ButtonDefaults.filledTonalButtonColors(
-							containerColor = MaterialTheme.colorScheme.surfaceContainer,
-							contentColor = topBarIconColor(),
-						),
-						modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-					) { Text(stringResource(row.textResId), style = MaterialTheme.typography.titleSmall) }
+					is ListHeader -> CatalogSectionHeader(
+						title = row.getText(context).toString(),
+						isFirst = index == 0,
+						actionTextRes = row.buttonTextRes,
+						onAction = viewModel::updateAllExtensions,
+					)
 					is SourceCatalogItem.Hint -> CatalogHint(row)
 				}
 			}
@@ -317,14 +329,66 @@ private fun CatalogPage(
 }
 
 @Composable
-private fun CatalogHint(hint: SourceCatalogItem.Hint) {
+private fun CatalogSectionHeader(
+	title: String,
+	isFirst: Boolean,
+	actionTextRes: Int,
+	onAction: () -> Unit,
+) {
 	Row(
-		modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+		modifier = Modifier
+			.fillMaxWidth()
+			.padding(start = 20.dp, end = 12.dp, top = if (isFirst) 8.dp else 16.dp, bottom = 4.dp)
+			.heightIn(min = 32.dp),
 		verticalAlignment = Alignment.CenterVertically,
 	) {
-		Image(painterResource(hint.icon), null, Modifier.size(64.dp))
-		Column(Modifier.padding(start = 16.dp)) {
+		Text(
+			text = title,
+			style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 20.sp),
+			fontWeight = FontWeight.SemiBold,
+			color = MaterialTheme.colorScheme.onSurface,
+			maxLines = 1,
+			overflow = TextOverflow.Ellipsis,
+			modifier = Modifier.weight(1f).semantics { heading() },
+		)
+		if (actionTextRes != 0) {
+			Spacer(Modifier.width(8.dp))
+			Box(
+				modifier = Modifier
+					.height(32.dp)
+					.clip(CircleShape)
+					.clickable(onClick = onAction)
+					.padding(horizontal = 8.dp),
+				contentAlignment = Alignment.Center,
+			) {
+				Text(
+					text = stringResource(actionTextRes),
+					style = MaterialTheme.typography.labelMedium,
+					fontWeight = FontWeight.SemiBold,
+					color = MaterialTheme.colorScheme.primary,
+					maxLines = 1,
+					softWrap = false,
+				)
+			}
+		}
+	}
+}
+
+@Composable
+private fun CatalogHint(hint: SourceCatalogItem.Hint) {
+	Row(
+		modifier = Modifier
+			.fillMaxWidth()
+			.padding(start = 12.dp, end = 12.dp, top = 12.dp)
+			.clip(RoundedCornerShape(24.dp))
+			.background(MaterialTheme.colorScheme.surfaceContainer)
+			.padding(horizontal = 16.dp, vertical = 14.dp),
+		verticalAlignment = Alignment.CenterVertically,
+	) {
+		Image(painterResource(hint.icon), null, Modifier.size(56.dp))
+		Column(Modifier.padding(start = 14.dp)) {
 			Text(stringResource(hint.title), style = MaterialTheme.typography.titleSmall)
+			Spacer(Modifier.height(2.dp))
 			Text(
 				text = stringResource(hint.text),
 				style = MaterialTheme.typography.bodySmall,
