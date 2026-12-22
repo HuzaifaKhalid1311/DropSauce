@@ -41,9 +41,9 @@ import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
-/** A temporary close-up. The pager, scroll position and the user's own zoom never move. */
 private val LTR_TAGS = setOf("manhwa", "manhua", "webtoon", "webtoons", "comic", "comics", "western", "манхва", "маньхуа", "комикс", "комиксы")
 
+/** A temporary close-up. The pager, scroll position and the user's own zoom never move. */
 internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader: ViewGroup) : OnBackPressedCallback(false) {
 	private var animation: ValueAnimator? = null
 	private val net by lazy { root.resources.openRawResource(R.raw.bubble_net).use(::BubbleNet) }
@@ -254,7 +254,8 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 					if (colourful) colourPages++ else greyPages++
 					val order = if (tagRtl ?: (reversed || greyPages > colourPages)) BubbleOrder.RTL else BubbleOrder.LTR
 					val hits = withContext(worker) {
-						GuidedPage(pixels, w, h, page.width * scale, page.isSpread).scan(net, order) { ensureActive() }
+						GuidedPage(pixels, w, h, page.width * scale, page.isSpread)
+							.scan(net, order, { Target(patch, it, scale).fit(space) >= 1.1f }) { ensureActive() }
 					}
 					for (hit in hits) {
 						val target = Target(patch, hit.bubble, scale)

@@ -25,6 +25,16 @@ internal class GuidedBubble(val bubble: DetectedBubble) {
 		}
 		return inside
 	}
+
+	/** Whether most of [other] lies inside this outline. */
+	fun holds(other: GuidedBubble): Boolean {
+		var own = 0; var shared = 0
+		for (i in 1..9) for (j in 1..9) {
+			val x = other.bounds.left + other.bounds.width * j / 10; val y = other.bounds.top + other.bounds.height * i / 10
+			if (other.includes(x, y)) { own++; if (includes(x, y)) shared++ }
+		}
+		return shared * 2 > own
+	}
 }
 
 /**
@@ -50,7 +60,62 @@ internal class GuidedPage(
 		abs((a shr 16 and 255) - (b shr 16 and 255)), abs((a shr 8 and 255) - (b shr 8 and 255)), abs((a and 255) - (b and 255)),
 	)
 
-	fun scan(net: BubbleNet, order: BubbleOrder, checkActive: () -> Unit = {}) = frames(confirm(net, suggest(net, checkActive)), order)
+	/** [fits] tells whether joined balloons are still worth enlarging together. */
+	fun scan(net: BubbleNet, order: BubbleOrder, fits: (DetectedBubble) -> Boolean = { true }, checkActive: () -> Unit = {}): List<GuidedBubble> {
+		val spots = suggest(net, checkActive)
+		val single = frames(confirm(net, spots), order)
+		val groups = ArrayList<Pair<GuidedBubble, List<GuidedBubble>>>()
+		for (stop in single) {
+			val near = cluster(stop, single)
+			if (near.size == 1 || groups.any { it.second.containsAll(near) }) continue
+			checkActive()
+			val group = GuidedBubble(held(stop, near)?.takeIf(fits) ?: continue)
+			val members = near.filter { group.holds(it) }
+			if (members.size > 1 && agrees(net, spots, group.bounds) { x, y -> group.includes(x.toInt(), y.toInt()) }) groups += group to members
+		}
+		// The place of the first balloon is the place of the group. Every balloon stays, in one group at most.
+		val stops = single.toMutableList()
+		for ((group, members) in groups.sortedByDescending { it.second.size }) if (stops.containsAll(members)) {
+			stops[stops.indexOf(members[0])] = group
+			stops.removeAll(members)
+		}
+		return stops
+	}
+
+	/** [stop] and every balloon close enough to be joined to it, directly or through others. */
+	private fun cluster(stop: GuidedBubble, all: List<GuidedBubble>): List<GuidedBubble> {
+		var near = listOf(stop)
+		while (true) {
+			val more = all.filter { b ->
+				near.any {
+					b.bounds.left <= it.bounds.right + REACH && b.bounds.right >= it.bounds.left - REACH &&
+						b.bounds.top <= it.bounds.bottom + REACH && b.bounds.bottom >= it.bounds.top - REACH
+				}
+			}
+			if (more.size == near.size) return near
+			near = more
+		}
+	}
+
+	/** What holding [stop] would pop out: the same detector, on the area its neighbours take up. */
+	private fun held(stop: GuidedBubble, near: List<GuidedBubble>): DetectedBubble? {
+		val area = near.map { it.bounds }.reduce { a, b -> a.union(b) }
+		// One transparent pixel beyond the page: a balloon ending there is complete.
+		val left = max(-1, area.left - MARGIN); val top = max(-1, area.top - MARGIN)
+		val w = min(width + 1, area.right + MARGIN) - left; val h = min(height + 1, area.bottom + MARGIN) - top
+		val part = IntArray(w * h) {
+			val x = left + it % w; val y = top + it / w
+			if (x in 0 until width && y in 0 until height) original[y * width + x] else 0
+		}
+		val detector = SpeechBubbleDetector(part, w, h)
+		detector.pageBounds = BubbleBounds(-left, -top, width - left, height - top)
+		return detector.find(stop.cx - left, stop.cy - top, tapRadius = TAP)?.moved(left, top)
+	}
+
+	private fun DetectedBubble.moved(x: Int, y: Int): DetectedBubble = DetectedBubble(
+		BubbleBounds(bounds.left + x, bounds.top + y, bounds.right + x, bounds.bottom + y),
+		IntArray(points.size) { points[it] + if (it % 2 == 0) x else y }, paperColor, single?.moved(x, y), bodies,
+	)
 
 	internal fun frames(hits: List<BubbleHit>, order: BubbleOrder) = ordered(hits.indices.map { outline(hits[it], hits, it + 1) }, order)
 
@@ -423,7 +488,6 @@ internal class GuidedPage(
 					val over = items.indices.filter { abs(middles[it] - i) * 3 < if (across) items[it].bounds.height else items[it].bounds.width }
 					if (over.any { middles[it] < i } && over.any { middles[it] > i }) continue
 					val reach = minOf(28, i - start - abs(shift), end - 1 - i - abs(shift))
-					if (reach < 3) continue
 					// A panel border runs parallel to the gutter: most samples meet ink at the same distance.
 					fun edge(d: Int): Int {
 						val hits = IntArray(reach + 2)
@@ -687,6 +751,9 @@ internal class GuidedPage(
 		const val WHOLE = .85f
 		const val STRAY = .15f
 		const val RIM = 3
+		const val REACH = 20
+		const val MARGIN = 120
+		const val TAP = 46
 		const val FULL_GUTTER = 80
 	}
 }

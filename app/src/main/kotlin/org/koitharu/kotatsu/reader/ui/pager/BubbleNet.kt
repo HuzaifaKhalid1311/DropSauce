@@ -110,17 +110,13 @@ internal class BubbleNet(input: InputStream) {
 				}
 				i += 8
 			}
-			while (i + 4 <= inC) {
+			// Every layer here has a multiple of four inputs.
+			while (i < inC) {
 				val k = o * inC + i
 				val k0 = weights[k]; val k1 = weights[k + 1]; val k2 = weights[k + 2]; val k3 = weights[k + 3]
 				val p0 = x.at(i, y); val p1 = p0 + s; val p2 = p1 + s; val p3 = p2 + s
 				for (j in 0 until w) b[to + j] += k0 * a[p0 + j] + k1 * a[p1 + j] + k2 * a[p2 + j] + k3 * a[p3 + j]
 				i += 4
-			}
-			while (i < inC) {
-				val k = weights[o * inC + i]; val p = x.at(i, y)
-				for (j in 0 until w) b[to + j] += k * a[p + j]
-				i++
 			}
 			if (relu) for (j in to until to + w) b[j] = max(0f, b[j])
 		}

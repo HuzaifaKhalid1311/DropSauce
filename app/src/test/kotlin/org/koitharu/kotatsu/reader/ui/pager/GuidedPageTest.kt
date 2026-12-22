@@ -100,6 +100,16 @@ class GuidedPageTest {
 		assertTrue(!page.agrees(net, spots, BubbleBounds(38, 38, 298, 442)) { x, y -> first(x, y) || second(x, y) || y > 222 })
 	}
 
+	@Test
+	fun `joined balloons are one stop unless they are too big together`() {
+		val net = File("src/main/res/raw/bubble_net.bin").inputStream().use(::BubbleNet)
+		fun page() = page { panels(); balloon(40, 40); balloon(90, 126); balloon(420, 60) }
+		val stops = page().scan(net, BubbleOrder.LTR)
+		assertEquals(2, stops.size)
+		assertTrue(stops[0].includes(110, 90) && stops[0].includes(180, 180) && stops[1].includes(500, 110))
+		assertEquals(3, page().scan(net, BubbleOrder.LTR, { !it.joined }).size)
+	}
+
 	private fun hit(x: Int, y: Int) = BubbleHit(
 		floatArrayOf(x.toFloat(), y.toFloat(), x + 160f, y + 100f), floatArrayOf(x + 40f, y + 28f, x + 120f, y + 74f), 1f,
 	)
