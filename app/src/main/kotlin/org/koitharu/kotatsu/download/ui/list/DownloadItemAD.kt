@@ -88,6 +88,9 @@ fun downloadItemAD(
 
 	onViewRecycled {
 		lastExpanded = null
+		binding.progressBar.isIndeterminate = false
+		binding.progressBar.max = 100
+		binding.progressBar.setProgressCompat(0, false)
 	}
 
 	bind { payloads ->
@@ -126,7 +129,7 @@ fun downloadItemAD(
 		when (item.workState) {
 			WorkInfo.State.ENQUEUED,
 			WorkInfo.State.BLOCKED -> {
-				binding.textViewStatus.setText(R.string.queued)
+				binding.textViewStatus.setText(if (item.isPaused) R.string.paused else R.string.queued)
 				binding.progressBar.isIndeterminate = false
 				binding.progressBar.isVisible = false
 				binding.progressBar.isEnabled = true
@@ -134,7 +137,8 @@ fun downloadItemAD(
 				binding.textViewDetails.isVisible = false
 				binding.buttonCancel.isVisible = true
 				binding.buttonSolve.isVisible = false
-				binding.buttonResume.isVisible = false
+				binding.buttonResume.isVisible = item.canResume
+				binding.buttonResume.setText(R.string.resume)
 				binding.buttonSkip.isVisible = false
 				binding.buttonSkipAll.isVisible = false
 				binding.buttonPause.isVisible = false
@@ -144,13 +148,32 @@ fun downloadItemAD(
 				binding.textViewStatus.setText(
 					if (item.isPaused) R.string.paused else R.string.manga_downloading_,
 				)
-				binding.progressBar.isIndeterminate = item.isIndeterminate
+				val showIndeterminate = !item.isPaused && (item.isIndeterminate || item.max <= 0)
 				binding.progressBar.isVisible = true
-				binding.progressBar.max = item.max
 				binding.progressBar.isEnabled = !item.isPaused
-				binding.progressBar.setProgressCompat(item.progress, payloads.isNotEmpty())
-				binding.textViewPercent.text = percentPattern.format((item.percent * 100f).format(1))
-				binding.textViewPercent.isVisible = true
+				if (showIndeterminate) {
+					if (payloads.isEmpty()) {
+						// Clear any recycled determinate fill before switching to indeterminate, so
+						// transitioning back to determinate on the first page starts cleanly from 0.
+						binding.progressBar.isIndeterminate = false
+						binding.progressBar.max = 100
+						binding.progressBar.setProgressCompat(0, false)
+					}
+					binding.progressBar.isIndeterminate = true
+					binding.textViewPercent.isVisible = false
+				} else {
+					binding.progressBar.isIndeterminate = false
+					if (item.max > 0) {
+						binding.progressBar.max = item.max
+						binding.progressBar.setProgressCompat(item.progress, payloads.isNotEmpty())
+						binding.textViewPercent.text = percentPattern.format((item.percent * 100f).format(1))
+						binding.textViewPercent.isVisible = true
+					} else {
+						binding.progressBar.max = 100
+						binding.progressBar.setProgressCompat(0, false)
+						binding.textViewPercent.isVisible = false
+					}
+				}
 				binding.textViewDetails.textAndVisible = when {
 					item.isPaused -> item.getErrorMessage(context)
 					item.isStuck -> context.getString(R.string.stuck)

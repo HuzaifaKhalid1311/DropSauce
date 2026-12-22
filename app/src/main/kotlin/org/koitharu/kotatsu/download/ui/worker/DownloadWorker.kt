@@ -8,18 +8,12 @@ import android.os.Build
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.hilt.work.HiltWorker
-import androidx.work.BackoffPolicy
-import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.Data
 import androidx.work.ForegroundInfo
-import androidx.work.NetworkType
-import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import androidx.work.await
 import dagger.Reusable
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -27,6 +21,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -59,10 +54,7 @@ import org.koitharu.kotatsu.core.util.MimeTypes
 import org.koitharu.kotatsu.core.util.Throttler
 import org.koitharu.kotatsu.core.util.ext.MimeType
 import org.koitharu.kotatsu.core.util.ext.awaitFinishedWorkInfosByTag
-import org.koitharu.kotatsu.core.util.ext.awaitUpdateWork
-import org.koitharu.kotatsu.core.util.ext.awaitWorkInfosByTag
 import org.koitharu.kotatsu.core.util.ext.deleteAwait
-import org.koitharu.kotatsu.core.util.ext.deleteWork
 import org.koitharu.kotatsu.core.util.ext.deleteWorks
 import org.koitharu.kotatsu.core.util.ext.ensureSuccess
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
@@ -114,6 +106,7 @@ class DownloadWorker @AssistedInject constructor(
 	private val settings: AppSettings,
 	@LocalStorageChanges private val localStorageChanges: MutableSharedFlow<LocalManga?>,
 	private val sourceThrottler: DownloadSourceThrottler,
+	private val queueManager: DownloadQueueManager,
 	private val imageProxyInterceptor: ImageProxyInterceptor,
 	private val networkState: NetworkState,
 	notificationFactoryFactory: DownloadNotificationFactory.Factory,
@@ -132,11 +125,12 @@ class DownloadWorker @AssistedInject constructor(
 	private val notificationThrottler = Throttler(400)
 
 	override suspend fun doWork(): Result {
-		setForeground(getForegroundInfo())
-		val manga = mangaDataRepository.findMangaById(task.mangaId, withChapters = true) ?: return Result.failure()
-		publishState(DownloadState(manga = manga, isIndeterminate = true).also { lastPublishedState = it })
-		val downloadedIds = getDoneChapters(manga)
 		return try {
+			if (queueManager.requeueIfYielded(id)) return Result.failure()
+			setForeground(getForegroundInfo())
+			val manga = mangaDataRepository.findMangaById(task.mangaId, withChapters = true) ?: return Result.failure()
+			publishState(DownloadState(manga = manga, isIndeterminate = true).also { lastPublishedState = it })
+			val downloadedIds = getDoneChapters(manga)
 			val pausingHandle = PausingHandle()
 			if (task.isPaused) {
 				pausingHandle.pause()
@@ -151,26 +145,50 @@ class DownloadWorker @AssistedInject constructor(
 				Result.success(currentState.toWorkData())
 			}
 		} catch (_: CancellationException) {
-			withContext(NonCancellable) {
-				val notification = notificationFactory.create(currentState.copy(isStopped = true))
-				notificationManager.notify(id.hashCode(), notification)
+			val state = lastPublishedState
+			if (state != null) {
+				withContext(NonCancellable) {
+					val notification = notificationFactory.create(state.copy(isStopped = true))
+					notificationManager.notify(id.hashCode(), notification)
+				}
+				Result.failure(
+					state.copy(eta = -1L, isStuck = false).toWorkData(),
+				)
+			} else {
+				Result.failure()
 			}
-			Result.failure(
-				currentState.copy(eta = -1L, isStuck = false).toWorkData(),
-			)
 		} catch (e: Exception) {
 			e.printStackTraceDebug()
-			Result.failure(
-				currentState.copy(
-					error = e,
-					errorMessage = e.getDisplayMessage(applicationContext.resources),
-					eta = -1L,
-					isStuck = false,
-				).toWorkData(),
-			)
+			val state = lastPublishedState
+			if (state != null) {
+				Result.failure(
+					state.copy(
+						error = e,
+						errorMessage = e.getDisplayMessage(applicationContext.resources),
+						eta = -1L,
+						isStuck = false,
+					).toWorkData(),
+				)
+			} else {
+				Result.failure()
+			}
 		} finally {
 			notificationManager.cancel(id.hashCode())
+			withContext(NonCancellable) {
+				// Stopped by the system (e.g. connection lost) means it will run again, so its slot stays taken.
+				// Without a slot (paused, captcha, waiting to resume) it goes back to the queue instead.
+				if (isStopped) {
+					runCatchingCancellable { queueManager.requeueIfYielded(id) }
+						.onFailure(Throwable::printStackTraceDebug)
+				}
+				dispatchQueue(finishedId = id.takeUnless { isStopped })
+			}
 		}
+	}
+
+	private suspend fun dispatchQueue(finishedId: UUID? = null) {
+		runCatchingCancellable { queueManager.dispatch(excludingWorkId = finishedId) }
+			.onFailure(Throwable::printStackTraceDebug)
 	}
 
 	override suspend fun getForegroundInfo() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -412,24 +430,42 @@ class DownloadWorker @AssistedInject constructor(
 					if (pausingHandle.skipAllErrors()) {
 						return null
 					}
-					publishState(
+					val isOffline = e !is CloudFlareException && e !is TooManyRequestExceptions && !networkState.isOnline()
+					val pausedErrorState = {
 						currentState.copy(
 							isPaused = true,
+							isQueued = false,
+							isOfflineError = isOffline,
 							error = e,
 							errorMessage = e.getDisplayMessage(applicationContext.resources),
 							eta = -1L,
 							isStuck = false,
-						),
-					)
+						)
+					}
+					publishState(pausedErrorState())
 					countDown = MAX_FAILSAFE_ATTEMPTS
 					pausingHandle.pause()
+					var resumed = false
 					try {
-						pausingHandle.awaitResumed()
+						runCatchingCancellable { queueManager.onWorkPaused(id, isByUser = false, freesSlot = !isOffline) }
+							.onFailure(Throwable::printStackTraceDebug)
+						awaitResumeWithSlot(pausingHandle, pausedErrorState)
+						resumed = true
 						if (pausingHandle.skipCurrentError()) {
 							return null
 						}
 					} finally {
-						publishState(currentState.copy(isPaused = false, error = null, errorMessage = null))
+						if (resumed) {
+							publishState(
+								currentState.copy(
+									isPaused = false,
+									isQueued = false,
+									isOfflineError = false,
+									error = null,
+									errorMessage = null,
+								),
+							)
+						}
 					}
 				} else {
 					countDown--
@@ -442,12 +478,65 @@ class DownloadWorker @AssistedInject constructor(
 	private suspend fun checkIsPaused() {
 		val pausingHandle = PausingHandle.current()
 		if (pausingHandle.isPaused) {
-			publishState(currentState.copy(isPaused = true, eta = -1L, isStuck = false))
+			val pausedState = { currentState.copy(isPaused = true, isQueued = false, eta = -1L, isStuck = false) }
+			publishState(pausedState())
+			var resumed = false
 			try {
-				pausingHandle.awaitResumed()
+				// A page that failed on a captcha or lost connection pauses the other pages too
+				val state = currentState
+				runCatchingCancellable {
+					queueManager.onWorkPaused(id, isByUser = state.error == null, freesSlot = !state.isOfflineError)
+				}.onFailure(Throwable::printStackTraceDebug)
+				awaitResumeWithSlot(pausingHandle, pausedState)
+				resumed = true
 			} finally {
-				publishState(currentState.copy(isPaused = false))
+				if (resumed) {
+					publishState(currentState.copy(isPaused = false, isQueued = false))
+				}
 			}
+		}
+	}
+
+	private suspend fun awaitResumeWithSlot(
+		pausingHandle: PausingHandle,
+		pausedState: () -> DownloadState,
+	) {
+		val sourceName = currentState.manga.source.name
+		while (true) {
+			pausingHandle.awaitResumed()
+			val granted = coroutineScope {
+				val pauseWatcher = launch {
+					pausingHandle.awaitPaused()
+					queueManager.cancelResumeWait(id)
+				}
+				try {
+					queueManager.awaitResumeSlot(id, sourceName) {
+						publishState(
+							currentState.copy(
+								isPaused = false,
+								isQueued = true,
+								isOfflineError = false,
+								error = null,
+								errorMessage = null,
+								eta = -1L,
+								isStuck = false,
+							),
+						)
+					}
+				} finally {
+					pauseWatcher.cancel()
+				}
+			}
+			if (granted && !pausingHandle.isPaused) {
+				return
+			}
+			if (!pausingHandle.isPaused) {
+				pausingHandle.pause()
+			}
+			val rePaused = pausedState()
+			publishState(rePaused)
+			runCatchingCancellable { queueManager.onWorkPaused(id, isByUser = true, freesSlot = !rePaused.isOfflineError) }
+				.onFailure(Throwable::printStackTraceDebug)
 		}
 	}
 
@@ -595,12 +684,18 @@ class DownloadWorker @AssistedInject constructor(
 	@Reusable
 	class Scheduler @Inject constructor(
 		@ApplicationContext private val context: Context,
-		private val mangaDataRepository: MangaDataRepository,
 		private val workManager: WorkManager,
+		private val queueManager: DownloadQueueManager,
 	) {
 
 		fun observeWorks(): Flow<List<WorkInfo>> = workManager
 			.getWorkInfosByTagFlow(TAG)
+
+		fun observeQueued(): Flow<List<QueuedDownload>> = queueManager.observeQueued()
+
+		suspend fun dispatchQueue() {
+			queueManager.dispatch()
+		}
 
 		@SuppressLint("RestrictedApi")
 		suspend fun getInputData(id: UUID): Data? {
@@ -612,24 +707,32 @@ class DownloadWorker @AssistedInject constructor(
 		}
 
 		suspend fun getTask(workId: UUID): DownloadTask? {
-			return workManager.getWorkInputData(workId)?.let { DownloadTask(it) }
+			return queueManager.getQueuedTask(workId)
+				?: workManager.getWorkInputData(workId)?.let { DownloadTask(it) }
 		}
 
 		suspend fun cancel(id: UUID) {
-			workManager.cancelWorkById(id).await()
+			queueManager.cancel(id)
 		}
 
 		suspend fun cancelAll() {
-			workManager.cancelAllWorkByTag(TAG).await()
+			queueManager.cancelAll()
 		}
 
 		fun pause(id: UUID) = context.sendBroadcast(
 			PausingReceiver.getPauseIntent(context, id),
 		)
 
-		fun resume(id: UUID) = context.sendBroadcast(
-			PausingReceiver.getResumeIntent(context, id),
-		)
+		/** Also holds back the ones still waiting in the queue, so they don't take the freed slots. */
+		suspend fun pause(ids: Set<UUID>) {
+			queueManager.setPaused(ids, true)
+			ids.forEach { pause(it) }
+		}
+
+		suspend fun resume(ids: Set<UUID>) {
+			queueManager.setPaused(ids, false) // first, so they have their slots by the time they wake up
+			ids.forEach { context.sendBroadcast(PausingReceiver.getResumeIntent(context, it)) }
+		}
 
 		fun skip(id: UUID) = context.sendBroadcast(
 			PausingReceiver.getSkipIntent(context, id),
@@ -641,27 +744,11 @@ class DownloadWorker @AssistedInject constructor(
 
 		/** Runs a failed download again in its place. Chapters it already saved are skipped. */
 		suspend fun retry(id: UUID) {
-			val task = getTask(id) ?: return
-			workManager.enqueue(
-				createRequest(
-					DownloadTask(
-						mangaId = task.mangaId,
-						isPaused = false,
-						isSilent = task.isSilent,
-						chaptersIds = task.chaptersIds,
-						destination = task.destination,
-						format = task.format,
-						allowMeteredNetwork = task.allowMeteredNetwork,
-					),
-				),
-			).await()
-			workManager.deleteWork(id)
+			queueManager.retry(id)
 		}
 
 		suspend fun delete(ids: Collection<UUID>) {
-			val wm = workManager
-			ids.forEach { id -> wm.cancelWorkById(id).await() }
-			workManager.deleteWorks(ids)
+			queueManager.delete(ids)
 		}
 
 		suspend fun removeCompleted() {
@@ -670,60 +757,22 @@ class DownloadWorker @AssistedInject constructor(
 		}
 
 		suspend fun updateConstraints(allowMeteredNetwork: Boolean) {
-			val constraints = createConstraints(allowMeteredNetwork)
-			val works = workManager.awaitWorkInfosByTag(TAG)
-			for (work in works) {
-				if (work.state.isFinished) {
-					continue
-				}
-				// updateWork replaces the whole spec, so the task data and policies must be carried over
-				val inputData = workManager.getWorkInputData(work.id) ?: continue
-				val request = OneTimeWorkRequestBuilder<DownloadWorker>()
-					.setConstraints(constraints)
-					.addTag(TAG)
-					.setId(work.id)
-					.keepResultsForAtLeast(30, TimeUnit.DAYS)
-					.setBackoffCriteria(BackoffPolicy.LINEAR, 10, TimeUnit.SECONDS)
-					.setInputData(inputData)
-					.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
-					.build()
-				workManager.awaitUpdateWork(request)
-			}
+			queueManager.updateConstraints(allowMeteredNetwork)
 		}
 
 		suspend fun schedule(tasks: Collection<Pair<Manga, DownloadTask>>) {
-			if (tasks.isEmpty()) {
-				return
-			}
-			val requests = tasks.map { (manga, task) ->
-				mangaDataRepository.storeManga(manga, replaceExisting = true)
-				createRequest(task)
-			}
-			workManager.enqueue(requests).await()
+			queueManager.enqueue(tasks)
 		}
-
-		private fun createRequest(task: DownloadTask) = OneTimeWorkRequestBuilder<DownloadWorker>()
-			.setConstraints(createConstraints(task.allowMeteredNetwork))
-			.addTag(TAG)
-			.keepResultsForAtLeast(30, TimeUnit.DAYS)
-			.setBackoffCriteria(BackoffPolicy.LINEAR, 10, TimeUnit.SECONDS)
-			.setInputData(task.toData())
-			.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
-			.build()
-
-		private fun createConstraints(allowMeteredNetwork: Boolean) = Constraints.Builder()
-			.setRequiredNetworkType(if (allowMeteredNetwork) NetworkType.CONNECTED else NetworkType.UNMETERED)
-			.build()
 	}
 
-	private companion object {
+	companion object {
 
-		const val MAX_FAILSAFE_ATTEMPTS = 2
+		private const val MAX_FAILSAFE_ATTEMPTS = 2
 		// Mihon's default parallel-page limit is 5. Keeping extension downloads below that makes
 		// DropSauce observably slower even after removing the accidental global rate limiter.
-		const val MAX_PAGES_PARALLELISM = 5
-		const val DOWNLOAD_ERROR_DELAY = 2_000L
-		const val MAX_RETRY_DELAY = 7_200_000L // 2 hours
-		const val TAG = "download"
+		private const val MAX_PAGES_PARALLELISM = 5
+		private const val DOWNLOAD_ERROR_DELAY = 2_000L
+		private const val MAX_RETRY_DELAY = 7_200_000L // 2 hours
+		internal const val TAG = "download"
 	}
 }

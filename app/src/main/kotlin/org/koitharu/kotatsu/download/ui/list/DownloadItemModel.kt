@@ -37,16 +37,16 @@ data class DownloadItemModel(
 ) : ListModel {
 
 	val percent: Float
-		get() = if (max > 0) progress / max.toFloat() else 0f
+		get() = if (max > 0) (progress / max.toFloat()).coerceIn(0f, 1f) else 0f
 
 	val hasEta: Boolean
 		get() = workState == WorkInfo.State.RUNNING && !isPaused && eta > 0L
 
 	val canPause: Boolean
-		get() = workState == WorkInfo.State.RUNNING && !isPaused && error == null
+		get() = !workState.isFinished && !isPaused && error == null
 
 	val canResume: Boolean
-		get() = workState == WorkInfo.State.RUNNING && isPaused
+		get() = !workState.isFinished && isPaused
 
 	val canRetry: Boolean
 		get() = workState == WorkInfo.State.FAILED

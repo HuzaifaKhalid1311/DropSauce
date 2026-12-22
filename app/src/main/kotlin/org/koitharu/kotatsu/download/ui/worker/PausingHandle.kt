@@ -25,6 +25,11 @@ class PausingHandle : AbstractCoroutineContextElement(PausingHandle) {
 	}
 
 	@AnyThread
+	suspend fun awaitPaused() {
+		paused.first { it }
+	}
+
+	@AnyThread
 	fun pause() {
 		paused.value = true
 	}

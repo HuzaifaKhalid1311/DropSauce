@@ -42,6 +42,7 @@ import org.koitharu.kotatsu.core.os.AppIconManager
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
+import org.koitharu.kotatsu.download.ui.worker.DownloadQueueManager
 import org.koitharu.kotatsu.local.data.LocalStorageChanges
 import org.koitharu.kotatsu.local.data.index.LocalMangaIndex
 import org.koitharu.kotatsu.local.domain.model.LocalManga
@@ -84,6 +85,9 @@ open class BaseApp : Application(), Configuration.Provider {
 	lateinit var localMangaIndexProvider: Provider<LocalMangaIndex>
 
 	@Inject
+	lateinit var downloadQueueManagerProvider: Provider<DownloadQueueManager>
+
+	@Inject
 	@LocalStorageChanges
 	lateinit var localStorageChanges: MutableSharedFlow<LocalManga?>
 
@@ -124,6 +128,9 @@ open class BaseApp : Application(), Configuration.Provider {
 			localStorageChanges.collect(localMangaIndexProvider.get())
 		}
 		workScheduleManager.init()
+		processLifecycleScope.launch(Dispatchers.Default) {
+			downloadQueueManagerProvider.get().dispatch()
+		}
 		// Swapping the launcher icon closes the app's task, so it only happens once the app is left.
 		ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
 			override fun onStop(owner: LifecycleOwner) {

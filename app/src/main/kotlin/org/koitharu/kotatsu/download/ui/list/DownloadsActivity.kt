@@ -142,7 +142,7 @@ class DownloadsActivity : BaseActivity<ActivityDownloadsBinding>(),
 	}
 
 	override fun onResumeClick(item: DownloadItemModel) {
-		scheduler.resume(item.id)
+		viewModel.resume(item.id)
 	}
 
 	override fun onRetryClick(item: DownloadItemModel) {

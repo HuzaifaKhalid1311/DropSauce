@@ -28,6 +28,11 @@ class DownloadTask(
 		allowMeteredNetwork = data.getBoolean(ALLOW_METERED, true),
 	)
 
+	fun copy(
+		isPaused: Boolean = this.isPaused,
+		allowMeteredNetwork: Boolean = this.allowMeteredNetwork,
+	) = DownloadTask(mangaId, isPaused, isSilent, chaptersIds, destination, format, allowMeteredNetwork)
+
 	fun toData(): Data = Data.Builder()
 		.putLong(MANGA_ID, mangaId)
 		.putBoolean(START_PAUSED, isPaused)
