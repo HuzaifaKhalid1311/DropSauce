@@ -34,6 +34,7 @@ import org.koitharu.kotatsu.core.prefs.ReaderMode
 import org.koitharu.kotatsu.core.ui.model.MangaOverride
 import org.koitharu.kotatsu.core.util.ext.toFileOrNull
 import org.koitharu.kotatsu.parsers.model.Manga
+import org.koitharu.kotatsu.parsers.model.MangaChapter
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.model.MangaTag
 import org.koitharu.kotatsu.parsers.util.nullIfEmpty
@@ -155,6 +156,20 @@ class MangaDataRepository @Inject constructor(
 			null
 		}
 		return db.getMangaDao().find(mangaId)?.toManga(chapters)
+	}
+
+	suspend fun findMangaByIds(mangaIds: Collection<Long>): Map<Long, Manga> {
+		if (mangaIds.isEmpty()) return emptyMap()
+		return db.getMangaDao().findByIds(mangaIds).mapValues { (_, entity) -> entity.toManga() }
+	}
+
+	suspend fun findCachedChapters(mangaId: Long): List<MangaChapter>? {
+		return db.getChaptersDao().findAll(mangaId).takeUnless { it.isEmpty() }?.toMangaChapters()
+	}
+
+	suspend fun findCachedChapters(mangaIds: Collection<Long>): Map<Long, List<MangaChapter>> {
+		if (mangaIds.isEmpty()) return emptyMap()
+		return db.getChaptersDao().findAllByMangaIds(mangaIds).mapValues { (_, list) -> list.toMangaChapters() }
 	}
 
 	suspend fun findMangaByPublicUrl(publicUrl: String): Manga? {

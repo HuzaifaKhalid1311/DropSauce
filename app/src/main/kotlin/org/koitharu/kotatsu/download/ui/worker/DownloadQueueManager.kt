@@ -91,17 +91,22 @@ class DownloadQueueManager @Inject constructor(
 	// Unfinished workers that gave their slot away, with whether the user paused them. Saved on disk because
 	// WorkManager restarts them unpaused after a lost connection or app kill, see requeueIfYielded().
 	private val yieldedWorks by lazy { context.getSharedPreferences("download_yielded", Context.MODE_PRIVATE) }
+	@Volatile
 	private var isLoaded = false
 	private val queuedFlow = MutableStateFlow<List<QueuedDownload>>(emptyList())
 
 	fun observeQueued(): Flow<List<QueuedDownload>> = flow {
-		mutex.withLock { ensureLoadedLocked() }
+		if (!isLoaded) {
+			mutex.withLock { ensureLoadedLocked() }
+		}
 		emitAll(queuedFlow)
 	}
 
-	suspend fun getQueuedTask(workId: UUID): DownloadTask? = mutex.withLock {
-		ensureLoadedLocked()
-		queue.firstOrNull { it.id == workId }?.task
+	suspend fun getQueuedTask(workId: UUID): DownloadTask? {
+		if (!isLoaded) {
+			mutex.withLock { ensureLoadedLocked() }
+		}
+		return queuedFlow.value.firstOrNull { it.id == workId }?.task
 	}
 
 	suspend fun enqueue(tasks: Collection<Pair<Manga, DownloadTask>>) {
@@ -565,8 +570,8 @@ class DownloadQueueManager @Inject constructor(
 		val loaded = withContext(Dispatchers.IO) { readFromDisk() }
 		queue.clear()
 		queue.addAll(loaded)
-		isLoaded = true
 		queuedFlow.value = queue.toList()
+		isLoaded = true
 	}
 
 	private suspend fun persistLocked() {

@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-	<attr name="expandCollapseIndicator" format="reference" />
-
 	<!-- Splash icon colours (drawable/avd_splash, drawable/splash_icon) -->
 	<attr name="splashShapeColor" format="color" />
 	<attr name="splashLogoColor" format="color" />
@@ -102,10 +100,6 @@
 		<attr name="strokeWidth" />
 		<attr name="cornerSize" />
 		<attr name="drawableSize" />
-	</declare-styleable>
-
-	<declare-styleable name="NestedRecyclerView">
-		<attr name="maxHeight" />
 	</declare-styleable>
 
 	<declare-styleable name="ChipsView">

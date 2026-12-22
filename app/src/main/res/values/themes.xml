@@ -81,7 +81,6 @@
 		<!-- Drawables (icons) -->
 		<item name="actionModeCloseDrawable">@drawable/ic_close</item>
 		<item name="actionModeWebSearchDrawable">@drawable/abc_ic_search_api_material</item>
-		<item name="expandCollapseIndicator">@drawable/m3_split_button_chevron_avd</item>
 		<item name="homeAsUpIndicator">@drawable/ic_arrow_back</item>
 		<item name="android:homeAsUpIndicator">@drawable/ic_arrow_back</item>
 

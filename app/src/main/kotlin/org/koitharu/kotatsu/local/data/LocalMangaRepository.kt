@@ -199,6 +199,7 @@ class LocalMangaRepository @Inject constructor(
 		remoteManga: Manga,
 		withDetails: Boolean = true,
 		skipIndex: Boolean = false,
+		allowFullScan: Boolean = true,
 	): LocalManga? = runCatchingCancellable {
 		// very fast path
 		if (!skipIndex) {
@@ -210,6 +211,9 @@ class LocalMangaRepository @Inject constructor(
 		// fast path
 		LocalMangaParser.find(dirs, remoteManga)?.let {
 			return@runCatchingCancellable it.getManga(withDetails)
+		}
+		if (!allowFullScan) {
+			return@runCatchingCancellable null
 		}
 		// slow path
 		val files = getAllFiles(dirs).toList()

@@ -60,7 +60,7 @@ import org.koitharu.kotatsu.core.util.ext.ensureSuccess
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.getQuantityStringSafe
 import org.koitharu.kotatsu.core.util.ext.getWorkInputData
-import org.koitharu.kotatsu.core.util.ext.getWorkSpec
+import org.koitharu.kotatsu.core.util.ext.getWorkSpecs
 import org.koitharu.kotatsu.core.util.ext.openSource
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.core.util.ext.toFileOrNull
@@ -88,6 +88,7 @@ import org.koitharu.kotatsu.parsers.util.mapToSet
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import org.koitharu.kotatsu.reader.domain.PageLoader
 import java.io.File
+import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
@@ -697,13 +698,14 @@ class DownloadWorker @AssistedInject constructor(
 			queueManager.dispatch()
 		}
 
+		class WorkData(val data: Data, val timestamp: Instant = DownloadState.getTimestamp(data))
+
 		@SuppressLint("RestrictedApi")
-		suspend fun getInputData(id: UUID): Data? {
-			val spec = workManager.getWorkSpec(id) ?: return null
-			return Data.Builder()
-				.putAll(spec.input)
-				.putLong(DownloadState.DATA_TIMESTAMP, spec.scheduleRequestedAt)
-				.build()
+		suspend fun getInputData(ids: Collection<UUID>): Map<UUID, WorkData> {
+			return workManager.getWorkSpecs(ids).mapValues { (_, spec) ->
+				// The chapter IDs can already fill WorkManager's 10 KB limit.
+				WorkData(spec.input, Instant.ofEpochMilli(spec.scheduleRequestedAt))
+			}
 		}
 
 		suspend fun getTask(workId: UUID): DownloadTask? {

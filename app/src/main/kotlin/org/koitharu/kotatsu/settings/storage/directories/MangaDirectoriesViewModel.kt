@@ -58,7 +58,7 @@ class MangaDirectoriesViewModel @Inject constructor(
 
     private fun loadList() {
         val prevJob = loadingJob
-        loadingJob = launchJob(Dispatchers.Default) {
+        loadingJob = launchLoadingJob(Dispatchers.Default) {
             prevJob?.cancelAndJoin()
             val downloadDir = storageManager.getDefaultWriteableDir()
             val applicationDirs = storageManager.getApplicationStorageDirs()

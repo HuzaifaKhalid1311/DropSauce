@@ -20,7 +20,7 @@
 - Redesigned update screen, matching the changelog with live download progress (GitHub version only)
 - Full translations for all 22 languages
 - Faster and lighter all round: jump anywhere in favourites, history and the feed
-- Download queue runs up to 6 titles at once (2 per extension)
+- Redesigned downloads and storage folder pages, with a 6-title queue (2 per extension)
 - Downloaded files keep spaces, symbols and non-English letters in their names
 - Extension manager and stores redesign with store icons, select all, language switching and failed extensions in global search
 - Redesigned chapters, pages and bookmarks sheet, with reversing also applying to Pages

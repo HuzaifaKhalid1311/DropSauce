@@ -79,6 +79,25 @@ suspend fun WorkManager.getWorkSpec(id: UUID): WorkSpec? = suspendCoroutine { co
 }
 
 @SuppressLint("RestrictedApi")
+suspend fun WorkManager.getWorkSpecs(ids: Collection<UUID>): Map<UUID, WorkSpec> {
+	if (ids.isEmpty()) return emptyMap()
+	return suspendCoroutine { cont ->
+		workManagerImpl.workTaskExecutor.executeOnTaskThread {
+			try {
+				val dao = workManagerImpl.workDatabase.workSpecDao()
+				val result = HashMap<UUID, WorkSpec>(ids.size)
+				for (id in ids) {
+					dao.getWorkSpec(id.toString())?.let { result[id] = it }
+				}
+				cont.resume(result)
+			} catch (e: Exception) {
+				cont.resumeWithException(e)
+			}
+		}
+	}
+}
+
+@SuppressLint("RestrictedApi")
 suspend fun WorkManager.getWorkInputData(id: UUID): Data? = getWorkSpec(id)?.input
 
 val Data.isEmpty: Boolean

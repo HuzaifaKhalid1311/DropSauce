@@ -1,21 +1,13 @@
 package org.koitharu.kotatsu.download.ui.list
 
-import android.content.Context
-import android.graphics.Color
 import android.text.format.DateUtils
-import androidx.core.text.bold
-import androidx.core.text.buildSpannedString
-import androidx.core.text.color
 import androidx.work.WorkInfo
 import kotlinx.coroutines.flow.StateFlow
-import org.koitharu.kotatsu.core.util.ext.getThemeColor
 import org.koitharu.kotatsu.download.ui.list.chapters.DownloadChapter
-import org.koitharu.kotatsu.list.ui.ListModelDiffCallback
 import org.koitharu.kotatsu.list.ui.model.ListModel
 import org.koitharu.kotatsu.parsers.model.Manga
 import java.time.Instant
 import java.util.UUID
-import androidx.appcompat.R as appcompatR
 
 data class DownloadItemModel(
 	val id: UUID,
@@ -64,26 +56,7 @@ data class DownloadItemModel(
 		null
 	}
 
-	fun getErrorMessage(context: Context): CharSequence? = if (error != null) {
-		buildSpannedString {
-			bold {
-				color(context.getThemeColor(appcompatR.attr.colorError, Color.RED)) {
-					append(error)
-				}
-			}
-		}
-	} else {
-		null
-	}
-
 	override fun areItemsTheSame(other: ListModel): Boolean {
 		return other is DownloadItemModel && other.id == id
-	}
-
-	override fun getChangePayload(previousState: ListModel): Any? = when {
-		previousState !is DownloadItemModel -> super.getChangePayload(previousState)
-		workState != previousState.workState -> null
-		isExpanded != previousState.isExpanded -> ListModelDiffCallback.PAYLOAD_CHECKED_CHANGED
-		else -> ListModelDiffCallback.PAYLOAD_ANYTHING_CHANGED
 	}
 }

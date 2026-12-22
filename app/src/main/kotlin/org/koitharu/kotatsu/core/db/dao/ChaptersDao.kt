@@ -14,6 +14,20 @@ abstract class ChaptersDao {
 	@Query("SELECT * FROM chapters WHERE manga_id = :mangaId ORDER BY `index` ASC")
 	abstract suspend fun findAll(mangaId: Long): List<ChapterEntity>
 
+	@Query("SELECT * FROM chapters WHERE manga_id IN (:mangaIds) ORDER BY manga_id, `index` ASC")
+	protected abstract suspend fun findAllByMangaIdsRaw(mangaIds: Collection<Long>): List<ChapterEntity>
+
+	suspend fun findAllByMangaIds(mangaIds: Collection<Long>): Map<Long, List<ChapterEntity>> {
+		if (mangaIds.isEmpty()) return emptyMap()
+		val result = HashMap<Long, MutableList<ChapterEntity>>(mangaIds.size)
+		for (chunk in mangaIds.chunked(SQL_IN_CHUNK_SIZE)) {
+			for (entity in findAllByMangaIdsRaw(chunk)) {
+				result.getOrPut(entity.mangaId) { ArrayList() }.add(entity)
+			}
+		}
+		return result
+	}
+
 	data class ChapterIndexRow(
 		@ColumnInfo(name = "manga_id") val mangaId: Long,
 		@ColumnInfo(name = "chapter_id") val chapterId: Long,
@@ -79,6 +93,7 @@ abstract class ChaptersDao {
 	protected abstract suspend fun insert(entities: Collection<ChapterEntity>)
 
 	private companion object {
+		const val SQL_IN_CHUNK_SIZE = 500
 		// Two IN clauses in one query: 450 + 450 <= 999 SQLite bind-parameter limit.
 		const val SQL_PAIR_IN_CHUNK_SIZE = 450
 	}

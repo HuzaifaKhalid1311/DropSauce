@@ -70,7 +70,7 @@ data class DownloadState(
 		private const val DATA_CHAPTERS = "chapter_cnt"
 		private const val DATA_ETA = "eta"
 		private const val DATA_STUCK = "stuck"
-		const val DATA_TIMESTAMP = "timestamp"
+		private const val DATA_TIMESTAMP = "timestamp"
 		private const val DATA_ERROR = "error"
 		private const val DATA_CAPTCHA_URL = "captcha_url"
 		private const val DATA_CAPTCHA_UA = "captcha_ua"

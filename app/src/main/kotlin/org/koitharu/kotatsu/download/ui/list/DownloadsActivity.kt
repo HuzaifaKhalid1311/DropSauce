@@ -9,75 +9,113 @@ import android.view.MenuItem
 import android.view.View
 import androidx.activity.viewModels
 import androidx.appcompat.view.ActionMode
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.graphics.Insets
 import androidx.core.net.toUri
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.recyclerview.widget.RecyclerView
+import coil3.ImageLoader
+import com.google.android.material.appbar.AppBarLayout
 import dagger.hilt.android.AndroidEntryPoint
 import okhttp3.Headers
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.util.ext.listInsets
 import org.koitharu.kotatsu.browser.cloudflare.CloudFlareActivity
 import org.koitharu.kotatsu.core.exceptions.CloudFlareProtectedException
 import org.koitharu.kotatsu.core.model.MangaSource
-import org.koitharu.kotatsu.core.network.CommonHeaders
-import org.koitharu.kotatsu.core.util.ext.roundTopCorners
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.nav.router
+import org.koitharu.kotatsu.core.network.CommonHeaders
 import org.koitharu.kotatsu.core.ui.BaseActivity
 import org.koitharu.kotatsu.core.ui.list.ListSelectionController
-import org.koitharu.kotatsu.core.ui.list.RecyclerScrollKeeper
+import org.koitharu.kotatsu.core.ui.list.decor.AbstractSelectionItemDecoration
 import org.koitharu.kotatsu.core.ui.util.MenuInvalidator
 import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
+import org.koitharu.kotatsu.core.util.ext.HapticEffect
+import org.koitharu.kotatsu.core.util.ext.hapticFeedback
+import org.koitharu.kotatsu.core.util.ext.isAnimationsEnabled
+import org.koitharu.kotatsu.core.util.ext.listInsets
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
-import org.koitharu.kotatsu.databinding.ActivityDownloadsBinding
+import org.koitharu.kotatsu.core.util.ext.toSet
+import org.koitharu.kotatsu.databinding.ActivityStatsBinding
 import org.koitharu.kotatsu.download.ui.worker.DownloadWorker
-import org.koitharu.kotatsu.list.ui.adapter.TypedListSpacingDecoration
+import org.koitharu.kotatsu.list.ui.model.LoadingState
+import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
+import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import java.util.UUID
 import javax.inject.Inject
 
 @AndroidEntryPoint
-class DownloadsActivity : BaseActivity<ActivityDownloadsBinding>(),
-	DownloadItemListener,
-	ListSelectionController.Callback {
+class DownloadsActivity : BaseActivity<ActivityStatsBinding>(),
+	DownloadActions,
+	ListSelectionController.Callback,
+	AppBarOwner {
 
 	@Inject
 	lateinit var scheduler: DownloadWorker.Scheduler
 
+	@Inject
+	lateinit var imageLoader: ImageLoader
+
+	override val appBar: AppBarLayout get() = viewBinding.appbar
+
 	private val viewModel by viewModels<DownloadsViewModel>()
 	private lateinit var selectionController: ListSelectionController
+	private val selectedIds = mutableStateOf(emptySet<Long>())
+	private val bottomInset = mutableIntStateOf(0)
+	private val expandedHeight = mutableIntStateOf(0)
 	private val cloudflareLauncher = registerForActivityResult(CloudFlareActivity.Contract()) { resolved ->
 		viewModel.onCaptchaResolved(resolved)
 	}
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
-		setContentView(ActivityDownloadsBinding.inflate(layoutInflater))
+		setContentView(ActivityStatsBinding.inflate(layoutInflater))
 		setDisplayHomeAsUp(isEnabled = true, showUpAsClose = false)
-		val downloadsAdapter = DownloadsAdapter(this, this)
-		val decoration = TypedListSpacingDecoration(this, false)
+		if (resources.configuration.screenHeightDp < 480) appBar.setExpanded(false, false)
+		appBar.addOnOffsetChangedListener(AppBarLayout.OnOffsetChangedListener { bar, offset ->
+			expandedHeight.intValue = (bar.totalScrollRange + offset).coerceAtLeast(0)
+		})
+
 		selectionController = ListSelectionController(
 			appCompatDelegate = delegate,
-			decoration = DownloadsSelectionDecoration(this),
+			decoration = object : AbstractSelectionItemDecoration() {
+				override fun getItemId(parent: RecyclerView, child: View) = RecyclerView.NO_ID
+			},
 			registryOwner = this,
 			callback = this,
 		)
-		with(viewBinding.recyclerView) {
-			roundTopCorners(
-				radius = resources.getDimension(R.dimen.tile_corner),
-				extraInset = resources.getDimensionPixelOffset(R.dimen.list_spacing_normal),
-			)
-			setHasFixedSize(true)
-			addItemDecoration(decoration)
-			adapter = downloadsAdapter
-			selectionController.attachToRecyclerView(this)
-			RecyclerScrollKeeper(this).attach()
+
+		viewBinding.composeView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+		viewBinding.composeView.setContent {
+			DropSauceTheme {
+				val items by viewModel.items.collectAsStateWithLifecycle()
+				val bottom = with(LocalDensity.current) { (bottomInset.intValue + expandedHeight.intValue).toDp() }
+				DownloadsScreen(
+					items = items,
+					selectedIds = selectedIds.value,
+					imageLoader = imageLoader,
+					bottomInset = bottom,
+					actions = this,
+					onScrollToTop = { appBar.setExpanded(true, isAnimationsEnabled) },
+				)
+			}
 		}
+
 		addMenuProvider(DownloadsMenuProvider(this, viewModel))
-		viewModel.items.observe(this, downloadsAdapter)
-		viewModel.onActionDone.observeEvent(this, ReversibleActionObserver(viewBinding.recyclerView))
+		viewModel.items.observe(this) { list ->
+			if (selectionController.count > 0 && list.none { it is LoadingState }) {
+				selectionController.retainAll(viewModel.allIds())
+				selectionController.invalidate()
+			}
+		}
+		viewModel.onActionDone.observeEvent(this, ReversibleActionObserver(viewBinding.composeView))
 		val menuInvalidator = MenuInvalidator(this)
 		viewModel.hasActiveWorks.observe(this, menuInvalidator)
 		viewModel.hasPausedWorks.observe(this, menuInvalidator)
@@ -97,40 +135,34 @@ class DownloadsActivity : BaseActivity<ActivityDownloadsBinding>(),
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
 		val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
 			.listInsets(resources)
-		viewBinding.recyclerView.updatePadding(
-			left = bars.left,
-			right = bars.right,
-			bottom = bars.bottom,
-		)
-		viewBinding.appbar.updatePadding(
-			left = bars.left,
-			right = bars.right,
-			top = bars.top,
-		)
-		return WindowInsetsCompat.Builder(insets)
-			.setInsets(WindowInsetsCompat.Type.systemBars(), Insets.NONE)
-			.build()
+		appBar.updatePadding(left = bars.left, top = bars.top, right = bars.right)
+		viewBinding.composeView.updatePadding(left = bars.left, right = bars.right)
+		bottomInset.intValue = maxOf(bars.bottom, insets.getInsets(WindowInsetsCompat.Type.ime()).bottom)
+		return insets
 	}
 
-	override fun onItemClick(item: DownloadItemModel, view: View) {
-		if (selectionController.onItemClick(view, item.id.mostSignificantBits)) {
-			return
-		}
+	override fun onItemClick(item: DownloadItemModel) {
+		if (toggleIfSelecting(item.id.mostSignificantBits)) return
 		router.openDetails(item.manga ?: return)
 	}
 
-	override fun onItemLongClick(item: DownloadItemModel, view: View): Boolean {
-		return selectionController.onItemLongClick(view, item.id.mostSignificantBits)
+	override fun onItemLongClick(item: DownloadItemModel) {
+		if (selectionController.onItemLongClick(null, item.id.mostSignificantBits)) {
+			viewBinding.composeView.hapticFeedback(HapticEffect.LONG_PRESS)
+		}
 	}
 
-	override fun onItemContextClick(item: DownloadItemModel, view: View): Boolean {
-		return selectionController.onItemContextClick(view, item.id.mostSignificantBits)
-	}
-
-	override fun onExpandClick(item: DownloadItemModel, view: View) {
-		if (!selectionController.onItemClick(view, item.id.mostSignificantBits)) {
+	override fun onExpandClick(item: DownloadItemModel) {
+		if (!toggleIfSelecting(item.id.mostSignificantBits)) {
 			viewModel.expandCollapse(item)
 		}
+	}
+
+	private fun toggleIfSelecting(id: Long): Boolean {
+		if (!selectionController.onItemClick(null, id)) return false
+		val isChecked = id in selectionController.peekCheckedIds()
+		viewBinding.composeView.hapticFeedback(if (isChecked) HapticEffect.LIGHT_CLICK else HapticEffect.DESELECT)
+		return true
 	}
 
 	override fun onCancelClick(item: DownloadItemModel) {
@@ -191,13 +223,13 @@ class DownloadsActivity : BaseActivity<ActivityDownloadsBinding>(),
 	}
 
 	override fun onSelectionChanged(controller: ListSelectionController, count: Int) {
-		viewBinding.recyclerView.invalidateItemDecorations()
+		selectedIds.value = if (count == 0) emptySet() else controller.peekCheckedIds().toSet()
 	}
 
 	override fun onCreateActionMode(
 		controller: ListSelectionController,
 		menuInflater: MenuInflater,
-		menu: Menu
+		menu: Menu,
 	): Boolean {
 		menuInflater.inflate(R.menu.mode_downloads, menu)
 		return true
@@ -240,10 +272,10 @@ class DownloadsActivity : BaseActivity<ActivityDownloadsBinding>(),
 
 	override fun onPrepareActionMode(controller: ListSelectionController, mode: ActionMode?, menu: Menu): Boolean {
 		val snapshot = viewModel.snapshot(controller.peekCheckedIds())
-		var canPause = true
-		var canResume = true
-		var canCancel = true
-		var canRemove = true
+		var canPause = snapshot.isNotEmpty()
+		var canResume = snapshot.isNotEmpty()
+		var canCancel = snapshot.isNotEmpty()
+		var canRemove = snapshot.isNotEmpty()
 		for (item in snapshot) {
 			canPause = canPause and item.canPause
 			canResume = canResume and item.canResume

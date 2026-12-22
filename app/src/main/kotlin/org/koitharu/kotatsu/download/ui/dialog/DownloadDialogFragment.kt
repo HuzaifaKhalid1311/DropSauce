@@ -23,7 +23,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -70,6 +69,7 @@ import org.koitharu.kotatsu.core.util.ext.joinToStringWithLimit
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.core.ui.util.anchorAboveNav
 import org.koitharu.kotatsu.parsers.util.format
+import org.koitharu.kotatsu.settings.compose.SettingsSwitch
 
 @AndroidEntryPoint
 class DownloadDialogFragment : ComposeAlertDialogFragment() {
@@ -284,7 +284,7 @@ class DownloadDialogFragment : ComposeAlertDialogFragment() {
 						color = colors.onSurface,
 						modifier = Modifier.weight(1f),
 					)
-					Switch(checked = startNow, onCheckedChange = { startNow = it })
+					SettingsSwitch(checked = startNow, onCheckedChange = { startNow = it })
 				}
 
 				Column(

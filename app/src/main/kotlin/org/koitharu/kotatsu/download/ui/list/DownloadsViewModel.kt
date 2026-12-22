@@ -3,13 +3,14 @@ package org.koitharu.kotatsu.download.ui.list
 import androidx.collection.ArrayMap
 import androidx.collection.LongSet
 import androidx.collection.LongSparseArray
-import androidx.collection.getOrElse
 import androidx.collection.set
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.work.WorkInfo
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -22,8 +23,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.plus
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.parser.MangaDataRepository
 import org.koitharu.kotatsu.core.parser.MangaRepository
@@ -36,7 +35,9 @@ import org.koitharu.kotatsu.core.util.ext.call
 import org.koitharu.kotatsu.core.util.ext.isEmpty
 import org.koitharu.kotatsu.download.domain.DownloadState
 import org.koitharu.kotatsu.download.ui.list.chapters.DownloadChapter
+import org.koitharu.kotatsu.download.ui.worker.DownloadTask
 import org.koitharu.kotatsu.download.ui.worker.DownloadWorker
+import org.koitharu.kotatsu.download.ui.worker.DownloadWorker.Scheduler.WorkData
 import org.koitharu.kotatsu.download.ui.worker.QueuedDownload
 import org.koitharu.kotatsu.list.ui.model.EmptyState
 import org.koitharu.kotatsu.list.ui.model.ListHeader
@@ -46,6 +47,7 @@ import org.koitharu.kotatsu.local.data.LocalMangaRepository
 import org.koitharu.kotatsu.local.data.LocalStorageChanges
 import org.koitharu.kotatsu.local.domain.model.LocalManga
 import org.koitharu.kotatsu.parsers.model.Manga
+import org.koitharu.kotatsu.parsers.model.MangaChapter
 import org.koitharu.kotatsu.parsers.util.mapToSet
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import java.time.Instant
@@ -63,7 +65,6 @@ class DownloadsViewModel @Inject constructor(
 ) : BaseViewModel() {
 
 	private val mangaCache = LongSparseArray<Manga>()
-	private val cacheMutex = Mutex()
 	private val expanded = MutableStateFlow(emptySet<UUID>())
 	private val chaptersCache = ArrayMap<UUID, StateFlow<List<DownloadChapter>?>>()
 
@@ -78,6 +79,7 @@ class DownloadsViewModel @Inject constructor(
 
 	init {
 		launchJob(Dispatchers.Default) {
+			works.filterNotNull().first()
 			workScheduler.dispatchQueue()
 		}
 	}
@@ -243,11 +245,42 @@ class DownloadsViewModel @Inject constructor(
 		if (workInfos.isEmpty() && queued.isEmpty()) {
 			return emptyList()
 		}
-		val list = ArrayList<DownloadItemModel>(workInfos.size + queued.size)
+		val missingInputIds = workInfos.mapNotNull { info ->
+			info.id.takeIf { info.outputData.isEmpty && info.progress.isEmpty }
+		}
+		val inputDataById = workScheduler.getInputData(missingInputIds)
 		val seenIds = HashSet<UUID>(workInfos.size)
+		val workDataById = HashMap<UUID, WorkData>(workInfos.size)
+		val missingMangaIds = HashSet<Long>()
 		for (info in workInfos) {
 			seenIds.add(info.id)
-			info.toUiModel(info.id in exp)?.let { list.add(it) }
+			val workData = when {
+				!info.outputData.isEmpty -> WorkData(info.outputData)
+				!info.progress.isEmpty -> WorkData(info.progress)
+				else -> inputDataById[info.id] ?: continue
+			}
+			val mangaId = DownloadState.getMangaId(workData.data)
+			if (mangaId == 0L) continue
+			workDataById[info.id] = workData
+			if (mangaCache[mangaId] == null) {
+				missingMangaIds.add(mangaId)
+			}
+		}
+		for (entry in queued) {
+			if (entry.id !in seenIds && mangaCache[entry.task.mangaId] == null) {
+				missingMangaIds.add(entry.task.mangaId)
+			}
+		}
+		if (missingMangaIds.isNotEmpty()) {
+			for ((id, manga) in mangaDataRepository.findMangaByIds(missingMangaIds)) {
+				mangaCache[id] = manga
+			}
+		}
+		preloadVisibleChapters(workInfos, workDataById, queued, seenIds, inputDataById)
+		val list = ArrayList<DownloadItemModel>(workInfos.size + queued.size)
+		for (info in workInfos) {
+			val workData = workDataById[info.id] ?: continue
+			info.toUiModel(workData, info.id in exp)?.let { list.add(it) }
 		}
 		for (entry in queued) {
 			if (entry.id !in seenIds) {
@@ -305,11 +338,11 @@ class DownloadsViewModel @Inject constructor(
 		return destination
 	}
 
-	private suspend fun QueuedDownload.toUiModel(isExpanded: Boolean): DownloadItemModel? {
-		val manga = getManga(task.mangaId) ?: return null
+	private fun QueuedDownload.toUiModel(isExpanded: Boolean): DownloadItemModel? {
+		val manga = mangaCache[task.mangaId] ?: return null
 		val chapters = synchronized(chaptersCache) {
 			chaptersCache.getOrPut(id) {
-				observeChapters(manga, id)
+				observeChapters(manga, id, task)
 			}
 		}
 		return DownloadItemModel(
@@ -330,14 +363,11 @@ class DownloadsViewModel @Inject constructor(
 		)
 	}
 
-	private suspend fun WorkInfo.toUiModel(isExpanded: Boolean): DownloadItemModel? {
-		val workData = outputData.takeUnless { it.isEmpty }
-			?: progress.takeUnless { it.isEmpty }
-			?: workScheduler.getInputData(id)
-			?: return null
+	private fun WorkInfo.toUiModel(work: WorkData, isExpanded: Boolean): DownloadItemModel? {
+		val workData = work.data
 		val mangaId = DownloadState.getMangaId(workData)
 		if (mangaId == 0L) return null
-		val manga = getManga(mangaId) ?: return null
+		val manga = mangaCache[mangaId] ?: return null
 		val chapters = synchronized(chaptersCache) {
 			chaptersCache.getOrPut(id) {
 				observeChapters(manga, id)
@@ -358,7 +388,7 @@ class DownloadsViewModel @Inject constructor(
 			progress = DownloadState.getProgress(workData),
 			eta = DownloadState.getEta(workData),
 			isStuck = DownloadState.isStuck(workData),
-			timestamp = DownloadState.getTimestamp(workData),
+			timestamp = work.timestamp,
 			chaptersDownloaded = DownloadState.getDownloadedChapters(workData),
 			isExpanded = isExpanded,
 			chapters = chapters,
@@ -374,48 +404,132 @@ class DownloadsViewModel @Inject constructor(
 		),
 	)
 
-	private suspend fun getManga(mangaId: Long): Manga? {
-		mangaCache[mangaId]?.let {
-			return it
+	private suspend fun preloadVisibleChapters(
+		workInfos: List<WorkInfo>,
+		workDataById: Map<UUID, WorkData>,
+		queued: List<QueuedDownload>,
+		seenIds: Set<UUID>,
+		inputDataById: Map<UUID, WorkData>,
+	) {
+		class Candidate(
+			val id: UUID,
+			val manga: Manga,
+			val bucket: Int,
+			val timestamp: Long,
+			val knownTask: DownloadTask?,
+		)
+
+		val candidates = ArrayList<Candidate>(workInfos.size + queued.size)
+		for (info in workInfos) {
+			val work = workDataById[info.id] ?: continue
+			val workData = work.data
+			val manga = mangaCache[DownloadState.getMangaId(workData)] ?: continue
+			val isWaitingToResume = info.state == WorkInfo.State.RUNNING && DownloadState.isQueued(workData)
+			val state = if (isWaitingToResume) WorkInfo.State.ENQUEUED else info.state
+			val bucket = when (state) {
+				WorkInfo.State.RUNNING -> 0
+				WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED -> 1
+				else -> 2
+			}
+			candidates.add(Candidate(info.id, manga, bucket, work.timestamp.toEpochMilli(), null))
 		}
-		return cacheMutex.withLock {
-			mangaCache.getOrElse(mangaId) {
-				mangaDataRepository.findMangaById(mangaId, withChapters = true)?.also {
-					mangaCache[mangaId] = it
-				} ?: return null
+		for (entry in queued) {
+			if (entry.id in seenIds) continue
+			val manga = mangaCache[entry.task.mangaId] ?: continue
+			candidates.add(Candidate(entry.id, manga, 1, entry.timestamp, entry.task))
+		}
+		if (candidates.isEmpty()) return
+
+		candidates.sortWith { a, b ->
+			val bucketCmp = a.bucket.compareTo(b.bucket)
+			if (bucketCmp != 0) bucketCmp
+			else if (a.bucket < 2) a.timestamp.compareTo(b.timestamp)
+			else b.timestamp.compareTo(a.timestamp)
+		}
+		val topCount = minOf(candidates.size, PRELOAD_VISIBLE_COUNT)
+		val toPreload = synchronized(chaptersCache) {
+			candidates.subList(0, topCount).filter { !chaptersCache.containsKey(it.id) }
+		}
+		if (toPreload.isEmpty()) return
+
+		val needTaskIds = toPreload.mapNotNull { c ->
+			c.id.takeIf { c.knownTask == null && it !in inputDataById }
+		}
+		val fetchedInputData = workScheduler.getInputData(needTaskIds)
+		val topMangaIds = toPreload.mapTo(HashSet(toPreload.size)) { it.manga.id }
+		val cachedChaptersByManga = mangaDataRepository.findCachedChapters(topMangaIds)
+		val savedByManga = coroutineScope {
+			toPreload.distinctBy { it.manga.id }.associate { c ->
+				c.manga.id to async {
+					localMangaRepository.findSavedManga(c.manga, allowFullScan = false)?.manga
+				}
+			}.mapValues { (_, deferred) -> deferred.await() }
+		}
+
+		for (c in toPreload) {
+			val taskData = inputDataById[c.id] ?: fetchedInputData[c.id]
+			val task = c.knownTask ?: taskData?.let { DownloadTask(it.data) }
+			val chapterIds = task?.chaptersIds
+			val savedManga = savedByManga[c.manga.id]
+			val sourceChapters = cachedChaptersByManga[c.manga.id]?.takeIf { it.isNotEmpty() }
+				?: savedManga?.chapters
+			val initial = sourceChapters?.takeIf { it.isNotEmpty() }?.let {
+				mapChapters(it, chapterIds, savedManga)
+			}
+			synchronized(chaptersCache) {
+				chaptersCache.getOrPut(c.id) {
+					observeChapters(
+						manga = c.manga,
+						workId = c.id,
+						knownTask = task,
+						initialChapters = initial,
+						preloadedChapters = sourceChapters,
+					)
+				}
 			}
 		}
 	}
 
-	private fun observeChapters(manga: Manga, workId: UUID): StateFlow<List<DownloadChapter>?> = flow {
-		val chapterIds = workScheduler.getTask(workId)?.chaptersIds
-		val savedInitial = localMangaRepository.findSavedManga(manga)?.manga
-		var chapters = manga.chapters?.takeIf { it.isNotEmpty() } ?: savedInitial?.chapters
-
-		suspend fun mapChapters(
-			sourceChapters: List<org.koitharu.kotatsu.parsers.model.MangaChapter>,
-			savedManga: Manga? = null,
-		): List<DownloadChapter> {
-			val size = chapterIds?.size ?: sourceChapters.size
-			val localChapters = (savedManga ?: localMangaRepository.findSavedManga(manga)?.manga)
-				?.chapters?.mapToSet { it.id }.orEmpty()
-			return sourceChapters.mapNotNullTo(ArrayList(size)) {
-				if (chapterIds == null || it.id in chapterIds) {
-					DownloadChapter(
-						number = it.numberString(),
-						name = it.title.orEmpty(),
-						isDownloaded = it.id in localChapters,
-					)
-				} else {
-					null
-				}
+	private fun mapChapters(
+		sourceChapters: List<MangaChapter>,
+		chapterIds: LongArray?,
+		savedManga: Manga?,
+	): List<DownloadChapter> {
+		val size = chapterIds?.size ?: sourceChapters.size
+		val localChapters = savedManga?.chapters?.mapToSet { it.id }.orEmpty()
+		return sourceChapters.mapNotNullTo(ArrayList(size)) {
+			if (chapterIds == null || it.id in chapterIds) {
+				DownloadChapter(
+					id = it.id,
+					number = it.numberString(),
+					name = it.title.orEmpty(),
+					isDownloaded = it.id in localChapters,
+				)
+			} else {
+				null
 			}
 		}
+	}
 
-		// Emit locally cached chapters right away so the expand arrow appears immediately
-		// instead of waiting on a remote network fetch.
-		if (!chapters.isNullOrEmpty()) {
-			emit(mapChapters(chapters, savedInitial))
+	private fun observeChapters(
+		manga: Manga,
+		workId: UUID,
+		knownTask: DownloadTask? = null,
+		initialChapters: List<DownloadChapter>? = null,
+		preloadedChapters: List<MangaChapter>? = null,
+	): StateFlow<List<DownloadChapter>?> = flow {
+		val chapterIds = if (knownTask != null) knownTask.chaptersIds else workScheduler.getTask(workId)?.chaptersIds
+		var chapters = preloadedChapters
+		if (chapters == null) {
+			val savedInitial = localMangaRepository.findSavedManga(manga, allowFullScan = false)?.manga
+			chapters = manga.chapters?.takeIf { it.isNotEmpty() }
+				?: mangaDataRepository.findCachedChapters(manga.id)
+				?: savedInitial?.chapters
+			// Emit locally cached chapters right away so the expand arrow appears immediately
+			// instead of waiting on a remote network fetch.
+			if (!chapters.isNullOrEmpty()) {
+				emit(mapChapters(chapters, chapterIds, savedInitial))
+			}
 		}
 		val needsRemote = chapters.isNullOrEmpty() || (
 			chapterIds != null && chapterIds.any { reqId -> chapters.none { it.id == reqId } }
@@ -424,16 +538,18 @@ class DownloadsViewModel @Inject constructor(
 			val remoteChapters = tryLoad(manga)?.chapters
 			if (!remoteChapters.isNullOrEmpty()) {
 				chapters = remoteChapters
-				emit(mapChapters(remoteChapters))
+				val saved = localMangaRepository.findSavedManga(manga, allowFullScan = false)?.manga
+				emit(mapChapters(remoteChapters, chapterIds, saved))
 			}
 		}
 		val resolvedChapters = chapters ?: return@flow
 		localStorageChanges.collect {
 			if (it?.manga?.id == manga.id) {
-				emit(mapChapters(resolvedChapters))
+				val saved = localMangaRepository.findSavedManga(manga, allowFullScan = false)?.manga
+				emit(mapChapters(resolvedChapters, chapterIds, saved))
 			}
 		}
-	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, null)
+	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Lazily, initialChapters)
 
 	private suspend fun tryLoad(manga: Manga) = runCatchingCancellable {
 		mangaRepositoryFactory.create(manga.source).getDetails(manga)
@@ -442,5 +558,6 @@ class DownloadsViewModel @Inject constructor(
 	private companion object {
 
 		const val KEY_PENDING_CAPTCHA_WORK = "pending_captcha_work"
+		const val PRELOAD_VISIBLE_COUNT = 10
 	}
 }
