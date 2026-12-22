@@ -3,143 +3,139 @@ package org.koitharu.kotatsu.reader.ui.pager
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.awt.BasicStroke
 import java.awt.Color
 import java.awt.Font
 import java.awt.Graphics2D
 import java.awt.image.BufferedImage
+import java.io.File
 
 class GuidedPageTest {
 
 	@Test
-	fun `a gradient caption keeps all lines and ignores an empty matching panel`() {
-		val stops = scan(BubbleOrder.LTR) {
-			font = font.deriveFont(14f)
-			for (y in listOf(60, 250)) {
-				paint = java.awt.GradientPaint(0f, y.toFloat(), Color(205, 66, 32), 0f, y + 80f, Color(205, 185, 164))
-				fillRect(105, y, 170, 80)
-			}
-			color = Color.BLACK
-			drawString("THE CITY WAS", 118, 80)
-			drawString("QUIET THAT DAY", 118, 102)
-			drawString("UNTIL NIGHTFALL", 118, 124)
-		}
-		val frame = stops.single()
-		assertTrue(frame.bounds.toString(), frame.includes(160, 76) && frame.includes(160, 121))
-	}
-
-	@Test
-	fun `a gradient behind a speech bubble keeps the bubble frame`() {
-		val stops = scan(BubbleOrder.LTR) {
-			paint = java.awt.GradientPaint(0f, 60f, Color(219, 175, 151), 0f, 205f, Color(221, 115, 48))
-			fillRect(100, 60, 180, 145)
-			color = Color.WHITE
-			fillOval(119, 80, 142, 90)
-			color = Color.BLACK
-			drawOval(119, 80, 142, 90)
-			drawString("WAIT", 162, 118)
-			drawString("HERE", 162, 142)
-		}
-		val frame = stops.single()
-		assertTrue(frame.includes(190, 120) && !frame.includes(190, 190))
-	}
-
-	@Test
-	fun `a caption crossing a gutter stays in one piece`() {
-		val stops = scan(BubbleOrder.RTL) {
-			color = Color.WHITE
-			fillRect(185, 0, 10, 480)
-			fillRect(150, 140, 80, 180)
-			color = Color.BLACK
-			drawString("ONE", 165, 196)
-			drawString("TWO", 165, 237)
-			drawString("END", 165, 278)
-		}
-		val frame = stops.single()
-		assertTrue(frame.includes(190, 190) && frame.includes(190, 274))
-		assertTrue(!frame.includes(190, 100) && !frame.includes(190, 350))
-	}
-
-	@Test
-	fun `a table divider distinguishes a score from an underlined caption`() {
-		val stops = scan(BubbleOrder.LTR) {
-			for (y in listOf(60, 230)) {
-				color = Color.WHITE
-				fillRect(90, y, 200, 80)
-				color = Color.GRAY
-				drawLine(94, y + 40, 285, y + 40)
-				if (y == 60) drawLine(190, y + 2, 190, y + 77)
-				color = Color.BLACK
-				drawString("EAST", 110, y + 27)
-				drawString("WEST", 210, y + 27)
-				drawString("TEN", 110, y + 66)
-				drawString("FIVE", 210, y + 66)
-			}
-		}
-		assertTrue(stops.single().includes(190, 270))
-	}
-
-	@Test
-	fun `paired punctuation is kept without stopping on a pair of dots`() {
-		val stops = scan(BubbleOrder.LTR) {
-			for (x in listOf(95, 275)) {
-				color = Color.WHITE
-				fillOval(x - 40, 60, 80, 110)
-				color = Color.BLACK
-				for (left in listOf(x - 15, x + 5)) {
-					if (x == 95) fillRect(left, 91, 10, 31)
-					fillRect(left, 129, 10, 10)
-				}
-			}
-		}
-		assertTrue(stops.single().includes(95, 115))
-	}
-
-	@Test
-	fun `short replies are read in both directions without stopping on empty shapes`() {
+	fun `the shipped network finds ordinary balloons in reading order`() {
+		val net = File("src/main/res/raw/bubble_net.bin").inputStream().use(::BubbleNet)
 		for (order in BubbleOrder.entries) {
-			val stops = scan(order) {
-				for (x in listOf(70, 190, 310)) {
-					color = Color.WHITE
-					fillOval(x - 36, 60, 72, 124)
-					color = Color.BLACK
-					if (x == 190) fillOval(x - 8, 115, 16, 16) else drawString("OK", x - 15, 129)
-				}
-			}
-			assertEquals(2, stops.size)
-			val first = if (order == BubbleOrder.LTR) 70 else 310
-			assertTrue(stops.first().includes(first, 120))
-			assertTrue(stops.last().includes(380 - first, 120))
+			val stops = page { panels(); balloon(40, 40); balloon(420, 60); balloon(60, 520) }.scan(net, order)
+			assertEquals(3, stops.size)
+			val first = if (order == BubbleOrder.LTR) 120 else 500
+			assertTrue(stops[0].includes(first, 90) && stops[1].includes(620 - first, 110) && stops[2].includes(140, 570))
 		}
 	}
 
 	@Test
-	fun `offset captions that touch keep both words and omit the empty corners`() {
-		val stops = scan(BubbleOrder.RTL) {
+	fun `artwork without lettering has no stops`() {
+		val net = File("src/main/res/raw/bubble_net.bin").inputStream().use(::BubbleNet)
+		val stops = page {
+			panels()
 			color = Color.WHITE
-			fillRect(180, 40, 84, 142)
-			fillRect(100, 140, 84, 142)
-			color = Color.BLACK
-			// Connected letter strokes and detached dots, as in cursive scripts.
-			for ((x, y) in listOf(192 to 130, 112 to 230)) {
-				fillRect(x, y, 60, 8)
-				for (dx in 0..50 step 10) fillRect(x + dx, y - 24, 6, 26)
-				fillRect(x + 20, y - 38, 6, 6)
-			}
-		}
-		assertEquals(1, stops.size)
-		val stop = stops.single()
-		assertTrue(stop.includes(223, 110) && stop.includes(140, 210))
-		assertTrue(!stop.includes(130, 60) && !stop.includes(235, 250))
+			fillOval(60, 60, 170, 110)
+			fillRect(380, 520, 120, 200)
+		}.scan(net, BubbleOrder.LTR)
+		assertTrue(stops.isEmpty())
 	}
 
-	private fun scan(order: BubbleOrder, draw: Graphics2D.() -> Unit): List<GuidedBubble> {
-		val page = BufferedImage(380, 480, BufferedImage.TYPE_INT_RGB)
-		with(page.createGraphics()) {
-			font = Font(Font.SANS_SERIF, Font.BOLD, 20)
+	@Test
+	fun `the frame follows the printed edge`() {
+		val stop = page { panels(); balloon(40, 40) }.frames(listOf(hit(40, 40)), BubbleOrder.LTR).single()
+		assertTrue(stop.includes(120, 44) && stop.includes(120, 136))
+		assertTrue(!stop.includes(46, 46) && !stop.includes(194, 134))
+	}
+
+	@Test
+	fun `a balloon with a broken border still gets a close frame`() {
+		val stop = page {
+			color = Color.WHITE
+			fillRect(0, 0, 620, 900)
+			balloon(40, 40)
+			// Cut the border away on one side, as where a balloon leaves its panel.
+			fillRect(150, 30, 60, 120)
+		}.frames(listOf(hit(40, 40)), BubbleOrder.LTR).single()
+		assertTrue(stop.bounds.toString(), stop.bounds.left in 34..44 && stop.bounds.right in 180..206)
+		assertTrue(stop.bounds.top in 34..44 && stop.bounds.bottom in 136..146)
+	}
+
+	@Test
+	fun `balloons that share their paper keep their own side`() {
+		val stops = page { panels(); balloon(40, 40); balloon(170, 60) }
+			.frames(listOf(hit(40, 40), hit(170, 60)), BubbleOrder.LTR)
+		assertTrue(stops[0].includes(110, 90) && !stops[0].includes(260, 110))
+		assertTrue(stops[1].includes(260, 110) && !stops[1].includes(110, 90))
+	}
+
+	@Test
+	fun `rows of panels are read before columns`() {
+		val stops = page { panels(); balloon(40, 330); balloon(420, 40); balloon(60, 520) }
+			.frames(listOf(hit(40, 330), hit(420, 40), hit(60, 520)), BubbleOrder.LTR)
+		// The first panel's balloon sits lower than the second panel's, but its panel comes first.
+		assertEquals(listOf(40, 420, 60), stops.map { (it.bounds.left + 9) / 20 * 20 })
+	}
+
+	@Test
+	fun `dense bold lettering still gets the whole balloon`() {
+		val stop = page {
+			panels()
+			color = Color.WHITE
+			fillOval(62, 50, 180, 160)
+			color = Color.BLACK
+			drawOval(62, 50, 180, 160)
+			font = Font(Font.SANS_SERIF, Font.BOLD, 26)
+			// Letters this close together look like a wall between their gaps and the paper around them.
+			for (line in 0..5) drawString("MWMWMW", 80, 88 + line * 20)
+		}.frames(listOf(BubbleHit(floatArrayOf(62f, 50f, 242f, 210f), floatArrayOf(78f, 68f, 223f, 189f), 1f)), BubbleOrder.LTR).single()
+		assertTrue(stop.includes(152, 58) && stop.includes(152, 202) && stop.includes(70, 130) && stop.includes(234, 130))
+	}
+
+	@Test
+	fun `joined balloons are accepted as one but not with artwork that leaked in`() {
+		val net = File("src/main/res/raw/bubble_net.bin").inputStream().use(::BubbleNet)
+		val page = page { panels(); balloon(40, 40); balloon(90, 120) }
+		val spots = page.suggest(net)
+		fun oval(x: Int, y: Int): (Float, Float) -> Boolean = { px, py ->
+			val dx = (px - x - 80) / 82; val dy = (py - y - 50) / 52
+			dx * dx + dy * dy <= 1
+		}
+		val first = oval(40, 40); val second = oval(90, 120)
+		assertTrue(page.agrees(net, spots, BubbleBounds(38, 38, 252, 222)) { x, y -> first(x, y) || second(x, y) })
+		assertTrue(!page.agrees(net, spots, BubbleBounds(38, 38, 298, 442)) { x, y -> first(x, y) || second(x, y) || y > 222 })
+	}
+
+	private fun hit(x: Int, y: Int) = BubbleHit(
+		floatArrayOf(x.toFloat(), y.toFloat(), x + 160f, y + 100f), floatArrayOf(x + 40f, y + 28f, x + 120f, y + 74f), 1f,
+	)
+
+	private fun Graphics2D.panels() {
+		color = Color(120, 130, 140)
+		fillRect(20, 20, 280, 440)
+		fillRect(320, 20, 280, 440)
+		fillRect(20, 480, 580, 400)
+		color = Color.BLACK
+		stroke = BasicStroke(3f)
+		drawRect(20, 20, 280, 440)
+		drawRect(320, 20, 280, 440)
+		drawRect(20, 480, 580, 400)
+	}
+
+	private fun Graphics2D.balloon(x: Int, y: Int) {
+		color = Color.WHITE
+		fillOval(x, y, 160, 100)
+		color = Color.BLACK
+		stroke = BasicStroke(3f)
+		drawOval(x, y, 160, 100)
+		drawString("WAIT FOR", x + 40, y + 46)
+		drawString("ME HERE", x + 44, y + 70)
+		color = Color.WHITE
+	}
+
+	private fun page(draw: Graphics2D.() -> Unit): GuidedPage {
+		val image = BufferedImage(620, 900, BufferedImage.TYPE_INT_RGB)
+		with(image.createGraphics()) {
+			color = Color.WHITE
+			fillRect(0, 0, 620, 900)
+			font = Font(Font.SANS_SERIF, Font.BOLD, 16)
 			draw()
 			dispose()
 		}
-		return GuidedPage(page.getRGB(0, 0, 380, 480, null, 0, 380), 380, 480)
-			.scan(order, { true }, LetterBank())
+		return GuidedPage(image.getRGB(0, 0, 620, 900, null, 0, 620), 620, 900)
 	}
 }

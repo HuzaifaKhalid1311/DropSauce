@@ -24,6 +24,8 @@ import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
@@ -44,6 +46,7 @@ private val LTR_TAGS = setOf("manhwa", "manhua", "webtoon", "webtoons", "comic",
 
 internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader: ViewGroup) : OnBackPressedCallback(false) {
 	private var animation: ValueAnimator? = null
+	private val net by lazy { root.resources.openRawResource(R.raw.bubble_net).use(::BubbleNet) }
 
 	override fun handleOnBackPressed() {
 		dismiss()
@@ -86,6 +89,9 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 		}
 	}
 
+	/** Reduces a page (or a two-page spread) to the size the bubble scan expects. */
+	private fun RectF.pageScale() = minOf(2f, (if (width() > height()) 1200f else 760f) / width(), 1620f / height())
+
 	private class Stop(val sources: List<Page>, val target: Target)
 
 	/** Steps through speech bubbles on the visible page(s) using the floating pill. */
@@ -105,7 +111,6 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 		private var entering = 0
 		private var enteredAt = 0L
 		private var chapter: Long? = null
-		private var memory = LetterBank()
 		private var mode: ReaderMode? = null
 		private var tagRtl: Boolean? = null
 		private var greyPages = 0
@@ -136,7 +141,6 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 
 		fun reset(id: Long?, readerMode: ReaderMode?, tags: Collection<MangaTag>?) {
 			if (chapter != id) {
-				memory = LetterBank()
 				greyPages = 0
 				colourPages = 0
 			}
@@ -237,8 +241,7 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 					val sources = listOf(page)
 					val patch = RectF(page.bounds)
 					if (patch.width() < 50 || patch.height() < 30) continue
-					val resolution = if (patch.width() > patch.height()) 1200f else 760f
-					val scale = minOf(2f, resolution / patch.width(), 1620f / patch.height())
+					val scale = patch.pageScale()
 					val w = ceil(patch.width() * scale).toInt()
 					val h = ceil(patch.height() * scale).toInt()
 					val pixels = sources.sample(patch, scale, w, h) ?: continue
@@ -250,15 +253,11 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 					} * 31 > pixels.size / 100
 					if (colourful) colourPages++ else greyPages++
 					val order = if (tagRtl ?: (reversed || greyPages > colourPages)) BubbleOrder.RTL else BubbleOrder.LTR
-					val bank = memory
 					val hits = withContext(worker) {
-						GuidedPage(pixels, w, h).scan(order, { it.width < w * .92 && it.height < 1200 }, bank) {
-							ensureActive()
-						}
+						GuidedPage(pixels, w, h, page.width * scale, page.isSpread).scan(net, order) { ensureActive() }
 					}
 					for (hit in hits) {
-						val origin = RectF(patch).apply { offset(hit.x / scale, hit.y / scale) }
-						val target = Target(origin, hit.bubble, scale)
+						val target = Target(patch, hit.bubble, scale)
 						if (target.fit(space) >= 1.1f) result.add(Stop(sources, target))
 					}
 				}
@@ -332,40 +331,90 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 			return result?.let { Target(patch, it, scale) }
 		}
 
-		// Last resort: the Guided Reading scan of the whole view also finds balloons that touch a gutter or
-		// have no outline. Only the stop under the finger counts.
-		suspend fun guided(): Target? {
-			val scale = minOf(2f, (if (viewport.width() > viewport.height()) 1200f else 760f) / viewport.width(), 1620f / viewport.height())
-			val w = ceil(viewport.width() * scale).toInt()
-			val h = ceil(viewport.height() * scale).toInt()
-			val pixels = sources.sample(viewport, scale, w, h) ?: return null
-			val x = ((rawX - viewport.left) * scale).toInt()
-			val y = ((rawY - viewport.top) * scale).toInt()
-			val hit = withContext(Dispatchers.Default) {
-				GuidedPage(pixels, w, h).scan(BubbleOrder.LTR, { it.width < w * .92 && it.height < 1200 }, LetterBank())
-			}.firstOrNull { it.includes(x, y) } ?: return null
-			return Target(RectF(viewport).apply { offset(hit.x / scale, hit.y / scale) }, hit.bubble, scale)
+		suspend fun detected(): Target? {
+			val first = sample(0.33f, 760f, padEdges = true)
+			val found = first ?: when {
+				clipped -> sample(0.71f, 450f, wide = true)
+				retryDetail -> sample(0.25f, 1240f)
+				hasInk -> sample(0.19f, 1240f)
+				else -> null
+			} ?: return null
+			// Centre the retry on the balloon so a hold near one end can still
+			// include the other. Small, complete first hits already have room.
+			val box = found.bubble.bounds
+			return if (first == null || clipped || retryDetail ||
+				maxOf(box.width, box.height) >= viewport.width() * found.scale * 0.33f
+			) {
+				sample(
+					0.42f, 760f, padEdges = true,
+					centerX = found.patch.left + (box.left + box.right) / (2 * found.scale),
+					centerY = found.patch.top + (box.top + box.bottom) / (2 * found.scale),
+				)?.takeIf { it.bubble.bodies >= found.bubble.bodies && it.fit(room) >= 1.1f } ?: found
+			} else found
 		}
 
-		val first = sample(0.33f, 760f, padEdges = true)
-		val found = first ?: when {
-			clipped -> sample(0.71f, 450f, wide = true)
-			retryDetail -> sample(0.25f, 1240f)
-			hasInk -> sample(0.19f, 1240f)
-			else -> null
-		} ?: guided() ?: return false
-		// Centre the retry on the balloon so a hold near one end can still
-		// include the other. Small, complete first hits already have room.
-		val box = found.bubble.bounds
-		val target = if (first == null || clipped || retryDetail ||
-			maxOf(box.width, box.height) >= viewport.width() * found.scale * 0.33f
-		) {
-			sample(
-				0.42f, 760f, padEdges = true,
-				centerX = found.patch.left + (box.left + box.right) / (2 * found.scale),
-				centerY = found.patch.top + (box.top + box.bottom) / (2 * found.scale),
-			)?.takeIf { it.bubble.bodies >= found.bubble.bodies && it.fit(room) >= 1.1f } ?: found
-		} else found
+		val scale = viewport.pageScale()
+		class Look(val part: GuidedPage, val spots: List<BubbleHit>, val patch: RectF, val held: Target?) {
+			/** Whether something with these bounds may go on beyond the area we looked at. */
+			fun cuts(box: RectF) = patch.left > viewport.left && box.left <= patch.left + 6 / scale ||
+				patch.top > viewport.top && box.top <= patch.top + 6 / scale ||
+				patch.right < viewport.right && box.right >= patch.right - 6 / scale ||
+				patch.bottom < viewport.bottom && box.bottom >= patch.bottom - 6 / scale
+
+			fun agrees(target: Target): Boolean {
+				val box = target.box()
+				val frame = GuidedBubble(target.bubble)
+				val bounds = BubbleBounds(
+					((box.left - patch.left) * scale).toInt(), ((box.top - patch.top) * scale).toInt(),
+					((box.right - patch.left) * scale).toInt(), ((box.bottom - patch.top) * scale).toInt(),
+				)
+				return part.agrees(net, spots, bounds) { x, y ->
+					frame.includes(
+						((patch.left + x / scale - target.patch.left) * target.scale).toInt(),
+						((patch.top + y / scale - target.patch.top) * target.scale).toInt(),
+					)
+				}
+			}
+		}
+		fun around(x: Float, y: Float, radiusFraction: Float): RectF {
+			val radius = viewport.width() * radiusFraction
+			return RectF(x - radius, y - radius, x + radius, y + radius)
+		}
+		suspend fun lookAt(patch: RectF): Look? {
+			if (!patch.intersect(viewport)) return null
+			val w = ceil(patch.width() * scale).toInt()
+			val h = ceil(patch.height() * scale).toInt()
+			val pixels = sources.sample(patch, scale, w, h) ?: return null
+			return withContext(Dispatchers.Default) {
+				val part = GuidedPage(pixels, w, h, page.width * scale, page.isSpread)
+				val spots = part.suggest(net) { ensureActive() }
+				val x = ((rawX - patch.left) * scale).toInt()
+				val y = ((rawY - patch.top) * scale).toInt()
+				Look(part, spots, patch, part.at(net, spots, x, y, (12 * density * scale).roundToInt())?.let { Target(patch, it, scale) })
+			}
+		}
+
+		// The network knows which balloon is held; the detector draws a finer outline and keeps joined balloons
+		// together. When they disagree the network is right, and the detector still helps where it sees nothing.
+		val target = coroutineScope {
+			val detector = async { detected() }
+			var look = lookAt(around(rawX, rawY, 0.3f))
+			val fine = detector.await()
+			for (wider in 0..1) {
+				val box = look?.held?.box()
+				// Whatever does not fit in the area gets a second look, centred on it. Looking at everything is slow.
+				val area = when {
+					box == null -> if (wider == 0 && fine == null) around(rawX, rawY, 0.5f) else break
+					look.cuts(box) -> if (wider == 0) around(box.centerX(), box.centerY(), 0.5f) else RectF(viewport)
+					fine != null && look.cuts(fine.box()) -> fine.box().apply { union(look.patch); inset(-8 / scale, -8 / scale) }
+					else -> break
+				}
+				look = lookAt(area)?.takeIf { it.held != null } ?: look
+			}
+			val held = look?.held ?: return@coroutineScope fine
+			val useFine = fine != null && (held.fit(room) < 1.1f || withContext(Dispatchers.Default) { look.agrees(fine) })
+			if (useFine) fine else held
+		} ?: return false
 		// Count detection time toward the hold. A slow result can open immediately.
 		delay(showAt - SystemClock.uptimeMillis())
 		return page.image.isShown && page.image.getCenter() == center && page.image.visiblePage() == page &&
@@ -377,6 +426,10 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 			bubble.bounds.width / scale, bubble.bounds.height / scale,
 			room.width(), room.height(), bubble.joined,
 		)
+
+		fun box(bubble: DetectedBubble = this.bubble) = with(bubble.bounds) {
+			RectF(patch.left + left / scale, patch.top + top / scale, patch.left + right / scale, patch.top + bottom / scale)
+		}
 	}
 
 	private fun enlarge(pages: List<Page>, target: Target, page: Page, center: PointF?, room: RectF, size: Int): Boolean {
@@ -390,11 +443,7 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 			if (zoom < 1.1f) return false
 		}
 		zoom = adjustBubbleZoom(zoom, size)
-		val box = bubble.bounds
-		val crop = RectF(
-			target.patch.left + box.left / target.scale, target.patch.top + box.top / target.scale,
-			target.patch.left + box.right / target.scale, target.patch.top + box.bottom / target.scale,
-		)
+		val crop = target.box(bubble)
 		if (!crop.intersect(target.patch)) return false
 		val location = IntArray(2)
 		root.getLocationOnScreen(location)
@@ -493,7 +542,8 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 
 	private data class Page(
 		val image: SubsamplingScaleImageView, val bounds: RectF, val left: Int, val top: Int, val scale: Float,
-		val imageScale: Float = image.scale,
+		// The whole page, also when only a part of it is on screen.
+		val width: Float, val isSpread: Boolean,
 	)
 
 	private fun SubsamplingScaleImageView.visiblePage(): Page? {
@@ -514,8 +564,10 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 			left, top, left + scale * factor * (if (rotated) sHeight else sWidth),
 			top + scale * factor * (if (rotated) sWidth else sHeight),
 		)
+		val width = bounds.width()
+		val isSpread = width > bounds.height()
 		if (!bounds.intersect(RectF(visible))) return null
-		return Page(this, bounds, location[0], location[1], factor)
+		return Page(this, bounds, location[0], location[1], factor, width, isSpread)
 	}
 
 	private fun List<Page>.draw(canvas: Canvas, crop: RectF, zoom: Float, unfiltered: Boolean = false) {
