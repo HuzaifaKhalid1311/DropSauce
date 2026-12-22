@@ -14,7 +14,7 @@ class GuidedPageTest {
 
 	@Test
 	fun `the shipped network finds ordinary balloons in reading order`() {
-		val net = File("src/main/res/raw/bubble_net.bin").inputStream().use(::BubbleNet)
+		val net = File("src/main/res/raw/bubble_net.weights").inputStream().use(::BubbleNet)
 		for (order in BubbleOrder.entries) {
 			val stops = page { panels(); balloon(40, 40); balloon(420, 60); balloon(60, 520) }.scan(net, order)
 			assertEquals(3, stops.size)
@@ -25,7 +25,7 @@ class GuidedPageTest {
 
 	@Test
 	fun `artwork without lettering has no stops`() {
-		val net = File("src/main/res/raw/bubble_net.bin").inputStream().use(::BubbleNet)
+		val net = File("src/main/res/raw/bubble_net.weights").inputStream().use(::BubbleNet)
 		val stops = page {
 			panels()
 			color = Color.WHITE
@@ -88,7 +88,7 @@ class GuidedPageTest {
 
 	@Test
 	fun `joined balloons are accepted as one but not with artwork that leaked in`() {
-		val net = File("src/main/res/raw/bubble_net.bin").inputStream().use(::BubbleNet)
+		val net = File("src/main/res/raw/bubble_net.weights").inputStream().use(::BubbleNet)
 		val page = page { panels(); balloon(40, 40); balloon(90, 120) }
 		val spots = page.suggest(net)
 		fun oval(x: Int, y: Int): (Float, Float) -> Boolean = { px, py ->
@@ -102,7 +102,7 @@ class GuidedPageTest {
 
 	@Test
 	fun `joined balloons are one stop unless they are too big together`() {
-		val net = File("src/main/res/raw/bubble_net.bin").inputStream().use(::BubbleNet)
+		val net = File("src/main/res/raw/bubble_net.weights").inputStream().use(::BubbleNet)
 		fun page() = page { panels(); balloon(40, 40); balloon(90, 126); balloon(420, 60) }
 		val stops = page().scan(net, BubbleOrder.LTR)
 		assertEquals(2, stops.size)
