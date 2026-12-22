@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -91,6 +90,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -100,6 +100,7 @@ import coil3.request.ImageRequest
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.exceptions.resolve.CaptchaHandler.Companion.suppressCaptchaErrors
 import org.koitharu.kotatsu.core.model.getTitle
+import org.koitharu.kotatsu.core.model.titleResId
 import org.koitharu.kotatsu.core.parser.favicon.faviconUri
 import org.koitharu.kotatsu.core.prefs.ProgressIndicatorMode
 import org.koitharu.kotatsu.core.ui.compose.MovingContainerComposeHost
@@ -120,6 +121,7 @@ import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.list.ui.model.TipModel
 import org.koitharu.kotatsu.main.ui.nav.DrawablePainter
 import org.koitharu.kotatsu.parsers.model.Manga
+import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -138,6 +140,11 @@ interface MangaItemActions {
 internal val MangaCardOuterCorner = 24.dp
 internal val MangaCardInnerCorner = 4.dp
 internal val MangaCardJoinedGap = 2.dp
+private val ListRowPadding = 10.dp
+private val ListCoverCorner = MangaCardOuterCorner - ListRowPadding
+private val CompactCoverSize = 56.dp
+/** As tall as the fullest text beside it: a two-line name, author, extension and genres. */
+private val DetailedCoverSize = DpSize(70.dp, 102.dp)
 private val CoverAspectRatio = 13f / 18f
 private val FrostedScrim = Color(0x99000000)
 
@@ -157,13 +164,13 @@ internal fun MangaPlaceholder(mode: ListMode, sample: MangaGridModel?, isCompact
 			)
 			.aspectRatio(CoverAspectRatio)
 		ListMode.LIST -> Modifier.height(compactRowHeight())
-		ListMode.DETAILED_LIST -> Modifier.height(140.dp)
+		ListMode.DETAILED_LIST -> Modifier.height(DetailedCoverSize.height + ListRowPadding * 2)
 	}
 	Spacer(Modifier.fillMaxWidth().then(size).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainer))
 }
 
 @Composable
-private fun compactRowHeight() = maxOf(76.dp, with(LocalDensity.current) { 42.sp.toDp() } + 24.dp)
+private fun compactRowHeight() = maxOf(76.dp, with(LocalDensity.current) { 54.sp.toDp() } + 18.dp)
 
 /** Dispatches a [MangaListModel] to its matching Compose card (Grid, Compact List, or Detailed List). */
 @Composable
@@ -802,15 +809,8 @@ fun MangaCompactCard(
 	val isSelected = selection != 0
 	val shape = joinedGridShape(index, count, columns, pressedSeam(interactionSource), selection)
 	val selectDipState = rememberSelectionDipState(isSelected)
-	val baseContainer = colors.surfaceContainer
-	val selectedContainer = lerp(baseContainer, colors.primary, 0.20f)
-	val fill by animateColorAsState(
-		targetValue = if (isSelected) selectedContainer else baseContainer,
-		animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-		label = "compactFill",
-	)
-	val coverSize = 52.dp
-	val coverPx = with(density) { coverSize.roundToPx() }
+	val fill by listRowFill(isSelected)
+	val coverPx = with(density) { CompactCoverSize.roundToPx() }
 	// Font-scale-aware uniform height keeps 2-column rows level for mergedSelection without clipping.
 	val rowHeight = compactRowHeight()
 
@@ -828,7 +828,7 @@ fun MangaCompactCard(
 			.clip(shape)
 			.background(fill)
 			.indication(interactionSource, LocalIndication.current)
-			.padding(horizontal = 12.dp, vertical = 10.dp),
+			.padding(horizontal = ListRowPadding),
 		verticalAlignment = Alignment.CenterVertically,
 	) {
 		AsyncImage(
@@ -845,8 +845,8 @@ fun MangaCompactCard(
 			contentDescription = item.title,
 			contentScale = ContentScale.Crop,
 			modifier = Modifier
-				.size(coverSize)
-				.clip(RoundedCornerShape(12.dp))
+				.size(CompactCoverSize)
+				.clip(RoundedCornerShape(ListCoverCorner))
 				.background(colors.surfaceContainerHighest),
 		)
 
@@ -860,7 +860,7 @@ fun MangaCompactCard(
 				text = item.title,
 				style = MaterialTheme.typography.titleSmall.copy(lineHeight = 18.sp),
 				color = colors.onSurface,
-				maxLines = if (item.subtitle.isNotEmpty()) 1 else 2,
+				maxLines = 2,
 				overflow = TextOverflow.Ellipsis,
 				modifier = if (isTitleTapToReadEnabled && !isSelecting) {
 					Modifier
@@ -874,10 +874,19 @@ fun MangaCompactCard(
 					Modifier
 				},
 			)
-			if (item.subtitle.isNotEmpty()) {
+			item.progress?.let { progress ->
+				val total = progress.totalChapters
 				Spacer(Modifier.height(2.dp))
 				Text(
-					text = item.subtitle,
+					text = when {
+						total > 0 -> "${ceil(progress.percent * total - 0.01f).toInt()} / $total"
+						progress.percent > 0f -> stringResource(
+							R.string.percent_string_pattern,
+							ReadingProgress.percentToString(progress.percent),
+						)
+						// Never opened, so its chapters aren't known yet.
+						else -> "0 / ?"
+					},
 					style = MaterialTheme.typography.bodySmall,
 					color = colors.onSurfaceVariant,
 					maxLines = 1,
@@ -914,18 +923,10 @@ fun MangaDetailedCard(
 	val isSelected = selection != 0
 	val shape = joinedGridShape(index, count, 1, pressedSeam(interactionSource), selection)
 	val selectDipState = rememberSelectionDipState(isSelected)
-	val baseContainer = colors.surfaceContainer
-	val selectedContainer = lerp(baseContainer, colors.primary, 0.20f)
-	val fill by animateColorAsState(
-		targetValue = if (isSelected) selectedContainer else baseContainer,
-		animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-		label = "detailedFill",
-	)
+	val fill by listRowFill(isSelected)
 	val density = LocalDensity.current
-	val coverWidth = 78.dp
-	val coverHeight = 116.dp
-	val coverWPx = with(density) { coverWidth.roundToPx() }
-	val coverHPx = with(density) { coverHeight.roundToPx() }
+	val coverWPx = with(density) { DetailedCoverSize.width.roundToPx() }
+	val coverHPx = with(density) { DetailedCoverSize.height.roundToPx() }
 	val faviconPx = with(density) { 14.dp.roundToPx() }
 	val sourceTitle = remember(context, item.source) { item.source.getTitle(context) }
 	val authors = remember(item.manga.authors) { item.manga.authors.joinToString(", ") }
@@ -947,13 +948,12 @@ fun MangaDetailedCard(
 			.clip(shape)
 			.background(fill)
 			.indication(interactionSource, LocalIndication.current)
-			.padding(12.dp),
-		verticalAlignment = Alignment.CenterVertically,
+			.padding(ListRowPadding),
 	) {
 		Box(
 			modifier = Modifier
-				.size(coverWidth, coverHeight)
-				.clip(RoundedCornerShape(12.dp))
+				.size(DetailedCoverSize)
+				.clip(RoundedCornerShape(ListCoverCorner))
 				.background(colors.surfaceContainerHighest),
 		) {
 			AsyncImage(
@@ -997,9 +997,8 @@ fun MangaDetailedCard(
 		Column(
 			modifier = Modifier
 				.weight(1f)
-				.heightIn(min = coverHeight)
 				.padding(start = 14.dp, end = 4.dp),
-			verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically),
+			verticalArrangement = Arrangement.spacedBy(5.dp),
 		) {
 			Row(
 				modifier = Modifier.fillMaxWidth(),
@@ -1073,7 +1072,16 @@ fun MangaDetailedCard(
 					color = colors.primary,
 					maxLines = 1,
 					overflow = TextOverflow.Ellipsis,
+					modifier = Modifier.weight(1f, fill = false),
 				)
+				item.manga.state?.let { state ->
+					Text(
+						text = "• " + stringResource(state.titleResId),
+						style = MaterialTheme.typography.labelSmall,
+						color = colors.onSurfaceVariant,
+						maxLines = 1,
+					)
+				}
 			}
 
 			if (tagsText.isNotEmpty()) {
@@ -1087,6 +1095,16 @@ fun MangaDetailedCard(
 			}
 		}
 	}
+}
+
+@Composable
+private fun listRowFill(isSelected: Boolean): State<Color> {
+	val colors = MaterialTheme.colorScheme
+	return animateColorAsState(
+		targetValue = if (isSelected) lerp(colors.surfaceContainer, colors.primary, 0.20f) else colors.surfaceContainer,
+		animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+		label = "listRowFill",
+	)
 }
 
 /** Inner seam corner of a joined M3E card: rounds smoothly on press, matching Explore & Feed. */

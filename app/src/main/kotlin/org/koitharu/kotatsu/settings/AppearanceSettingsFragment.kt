@@ -455,7 +455,7 @@ private fun AppearanceScreen(
 		item {
 			// Same names as the display options sheet on the lists themselves.
 			val listModeEntries = remember {
-				listOf(R.string.compact, R.string.details, R.string.grid, R.string.cover_only).map(ctx::getString)
+				listOf(R.string.compact, R.string.detailed_list, R.string.grid, R.string.cover_only).map(ctx::getString)
 			}
 			val listModeValues = remember { ListMode.entries.names().toList() }
 			val gridWidth = remember { GridColumns.referenceWidth(ctx.resources) }

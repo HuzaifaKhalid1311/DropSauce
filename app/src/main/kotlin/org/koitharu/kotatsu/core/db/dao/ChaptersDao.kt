@@ -49,6 +49,20 @@ abstract class ChaptersDao {
 	@Query("SELECT COUNT(*) FROM chapters WHERE manga_id = :mangaId")
 	abstract suspend fun count(mangaId: Long): Int
 
+	data class ChapterCount(
+		@ColumnInfo(name = "manga_id") val mangaId: Long,
+		@ColumnInfo(name = "total") val total: Int,
+	)
+
+	@Query("SELECT manga_id, MAX(total) AS total FROM (SELECT manga_id, COUNT(*) AS total FROM chapters WHERE manga_id IN (:mangaIds) GROUP BY manga_id, branch) GROUP BY manga_id")
+	protected abstract suspend fun findCountsRaw(mangaIds: Collection<Long>): List<ChapterCount>
+
+	/** Chapters of each manga's longest branch, so the same chapter from two scanlators isn't counted twice. */
+	suspend fun findCounts(mangaIds: Collection<Long>): Map<Long, Int> = mangaIds
+		.chunked(SQL_PAIR_IN_CHUNK_SIZE)
+		.flatMap { findCountsRaw(it) }
+		.associate { it.mangaId to it.total }
+
 	@Query("DELETE FROM chapters WHERE manga_id = :mangaId")
 	abstract suspend fun deleteAll(mangaId: Long)
 

@@ -13,6 +13,7 @@
 - Option to use your device's system font (settings > appearance)
 
 ### Improved
+- Favourites and history show chapters read in compact mode, and the status in detailed mode
 - Tablet and landscape layouts, with smoother side menu resizing and wide images filling two-page mode
 - Floating controls for autoscroll, TTS and guided reading (swipe sideways to collapse). Autoscroll stays enabled but starts paused
 - Novel reader menu remembers the last tab you opened
@@ -20,10 +21,9 @@
 - Full translations for all 22 languages
 - Faster and lighter all round: jump anywhere in favourites, history and the feed
 - Downloaded files keep spaces, symbols and non-English letters in their names
-- Select all in extensions, and global search shows which extensions failed
+- Select all and a quick language dropdown in extensions, and global search shows which ones failed
 - Redesigned chapters, pages and bookmarks sheet, with reversing also applying to Pages
 - Discord status uses Sign in with Discord, no more account token or flagged accounts (settings > services > discord)
-- Quick language dropdown inside multi-language extensions
 - Peeking mode shows the chapter name alongside a Peeking badge in the reader
 
 ### Fixed

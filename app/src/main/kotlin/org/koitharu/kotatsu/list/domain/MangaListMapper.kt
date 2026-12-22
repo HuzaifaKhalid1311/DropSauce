@@ -75,24 +75,27 @@ class MangaListMapper @Inject constructor(
 			emptyMap()
 		}
 		val needExtras = mode != ListMode.LIST
-		val progressMap = if (needExtras && options.isBadgeEnabled(PROGRESS)) {
-			val progressMode = settings.progressIndicatorMode
-			if (progressMode == ProgressIndicatorMode.NONE) {
-				emptyMap()
-			} else {
-				val rawProgress = db.getHistoryDao().findProgressMap(ids)
-				HashMap<Long, ReadingProgress>(rawProgress.size).apply {
-					for ((mangaId, row) in rawProgress) {
-						val fixedPercent = if (ReadingProgress.isCompleted(row.percent)) 1f else row.percent
-						val progress = ReadingProgress(
-							percent = fixedPercent,
-							totalChapters = row.chaptersCount,
-							mode = progressMode,
-						)
-						if (progress.isValid()) {
-							put(mangaId, progress)
-						}
+		val progressMode = settings.progressIndicatorMode
+		val isProgressEnabled = options.isBadgeEnabled(PROGRESS) && progressMode != ProgressIndicatorMode.NONE
+		val progressMap = if (isProgressEnabled) {
+			val rawProgress = db.getHistoryDao().findProgressMap(ids)
+			HashMap<Long, ReadingProgress>(rawProgress.size).apply {
+				for ((mangaId, row) in rawProgress) {
+					val fixedPercent = if (ReadingProgress.isCompleted(row.percent)) 1f else row.percent
+					val progress = ReadingProgress(
+						percent = fixedPercent,
+						totalChapters = row.chaptersCount,
+						mode = progressMode,
+					)
+					if (progress.isValid()) {
+						put(mangaId, progress)
 					}
+				}
+				if (mode == ListMode.LIST) {
+					// Compact rows also show titles that haven't been started, as "0 / N".
+					val unread = ids - rawProgress.keys
+					val counts = db.getChaptersDao().findCounts(unread)
+					unread.associateWithTo(this) { ReadingProgress(0f, counts[it] ?: 0, progressMode) }
 				}
 			}
 		} else {
@@ -126,6 +129,7 @@ class MangaListMapper @Inject constructor(
 					override = overrides[id],
 					subtitle = item.authors.joinToString(", "),
 					counter = counters[id] ?: 0,
+					progress = progressMap[id],
 				)
 				ListMode.DETAILED_LIST -> MangaDetailedListModel(
 					manga = item,
@@ -226,12 +230,14 @@ class MangaListMapper @Inject constructor(
 
 	private suspend fun toCompactListModel(
 		manga: Manga,
+		@Options options: Int,
 		override: MangaOverride?,
 	) = MangaCompactListModel(
 		manga = manga,
 		override = override,
 		subtitle = manga.authors.joinToString(", "),
 		counter = getCounter(manga.id),
+		progress = getProgress(manga.id, options),
 	)
 
 	private suspend fun toDetailedListModel(
@@ -271,7 +277,7 @@ class MangaListMapper @Inject constructor(
 		@Options options: Int,
 		override: MangaOverride?,
 	): MangaListModel = when (mode) {
-		ListMode.LIST -> toCompactListModel(manga, override)
+		ListMode.LIST -> toCompactListModel(manga, options, override)
 		ListMode.DETAILED_LIST -> toDetailedListModel(manga, options, override)
 		ListMode.GRID -> toGridModel(manga, options, override, false)
 		ListMode.COVER_ONLY -> toGridModel(manga, options, override, true)

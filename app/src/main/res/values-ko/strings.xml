@@ -9,7 +9,7 @@
     <string name="details">상세 정보</string>
     <string name="chapters">화 목록</string>
     <string name="list">목록</string>
-    <string name="detailed_list">상세 목록</string>
+    <string name="detailed_list">자세히</string>
     <string name="grid">그리드</string>
     <string name="chips">칩</string>
     <string name="extension_layout">확장 기능 레이아웃</string>
