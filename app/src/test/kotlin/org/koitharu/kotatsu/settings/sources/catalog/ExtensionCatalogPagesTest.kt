@@ -36,6 +36,21 @@ class ExtensionCatalogPagesTest {
 	}
 
 	@Test
+	fun `duplicate store ids only create one pager key`() {
+		val first = store("first", "First")
+		val repeated = first.copy(indexUrl = "https://example.com/moved/index.min.json")
+		assertEquals(buildExtensionCatalogPages(listOf(first)), buildExtensionCatalogPages(listOf(first, repeated)))
+	}
+
+	@Test
+	fun `selected tab follows the store after a move and falls back to installed after removal`() {
+		val stores = listOf(store("first", "First"), store("second", "Second"))
+		assertEquals(2, buildExtensionCatalogPages(stores).catalogPageIndex("second"))
+		assertEquals(1, buildExtensionCatalogPages(stores.reversed()).catalogPageIndex("second"))
+		assertEquals(0, buildExtensionCatalogPages(stores.take(1)).catalogPageIndex("second"))
+	}
+
+	@Test
 	fun `available page shows updates before every installed extension`() {
 		val update = SourceCatalogItem.Extension(
 			packageName = "example.extension",
@@ -55,6 +70,23 @@ class ExtensionCatalogPagesTest {
 			),
 			buildAvailablePageItems(listOf(update), listOf(installed), isPrivateMode = false),
 		)
+	}
+
+	@Test
+	fun `scroll keys keep the top and installed rows stable when updates arrive and duplicates are present`() {
+		val installed = SourceCatalogItem.Extension(
+			packageName = "example.extension",
+			title = "Example",
+			subtitle = "English",
+			action = SourceCatalogItem.Extension.Action.UNINSTALL,
+		)
+		val update = installed.copy(action = SourceCatalogItem.Extension.Action.UPDATE)
+		val before = catalogRowKeys(buildAvailablePageItems(emptyList(), listOf(installed), false))
+		val after = catalogRowKeys(buildAvailablePageItems(listOf(update), listOf(installed, installed), false))
+
+		assertEquals(before.first(), after.first())
+		assertEquals(before.last(), after[4])
+		assertEquals(after.size, after.toSet().size)
 	}
 
 	@Test
@@ -87,9 +119,9 @@ class ExtensionCatalogPagesTest {
 
 	@Test
 	fun `divider appears only before the first store tab`() {
-		assertFalse(shouldShowStoreTabDivider(0, ExtensionCatalogPage.Available))
-		assertTrue(shouldShowStoreTabDivider(1, ExtensionCatalogPage.Store("first", "First")))
-		assertFalse(shouldShowStoreTabDivider(2, ExtensionCatalogPage.Store("second", "Second")))
+		assertEquals(-1, buildExtensionCatalogPages(emptyList()).storeTabDividerIndex())
+		val pages = buildExtensionCatalogPages(listOf(store("first", "First"), store("second", "Second")))
+		assertEquals(1, pages.storeTabDividerIndex())
 	}
 
 	@Test
@@ -104,11 +136,6 @@ class ExtensionCatalogPagesTest {
 		assertTrue(canUseStoreCatalogForUpdates(StoreHealth.AVAILABLE))
 		assertTrue(canUseStoreCatalogForUpdates(StoreHealth.CHECKING))
 		assertFalse(canUseStoreCatalogForUpdates(StoreHealth.UNAVAILABLE))
-	}
-
-	@Test
-	fun `catalog filters are hidden for the completely empty state`() {
-		assertTrue(shouldShowCatalogFilters(listOf(ExtensionCatalogPage.Available)))
 	}
 
 	@Test
@@ -152,22 +179,6 @@ class ExtensionCatalogPagesTest {
 		)
 
 		assertEquals(listOf(RecommendedExtensionRef("known.extension", "Known")), references)
-	}
-
-	@Test
-	fun `adapter updates are deferred while recycler view is computing layout`() {
-		var updated = false
-		var deferredUpdate: (() -> Unit)? = null
-
-		dispatchRecyclerAdapterUpdate(
-			isComputingLayout = true,
-			post = { deferredUpdate = it },
-			update = { updated = true },
-		)
-
-		assertEquals(false, updated)
-		deferredUpdate?.invoke()
-		assertEquals(true, updated)
 	}
 
 	private fun repoEntry(pkg: String, apk: String, isNovel: Boolean = false) = ExternalExtensionRepoEntry(

@@ -142,13 +142,15 @@ private data class TabSlotMetrics(
 fun FavouritesCategoryTabStrip(
 	tabs: List<FavouriteTabModel>,
 	pagerState: PagerState,
-	isSelecting: Boolean,
-	dragController: FavouritesDragController,
-	startInset: Dp,
-	endInset: Dp,
+	isSelecting: Boolean = false,
+	dragController: FavouritesDragController? = null,
+	startInset: Dp = 0.dp,
+	endInset: Dp = 0.dp,
 	onTabSelected: (index: Int, reselected: Boolean) -> Unit,
-	onTabLongClick: (tab: FavouriteTabModel, boundsInWindow: AndroidRect) -> Unit,
+	onTabLongClick: ((tab: FavouriteTabModel, boundsInWindow: AndroidRect) -> Unit)? = null,
 	modifier: Modifier = Modifier,
+	dividerBefore: Int = -1,
+	tabLeading: (@Composable (index: Int) -> Unit)? = null,
 ) {
 	if (tabs.isEmpty()) return
 
@@ -235,7 +237,7 @@ fun FavouritesCategoryTabStrip(
 	// Like TabLayout: the strip scrolls along with the swipe (same position as the underline) instead of
 	// sliding over on its own after the pager settles.
 	fun followPager() {
-		if (dragController.isDragging || tabs.isEmpty()) return
+		if (dragController?.isDragging == true || tabs.isEmpty()) return
 		val position = if (jumpTargetIndex != null) {
 			jumpIndicatorPos.value
 		} else {
@@ -258,9 +260,9 @@ fun FavouritesCategoryTabStrip(
 	}
 
 	DisposableEffect(dragController, view) {
-		dragController.setGeometryProvider(::computeLiveGeometry)
+		dragController?.setGeometryProvider(::computeLiveGeometry)
 		onDispose {
-			dragController.setGeometryProvider(null)
+			dragController?.setGeometryProvider(null)
 		}
 	}
 
@@ -289,7 +291,7 @@ fun FavouritesCategoryTabStrip(
 	}
 
 	// Auto-scroll the tab strip horizontally when dragging selected titles near either edge.
-	val isDragging = dragController.isDragging
+	val isDragging = dragController?.isDragging == true
 	LaunchedEffect(isDragging, isRtl) {
 		if (!isDragging) return@LaunchedEffect
 		val edgePx = with(density) { AutoScrollEdgeZone.toPx() }
@@ -380,7 +382,7 @@ fun FavouritesCategoryTabStrip(
 			tabs.forEachIndexed { index, tab ->
 				key(tab.id) {
 					val isSelected = index == activeTabIndex
-					val isValidDropTarget = dragController.isValidTarget(tab.id)
+					val isValidDropTarget = dragController?.isValidTarget(tab.id) == true
 					val isDropHovered = isDragging && dragController.hoveredTab?.id == tab.id
 					val tabEnabled = !isSelecting && !isDragging
 
@@ -432,7 +434,7 @@ fun FavouritesCategoryTabStrip(
 
 					fun openTabMenu() {
 						val liveRect = computeLiveGeometry()?.tabWindowBounds?.get(tab.id) ?: return
-						onTabLongClick(
+						onTabLongClick?.invoke(
 							tab,
 							AndroidRect(
 								liveRect.left.roundToInt(),
@@ -459,6 +461,11 @@ fun FavouritesCategoryTabStrip(
 							}
 							.alpha(tabAlpha)
 							.drawBehind {
+								if (index == dividerBefore) {
+									val x = if (isRtl) size.width else 0f
+									val half = 10.dp.toPx()
+									drawLine(colors.outlineVariant, Offset(x, center.y - half), Offset(x, center.y + half), 1.dp.toPx())
+								}
 								val h = hoverProgress.coerceIn(0f, 1f)
 								if (h > 0.01f) {
 									// Soft bottom-anchored wash instead of a boxy tinted rectangle.
@@ -492,7 +499,7 @@ fun FavouritesCategoryTabStrip(
 								selected = isSelected
 							}
 							.pointerInput(tab.id, tabEnabled) {
-								if (!tabEnabled) return@pointerInput
+								if (!tabEnabled || onTabLongClick == null) return@pointerInput
 								awaitPointerEventScope {
 									while (true) {
 										val event = awaitPointerEvent()
@@ -559,12 +566,13 @@ fun FavouritesCategoryTabStrip(
 										}
 									}
 								},
-								onLongClick = ::openTabMenu,
+								onLongClick = if (onTabLongClick == null) null else ::openTabMenu,
 							)
 							.padding(horizontal = TabHorizontalPadding),
 						verticalAlignment = Alignment.CenterVertically,
 						horizontalArrangement = Arrangement.spacedBy(5.dp),
 					) {
+						tabLeading?.invoke(index)
 						// Reserve the selected bold width with an invisible copy so neighbouring tabs
 						// never shift horizontally as the variable font weight animates.
 						Box(

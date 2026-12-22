@@ -1,18 +1,17 @@
 package org.koitharu.kotatsu.settings.sources.catalog
 
-import android.app.Activity
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import androidx.appcompat.widget.SearchView
-import androidx.core.content.ContextCompat
+import androidx.appcompat.widget.Toolbar
 import androidx.core.view.MenuProvider
 import org.koitharu.kotatsu.R
 
-class SourcesCatalogMenuProvider(
-	private val activity: Activity,
+internal class SourcesCatalogMenuProvider(
+	private val toolbar: Toolbar,
 	private val viewModel: SourcesCatalogViewModel,
-	private val expandListener: MenuItem.OnActionExpandListener,
+	private val openStores: () -> Unit,
 ) : MenuProvider,
 	MenuItem.OnActionExpandListener,
 	SearchView.OnQueryTextListener {
@@ -25,36 +24,40 @@ class SourcesCatalogMenuProvider(
 		searchView.setOnQueryTextListener(this)
 		searchView.setIconifiedByDefault(false)
 		searchView.queryHint = searchMenuItem.title
+		viewModel.currentQuery?.let { query ->
+			searchMenuItem.expandActionView()
+			searchView.setQuery(query, false)
+		}
 	}
 
 	override fun onMenuItemSelected(menuItem: MenuItem): Boolean = when (menuItem.itemId) {
 		R.id.action_repo -> {
-			(activity as? SourcesCatalogActivity)?.onManageRepoRequested()
+			openStores()
 			true
 		}
 		else -> false
 	}
 
-	override fun onPrepareMenu(menu: Menu) {
-		menu.findItem(R.id.action_repo).apply {
-			isVisible = true
-			icon = ContextCompat.getDrawable(activity, R.drawable.ic_edit)
-		}
-	}
-
 	override fun onMenuItemActionExpand(item: MenuItem): Boolean {
-		return expandListener.onMenuItemActionExpand(item)
+		val resources = toolbar.resources
+		toolbar.contentInsetStartWithNavigation =
+			resources.getDimensionPixelSize(R.dimen.top_bar_navigation_button_margin_start) +
+			resources.getDimensionPixelSize(R.dimen.top_bar_navigation_button_size)
+		return true
 	}
 
 	override fun onMenuItemActionCollapse(item: MenuItem): Boolean {
 		(item.actionView as SearchView).setQuery("", false)
-		return expandListener.onMenuItemActionCollapse(item)
+		toolbar.contentInsetStartWithNavigation =
+			toolbar.resources.getDimensionPixelSize(R.dimen.top_bar_title_inset_with_navigation)
+		viewModel.performSearch(null)
+		return true
 	}
 
 	override fun onQueryTextSubmit(query: String?): Boolean = false
 
 	override fun onQueryTextChange(newText: String?): Boolean {
-		viewModel.performSearch(newText?.trim().orEmpty())
+		viewModel.performSearch(newText)
 		return true
 	}
 }

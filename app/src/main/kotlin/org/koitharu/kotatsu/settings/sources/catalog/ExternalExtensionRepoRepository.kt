@@ -64,6 +64,7 @@ class ExternalExtensionRepoRepository @Inject constructor(
 				fingerprint = info?.fingerprint,
 				website = info?.website,
 				discord = info?.discord,
+				iconUrl = resolveStoreIconUrl(indexUrl, info?.iconUrl),
 			),
 			catalog = catalog,
 		)
@@ -194,6 +195,7 @@ class ExternalExtensionRepoRepository @Inject constructor(
 					fingerprint = it.signingKey,
 					website = it.contact?.website?.takeIf(String::isNotBlank),
 					discord = it.contact?.discord?.takeIf(String::isNotBlank),
+					iconUrl = it.iconUrl?.takeIf(String::isNotBlank),
 				)
 			}
 		}.getOrNull()
@@ -219,6 +221,12 @@ class ExternalExtensionRepoRepository @Inject constructor(
 	fun resolveIconUrl(repoUrl: String, packageName: String): String {
 		val base = getBaseUrl(repoUrl)
 		return "$base/icon/$packageName.png"
+	}
+
+	private fun resolveStoreIconUrl(repoUrl: String, iconUrl: String?): String? {
+		val value = iconUrl?.trim()?.takeIf(String::isNotEmpty) ?: return null
+		if (value.startsWith("http://") || value.startsWith("https://")) return value
+		return "${getBaseUrl(repoUrl)}/${value.trimStart('/')}"
 	}
 
 	/**

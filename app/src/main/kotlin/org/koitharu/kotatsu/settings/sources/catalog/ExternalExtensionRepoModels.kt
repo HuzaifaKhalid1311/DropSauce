@@ -118,6 +118,7 @@ internal data class NetworkExtensionStore(
 	@ProtoNumber(2) val badgeLabel: String = "",
 	@ProtoNumber(3) val signingKey: String = "",
 	@ProtoNumber(4) val contact: Contact? = null,
+	@ProtoNumber(5) val iconUrl: String? = null,
 	@ProtoNumber(101) val extensionList: ExtensionList? = null,
 	@ProtoNumber(102) val extensionListUrl: String? = null,
 ) {
@@ -207,6 +208,7 @@ internal data class ExternalRepoJson(
 		@SerialName("shortName") val shortName: String? = null,
 		@SerialName("website") val website: String? = null,
 		@SerialName("discord") val discord: String? = null,
+		@SerialName("iconUrl") val iconUrl: String? = null,
 		@SerialName("signingKeyFingerprint") val signingKeyFingerprint: String = "",
 	)
 }
@@ -230,6 +232,7 @@ internal fun parseRepoInfo(repoUrl: String, body: String): ExternalRepoInfo? {
 				fingerprint = it.signingKeyFingerprint,
 				website = it.website,
 				discord = it.discord,
+				iconUrl = it.iconUrl?.takeIf(String::isNotBlank),
 			)
 		}
 	// Newer store: { "name", "badgeLabel", "signingKey", ... }
@@ -243,6 +246,7 @@ internal fun parseRepoInfo(repoUrl: String, body: String): ExternalRepoInfo? {
 				fingerprint = it.signingKey,
 				website = it.contact?.website?.takeIf(String::isNotBlank),
 				discord = it.contact?.discord?.takeIf(String::isNotBlank),
+				iconUrl = it.iconUrl?.takeIf(String::isNotBlank),
 			)
 		}
 	return null

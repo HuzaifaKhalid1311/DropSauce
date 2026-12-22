@@ -283,11 +283,6 @@
 		<item name="android:minHeight">42dp</item>
 	</style>
 
-	<style name="Widget.Kotatsu.Button.ExtensionAction" parent="Widget.Material3Expressive.Button.IconButton.Tonal">
-		<item name="backgroundTint">@color/bg_extension_action_button</item>
-		<item name="iconTint">?attr/colorTopBarIcon</item>
-	</style>
-
 	<!-- Voice picker dots: selection follows the app accent, like the rest of the reader panels -->
 	<style name="Widget.Kotatsu.TtsVoiceButton" parent="Widget.Material3.Button.OutlinedButton">
 		<item name="backgroundTint">@color/sel_tts_voice_bg</item>

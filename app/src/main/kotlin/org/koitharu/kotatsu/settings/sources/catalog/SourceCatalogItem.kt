@@ -23,7 +23,7 @@ sealed interface SourceCatalogItem : ListModel {
 		val storeId: String? = null,
 		/** True when this extension is hidden from Explore (installed extensions only). */
 		val isHidden: Boolean = false,
-		/** True when the extension list is in private mode (controls icon layout). */
+		/** Whether to install this APK in the sandbox. */
 		val isPrivateMode: Boolean = false,
 	) : SourceCatalogItem {
 

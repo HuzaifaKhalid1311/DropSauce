@@ -18,6 +18,7 @@ class ExternalExtensionStoreDecodeTest {
 		name = "Sample",
 		badgeLabel = "S",
 		signingKey = "deadbeef",
+		iconUrl = "https://repo.example/icon.png",
 		extensionList = NetworkExtensionStore.ExtensionList(
 			listOf(
 				NetworkExtensionStore.Extension(
@@ -45,6 +46,7 @@ class ExternalExtensionStoreDecodeTest {
 		val decoded = protoBuf.decodeFromByteArray<NetworkExtensionStore>(bytes)
 		assertEquals("Sample", decoded.name)
 		assertEquals("deadbeef", decoded.signingKey)
+		assertEquals("https://repo.example/icon.png", decoded.iconUrl)
 		assertEquals(1, decoded.extensionList!!.extensions.size)
 	}
 
@@ -87,13 +89,14 @@ class ExternalExtensionStoreDecodeTest {
 	fun `parseRepoInfo reads new top-level store shape`() {
 		val info = parseRepoInfo(
 			"https://repo.example",
-			"""{"name":"NewRepo","badgeLabel":"NR","signingKey":"abcd","contact":{"website":"https://site.example","discord":"https://discord.gg/example"}}""",
+			"""{"name":"NewRepo","badgeLabel":"NR","signingKey":"abcd","iconUrl":"https://site.example/icon.png","contact":{"website":"https://site.example","discord":"https://discord.gg/example"}}""",
 		)!!
 		assertEquals("NewRepo", info.name)
 		assertEquals("abcd", info.fingerprint)
 		assertEquals("NR", info.shortName)
 		assertEquals("https://site.example", info.website)
 		assertEquals("https://discord.gg/example", info.discord)
+		assertEquals("https://site.example/icon.png", info.iconUrl)
 	}
 
 	@Test

@@ -39,18 +39,22 @@ fun RowActionButton(
 	onClick: () -> Unit,
 	modifier: Modifier = Modifier,
 	shape: Shape = CircleShape,
+	enabled: Boolean = true,
+	containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+	contentColor: Color = topBarIconColor(),
 ) {
 	Surface(
 		onClick = onClick,
 		shape = shape,
-		color = MaterialTheme.colorScheme.surfaceContainerHighest,
+		enabled = enabled,
+		color = containerColor,
 		modifier = modifier.size(40.dp),
 	) {
 		Box(contentAlignment = Alignment.Center) {
 			Icon(
 				painter = painterResource(icon),
 				contentDescription = stringResource(description),
-				tint = topBarIconColor(),
+				tint = contentColor,
 				modifier = Modifier.size(20.dp),
 			)
 		}

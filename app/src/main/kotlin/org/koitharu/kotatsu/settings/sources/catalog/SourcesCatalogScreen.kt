@@ -1,0 +1,398 @@
+package org.koitharu.kotatsu.settings.sources.catalog
+
+import android.view.Menu
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.TargetBasedAnimation
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.ImageLoader
+import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
+import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.exceptions.resolve.CaptchaHandler.Companion.suppressCaptchaErrors
+import org.koitharu.kotatsu.core.model.ContentWarning
+import org.koitharu.kotatsu.core.model.toChipModel
+import org.koitharu.kotatsu.core.nav.AppRouter
+import org.koitharu.kotatsu.core.ui.compose.topBarIconColor
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ComposeFastScroller
+import org.koitharu.kotatsu.core.ui.menu.MenuPopup
+import org.koitharu.kotatsu.core.ui.widgets.ChipsView.ChipModel
+import org.koitharu.kotatsu.core.util.LocaleComparator
+import org.koitharu.kotatsu.core.util.ext.isAnimationsEnabled
+import org.koitharu.kotatsu.core.util.ext.toLocale
+import org.koitharu.kotatsu.extensions.runtime.getExternalExtensionLanguageLabel
+import org.koitharu.kotatsu.favourites.ui.container.FavouriteTabModel
+import org.koitharu.kotatsu.favourites.ui.container.FavouritesCategoryTabStrip
+import org.koitharu.kotatsu.list.domain.ListFilterOption
+import org.koitharu.kotatsu.list.ui.compose.ExpressiveQuickFilterRow
+import org.koitharu.kotatsu.list.ui.model.ButtonFooter
+import org.koitharu.kotatsu.list.ui.model.ListHeader
+import org.koitharu.kotatsu.list.ui.model.LoadingState
+
+@Composable
+internal fun SourcesCatalogScreen(
+	viewModel: SourcesCatalogViewModel,
+	imageLoader: ImageLoader,
+	router: AppRouter,
+	bottomInset: Dp,
+	onScrollToTop: () -> Unit,
+) {
+	val pages by viewModel.pages.collectAsStateWithLifecycle()
+	val pagesContent by viewModel.pagesContent.collectAsStateWithLifecycle()
+	val pager = rememberPagerState { pages.size }
+	val scrollToTop = remember { MutableSharedFlow<String>(extraBufferCapacity = 1) }
+	val installed = stringResource(R.string.installed)
+	val tabs = remember(pages, installed) {
+		pages.mapIndexed { index, page ->
+			FavouriteTabModel(index.toLong(), (page as? ExtensionCatalogPage.Store)?.title ?: installed)
+		}
+	}
+	// Store order can change while the manager is in the background.
+	LaunchedEffect(pages) {
+		val target = pages.catalogPageIndex(viewModel.currentPageId.value)
+		if (pager.currentPage != target) pager.scrollToPage(target)
+		snapshotFlow { pager.currentPage }.collect { index ->
+			pages.getOrNull(index)?.let { viewModel.selectPage(it.id) }
+		}
+	}
+	Column(Modifier.fillMaxSize()) {
+		CatalogFilters(viewModel, imageLoader, pager.currentPage == 0)
+		FavouritesCategoryTabStrip(
+			tabs = tabs,
+			pagerState = pager,
+			dividerBefore = pages.storeTabDividerIndex(),
+			onTabSelected = { index, reselected -> if (reselected) scrollToTop.tryEmit(pages[index].id) },
+			tabLeading = { index ->
+				val iconUrl = (pages.getOrNull(index) as? ExtensionCatalogPage.Store)?.iconUrl
+				if (iconUrl != null) StoreTabIcon(iconUrl, imageLoader)
+			},
+		)
+		HorizontalPager(
+			state = pager,
+			key = { pages[it].id },
+			beyondViewportPageCount = 1,
+			modifier = Modifier.weight(1f),
+		) { index ->
+			val pageId = pages[index].id
+			CatalogPage(pageId, pagesContent[pageId], viewModel, imageLoader, router, bottomInset, scrollToTop, onScrollToTop)
+		}
+	}
+}
+
+@Composable
+private fun StoreTabIcon(iconUrl: String, imageLoader: ImageLoader) {
+	val context = LocalContext.current
+	var failed by remember(iconUrl) { mutableStateOf(false) }
+	if (failed) return
+	val request = remember(context, iconUrl) {
+		ImageRequest.Builder(context).data(iconUrl).suppressCaptchaErrors().build()
+	}
+	AsyncImage(
+		model = request,
+		imageLoader = imageLoader,
+		contentDescription = null,
+		onError = { failed = true },
+		contentScale = ContentScale.Crop,
+		modifier = Modifier.size(18.dp).clip(RoundedCornerShape(4.dp)),
+	)
+}
+
+@Composable
+private fun CatalogFilters(viewModel: SourcesCatalogViewModel, imageLoader: ImageLoader, installed: Boolean) {
+	val filter by viewModel.appliedFilter.collectAsStateWithLifecycle()
+	val locales by viewModel.locales.collectAsStateWithLifecycle()
+	val rating by viewModel.contentFilter.collectAsStateWithLifecycle()
+	val anchor = LocalView.current
+	val all = stringResource(R.string.all_languages)
+	val chips = remember(filter, locales, rating, installed, all) {
+		buildList {
+			if (locales.size > 1 || filter.locale != null) {
+				add(ChipModel(
+					title = filter.locale?.let(::getExternalExtensionLanguageLabel) ?: all,
+					icon = R.drawable.ic_language,
+					isDropdown = true,
+				))
+			}
+			add(ChipModel(
+				titleResId = rating.filterTitleResId,
+				icon = R.drawable.ic_nsfw,
+				isChecked = rating != ContentWarning.NSFW,
+				isCheckedIconVisible = false,
+				data = R.drawable.ic_nsfw,
+			))
+			add(
+				ListFilterOption.ContentKind(filter.contentKind)
+					.toChipModel(installed && filter.contentKind != null)
+					.copy(isCheckedIconVisible = false, isEnabled = installed),
+			)
+		}
+	}
+	ExpressiveQuickFilterRow(
+		chips = chips,
+		imageLoader = imageLoader,
+		startPadding = 16.dp,
+		onFilterOptionClick = { viewModel.cycleContentKind() },
+		onOtherChipClick = { chip, bounds ->
+			if (chip.isDropdown) {
+				val sorted = locales.sortedWith(compareBy(nullsFirst(LocaleComparator())) { it?.toLocale() })
+				MenuPopup(anchor, bounds, preferBelow = true).apply {
+					sorted.forEachIndexed { index, language ->
+						menu.add(Menu.NONE, Menu.NONE, index, language?.let(::getExternalExtensionLanguageLabel) ?: all)
+					}
+					setOnMenuItemClickListener {
+						viewModel.setLocale(sorted[it.order])
+						true
+					}
+					show()
+				}
+			} else {
+				viewModel.cycleContentFilter()
+			}
+		},
+	)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CatalogPage(
+	pageId: String,
+	page: SourcesCatalogViewModel.CatalogPageContent?,
+	viewModel: SourcesCatalogViewModel,
+	imageLoader: ImageLoader,
+	router: AppRouter,
+	bottomInset: Dp,
+	scrollToTop: MutableSharedFlow<String>,
+	onScrollToTop: () -> Unit,
+) {
+	val refreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+	val pull = rememberPullToRefreshState()
+	val context = LocalContext.current
+	PullToRefreshBox(
+		isRefreshing = refreshing,
+		onRefresh = viewModel::refresh,
+		state = pull,
+		indicator = {
+			PullToRefreshDefaults.LoadingIndicator(
+				state = pull, isRefreshing = refreshing, modifier = Modifier.align(Alignment.TopCenter),
+			)
+		},
+		modifier = Modifier.fillMaxSize(),
+	) {
+		val content = page
+		if (content == null || content.items.firstOrNull() is LoadingState) {
+			LoadingIndicator(Modifier.align(Alignment.Center))
+			return@PullToRefreshBox
+		}
+		val rows = content.items
+		val unfiltered = key(content.filter, content.rating) { rememberLazyListState() }
+		val state = if (content.query == null) unfiltered else key(content.query, content.filter, content.rating) {
+			rememberLazyListState()
+		}
+		LaunchedEffect(state, pageId) {
+			var scrollJob: Job? = null
+			scrollToTop.filter { it == pageId }.collect {
+				scrollJob?.cancel()
+				onScrollToTop()
+				scrollJob = launch {
+					state.smoothScrollToTop(animated = context.isAnimationsEnabled)
+				}
+			}
+		}
+		val showTop by remember(state) { derivedStateOf { state.firstVisibleItemIndex >= 6 } }
+		LazyColumn(
+			state = state,
+			contentPadding = PaddingValues(bottom = bottomInset + 64.dp),
+			modifier = Modifier.fillMaxSize().nestedScroll(rememberNestedScrollInteropConnection()),
+		) {
+			itemsIndexed(rows, key = { index, _ -> content.keys[index] }, contentType = { _, row -> row::class }) { _, row ->
+				when (row) {
+					is SourceCatalogItem.Extension -> ExtensionRow(row, imageLoader, viewModel, router)
+					is ListHeader -> Text(
+						text = row.getText(context).toString(),
+						style = MaterialTheme.typography.titleSmall,
+						color = MaterialTheme.colorScheme.onSurfaceVariant,
+						modifier = Modifier.semantics { heading() }.padding(start = 20.dp, top = 10.dp, bottom = 2.dp),
+					)
+					is ButtonFooter -> FilledTonalButton(
+						onClick = viewModel::updateAllExtensions,
+						colors = ButtonDefaults.filledTonalButtonColors(
+							containerColor = MaterialTheme.colorScheme.surfaceContainer,
+							contentColor = topBarIconColor(),
+						),
+						modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+					) { Text(stringResource(row.textResId), style = MaterialTheme.typography.titleSmall) }
+					is SourceCatalogItem.Hint -> CatalogHint(row)
+				}
+			}
+		}
+		ComposeFastScroller(
+			listState = state,
+			totalItemsCount = rows.size,
+			sectionTitleAt = { (rows.getOrNull(it) as? SourceCatalogItem.Extension)?.title?.take(1) },
+			topContentPadding = 0.dp,
+			bottomContentPadding = bottomInset + 8.dp,
+		)
+		val motion = MaterialTheme.motionScheme
+		AnimatedVisibility(
+			visible = showTop,
+			modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = bottomInset + 12.dp),
+			enter = slideInVertically(motion.fastSpatialSpec()) { it / 3 } + fadeIn(motion.fastEffectsSpec()),
+			exit = slideOutVertically(motion.fastSpatialSpec()) { -it / 3 } + fadeOut(motion.fastEffectsSpec()),
+		) {
+			SmallFloatingActionButton(
+				onClick = { scrollToTop.tryEmit(pageId) },
+				modifier = Modifier.size(48.dp),
+				shape = CircleShape,
+			) {
+				Icon(painterResource(R.drawable.ic_arrow_up), stringResource(R.string.back_to_top))
+			}
+		}
+	}
+}
+
+@Composable
+private fun CatalogHint(hint: SourceCatalogItem.Hint) {
+	Row(
+		modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+		verticalAlignment = Alignment.CenterVertically,
+	) {
+		Image(painterResource(hint.icon), null, Modifier.size(64.dp))
+		Column(Modifier.padding(start = 16.dp)) {
+			Text(stringResource(hint.title), style = MaterialTheme.typography.titleSmall)
+			Text(
+				text = stringResource(hint.text),
+				style = MaterialTheme.typography.bodySmall,
+				color = MaterialTheme.colorScheme.onSurfaceVariant,
+			)
+		}
+	}
+}
+
+private const val SCROLL_TO_TOP_DURATION_MS = 600
+
+private suspend fun LazyListState.smoothScrollToTop(animated: Boolean) {
+	if (!animated) {
+		scrollToItem(0)
+		return
+	}
+	val visible = layoutInfo.visibleItemsInfo
+	if (visible.isEmpty()) {
+		scrollToItem(0)
+		return
+	}
+	val itemHeight = visible.sumOf { it.size }.toFloat() / visible.size
+	if (itemHeight <= 0f) {
+		scrollToItem(0)
+		return
+	}
+	val startOffset = firstVisibleItemIndex * itemHeight + firstVisibleItemScrollOffset
+	if (startOffset <= 0f) return
+	val animation = TargetBasedAnimation(
+		animationSpec = tween(durationMillis = SCROLL_TO_TOP_DURATION_MS, easing = FastOutSlowInEasing),
+		typeConverter = Float.VectorConverter,
+		initialValue = startOffset,
+		targetValue = 0f,
+	)
+	coroutineScope {
+		val job = coroutineContext[Job]
+		val dragWatch = launch {
+			interactionSource.interactions.first { it is DragInteraction.Start }
+			job?.cancel()
+		}
+		try {
+			val startNanos = withFrameNanos { it }
+			var previous = startOffset
+			while (true) {
+				val playTimeNanos = withFrameNanos { it } - startNanos
+				if (isScrollInProgress) return@coroutineScope
+				val remaining = animation.getValueFromNanos(playTimeNanos).coerceAtLeast(0f)
+				val delta = previous - remaining
+				previous = remaining
+				if (delta > 0f) {
+					if (delta <= itemHeight) {
+						scrollBy(-delta)
+					} else {
+						val currentPx = firstVisibleItemIndex * itemHeight + firstVisibleItemScrollOffset
+						val nextPx = (currentPx - delta).coerceAtLeast(0f)
+						val nextIndex = (nextPx / itemHeight).toInt()
+						val nextOffset = (nextPx - nextIndex * itemHeight).roundToInt()
+						scrollToItem(nextIndex, nextOffset)
+					}
+				}
+				if (firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0) break
+				if (animation.isFinishedFromNanos(playTimeNanos)) break
+			}
+			if (firstVisibleItemIndex > 0 || firstVisibleItemScrollOffset > 0) {
+				animateScrollToItem(0)
+			}
+		} finally {
+			dragWatch.cancel()
+		}
+	}
+}

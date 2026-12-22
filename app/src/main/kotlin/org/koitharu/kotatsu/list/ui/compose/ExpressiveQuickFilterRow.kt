@@ -44,6 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -173,6 +174,7 @@ fun ExpressiveQuickFilterRow(
 	modifier: Modifier = Modifier,
 	onExtensionFilterClick: ((ExtensionFilter, AndroidRect) -> Unit)? = null,
 	onCategoryFilterClick: ((CategoryFilter, AndroidRect) -> Unit)? = null,
+	onOtherChipClick: ((ChipsView.ChipModel, AndroidRect) -> Unit)? = null,
 	startPadding: Dp = dimensionResource(R.dimen.grid_spacing_outer),
 	endPadding: Dp = startPadding,
 	topPadding: Dp = 2.dp,
@@ -218,7 +220,7 @@ fun ExpressiveQuickFilterRow(
 					}
 					pulses[key] = pulse
 					QuickFilterChip(
-						model = pending[key] ?: chip,
+						model = pending[key]?.takeIf { chip.isEnabled } ?: chip,
 						chipHeight = chipHeight,
 						pulse = pulse,
 						imageLoader = imageLoader,
@@ -252,6 +254,8 @@ fun ExpressiveQuickFilterRow(
 								pending = updated
 								onFilterOptionClick(data)
 							}
+
+							else -> onOtherChipClick?.invoke(chip, chipBounds)
 						}
 					}
 				}
@@ -390,7 +394,7 @@ private fun QuickFilterChip(
 ) {
 	val colors = MaterialTheme.colorScheme
 	val haptic = rememberHapticEffect()
-	val isPopupChip = model.data is ExtensionFilter || model.data is CategoryFilter
+	val isPopupChip = model.isDropdown || model.data is ExtensionFilter || model.data is CategoryFilter
 	val isSingleChoiceChip = model.data is ListFilterOption.Branch
 	val interactionSource = remember { MutableInteractionSource() }
 	val isPressed by interactionSource.collectIsPressedAsState()
@@ -433,11 +437,17 @@ private fun QuickFilterChip(
 		}
 	}
 
+	val isEnabled = model.isEnabled
 	val isChecked = model.isChecked
 	val isLockedSelected = isSingleChoiceChip && isChecked
 	val showCheck = isChecked && model.isCheckedIconVisible && !model.isDropdown
 	val hasIcon = model.isLoading || model.iconData != null || model.icon != 0
 	val pulseValue = pulse.value
+	val chipAlpha by animateFloatAsState(
+		targetValue = if (isEnabled) 1f else 0.38f,
+		animationSpec = morphSpring(),
+		label = "alpha",
+	)
 	val check by animateFloatAsState(
 		targetValue = if (showCheck) 1f else 0f,
 		animationSpec = morphSpring(),
@@ -473,6 +483,7 @@ private fun QuickFilterChip(
 	val clipShapePath = remember { Path() }
 	Box(
 		modifier = Modifier
+			.alpha(chipAlpha)
 			.height(chipHeight)
 			.then(
 				if (isPopupChip) {
@@ -514,7 +525,7 @@ private fun QuickFilterChip(
 				}
 			}
 			.clickable(
-				enabled = !isLockedSelected,
+				enabled = isEnabled && !isLockedSelected,
 				interactionSource = interactionSource,
 				indication = ripple(),
 				role = when {

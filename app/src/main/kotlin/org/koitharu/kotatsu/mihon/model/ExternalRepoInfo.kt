@@ -16,6 +16,7 @@ data class ExternalRepoInfo(
 	val fingerprint: String,
 	val website: String? = null,
 	val discord: String? = null,
+	val iconUrl: String? = null,
 ) {
 	val displayName: String
 		get() = shortName?.takeIf { it.isNotBlank() } ?: name

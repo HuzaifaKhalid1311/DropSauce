@@ -18,20 +18,18 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.util.KotatsuColors
 import org.koitharu.kotatsu.core.util.ext.hasFocusStateSpecified
 
-open class FaviconDrawable(
+class FaviconDrawable(
 	context: Context,
 	@StyleRes styleResId: Int,
 	name: String,
 ) : PaintDrawable() {
 
 	override val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
-	protected var currentBackgroundColor = Color.WHITE
-		private set
+	private var currentBackgroundColor = Color.WHITE
 	private var colorBackground: ColorStateList = ColorStateList.valueOf(currentBackgroundColor)
-	protected var colorForeground = Color.DKGRAY
-	protected var currentForegroundColor = Color.DKGRAY
-	protected var currentStrokeColor = Color.LTGRAY
-		private set
+	private var colorForeground = Color.DKGRAY
+	private var currentForegroundColor = Color.DKGRAY
+	private var currentStrokeColor = Color.LTGRAY
 	private var colorStroke: ColorStateList = ColorStateList.valueOf(currentStrokeColor)
 	private val letter = name.take(1).uppercase()
 	private var cornerSize = 0f

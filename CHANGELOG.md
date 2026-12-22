@@ -21,7 +21,7 @@
 - Full translations for all 22 languages
 - Faster and lighter all round: jump anywhere in favourites, history and the feed
 - Downloaded files keep spaces, symbols and non-English letters in their names
-- Select all and a quick language dropdown in extensions, and global search shows which ones failed
+- Extension manager and stores redesign with store icons, select all, language switching and failed extensions in global search
 - Redesigned chapters, pages and bookmarks sheet, with reversing also applying to Pages
 - Discord status uses Sign in with Discord, no more account token or flagged accounts (settings > services > discord)
 - Peeking mode shows the chapter name alongside a Peeking badge in the reader

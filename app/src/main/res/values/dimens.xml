@@ -39,7 +39,6 @@
 	<dimen name="preferred_grid_width">120dp</dimen>
 	<dimen name="small_grid_width">92dp</dimen>
 	<dimen name="list_footer_height_outer">48dp</dimen>
-	<dimen name="extension_action_button_size">40dp</dimen>
 	<dimen name="screen_padding">16dp</dimen>
 	<dimen name="selection_stroke_width">2dp</dimen>
 	<dimen name="list_selector_corner">12dp</dimen>

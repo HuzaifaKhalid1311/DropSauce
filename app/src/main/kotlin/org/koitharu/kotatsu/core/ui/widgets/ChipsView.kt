@@ -166,6 +166,7 @@ class ChipsView @JvmOverloads constructor(
 		val isCloseable: Boolean = false,
 		val isCheckedIconVisible: Boolean = true,
 		val isIconOnly: Boolean = false,
+		val isEnabled: Boolean = true,
 		val data: Any? = null,
 	)
 

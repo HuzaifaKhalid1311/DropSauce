@@ -14,6 +14,7 @@ data class ExtensionStoreRecord(
 	val fingerprint: String? = null,
 	val website: String? = null,
 	val discord: String? = null,
+	val iconUrl: String? = null,
 	val enabled: Boolean = true,
 ) {
 	val displayName: String
@@ -43,30 +44,28 @@ sealed interface ExtensionCatalogPage {
 	data class Store(
 		override val id: String,
 		val title: String,
+		val iconUrl: String? = null,
 	) : ExtensionCatalogPage
-
-	data object Empty : ExtensionCatalogPage {
-		override val id: String = "empty"
-	}
 }
 
 fun buildExtensionCatalogPages(
 	stores: List<ExtensionStoreRecord>,
 ): List<ExtensionCatalogPage> {
-	val labels = extensionStoreDisplayLabels(stores)
+	// An edited store retains its original URL-derived ID. Older registries may repeat it.
+	val unique = stores.distinctBy { it.id }
+	val labels = extensionStoreDisplayLabels(unique)
 	return buildList {
 		add(ExtensionCatalogPage.Available)
-		stores.mapTo(this) { store ->
-			ExtensionCatalogPage.Store(store.id, labels[store.id] ?: store.displayName)
+		unique.mapTo(this) { store ->
+			ExtensionCatalogPage.Store(store.id, labels[store.id] ?: store.displayName, store.iconUrl)
 		}
 	}
 }
 
-internal fun shouldShowCatalogFilters(pages: List<ExtensionCatalogPage>): Boolean =
-	pages.any { it != ExtensionCatalogPage.Empty }
+/** Installed is always first, including when the selected store has been removed. */
+internal fun List<ExtensionCatalogPage>.catalogPageIndex(id: String): Int = indexOfFirst { it.id == id }.coerceAtLeast(0)
 
-internal fun shouldShowStoreTabDivider(position: Int, page: ExtensionCatalogPage): Boolean =
-	position == 1 && page is ExtensionCatalogPage.Store
+internal fun List<ExtensionCatalogPage>.storeTabDividerIndex(): Int = indexOfFirst { it is ExtensionCatalogPage.Store }
 
 internal fun canUseStoreCatalogForUpdates(health: StoreHealth): Boolean =
 	health != StoreHealth.UNAVAILABLE
@@ -224,6 +223,7 @@ fun migrateLegacyExtensionStores(
 			fingerprint = info?.fingerprint,
 			website = info?.website,
 			discord = info?.discord,
+			iconUrl = info?.iconUrl,
 			enabled = url == normalizedActiveUrl,
 		)
 	}

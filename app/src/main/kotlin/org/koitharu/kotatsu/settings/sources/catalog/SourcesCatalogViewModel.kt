@@ -66,9 +66,9 @@ class SourcesCatalogViewModel @Inject constructor(
 		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Lazily, emptyList<org.koitharu.kotatsu.mihon.model.MihonMangaSource>())
 	private val allMihonSources = repository.observeAllMihonSources()
 		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Lazily, emptyList<org.koitharu.kotatsu.mihon.model.MihonMangaSource>())
-	private val availableRepoEntries = MutableStateFlow<List<ExternalExtensionRepoEntry>>(emptyList())
 
 	private val searchQuery = MutableStateFlow<String?>(null)
+	val currentQuery: String? get() = searchQuery.value
 	// shareIn, not stateIn: the list waits for the first real value instead of showing an empty one first
 	private val externalSourcesInLibrary: Flow<List<String>> = mangaDatabase.invalidationTracker
 		.createFlow(TABLE_FAVOURITES, TABLE_HISTORY, TABLE_MANGA)
@@ -86,7 +86,7 @@ class SourcesCatalogViewModel @Inject constructor(
 	val isRefreshing = MutableStateFlow(false)
 	val contentFilter = settings.observeAsFlow(AppSettings.KEY_CONTENT_FILTER) { contentFilter }
 		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, settings.contentFilter)
-	val isPrivateMode = settings.observeAsFlow(AppSettings.KEY_PRIVATE_INSTALLER) { isPrivateInstallEnabled }
+	private val isPrivateMode = settings.observeAsFlow(AppSettings.KEY_PRIVATE_INSTALLER) { isPrivateInstallEnabled }
 		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, settings.isPrivateInstallEnabled)
 	val appliedFilter = MutableStateFlow(
 		SourcesCatalogFilter(
@@ -108,18 +108,18 @@ class SourcesCatalogViewModel @Inject constructor(
 	)
 
 	val locales: StateFlow<Set<String?>> = combine(
-		appliedFilter,
 		mihonSources,
-		availableRepoEntries,
-	) { _, sources, repoEntries ->
+		activePageId,
+		storeManager.states,
+	) { sources, pageId, storeStates ->
 		val localeSet = LinkedHashSet<String?>()
 		sources.mapTo(localeSet) { it.language }
-		repoEntries.mapTo(localeSet) { it.lang }
+		storeStates.firstOrNull { it.store.id == pageId }?.catalog?.mapTo(localeSet) { it.lang }
 		localeSet.add(null)
 		localeSet
 	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, defaultLocales)
 
-	val content: StateFlow<CatalogPageContent> = combine(
+	val pagesContent: StateFlow<Map<String, CatalogPageContent>> = combine(
 		searchQuery,
 		appliedFilter,
 		mihonSources,
@@ -128,7 +128,6 @@ class SourcesCatalogViewModel @Inject constructor(
 		refreshTrigger,
 		settings.observeAsFlow(AppSettings.KEY_MIHON_HIDDEN_PACKAGES) { mihonHiddenPackages },
 		isPrivateMode,
-		activePageId,
 		storeManager.states,
 		contentFilter,
 		externalSourcesInLibrary,
@@ -136,23 +135,41 @@ class SourcesCatalogViewModel @Inject constructor(
 		val q = args[0] as String?
 		val f = args[1] as SourcesCatalogFilter
 		val privateMode = args[7] as Boolean
-		val pageId = args[8] as String
 		@Suppress("UNCHECKED_CAST")
-		val storeStates = args[9] as List<ExtensionStoreState>
+		val storeStates = args[8] as List<ExtensionStoreState>
+		val rating = args[9] as ContentWarning
 		@Suppress("UNCHECKED_CAST")
-		val libraryExternalSources = args[11] as List<String>
+		val libraryExternalSources = args[10] as List<String>
 		val mode = if (privateMode) ExtensionInstallMode.SANDBOX else ExtensionInstallMode.SYSTEM
-		val result = buildPage(pageId, storeStates, mode, f, q, libraryExternalSources)
-		isRefreshing.value = false
-		CatalogPageContent(pageId, result)
+		buildMap(storeStates.size + 1) {
+			val available = buildAvailablePage(storeStates, mode, f, q)
+			put(
+				ExtensionCatalogPage.Available.id,
+				CatalogPageContent(ExtensionCatalogPage.Available.id, available, q, f, rating),
+			)
+			for (storeState in storeStates) {
+				val items = if (mode == ExtensionInstallMode.SANDBOX) {
+					buildPrivateExtensionsList(f, q, storeState, libraryExternalSources)
+				} else {
+					buildExtensionsList(f, q, storeState, libraryExternalSources)
+				}
+				put(storeState.store.id, CatalogPageContent(storeState.store.id, items, q, f, rating))
+			}
+		}
 	}.stateIn(
 		viewModelScope + Dispatchers.Default,
 		SharingStarted.Eagerly,
-		CatalogPageContent(ExtensionCatalogPage.Available.id, listOf(LoadingState)),
+		mapOf(
+			ExtensionCatalogPage.Available.id to CatalogPageContent(
+				ExtensionCatalogPage.Available.id, listOf(LoadingState), null, appliedFilter.value, contentFilter.value,
+			),
+		),
 	)
 
-	val hasUpdates = content.map { page ->
-		page.items.any { it is SourceCatalogItem.Extension && it.action == SourceCatalogItem.Extension.Action.UPDATE }
+	val hasUpdates = pagesContent.map { pages ->
+		pages[ExtensionCatalogPage.Available.id]?.items?.any {
+			it is SourceCatalogItem.Extension && it.action == SourceCatalogItem.Extension.Action.UPDATE
+		} == true
 	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, false)
 
 	init {
@@ -166,7 +183,7 @@ class SourcesCatalogViewModel @Inject constructor(
 	}
 
 	fun performSearch(query: String?) {
-		searchQuery.value = query?.trim()
+		searchQuery.value = query?.trim()?.takeIf { it.isNotEmpty() }
 	}
 
 	fun refresh() {
@@ -177,6 +194,7 @@ class SourcesCatalogViewModel @Inject constructor(
 				storeManager.refresh(forceRefresh = true)
 			} finally {
 				refreshTrigger.value++
+				isRefreshing.value = false
 			}
 		}
 	}
@@ -529,33 +547,6 @@ class SourcesCatalogViewModel @Inject constructor(
 		)
 	}
 
-	private fun buildPage(
-		pageId: String,
-		storeStates: List<ExtensionStoreState>,
-		mode: ExtensionInstallMode,
-		filter: SourcesCatalogFilter,
-		query: String?,
-		libraryExternalSources: List<String>,
-	): List<ListModel> = when (pageId) {
-		ExtensionCatalogPage.Available.id -> buildAvailablePage(storeStates, mode, filter, query)
-		ExtensionCatalogPage.Empty.id -> listOf(
-			SourceCatalogItem.Hint(
-				R.drawable.ic_empty_feed,
-				R.string.no_extension_store_found,
-				R.string.no_extension_store_found_summary,
-			),
-		)
-		else -> {
-			val storeState = storeStates.firstOrNull { it.store.id == pageId }
-				?: return listOf(LoadingState)
-			if (mode == ExtensionInstallMode.SANDBOX) {
-				buildPrivateExtensionsList(filter, query, storeState, libraryExternalSources)
-			} else {
-				buildExtensionsList(filter, query, storeState, libraryExternalSources)
-			}
-		}
-	}
-
 	private fun buildExtensionsList(
 		filter: SourcesCatalogFilter,
 		query: String?,
@@ -564,7 +555,6 @@ class SourcesCatalogViewModel @Inject constructor(
 	): List<ListModel> {
 		val repoUrl = storeState.store.indexUrl
 		val available = storeState.catalog
-		availableRepoEntries.value = available
 		val installedList = mihonExtensionLoader.getInstalledExtensions(appContext)
 		val installed = installedList.associateBy { it.pkgName }
 		val installedSourcesByPkg = mihonSources.value.groupBy { it.pkgName }
@@ -605,7 +595,8 @@ class SourcesCatalogViewModel @Inject constructor(
 			if (!matchesExtensionQuery(q, entry.name, entry.packageName)) continue
 
 			if (entry.isLnPlugin) {
-				val installedVersion = lnPluginManager.getById(entry.packageName)?.plugin?.version
+				val source = lnPluginManager.getById(entry.packageName)
+				val installedVersion = source?.plugin?.version
 				if (installedVersion != null && !isNewerPluginVersion(entry.versionName, installedVersion)) continue
 				availableItems += entry.toLnCatalogItem(
 					storeId = storeState.store.id,
@@ -615,6 +606,8 @@ class SourcesCatalogViewModel @Inject constructor(
 						SourceCatalogItem.Extension.Action.UPDATE
 					},
 					isInProgress = entry.packageName in inProgressPackages,
+					sourceName = source?.name,
+					isHidden = source != null && entry.packageName in settings.lnHiddenPlugins,
 				)
 				continue
 			}
@@ -747,7 +740,6 @@ class SourcesCatalogViewModel @Inject constructor(
 	): List<ListModel> {
 		val repoUrl = storeState.store.indexUrl
 		val available = storeState.catalog
-		availableRepoEntries.value = available
 
 		val installedList = mihonExtensionLoader.getInstalledExtensions(appContext, privateMode = true)
 		val installed = installedList.associateBy { it.pkgName }
@@ -785,7 +777,8 @@ class SourcesCatalogViewModel @Inject constructor(
 			if (entry.packageName in recommendedPackages) continue
 			// Novel plugins are never package installs, so private mode does not change how they load.
 			if (entry.isLnPlugin) {
-				val installedVersion = lnPluginManager.getById(entry.packageName)?.plugin?.version
+				val source = lnPluginManager.getById(entry.packageName)
+				val installedVersion = source?.plugin?.version
 				if (installedVersion != null && !isNewerPluginVersion(entry.versionName, installedVersion)) continue
 				if (locale != null && entry.lang != locale) continue
 				if (!matchesExtensionQuery(q, entry.name, entry.packageName)) continue
@@ -797,6 +790,8 @@ class SourcesCatalogViewModel @Inject constructor(
 						SourceCatalogItem.Extension.Action.UPDATE
 					},
 					isInProgress = entry.packageName in inProgressPackages,
+					sourceName = source?.name,
+					isHidden = source != null && entry.packageName in settings.lnHiddenPlugins,
 				)
 				continue
 			}
@@ -1023,7 +1018,25 @@ class SourcesCatalogViewModel @Inject constructor(
 	data class CatalogPageContent(
 		val pageId: String,
 		val items: List<ListModel>,
-	)
+		val query: String?,
+		val filter: SourcesCatalogFilter,
+		val rating: ContentWarning,
+	) {
+		val keys = catalogRowKeys(items)
+	}
+}
+
+/** Keep headers positional so a list at the top reveals newly arrived updates. Anchor
+ * scrolled rows to the extension, even if the store index repeats a package. */
+internal fun catalogRowKeys(items: List<ListModel>): List<Any> {
+	val counts = HashMap<String, Int>()
+	return items.mapIndexed { index, item ->
+		if (item !is SourceCatalogItem.Extension) return@mapIndexed index
+		val key = "${item.action}:${item.packageName}"
+		val occurrence = counts.getOrDefault(key, 0)
+		counts[key] = occurrence + 1
+		if (occurrence == 0) key else "$occurrence:$key"
+	}
 }
 
 /** Library rows for novel plugins are stored as `LN_<pluginId>`. */

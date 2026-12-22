@@ -1,12 +1,7 @@
 package org.koitharu.kotatsu.core.model
 
-import android.content.Context
-import android.text.style.ForegroundColorSpan
 import androidx.annotation.ColorRes
 import androidx.annotation.StringRes
-import androidx.core.content.ContextCompat
-import androidx.core.text.buildSpannedString
-import androidx.core.text.inSpans
 import org.koitharu.kotatsu.R
 
 /**
@@ -24,18 +19,4 @@ enum class ContentWarning(
 	SAFE(null, null, R.string.content_filter_sfw),
 	MIXED(R.string.content_warning_mixed, R.color.common_yellow, R.string.content_filter_mixed),
 	NSFW(R.string.nsfw, R.color.common_red, R.string.content_filter_all),
-}
-
-/** [description] + " • Mixed" / " • 18+", the tag tinted yellow or red; SFW ones get nothing. */
-fun ContentWarning?.appendTag(context: Context, description: CharSequence): CharSequence {
-	val warning = this ?: return description
-	val tag = warning.tagResId ?: return description
-	val color = warning.tagColorRes ?: return description
-	return buildSpannedString {
-		append(description)
-		append(" • ")
-		inSpans(ForegroundColorSpan(ContextCompat.getColor(context, color))) {
-			append(context.getString(tag))
-		}
-	}
 }
