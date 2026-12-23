@@ -629,7 +629,7 @@
     <string name="resume">தொடர்</string>
     <string name="paused">இடைநிறுத்தப்பட்டது</string>
     <!-- Menu item; action to remove completed items -->
-    <string name="remove_completed">முடிந்தவற்றை நீக்கு</string>
+    <string name="remove_completed">அனைத்தையும் நீக்கு</string>
     <string name="cancel_all">அனைத்தையும் ரத்துசெய்</string>
     <string name="downloads_wifi_only">Wi-Fi வழியாக மட்டும் பதிவிறக்கு</string>
     <string name="suggestion_manga">பரிந்துரை: %s</string>
@@ -639,7 +639,8 @@
     <string name="no_thanks">வேண்டாம்</string>
     <string name="cancel_all_downloads_confirm">செயலில் உள்ள அனைத்துப் பதிவிறக்கங்களும் ரத்துசெய்யப்படும்; பாதியில் உள்ள தரவு அழியும்</string>
     <string name="remove_completed_downloads_confirm">உங்கள் பதிவிறக்க வரலாறு நிரந்தரமாக நீக்கப்படும். பதிவிறக்கிய கோப்புகள் பாதிக்கப்படாது</string>
-    <string name="text_downloads_list_holder">பதிவிறக்கங்கள் எதுவும் இல்லை</string>
+    <string name="downloads_tab_active">செயலில் உள்ளவை</string>
+    <string name="no_active_downloads">செயலில் உள்ள பதிவிறக்கங்கள் இல்லை</string>
     <string name="downloads_resumed">பதிவிறக்கங்கள் தொடரப்பட்டன</string>
     <string name="downloads_paused">பதிவிறக்கங்கள் இடைநிறுத்தப்பட்டன</string>
     <string name="downloads_removed">பதிவிறக்கங்கள் நீக்கப்பட்டன</string>

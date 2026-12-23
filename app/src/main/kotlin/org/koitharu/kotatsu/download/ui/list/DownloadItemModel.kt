@@ -43,6 +43,9 @@ data class DownloadItemModel(
 	val canRetry: Boolean
 		get() = workState == WorkInfo.State.FAILED
 
+	val canContinue: Boolean
+		get() = workState == WorkInfo.State.CANCELLED
+
 	val isCaptchaError: Boolean
 		get() = !captchaUrl.isNullOrEmpty()
 

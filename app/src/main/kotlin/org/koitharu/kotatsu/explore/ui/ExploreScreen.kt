@@ -16,6 +16,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.ScrollState
@@ -1056,8 +1057,13 @@ private fun SingleKindBadge(
 internal fun PagerSwitcherPill(
 	titles: List<String>,
 	pagerState: PagerState,
+	modifier: Modifier = Modifier,
 	counts: List<Int> = emptyList(),
 	enabled: Boolean = true,
+	containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+	border: BorderStroke? = null,
+	shadowElevation: Dp = 0.dp,
+	onTabReselected: ((Int) -> Unit)? = null,
 	onLongClick: (() -> Unit)? = null,
 ) {
 	val scope = rememberCoroutineScope()
@@ -1078,8 +1084,10 @@ internal fun PagerSwitcherPill(
 
 	Surface(
 		shape = CircleShape,
-		color = colors.surfaceContainer,
-		modifier = Modifier.alpha(if (enabled) 1f else 0.45f),
+		color = containerColor,
+		border = border,
+		shadowElevation = shadowElevation,
+		modifier = modifier.alpha(if (enabled) 1f else 0.45f),
 	) {
 		Layout(
 			modifier = Modifier
@@ -1147,6 +1155,8 @@ internal fun PagerSwitcherPill(
 												),
 											)
 										}
+									} else {
+										onTabReselected?.invoke(index)
 									}
 								},
 							)

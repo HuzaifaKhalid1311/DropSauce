@@ -629,7 +629,7 @@
     <string name="resume">फिर शुरू करें</string>
     <string name="paused">रुका हुआ</string>
     <!-- Menu item; action to remove completed items -->
-    <string name="remove_completed">पूर्ण हटाएं</string>
+    <string name="remove_completed">सभी हटाएं</string>
     <string name="cancel_all">सभी रद्द करें</string>
     <string name="downloads_wifi_only">केवल Wi-Fi से डाउनलोड करें</string>
     <string name="suggestion_manga">सुझाव: %s</string>
@@ -639,7 +639,8 @@
     <string name="no_thanks">नहीं, धन्यवाद</string>
     <string name="cancel_all_downloads_confirm">सभी सक्रिय डाउनलोड रद्द हो जाएंगे और अधूरा डेटा हट जाएगा</string>
     <string name="remove_completed_downloads_confirm">आपका डाउनलोड इतिहास स्थायी रूप से हटा दिया जाएगा। डाउनलोड की गई फ़ाइलों पर कोई असर नहीं होगा।</string>
-    <string name="text_downloads_list_holder">आपके पास कोई डाउनलोड नहीं है</string>
+    <string name="downloads_tab_active">सक्रिय</string>
+    <string name="no_active_downloads">कोई सक्रिय डाउनलोड नहीं है</string>
     <string name="downloads_resumed">डाउनलोड फिर से शुरू हो गए</string>
     <string name="downloads_paused">डाउनलोड रोक दिए गए</string>
     <string name="downloads_removed">डाउनलोड हटा दिए गए</string>

@@ -10,6 +10,7 @@ import androidx.work.WorkInfo
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,6 +34,7 @@ import org.koitharu.kotatsu.core.util.ext.MutableEventFlow
 import org.koitharu.kotatsu.core.util.ext.calculateTimeAgo
 import org.koitharu.kotatsu.core.util.ext.call
 import org.koitharu.kotatsu.core.util.ext.isEmpty
+import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.download.domain.DownloadState
 import org.koitharu.kotatsu.download.ui.list.chapters.DownloadChapter
 import org.koitharu.kotatsu.download.ui.worker.DownloadTask
@@ -42,7 +44,6 @@ import org.koitharu.kotatsu.download.ui.worker.QueuedDownload
 import org.koitharu.kotatsu.list.ui.model.EmptyState
 import org.koitharu.kotatsu.list.ui.model.ListHeader
 import org.koitharu.kotatsu.list.ui.model.ListModel
-import org.koitharu.kotatsu.list.ui.model.LoadingState
 import org.koitharu.kotatsu.local.data.LocalMangaRepository
 import org.koitharu.kotatsu.local.data.LocalStorageChanges
 import org.koitharu.kotatsu.local.domain.model.LocalManga
@@ -53,6 +54,12 @@ import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import java.time.Instant
 import java.util.UUID
 import javax.inject.Inject
+
+data class DownloadsUiState(
+	val isLoading: Boolean = true,
+	val activeItems: List<ListModel> = emptyList(),
+	val historyItems: List<ListModel> = emptyList(),
+)
 
 @HiltViewModel
 class DownloadsViewModel @Inject constructor(
@@ -66,18 +73,29 @@ class DownloadsViewModel @Inject constructor(
 
 	private val mangaCache = LongSparseArray<Manga>()
 	private val expanded = MutableStateFlow(emptySet<UUID>())
+	private val optimisticPaused = MutableStateFlow<Map<UUID, Boolean>>(emptyMap())
+	private val controlActions = Channel<suspend () -> Unit>(Channel.UNLIMITED)
 	private val chaptersCache = ArrayMap<UUID, StateFlow<List<DownloadChapter>?>>()
 
 	private val works = combine(
 		workScheduler.observeWorks(),
 		workScheduler.observeQueued(),
 		expanded,
-	) { list, queued, exp ->
-		toDownloadsList(list, queued, exp)
+		optimisticPaused,
+	) { list, queued, exp, optPaused ->
+		toDownloadsList(list, queued, exp, optPaused)
 	}.withErrorHandling()
 		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, null)
 
 	init {
+		launchJob(Dispatchers.Default) {
+			for (action in controlActions) {
+				runCatchingCancellable { action() }.onFailure {
+					it.printStackTraceDebug()
+					errorEvent.call(it)
+				}
+			}
+		}
 		launchJob(Dispatchers.Default) {
 			works.filterNotNull().first()
 			workScheduler.dispatchQueue()
@@ -86,9 +104,9 @@ class DownloadsViewModel @Inject constructor(
 
 	val onActionDone = MutableEventFlow<ReversibleAction>()
 
-	val items = works.map {
-		it?.toUiList() ?: listOf(LoadingState)
-	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, listOf(LoadingState))
+	val uiState = works.map {
+		it?.toUiState() ?: DownloadsUiState(isLoading = true)
+	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, DownloadsUiState(isLoading = true))
 
 	val hasPausedWorks = works.map {
 		it?.any { x -> x.canResume } == true
@@ -107,8 +125,16 @@ class DownloadsViewModel @Inject constructor(
 	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.WhileSubscribed(5000), false)
 
 	fun cancel(id: UUID) {
-		launchJob(Dispatchers.Default) {
+		optimisticPaused.update { it - id }
+		controlActions.trySend {
 			workScheduler.cancel(id)
+		}
+	}
+
+	fun pause(id: UUID) {
+		optimisticPaused.update { it + (id to true) }
+		controlActions.trySend {
+			workScheduler.pause(setOf(id))
 		}
 	}
 
@@ -136,7 +162,8 @@ class DownloadsViewModel @Inject constructor(
 	}
 
 	fun resume(id: UUID) {
-		launchJob(Dispatchers.Default) {
+		optimisticPaused.update { it + (id to false) }
+		controlActions.trySend {
 			workScheduler.resume(setOf(id))
 		}
 	}
@@ -152,19 +179,25 @@ class DownloadsViewModel @Inject constructor(
 	}
 
 	fun cancel(ids: Set<Long>) {
-		launchJob(Dispatchers.Default) {
-			val snapshot = works.value ?: return@launchJob
+		controlActions.trySend {
+			val snapshot = works.value ?: return@trySend
+			val cancelledIds = HashSet<UUID>(ids.size)
 			for (work in snapshot) {
 				if (work.id.mostSignificantBits in ids) {
+					cancelledIds.add(work.id)
 					workScheduler.cancel(work.id)
 				}
+			}
+			if (cancelledIds.isNotEmpty()) {
+				optimisticPaused.update { it - cancelledIds }
 			}
 			onActionDone.call(ReversibleAction(R.string.downloads_cancelled, null))
 		}
 	}
 
 	fun cancelAll() {
-		launchJob(Dispatchers.Default) {
+		optimisticPaused.value = emptyMap()
+		controlActions.trySend {
 			workScheduler.cancelAll()
 			onActionDone.call(ReversibleAction(R.string.downloads_cancelled, null))
 		}
@@ -175,12 +208,12 @@ class DownloadsViewModel @Inject constructor(
 	fun pauseAll() = pauseMatching { true }
 
 	private fun pauseMatching(predicate: (DownloadItemModel) -> Boolean) {
-		launchJob(Dispatchers.Default) {
-			val ids = works.value.orEmpty().filter { it.canPause && predicate(it) }.mapToSet { it.id }
-			if (ids.isNotEmpty()) {
-				workScheduler.pause(ids)
-				onActionDone.call(ReversibleAction(R.string.downloads_paused, null))
-			}
+		val ids = works.value.orEmpty().filter { it.canPause && predicate(it) }.mapToSet { it.id }
+		if (ids.isEmpty()) return
+		optimisticPaused.update { map -> map + ids.associateWith { true } }
+		controlActions.trySend {
+			workScheduler.pause(ids)
+			onActionDone.call(ReversibleAction(R.string.downloads_paused, null))
 		}
 	}
 
@@ -189,12 +222,12 @@ class DownloadsViewModel @Inject constructor(
 	fun resume(ids: Set<Long>) = resumeMatching { it.id.mostSignificantBits in ids }
 
 	private fun resumeMatching(predicate: (DownloadItemModel) -> Boolean) {
-		launchJob(Dispatchers.Default) {
-			val ids = works.value.orEmpty().filter { it.canResume && predicate(it) }.mapToSet { it.id }
-			if (ids.isNotEmpty()) {
-				workScheduler.resume(ids)
-				onActionDone.call(ReversibleAction(R.string.downloads_resumed, null))
-			}
+		val ids = works.value.orEmpty().filter { it.canResume && predicate(it) }.mapToSet { it.id }
+		if (ids.isEmpty()) return
+		optimisticPaused.update { map -> map + ids.associateWith { false } }
+		controlActions.trySend {
+			workScheduler.resume(ids)
+			onActionDone.call(ReversibleAction(R.string.downloads_resumed, null))
 		}
 	}
 
@@ -223,8 +256,11 @@ class DownloadsViewModel @Inject constructor(
 		return works.value?.filterTo(ArrayList(ids.size)) { x -> x.id.mostSignificantBits in ids }.orEmpty()
 	}
 
-	fun allIds(): Set<Long> = works.value?.mapToSet {
-		it.id.mostSignificantBits
+	fun allIds(isHistoryTab: Boolean): Set<Long> = works.value?.mapNotNullTo(HashSet()) { item ->
+		val isActive = item.workState == WorkInfo.State.RUNNING ||
+			item.workState == WorkInfo.State.ENQUEUED ||
+			item.workState == WorkInfo.State.BLOCKED
+		if (isActive != isHistoryTab) item.id.mostSignificantBits else null
 	} ?: emptySet()
 
 	fun expandCollapse(item: DownloadItemModel) {
@@ -241,8 +277,12 @@ class DownloadsViewModel @Inject constructor(
 		workInfos: List<WorkInfo>,
 		queued: List<QueuedDownload>,
 		exp: Set<UUID>,
+		optPaused: Map<UUID, Boolean>,
 	): List<DownloadItemModel> {
 		if (workInfos.isEmpty() && queued.isEmpty()) {
+			if (optPaused.isNotEmpty()) {
+				optimisticPaused.value = emptyMap()
+			}
 			return emptyList()
 		}
 		val missingInputIds = workInfos.mapNotNull { info ->
@@ -277,27 +317,50 @@ class DownloadsViewModel @Inject constructor(
 			}
 		}
 		preloadVisibleChapters(workInfos, workDataById, queued, seenIds, inputDataById)
+		val staleOptimistic = if (optPaused.isNotEmpty()) HashSet<UUID>() else null
 		val list = ArrayList<DownloadItemModel>(workInfos.size + queued.size)
 		for (info in workInfos) {
 			val workData = workDataById[info.id] ?: continue
-			info.toUiModel(workData, info.id in exp)?.let { list.add(it) }
+			val expectedPause = optPaused[info.id]
+			if (expectedPause != null) {
+				val isWaiting = info.state == WorkInfo.State.RUNNING && DownloadState.isQueued(workData.data)
+				val realPaused = info.state == WorkInfo.State.RUNNING && !isWaiting && DownloadState.isPaused(workData.data)
+				val hasError = DownloadState.getError(workData.data) != null
+				if (info.state != WorkInfo.State.RUNNING || isWaiting || hasError || realPaused == expectedPause) {
+					staleOptimistic?.add(info.id)
+				}
+			}
+			info.toUiModel(workData, info.id in exp, expectedPause)?.let { list.add(it) }
 		}
 		for (entry in queued) {
 			if (entry.id !in seenIds) {
+				if (entry.id in optPaused) {
+					staleOptimistic?.add(entry.id)
+				}
 				entry.toUiModel(entry.id in exp)?.let { list.add(it) }
+			}
+		}
+		if (staleOptimistic != null) {
+			for (id in optPaused.keys) {
+				if (id !in seenIds) {
+					staleOptimistic.add(id)
+				}
+			}
+			if (staleOptimistic.isNotEmpty()) {
+				optimisticPaused.update { current ->
+					current.filter { (id, value) -> id !in staleOptimistic || value != optPaused[id] }
+				}
 			}
 		}
 		list.sortByDescending { it.timestamp }
 		return list
 	}
 
-	private fun List<DownloadItemModel>.toUiList(): List<ListModel> {
-		if (isEmpty()) {
-			return emptyStateList()
-		}
-		val queuedItems = ArrayList<DownloadItemModel>()
+	private fun List<DownloadItemModel>.toUiState(): DownloadsUiState {
 		val runningItems = ArrayList<DownloadItemModel>()
-		val destination = ArrayDeque<ListModel>((size * 1.4).toInt())
+		val queuedItems = ArrayList<DownloadItemModel>()
+		val history = ArrayList<ListModel>((size * 1.4).toInt())
+		var hasPrevDate = false
 		var prevDate: DateTimeAgo? = null
 		for (item in this) {
 			when (item.workState) {
@@ -307,35 +370,35 @@ class DownloadsViewModel @Inject constructor(
 
 				else -> {
 					val date = calculateTimeAgo(item.timestamp)
-					if (prevDate != date) {
-						destination += if (date != null) {
+					if (!hasPrevDate || prevDate != date) {
+						hasPrevDate = true
+						history += if (date != null) {
 							ListHeader(date)
 						} else {
 							ListHeader(R.string.unknown)
 						}
 					}
 					prevDate = date
-					destination += item
+					history += item
 				}
 			}
 		}
-		if (queuedItems.isNotEmpty()) {
-			// Show queued downloads in FIFO order so the next ones to start appear first.
-			queuedItems.sortBy { it.timestamp }
-			val queued = ArrayList<ListModel>(queuedItems.size + 1)
-			queued.add(ListHeader(R.string.queued))
-			queued.addAll(queuedItems)
-			destination.addAll(0, queued)
-		}
+		val active = ArrayList<ListModel>(runningItems.size + queuedItems.size)
 		if (runningItems.isNotEmpty()) {
 			// Show active downloads at the very top, earliest started first.
 			runningItems.sortBy { it.timestamp }
-			val running = ArrayList<ListModel>(runningItems.size + 1)
-			running.add(ListHeader(R.string.in_progress))
-			running.addAll(runningItems)
-			destination.addAll(0, running)
+			active.addAll(runningItems)
 		}
-		return destination
+		if (queuedItems.isNotEmpty()) {
+			// Show queued downloads in FIFO order right after running ones.
+			queuedItems.sortBy { it.timestamp }
+			active.addAll(queuedItems)
+		}
+		return DownloadsUiState(
+			isLoading = false,
+			activeItems = active.ifEmpty { emptyStateList(R.string.no_active_downloads) },
+			historyItems = history.ifEmpty { emptyStateList(R.string.history_is_empty) },
+		)
 	}
 
 	private fun QueuedDownload.toUiModel(isExpanded: Boolean): DownloadItemModel? {
@@ -363,7 +426,11 @@ class DownloadsViewModel @Inject constructor(
 		)
 	}
 
-	private fun WorkInfo.toUiModel(work: WorkData, isExpanded: Boolean): DownloadItemModel? {
+	private fun WorkInfo.toUiModel(
+		work: WorkData,
+		isExpanded: Boolean,
+		optimisticPause: Boolean?,
+	): DownloadItemModel? {
 		val workData = work.data
 		val mangaId = DownloadState.getMangaId(workData)
 		if (mangaId == 0L) return null
@@ -374,20 +441,27 @@ class DownloadsViewModel @Inject constructor(
 			}
 		}
 		val isWaitingToResume = state == WorkInfo.State.RUNNING && DownloadState.isQueued(workData)
+		val error = DownloadState.getError(workData).takeIf { state != WorkInfo.State.ENQUEUED }
+		val rawPaused = state == WorkInfo.State.RUNNING && !isWaitingToResume && DownloadState.isPaused(workData)
+		val isPaused = if (state == WorkInfo.State.RUNNING && !isWaitingToResume && error == null && optimisticPause != null) {
+			optimisticPause
+		} else {
+			rawPaused
+		}
 		return DownloadItemModel(
 			id = id,
 			workState = if (isWaitingToResume) WorkInfo.State.ENQUEUED else state,
 			manga = manga,
 			// Stopped work keeps the progress of its last run, so an old error can still be there
-			error = DownloadState.getError(workData).takeIf { state != WorkInfo.State.ENQUEUED },
+			error = error,
 			captchaUrl = DownloadState.getCaptchaUrl(workData),
 			captchaUserAgent = DownloadState.getCaptchaUserAgent(workData),
 			isIndeterminate = DownloadState.isIndeterminate(workData),
-			isPaused = state == WorkInfo.State.RUNNING && !isWaitingToResume && DownloadState.isPaused(workData),
+			isPaused = isPaused,
 			max = DownloadState.getMax(workData),
 			progress = DownloadState.getProgress(workData),
-			eta = DownloadState.getEta(workData),
-			isStuck = DownloadState.isStuck(workData),
+			eta = if (isPaused) -1L else DownloadState.getEta(workData),
+			isStuck = if (isPaused) false else DownloadState.isStuck(workData),
 			timestamp = work.timestamp,
 			chaptersDownloaded = DownloadState.getDownloadedChapters(workData),
 			isExpanded = isExpanded,
@@ -395,10 +469,10 @@ class DownloadsViewModel @Inject constructor(
 		)
 	}
 
-	private fun emptyStateList() = listOf(
+	private fun emptyStateList(textRes: Int) = listOf(
 		EmptyState(
 			icon = R.drawable.ic_empty_common,
-			textPrimary = R.string.text_downloads_list_holder,
+			textPrimary = textRes,
 			textSecondary = 0,
 			actionStringRes = 0,
 		),

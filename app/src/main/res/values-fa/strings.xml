@@ -627,7 +627,7 @@
     <string name="pause">توقف</string>
     <string name="resume">ادامه</string>
     <string name="paused">متوقف‌شده</string>
-    <string name="remove_completed">حذف تکمیل‌شده‌ها</string>
+    <string name="remove_completed">حذف همه</string>
     <string name="cancel_all">لغو همه</string>
     <string name="downloads_wifi_only">دانلود فقط با Wi-Fi</string>
     <string name="suggestion_manga">پیشنهاد: %s</string>
@@ -637,7 +637,8 @@
     <string name="no_thanks">نه، ممنون</string>
     <string name="cancel_all_downloads_confirm">همهٔ دانلودهای فعال لغو و داده‌های نیمه‌تمام حذف می‌شوند</string>
     <string name="remove_completed_downloads_confirm">تاریخچهٔ دانلودها برای همیشه پاک می‌شود. فایل‌های دانلودشده آسیبی نمی‌بینند</string>
-    <string name="text_downloads_list_holder">هیچ دانلودی ندارید</string>
+    <string name="downloads_tab_active">فعال</string>
+    <string name="no_active_downloads">هیچ دانلود فعالی وجود ندارد</string>
     <string name="downloads_resumed">دانلودها ادامه یافتند</string>
     <string name="downloads_paused">دانلودها متوقف شدند</string>
     <string name="downloads_removed">دانلودها حذف شدند</string>

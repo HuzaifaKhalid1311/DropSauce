@@ -631,7 +631,7 @@
     <string name="pause">إيقاف مؤقت</string>
     <string name="resume">استئناف</string>
     <string name="paused">متوقف مؤقتًا</string>
-    <string name="remove_completed">إزالة المكتملة</string>
+    <string name="remove_completed">إزالة الكل</string>
     <string name="cancel_all">إلغاء الكل</string>
     <string name="downloads_wifi_only">التنزيل عبر Wi-Fi فقط</string>
     <string name="suggestion_manga">اقتراح: %s</string>
@@ -641,7 +641,8 @@
     <string name="no_thanks">لا، شكرًا</string>
     <string name="cancel_all_downloads_confirm">سيتم إلغاء جميع التنزيلات النشطة وفقدان الأجزاء المنزَّلة جزئيًا</string>
     <string name="remove_completed_downloads_confirm">سيتم حذف سجل التنزيلات نهائيًا دون التأثير على أي ملفات منزَّلة</string>
-    <string name="text_downloads_list_holder">لا توجد لديك أي تنزيلات</string>
+    <string name="downloads_tab_active">النشطة</string>
+    <string name="no_active_downloads">لا توجد تنزيلات نشطة</string>
     <string name="downloads_resumed">تم استئناف التنزيلات</string>
     <string name="downloads_paused">تم إيقاف التنزيلات مؤقتًا</string>
     <string name="downloads_removed">تمت إزالة التنزيلات</string>

@@ -626,7 +626,7 @@
     <string name="pause">暂停</string>
     <string name="resume">继续</string>
     <string name="paused">已暂停</string>
-    <string name="remove_completed">移除已完成</string>
+    <string name="remove_completed">全部移除</string>
     <string name="cancel_all">全部取消</string>
     <string name="downloads_wifi_only">仅在 Wi-Fi 下下载</string>
     <string name="suggestion_manga">推荐：《%s》</string>
@@ -636,7 +636,8 @@
     <string name="no_thanks">不了，谢谢</string>
     <string name="cancel_all_downloads_confirm">所有进行中的下载将被取消，未完成的数据将会丢失</string>
     <string name="remove_completed_downloads_confirm">下载记录将被永久清除，已下载的文件不受影响</string>
-    <string name="text_downloads_list_holder">暂无下载任务</string>
+    <string name="downloads_tab_active">进行中</string>
+    <string name="no_active_downloads">没有进行中的下载</string>
     <string name="downloads_resumed">下载已继续</string>
     <string name="downloads_paused">下载已暂停</string>
     <string name="downloads_removed">下载任务已移除</string>

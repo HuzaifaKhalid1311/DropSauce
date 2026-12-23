@@ -631,7 +631,7 @@
     <string name="resume">Відновити</string>
     <string name="paused">Призупинено</string>
     <!-- Menu item; action to remove completed items -->
-    <string name="remove_completed">Очистити завершені</string>
+    <string name="remove_completed">Вилучити все</string>
     <string name="cancel_all">Скасувати все</string>
     <string name="downloads_wifi_only">Завантажувати лише через Wi-Fi</string>
     <string name="suggestion_manga">Рекомендація: %s</string>
@@ -641,7 +641,8 @@
     <string name="no_thanks">Ні, дякую</string>
     <string name="cancel_all_downloads_confirm">Усі активні завантаження буде скасовано, а частково завантажені дані — втрачено</string>
     <string name="remove_completed_downloads_confirm">Історію завантажень буде видалено назавжди. Завантажені файли залишаться на пристрої</string>
-    <string name="text_downloads_list_holder">У вас немає завантажень</string>
+    <string name="downloads_tab_active">Активні</string>
+    <string name="no_active_downloads">Немає активних завантажень</string>
     <string name="downloads_resumed">Завантаження відновлено</string>
     <string name="downloads_paused">Завантаження призупинено</string>
     <string name="downloads_removed">Завантаження видалено</string>

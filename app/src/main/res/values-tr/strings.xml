@@ -629,7 +629,7 @@
     <string name="resume">Sürdür</string>
     <string name="paused">Duraklatıldı</string>
     <!-- Menu item; action to remove completed items -->
-    <string name="remove_completed">Tamamlananları kaldır</string>
+    <string name="remove_completed">Tümünü kaldır</string>
     <string name="cancel_all">Tümünü iptal et</string>
     <string name="downloads_wifi_only">Yalnızca Wi-Fi ile indir</string>
     <string name="suggestion_manga">Öneri: %s</string>
@@ -639,7 +639,8 @@
     <string name="no_thanks">Hayır, teşekkürler</string>
     <string name="cancel_all_downloads_confirm">Tüm etkin indirmeler iptal edilecek, kısmen indirilen veriler silinecek</string>
     <string name="remove_completed_downloads_confirm">İndirme geçmişiniz kalıcı olarak silinecek. İndirilen dosyalar etkilenmeyecek</string>
-    <string name="text_downloads_list_holder">Hiç indirmeniz yok</string>
+    <string name="downloads_tab_active">Etkin</string>
+    <string name="no_active_downloads">Etkin indirme yok</string>
     <string name="downloads_resumed">İndirmeler sürdürüldü</string>
     <string name="downloads_paused">İndirmeler duraklatıldı</string>
     <string name="downloads_removed">İndirmeler kaldırıldı</string>

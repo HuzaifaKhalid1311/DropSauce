@@ -637,7 +637,7 @@
     <string name="resume">Resume</string>
     <string name="paused">Paused</string>
     <!-- Menu item; action to remove completed items -->
-    <string name="remove_completed">Remove completed</string>
+    <string name="remove_completed">Remove all</string>
     <string name="cancel_all">Cancel all</string>
     <string name="downloads_wifi_only">Download only via Wi-Fi</string>
     <string name="suggestion_manga">Suggestion: %s</string>
@@ -647,7 +647,8 @@
     <string name="no_thanks">No thanks</string>
     <string name="cancel_all_downloads_confirm">All active downloads will be cancelled, partially downloaded data will be lost</string>
     <string name="remove_completed_downloads_confirm">Your downloads history will be permanently deleted. No downloaded files will be affected</string>
-    <string name="text_downloads_list_holder">You don\'t have any downloads</string>
+    <string name="downloads_tab_active">Active</string>
+    <string name="no_active_downloads">No active downloads</string>
     <string name="downloads_resumed">Downloads have been resumed</string>
     <string name="downloads_paused">Downloads have been paused</string>
     <string name="downloads_removed">Downloads have been removed</string>

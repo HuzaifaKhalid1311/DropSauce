@@ -628,7 +628,7 @@
     <string name="resume">Tiếp tục</string>
     <string name="paused">Đã tạm dừng</string>
     <!-- Menu item; action to remove completed items -->
-    <string name="remove_completed">Xóa mục đã xong</string>
+    <string name="remove_completed">Xóa tất cả</string>
     <string name="cancel_all">Hủy tất cả</string>
     <string name="downloads_wifi_only">Chỉ tải qua Wi-Fi</string>
     <string name="suggestion_manga">Gợi ý: %s</string>
@@ -638,7 +638,8 @@
     <string name="no_thanks">Không, cảm ơn</string>
     <string name="cancel_all_downloads_confirm">Tất cả lượt tải đang chạy sẽ bị hủy, dữ liệu đang tải dở sẽ bị mất</string>
     <string name="remove_completed_downloads_confirm">Lịch sử tải xuống sẽ bị xóa vĩnh viễn. Các tệp đã tải về máy không bị ảnh hưởng</string>
-    <string name="text_downloads_list_holder">Chưa có lượt tải xuống nào</string>
+    <string name="downloads_tab_active">Đang tải</string>
+    <string name="no_active_downloads">Không có lượt tải nào đang chạy</string>
     <string name="downloads_resumed">Đã tiếp tục tải xuống</string>
     <string name="downloads_paused">Đã tạm dừng tải xuống</string>
     <string name="downloads_removed">Đã xóa lượt tải xuống</string>

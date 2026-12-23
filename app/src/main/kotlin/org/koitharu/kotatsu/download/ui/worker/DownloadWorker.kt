@@ -29,7 +29,9 @@ import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -124,18 +126,35 @@ class DownloadWorker @AssistedInject constructor(
 
 	private val etaEstimator = RealtimeEtaEstimator()
 	private val notificationThrottler = Throttler(400)
+	private val stateMutex = Mutex()
+	private val parkedPauseCount = AtomicInteger(0)
 
 	override suspend fun doWork(): Result {
+		val pausingHandle = PausingHandle()
+		if (task.isPaused) {
+			pausingHandle.pause()
+		}
+		var pausingReceiver: PausingReceiver? = null
 		return try {
 			if (queueManager.requeueIfYielded(id)) return Result.failure()
 			setForeground(getForegroundInfo())
 			val manga = mangaDataRepository.findMangaById(task.mangaId, withChapters = true) ?: return Result.failure()
-			publishState(DownloadState(manga = manga, isIndeterminate = true).also { lastPublishedState = it })
-			val downloadedIds = getDoneChapters(manga)
-			val pausingHandle = PausingHandle()
-			if (task.isPaused) {
-				pausingHandle.pause()
+			pausingReceiver = PausingReceiver(id, pausingHandle).also { receiver ->
+				ContextCompat.registerReceiver(
+					applicationContext,
+					receiver,
+					PausingReceiver.createIntentFilter(id),
+					ContextCompat.RECEIVER_NOT_EXPORTED,
+				)
 			}
+			publishState(
+				DownloadState(
+					manga = manga,
+					isIndeterminate = true,
+					isPaused = pausingHandle.isPaused,
+				).also { lastPublishedState = it },
+			)
+			val downloadedIds = getDoneChapters(manga)
 			withContext(pausingHandle) {
 				downloadMangaImpl(manga, task, downloadedIds)
 			}
@@ -176,10 +195,14 @@ class DownloadWorker @AssistedInject constructor(
 		} finally {
 			notificationManager.cancel(id.hashCode())
 			withContext(NonCancellable) {
+				pausingReceiver?.let { runCatching { applicationContext.unregisterReceiver(it) } }
 				// Stopped by the system (e.g. connection lost) means it will run again, so its slot stays taken.
 				// Without a slot (paused, captcha, waiting to resume) it goes back to the queue instead.
 				if (isStopped) {
-					runCatchingCancellable { queueManager.requeueIfYielded(id) }
+					val pausedBeforePark = pausingHandle.isPaused && lastPublishedState?.let {
+						it.error == null && !it.isOfflineError
+					} != false
+					runCatchingCancellable { queueManager.requeueIfYielded(id, forcePausedByUser = pausedBeforePark) }
 						.onFailure(Throwable::printStackTraceDebug)
 				}
 				dispatchQueue(finishedId = id.takeUnless { isStopped })
@@ -212,111 +235,144 @@ class DownloadWorker @AssistedInject constructor(
 	) {
 		var manga = subject
 		val chaptersToSkip = excludedIds.toMutableSet()
-		val pausingReceiver = PausingReceiver(id, PausingHandle.current())
+		val pausingHandle = PausingHandle.current()
 		mangaLock.withLock(manga) {
 			val destination = localMangaRepository.getOutputDir(manga, task.destination)
 			checkNotNull(destination) { applicationContext.getString(R.string.cannot_find_available_storage) }
-			ContextCompat.registerReceiver(
-				applicationContext,
-				pausingReceiver,
-				PausingReceiver.createIntentFilter(id),
-				ContextCompat.RECEIVER_NOT_EXPORTED,
-			)
 			var output: LocalMangaOutput? = null
 			var isCompleted = false
 			try {
-				if (manga.isLocal) {
-					manga = localMangaRepository.getRemoteManga(manga)
-						?: error("Cannot obtain remote manga instance")
-				}
-				val repo = mangaRepositoryFactory.create(manga.source)
-				val mangaDetails = if (manga.chapters.isNullOrEmpty() || manga.description.isNullOrEmpty()) repo.getDetails(manga) else manga
-				output = LocalMangaOutput.getOrCreate(
-					root = destination,
-					manga = mangaDetails,
-					format = task.format ?: settings.preferredDownloadFormat,
-				)
-				val coverUrl = mangaDetails.largeCoverUrl.ifNullOrEmpty { mangaDetails.coverUrl }
-				if (!coverUrl.isNullOrEmpty()) {
-					// A dead cover link is no reason to lose the chapters.
-					runCatchingCancellable {
-						val file = downloadFile(coverUrl, destination, repo)
-						output.addCover(file, getMediaType(coverUrl, file))
-						file.deleteAwait()
-					}.onFailure(Throwable::printStackTraceDebug)
-				}
-				val chapters = getChapters(mangaDetails, task)
-				var failedChapters = 0
-				var chapterError: Exception? = null
-				for ((chapterIndex, chapter) in chapters.withIndex()) {
-					checkIsPaused()
-					if (chaptersToSkip.remove(chapter.value.id)) {
-						publishState(currentState.copy(downloadedChapters = currentState.downloadedChapters + 1))
-						continue
+				coroutineScope {
+					val pauseWatcher = launch {
+						pausingHandle.observePaused().collect {
+							if (pausingHandle.isPaused) {
+								updateState(force = true) { state ->
+									if (state.isFinalState || state.isPaused || !pausingHandle.isPaused) {
+										state
+									} else {
+										state.copy(isPaused = true, isQueued = false, eta = -1L, isStuck = false)
+									}
+								}
+							} else if (parkedPauseCount.get() == 0) {
+								// Resumed before in-flight work parked: restore active state immediately.
+								updateState(force = true) { state ->
+									if (state.isFinalState || !state.isPaused || state.error != null || pausingHandle.isPaused) {
+										state
+									} else {
+										state.copy(isPaused = false, isQueued = false)
+									}
+								}
+							}
+						}
 					}
-					val downloaded = try {
-						downloadChapter(output, destination, repo, mangaDetails, chapter, chapterIndex, chapters.size)
-					} catch (e: CancellationException) {
-						throw e
-					} catch (e: Exception) {
-						// Like Mihon, only this chapter is lost and the rest of the queue carries on.
-						// What would fail every chapter alike pauses in runFailsafe instead.
-						e.printStackTraceDebug()
-						output.discardChapter(chapter.value)
-						failedChapters++
-						chapterError = e
-						continue
-					}
-					if (downloaded) {
-						publishState(currentState.copy(downloadedChapters = currentState.downloadedChapters + 1))
-					}
-				}
-				// Nothing was saved: fail as a whole rather than leave an empty title behind.
-				if (chapterError != null && failedChapters == chapters.size) throw chapterError
-				publishState(currentState.copy(isIndeterminate = true, eta = -1L, isStuck = false))
-				output.mergeWithExisting()
-				output.finish()
-				val localManga = LocalMangaParser(output.rootFile).getManga(withDetails = false)
-				localStorageChanges.emit(localManga)
-				isCompleted = true
-				publishState(
-					if (chapterError != null) {
-						currentState.copy(
-							eta = -1L,
-							isStuck = false,
-							error = chapterError,
-							errorMessage = applicationContext.resources.getQuantityStringSafe(
-								R.plurals.download_chapters_failed,
-								failedChapters,
-								failedChapters,
-								chapterError.getDisplayMessage(applicationContext.resources),
-							),
+					try {
+						checkIsPaused()
+						if (manga.isLocal) {
+							manga = localMangaRepository.getRemoteManga(manga)
+								?: error("Cannot obtain remote manga instance")
+						}
+						val repo = mangaRepositoryFactory.create(manga.source)
+						val mangaDetails = if (manga.chapters.isNullOrEmpty() || manga.description.isNullOrEmpty()) repo.getDetails(manga) else manga
+						output = LocalMangaOutput.getOrCreate(
+							root = destination,
+							manga = mangaDetails,
+							format = task.format ?: settings.preferredDownloadFormat,
 						)
-					} else {
-						currentState.copy(localManga = localManga, eta = -1L, isStuck = false)
-					},
-				)
+						val coverUrl = mangaDetails.largeCoverUrl.ifNullOrEmpty { mangaDetails.coverUrl }
+						if (!coverUrl.isNullOrEmpty()) {
+							// A dead cover link is no reason to lose the chapters.
+							runCatchingCancellable {
+								val file = downloadFile(coverUrl, destination, repo)
+								output.addCover(file, getMediaType(coverUrl, file))
+								file.deleteAwait()
+							}.onFailure(Throwable::printStackTraceDebug)
+						}
+						val chapters = getChapters(mangaDetails, task)
+						var failedChapters = 0
+						var chapterError: Exception? = null
+						for ((chapterIndex, chapter) in chapters.withIndex()) {
+							checkIsPaused()
+							if (chaptersToSkip.remove(chapter.value.id)) {
+								updateState { it.copy(downloadedChapters = it.downloadedChapters + 1) }
+								continue
+							}
+							val downloaded = try {
+								downloadChapter(output, destination, repo, mangaDetails, chapter, chapterIndex, chapters.size)
+							} catch (e: CancellationException) {
+								throw e
+							} catch (e: Exception) {
+								// Like Mihon, only this chapter is lost and the rest of the queue carries on.
+								// What would fail every chapter alike pauses in runFailsafe instead.
+								e.printStackTraceDebug()
+								output.discardChapter(chapter.value)
+								failedChapters++
+								chapterError = e
+								continue
+							}
+							if (downloaded) {
+								updateState { it.copy(downloadedChapters = it.downloadedChapters + 1) }
+							}
+						}
+						// Nothing was saved: fail as a whole rather than leave an empty title behind.
+						if (chapterError != null && failedChapters == chapters.size) throw chapterError
+						updateState { it.copy(isIndeterminate = true, eta = -1L, isStuck = false) }
+						output.mergeWithExisting()
+						output.finish()
+						val localManga = LocalMangaParser(output.rootFile).getManga(withDetails = false)
+						localStorageChanges.emit(localManga)
+						isCompleted = true
+						updateState(force = true) { state ->
+							if (chapterError != null) {
+								state.copy(
+									isPaused = false,
+									isQueued = false,
+									eta = -1L,
+									isStuck = false,
+									error = chapterError,
+									errorMessage = applicationContext.resources.getQuantityStringSafe(
+										R.plurals.download_chapters_failed,
+										failedChapters,
+										failedChapters,
+										chapterError.getDisplayMessage(applicationContext.resources),
+									),
+								)
+							} else {
+								state.copy(
+									localManga = localManga,
+									isPaused = false,
+									isQueued = false,
+									eta = -1L,
+									isStuck = false,
+								)
+							}
+						}
+					} finally {
+						pauseWatcher.cancel()
+					}
+				}
 			} catch (e: Exception) {
 				if (e !is CancellationException) {
-					publishState(
-						currentState.copy(
+					updateState(force = true) {
+						it.copy(
+							isPaused = false,
+							isQueued = false,
 							error = e,
 							errorMessage = e.getDisplayMessage(applicationContext.resources),
-						),
-					)
+						)
+					}
 				}
 				throw e
 			} finally {
 				withContext(NonCancellable) {
-					runCatching { applicationContext.unregisterReceiver(pausingReceiver) }
 					// cleanup() may still write to the output (salvaging a partial archive), so it goes first.
 					// It can fail on its own now that finalizing reports a failed move instead of silently
 					// destroying the download, and that must not skip the closing and sweeping below.
-					runCatchingCancellable { output?.cleanup() }.onFailure(Throwable::printStackTraceDebug)
-					output?.closeQuietly()
-					if (!isCompleted && output != null && output.rootFile.exists()) {
+					val finalOutput = output
+					runCatchingCancellable { finalOutput?.cleanup() }.onFailure(Throwable::printStackTraceDebug)
+					finalOutput?.closeQuietly()
+					if (!isCompleted && finalOutput != null && finalOutput.rootFile.exists()) {
 						runCatchingCancellable {
-							localStorageChanges.emit(LocalMangaParser(output.rootFile).getManga(withDetails = false))
+							localStorageChanges.emit(LocalMangaParser(finalOutput.rootFile).getManga(withDetails = false))
 						}.onFailure(Throwable::printStackTraceDebug)
 					}
 					// Only this download's own page files: other downloads share the folder and their
@@ -343,6 +399,7 @@ class DownloadWorker @AssistedInject constructor(
 		if (pages.isNullOrEmpty()) {
 			return false
 		}
+		val pausingHandle = PausingHandle.current()
 		val pageCounter = AtomicInteger(0)
 		val savedPages = AtomicInteger(0)
 		channelFlow {
@@ -378,17 +435,24 @@ class DownloadWorker @AssistedInject constructor(
 				currentPage = pageCounter.getAndIncrement(),
 			)
 		}.withTicker(2L, TimeUnit.SECONDS).collect { progress ->
-			publishState(
-				currentState.copy(
-					totalChapters = progress.totalChapters,
-					currentChapter = progress.currentChapter,
-					totalPages = progress.totalPages,
-					currentPage = progress.currentPage,
-					isIndeterminate = false,
-					eta = etaEstimator.getEta(),
-					isStuck = etaEstimator.isStuck(),
-				),
-			)
+			updateState { state ->
+				val isPaused = pausingHandle.isPaused ||
+					(state.isPaused && (state.error != null || parkedPauseCount.get() > 0))
+				if (isPaused && state.currentChapter == progress.currentChapter && state.currentPage == progress.currentPage) {
+					state
+				} else {
+					state.copy(
+						totalChapters = progress.totalChapters,
+						currentChapter = progress.currentChapter,
+						totalPages = progress.totalPages,
+						currentPage = progress.currentPage,
+						isIndeterminate = false,
+						isPaused = isPaused,
+						eta = if (isPaused) -1L else etaEstimator.getEta(),
+						isStuck = if (isPaused) false else etaEstimator.isStuck(),
+					)
+				}
+			}
 		}
 		if (savedPages.get() == 0) {
 			// every page was skipped: don't leave an empty chapter file behind
@@ -432,8 +496,8 @@ class DownloadWorker @AssistedInject constructor(
 						return null
 					}
 					val isOffline = e !is CloudFlareException && e !is TooManyRequestExceptions && !networkState.isOnline()
-					val pausedErrorState = {
-						currentState.copy(
+					val pausedErrorState = { state: DownloadState ->
+						state.copy(
 							isPaused = true,
 							isQueued = false,
 							isOfflineError = isOffline,
@@ -443,10 +507,11 @@ class DownloadWorker @AssistedInject constructor(
 							isStuck = false,
 						)
 					}
-					publishState(pausedErrorState())
+					updateState(force = true, transform = pausedErrorState)
 					countDown = MAX_FAILSAFE_ATTEMPTS
 					pausingHandle.pause()
 					var resumed = false
+					parkedPauseCount.incrementAndGet()
 					try {
 						runCatchingCancellable { queueManager.onWorkPaused(id, isByUser = false, freesSlot = !isOffline) }
 							.onFailure(Throwable::printStackTraceDebug)
@@ -456,16 +521,17 @@ class DownloadWorker @AssistedInject constructor(
 							return null
 						}
 					} finally {
+						parkedPauseCount.decrementAndGet()
 						if (resumed) {
-							publishState(
-								currentState.copy(
+							updateState(force = true) {
+								it.copy(
 									isPaused = false,
 									isQueued = false,
 									isOfflineError = false,
 									error = null,
 									errorMessage = null,
-								),
-							)
+								)
+							}
 						}
 					}
 				} else {
@@ -479,9 +545,12 @@ class DownloadWorker @AssistedInject constructor(
 	private suspend fun checkIsPaused() {
 		val pausingHandle = PausingHandle.current()
 		if (pausingHandle.isPaused) {
-			val pausedState = { currentState.copy(isPaused = true, isQueued = false, eta = -1L, isStuck = false) }
-			publishState(pausedState())
+			val pausedState = { state: DownloadState ->
+				state.copy(isPaused = true, isQueued = false, eta = -1L, isStuck = false)
+			}
+			updateState(force = true, transform = pausedState)
 			var resumed = false
+			parkedPauseCount.incrementAndGet()
 			try {
 				// A page that failed on a captcha or lost connection pauses the other pages too
 				val state = currentState
@@ -491,8 +560,9 @@ class DownloadWorker @AssistedInject constructor(
 				awaitResumeWithSlot(pausingHandle, pausedState)
 				resumed = true
 			} finally {
+				parkedPauseCount.decrementAndGet()
 				if (resumed) {
-					publishState(currentState.copy(isPaused = false, isQueued = false))
+					updateState(force = true) { it.copy(isPaused = false, isQueued = false) }
 				}
 			}
 		}
@@ -500,7 +570,7 @@ class DownloadWorker @AssistedInject constructor(
 
 	private suspend fun awaitResumeWithSlot(
 		pausingHandle: PausingHandle,
-		pausedState: () -> DownloadState,
+		pausedState: (DownloadState) -> DownloadState,
 	) {
 		val sourceName = currentState.manga.source.name
 		while (true) {
@@ -512,8 +582,8 @@ class DownloadWorker @AssistedInject constructor(
 				}
 				try {
 					queueManager.awaitResumeSlot(id, sourceName) {
-						publishState(
-							currentState.copy(
+						updateState(force = true) {
+							it.copy(
 								isPaused = false,
 								isQueued = true,
 								isOfflineError = false,
@@ -521,8 +591,8 @@ class DownloadWorker @AssistedInject constructor(
 								errorMessage = null,
 								eta = -1L,
 								isStuck = false,
-							),
-						)
+							)
+						}
 					}
 				} finally {
 					pauseWatcher.cancel()
@@ -534,8 +604,7 @@ class DownloadWorker @AssistedInject constructor(
 			if (!pausingHandle.isPaused) {
 				pausingHandle.pause()
 			}
-			val rePaused = pausedState()
-			publishState(rePaused)
+			val rePaused = updateState(force = true, transform = pausedState)
 			runCatchingCancellable { queueManager.onWorkPaused(id, isByUser = true, freesSlot = !rePaused.isOfflineError) }
 				.onFailure(Throwable::printStackTraceDebug)
 		}
@@ -631,8 +700,28 @@ class DownloadWorker @AssistedInject constructor(
 		},
 	)
 
-	private suspend fun publishState(state: DownloadState) {
+	private suspend fun updateState(
+		force: Boolean = false,
+		transform: (DownloadState) -> DownloadState,
+	): DownloadState = stateMutex.withLock {
 		val previousState = currentState
+		val nextState = transform(previousState)
+		if (nextState == previousState) {
+			return@withLock nextState
+		}
+		publishStateLocked(previousState, nextState, force)
+		nextState
+	}
+
+	private suspend fun publishState(state: DownloadState) = stateMutex.withLock {
+		publishStateLocked(currentState, state, force = true)
+	}
+
+	private suspend fun publishStateLocked(
+		previousState: DownloadState,
+		state: DownloadState,
+		force: Boolean,
+	) {
 		lastPublishedState = state
 		if (previousState.isParticularProgress && state.isParticularProgress) {
 			etaEstimator.onProgressChanged(state.progress, state.max)
@@ -645,7 +734,7 @@ class DownloadWorker @AssistedInject constructor(
 			if (!notificationFactory.isSilent) {
 				notificationManager.notify(id.toString(), id.hashCode(), notification)
 			}
-		} else if (notificationThrottler.throttle()) {
+		} else if (force || notificationThrottler.throttle()) {
 			notificationManager.notify(id.hashCode(), notification)
 		} else {
 			return
@@ -704,7 +793,8 @@ class DownloadWorker @AssistedInject constructor(
 		suspend fun getInputData(ids: Collection<UUID>): Map<UUID, WorkData> {
 			return workManager.getWorkSpecs(ids).mapValues { (_, spec) ->
 				// The chapter IDs can already fill WorkManager's 10 KB limit.
-				WorkData(spec.input, Instant.ofEpochMilli(spec.scheduleRequestedAt))
+				val timestamp = spec.scheduleRequestedAt.takeIf { it > 0L } ?: spec.lastEnqueueTime.coerceAtLeast(0L)
+				WorkData(spec.input, Instant.ofEpochMilli(timestamp))
 			}
 		}
 
@@ -727,13 +817,15 @@ class DownloadWorker @AssistedInject constructor(
 
 		/** Also holds back the ones still waiting in the queue, so they don't take the freed slots. */
 		suspend fun pause(ids: Set<UUID>) {
-			queueManager.setPaused(ids, true)
-			ids.forEach { pause(it) }
+			queueManager.setPaused(ids, true) {
+				ids.forEach { pause(it) }
+			}
 		}
 
 		suspend fun resume(ids: Set<UUID>) {
-			queueManager.setPaused(ids, false) // first, so they have their slots by the time they wake up
-			ids.forEach { context.sendBroadcast(PausingReceiver.getResumeIntent(context, it)) }
+			queueManager.setPaused(ids, false) { // inside lock so grants and broadcasts stay ordered
+				ids.forEach { context.sendBroadcast(PausingReceiver.getResumeIntent(context, it)) }
+			}
 		}
 
 		fun skip(id: UUID) = context.sendBroadcast(

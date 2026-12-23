@@ -626,7 +626,7 @@
     <string name="pause">一時停止</string>
     <string name="resume">再開</string>
     <string name="paused">一時停止中</string>
-    <string name="remove_completed">完了済みを削除</string>
+    <string name="remove_completed">すべて削除</string>
     <string name="cancel_all">すべてキャンセル</string>
     <string name="downloads_wifi_only">Wi-Fi接続時のみダウンロード</string>
     <string name="suggestion_manga">おすすめ: %s</string>
@@ -636,7 +636,8 @@
     <string name="no_thanks">今はしない</string>
     <string name="cancel_all_downloads_confirm">進行中のダウンロードがすべてキャンセルされ、途中のデータは失われます</string>
     <string name="remove_completed_downloads_confirm">ダウンロード履歴を完全に削除します。保存済みのファイルには影響しません</string>
-    <string name="text_downloads_list_holder">ダウンロードはありません</string>
+    <string name="downloads_tab_active">進行中</string>
+    <string name="no_active_downloads">進行中のダウンロードはありません</string>
     <string name="downloads_resumed">ダウンロードを再開しました</string>
     <string name="downloads_paused">ダウンロードを一時停止しました</string>
     <string name="downloads_removed">ダウンロードを削除しました</string>

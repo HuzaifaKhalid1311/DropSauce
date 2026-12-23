@@ -628,7 +628,7 @@
     <string name="resume">ทำต่อ</string>
     <string name="paused">พักไว้</string>
     <!-- Menu item; action to remove completed items -->
-    <string name="remove_completed">ลบรายการที่เสร็จแล้ว</string>
+    <string name="remove_completed">ลบทั้งหมด</string>
     <string name="cancel_all">ยกเลิกทั้งหมด</string>
     <string name="downloads_wifi_only">ดาวน์โหลดผ่าน Wi-Fi เท่านั้น</string>
     <string name="suggestion_manga">แนะนำ: %s</string>
@@ -638,7 +638,8 @@
     <string name="no_thanks">ไม่ล่ะ ขอบคุณ</string>
     <string name="cancel_all_downloads_confirm">การดาวน์โหลดที่กำลังทำงานทั้งหมดจะถูกยกเลิก และข้อมูลที่โหลดค้างไว้จะสูญหาย</string>
     <string name="remove_completed_downloads_confirm">ประวัติการดาวน์โหลดจะถูกลบถาวร แต่ไฟล์ที่ดาวน์โหลดไว้จะไม่ถูกลบ</string>
-    <string name="text_downloads_list_holder">ยังไม่มีรายการดาวน์โหลด</string>
+    <string name="downloads_tab_active">กำลังทำงาน</string>
+    <string name="no_active_downloads">ไม่มีการดาวน์โหลดที่กำลังทำงาน</string>
     <string name="downloads_resumed">ดาวน์โหลดต่อแล้ว</string>
     <string name="downloads_paused">พักการดาวน์โหลดแล้ว</string>
     <string name="downloads_removed">ลบรายการดาวน์โหลดแล้ว</string>

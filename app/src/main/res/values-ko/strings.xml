@@ -628,7 +628,7 @@
     <string name="resume">재개</string>
     <string name="paused">일시중지됨</string>
     <!-- Menu item; action to remove completed items -->
-    <string name="remove_completed">완료 항목 제거</string>
+    <string name="remove_completed">모두 제거</string>
     <string name="cancel_all">모두 취소</string>
     <string name="downloads_wifi_only">Wi-Fi에서만 다운로드</string>
     <string name="suggestion_manga">추천 작품: %s</string>
@@ -638,7 +638,8 @@
     <string name="no_thanks">괜찮아요</string>
     <string name="cancel_all_downloads_confirm">진행 중인 모든 다운로드가 취소되며, 일부만 받은 데이터는 삭제돼요</string>
     <string name="remove_completed_downloads_confirm">다운로드 기록을 영구적으로 삭제해요. 이미 받은 파일에는 영향을 주지 않아요</string>
-    <string name="text_downloads_list_holder">다운로드 항목이 없어요</string>
+    <string name="downloads_tab_active">진행 중</string>
+    <string name="no_active_downloads">진행 중인 다운로드가 없어요</string>
     <string name="downloads_resumed">다운로드를 재개했어요</string>
     <string name="downloads_paused">다운로드를 일시중지했어요</string>
     <string name="downloads_removed">다운로드 항목을 제거했어요</string>

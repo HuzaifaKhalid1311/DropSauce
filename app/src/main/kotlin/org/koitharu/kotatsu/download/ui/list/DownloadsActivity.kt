@@ -45,7 +45,6 @@ import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.core.util.ext.toSet
 import org.koitharu.kotatsu.databinding.ActivityStatsBinding
 import org.koitharu.kotatsu.download.ui.worker.DownloadWorker
-import org.koitharu.kotatsu.list.ui.model.LoadingState
 import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
 import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import java.util.UUID
@@ -68,6 +67,7 @@ class DownloadsActivity : BaseActivity<ActivityStatsBinding>(),
 	private val viewModel by viewModels<DownloadsViewModel>()
 	private lateinit var selectionController: ListSelectionController
 	private val selectedIds = mutableStateOf(emptySet<Long>())
+	private val currentTab = mutableIntStateOf(0)
 	private val bottomInset = mutableIntStateOf(0)
 	private val expandedHeight = mutableIntStateOf(0)
 	private val cloudflareLauncher = registerForActivityResult(CloudFlareActivity.Contract()) { resolved ->
@@ -76,6 +76,9 @@ class DownloadsActivity : BaseActivity<ActivityStatsBinding>(),
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
+		if (savedInstanceState != null) {
+			currentTab.intValue = savedInstanceState.getInt(KEY_CURRENT_TAB, 0)
+		}
 		setContentView(ActivityStatsBinding.inflate(layoutInflater))
 		setDisplayHomeAsUp(isEnabled = true, showUpAsClose = false)
 		if (resources.configuration.screenHeightDp < 480) appBar.setExpanded(false, false)
@@ -95,23 +98,24 @@ class DownloadsActivity : BaseActivity<ActivityStatsBinding>(),
 		viewBinding.composeView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
 		viewBinding.composeView.setContent {
 			DropSauceTheme {
-				val items by viewModel.items.collectAsStateWithLifecycle()
+				val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 				val bottom = with(LocalDensity.current) { (bottomInset.intValue + expandedHeight.intValue).toDp() }
 				DownloadsScreen(
-					items = items,
+					uiState = uiState,
 					selectedIds = selectedIds.value,
 					imageLoader = imageLoader,
 					bottomInset = bottom,
 					actions = this,
+					onTabChanged = { currentTab.intValue = it },
 					onScrollToTop = { appBar.setExpanded(true, isAnimationsEnabled) },
 				)
 			}
 		}
 
 		addMenuProvider(DownloadsMenuProvider(this, viewModel))
-		viewModel.items.observe(this) { list ->
-			if (selectionController.count > 0 && list.none { it is LoadingState }) {
-				selectionController.retainAll(viewModel.allIds())
+		viewModel.uiState.observe(this) { state ->
+			if (selectionController.count > 0 && !state.isLoading) {
+				selectionController.retainAll(viewModel.allIds(isHistoryTab = currentTab.intValue == 1))
 				selectionController.invalidate()
 			}
 		}
@@ -124,6 +128,11 @@ class DownloadsActivity : BaseActivity<ActivityStatsBinding>(),
 		if (savedInstanceState == null) {
 			handleSolveCaptchaIntent(intent)
 		}
+	}
+
+	override fun onSaveInstanceState(outState: Bundle) {
+		super.onSaveInstanceState(outState)
+		outState.putInt(KEY_CURRENT_TAB, currentTab.intValue)
 	}
 
 	override fun onNewIntent(intent: Intent) {
@@ -170,7 +179,7 @@ class DownloadsActivity : BaseActivity<ActivityStatsBinding>(),
 	}
 
 	override fun onPauseClick(item: DownloadItemModel) {
-		scheduler.pause(item.id)
+		viewModel.pause(item.id)
 	}
 
 	override fun onResumeClick(item: DownloadItemModel) {
@@ -262,7 +271,7 @@ class DownloadsActivity : BaseActivity<ActivityStatsBinding>(),
 			}
 
 			R.id.action_select_all -> {
-				controller.addAll(viewModel.allIds())
+				controller.addAll(viewModel.allIds(isHistoryTab = currentTab.intValue == 1))
 				true
 			}
 
@@ -286,12 +295,14 @@ class DownloadsActivity : BaseActivity<ActivityStatsBinding>(),
 		menu.findItem(R.id.action_resume)?.isVisible = canResume
 		menu.findItem(R.id.action_cancel)?.isVisible = canCancel
 		menu.findItem(R.id.action_remove)?.isVisible = canRemove
-		menu.findItem(R.id.action_select_all)?.isVisible = snapshot.size < viewModel.allIds().size
+		menu.findItem(R.id.action_select_all)?.isVisible =
+			snapshot.size < viewModel.allIds(isHistoryTab = currentTab.intValue == 1).size
 		return super.onPrepareActionMode(controller, mode, menu)
 	}
 
 	companion object {
 
+		private const val KEY_CURRENT_TAB = "current_tab"
 		private const val ACTION_SOLVE_CAPTCHA = "org.koitharu.kotatsu.action.SOLVE_DOWNLOAD_CAPTCHA"
 		private const val EXTRA_WORK_ID = "work_id"
 		private const val EXTRA_CAPTCHA_URL = "captcha_url"

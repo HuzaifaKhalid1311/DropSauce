@@ -631,7 +631,7 @@
     <string name="resume">Возобновить</string>
     <string name="paused">На паузе</string>
     <!-- Menu item; action to remove completed items -->
-    <string name="remove_completed">Удалить завершённые</string>
+    <string name="remove_completed">Удалить всё</string>
     <string name="cancel_all">Отменить всё</string>
     <string name="downloads_wifi_only">Скачивать только по Wi-Fi</string>
     <string name="suggestion_manga">Рекомендация: %s</string>
@@ -641,7 +641,8 @@
     <string name="no_thanks">Нет, спасибо</string>
     <string name="cancel_all_downloads_confirm">Все активные загрузки будут отменены, а недокачанные файлы — удалены</string>
     <string name="remove_completed_downloads_confirm">Список завершённых загрузок будет очищен. Скачанные файлы останутся на месте</string>
-    <string name="text_downloads_list_holder">Активных загрузок нет</string>
+    <string name="downloads_tab_active">Активные</string>
+    <string name="no_active_downloads">Активных загрузок нет</string>
     <string name="downloads_resumed">Загрузки возобновлены</string>
     <string name="downloads_paused">Загрузки приостановлены</string>
     <string name="downloads_removed">Загрузки удалены</string>

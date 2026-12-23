@@ -628,7 +628,7 @@
     <string name="resume">Sambung</string>
     <string name="paused">Dijeda</string>
     <!-- Menu item; action to remove completed items -->
-    <string name="remove_completed">Buang yang selesai</string>
+    <string name="remove_completed">Buang semua</string>
     <string name="cancel_all">Batalkan semua</string>
     <string name="downloads_wifi_only">Muat turun melalui Wi-Fi sahaja</string>
     <string name="suggestion_manga">Cadangan: %s</string>
@@ -638,7 +638,8 @@
     <string name="no_thanks">Tidak, terima kasih</string>
     <string name="cancel_all_downloads_confirm">Semua muat turun aktif akan dibatalkan dan data yang dimuat turun separa akan hilang</string>
     <string name="remove_completed_downloads_confirm">Sejarah muat turun anda akan dipadamkan secara kekal. Tiada fail yang dimuat turun akan terjejas</string>
-    <string name="text_downloads_list_holder">Anda tiada sebarang muat turun</string>
+    <string name="downloads_tab_active">Aktif</string>
+    <string name="no_active_downloads">Tiada muat turun aktif</string>
     <string name="downloads_resumed">Muat turun disambung semula</string>
     <string name="downloads_paused">Muat turun dijeda</string>
     <string name="downloads_removed">Muat turun dibuang</string>

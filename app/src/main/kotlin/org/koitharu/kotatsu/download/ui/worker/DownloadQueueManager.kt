@@ -133,12 +133,12 @@ class DownloadQueueManager @Inject constructor(
 	}
 
 	suspend fun retry(id: UUID) {
-		val task = workManager.getWorkInputData(id)?.let { DownloadTask(it) } ?: return
-		val work = workManager.awaitWorkInfosByTag(DownloadWorker.TAG).firstOrNull { it.id == id }
-		val sourceName = work?.let { extractSourceName(it) }
-			?: mangaDataRepository.findMangaById(task.mangaId, withChapters = false)?.source?.name
-			?: UNKNOWN_SOURCE
 		mutex.withLock {
+			val task = workManager.getWorkInputData(id)?.let { DownloadTask(it) } ?: return
+			val work = workManager.awaitWorkInfosByTag(DownloadWorker.TAG).firstOrNull { it.id == id }
+			val sourceName = work?.let { extractSourceName(it) }
+				?: mangaDataRepository.findMangaById(task.mangaId, withChapters = false)?.source?.name
+				?: UNKNOWN_SOURCE
 			ensureLoadedLocked()
 			val ts = maxOf(System.currentTimeMillis(), (queue.maxOfOrNull { it.timestamp } ?: 0L) + 1L)
 			queue.add(
@@ -214,7 +214,7 @@ class DownloadQueueManager @Inject constructor(
 	}
 
 	/** Paused entries stay in the queue without taking a slot until they are resumed. */
-	suspend fun setPaused(ids: Set<UUID>, isPaused: Boolean) {
+	suspend fun setPaused(ids: Set<UUID>, isPaused: Boolean, onApplied: () -> Unit = {}) {
 		if (ids.isEmpty()) return
 		mutex.withLock {
 			ensureLoadedLocked()
@@ -245,6 +245,7 @@ class DownloadQueueManager @Inject constructor(
 				}
 				dispatchLocked()
 			}
+			onApplied()
 		}
 	}
 
@@ -279,9 +280,10 @@ class DownloadQueueManager @Inject constructor(
 	 * A worker without a slot must not simply run again after being stopped: that would undo the user's pause
 	 * and exceed the limits. Returns true if it went back to the queue instead.
 	 */
-	suspend fun requeueIfYielded(workId: UUID): Boolean = withContext(NonCancellable) {
+	suspend fun requeueIfYielded(workId: UUID, forcePausedByUser: Boolean = false): Boolean = withContext(NonCancellable) {
 		mutex.withLock {
-			if (!yieldedWorks.contains(workId.toString())) return@withContext false
+			val isYielded = yieldedWorks.contains(workId.toString())
+			if (!isYielded && !forcePausedByUser) return@withContext false
 			ensureLoadedLocked()
 			val work = workManager.awaitWorkInfosByTag(DownloadWorker.TAG)
 				.firstOrNull { it.id == workId && !it.state.isFinished }
@@ -291,7 +293,8 @@ class DownloadQueueManager @Inject constructor(
 				}
 			waitingResumes.remove(workId)?.gate?.complete(false)
 			resumeGrants.remove(workId)
-			moveToQueueLocked(work, isPaused = yieldedWorks.getBoolean(workId.toString(), false))
+			val isPausedByUser = forcePausedByUser || yieldedWorks.getBoolean(workId.toString(), false)
+			moveToQueueLocked(work, isPaused = isPausedByUser)
 			true
 		}
 	}
@@ -506,7 +509,8 @@ class DownloadQueueManager @Inject constructor(
 			val hasError = DownloadState.getError(work.progress) != null
 			// Offline error-paused works keep their global slot so losing internet never cascades through every extension.
 			val isOfflinePause = isPaused && (DownloadState.isOfflineError(work.progress) || (hasError && !isOnline))
-			val freesGlobalSlot = isWaitingResume || (isPaused && !isOfflinePause)
+			val hasYielded = yieldedWorks.contains(work.id.toString())
+			val freesGlobalSlot = isWaitingResume || (isPaused && hasYielded && !isOfflinePause)
 			if (!freesGlobalSlot) activeTotal++
 
 			val mangaId = extractMangaId(work)

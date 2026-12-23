@@ -33,10 +33,10 @@ class DownloadsMenuProvider(
 
 	override fun onPrepareMenu(menu: Menu) {
 		super.onPrepareMenu(menu)
-		menu.findItem(R.id.action_pause)?.isVisible = viewModel.hasActiveWorks.value == true
-		menu.findItem(R.id.action_resume)?.isVisible = viewModel.hasPausedWorks.value == true
-		menu.findItem(R.id.action_retry_failed)?.isVisible = viewModel.hasFailedWorks.value == true
-		menu.findItem(R.id.action_cancel_all)?.isVisible = viewModel.hasCancellableWorks.value == true
+		menu.findItem(R.id.action_pause)?.isVisible = viewModel.hasActiveWorks.value
+		menu.findItem(R.id.action_resume)?.isVisible = viewModel.hasPausedWorks.value
+		menu.findItem(R.id.action_retry_failed)?.isVisible = viewModel.hasFailedWorks.value
+		menu.findItem(R.id.action_cancel_all)?.isVisible = viewModel.hasCancellableWorks.value
 	}
 
 	private fun confirmCancelAll() {

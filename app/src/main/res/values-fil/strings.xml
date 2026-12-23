@@ -629,7 +629,7 @@
     <string name="resume">Ituloy</string>
     <string name="paused">Naka-pause</string>
     <!-- Menu item; action to remove completed items -->
-    <string name="remove_completed">Alisin ang mga tapos na</string>
+    <string name="remove_completed">Alisin lahat</string>
     <string name="cancel_all">Kanselahin lahat</string>
     <string name="downloads_wifi_only">Mag-download sa Wi-Fi lang</string>
     <string name="suggestion_manga">Suhestiyon: %s</string>
@@ -639,7 +639,8 @@
     <string name="no_thanks">Huwag na lang</string>
     <string name="cancel_all_downloads_confirm">Makakansela ang lahat ng aktibong download at mawawala ang bahagyang na-download na data</string>
     <string name="remove_completed_downloads_confirm">Permanenteng mabubura ang kasaysayan ng mga download mo. Walang na-download na file ang maaapektuhan</string>
-    <string name="text_downloads_list_holder">Wala ka pang mga download</string>
+    <string name="downloads_tab_active">Aktibo</string>
+    <string name="no_active_downloads">Walang aktibong download</string>
     <string name="downloads_resumed">Ipinagpatuloy ang mga download</string>
     <string name="downloads_paused">Naka-pause ang mga download</string>
     <string name="downloads_removed">Naalis ang mga download</string>

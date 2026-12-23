@@ -626,7 +626,7 @@
     <string name="pause">Jeda</string>
     <string name="resume">Lanjutkan</string>
     <string name="paused">Dijeda</string>
-    <string name="remove_completed">Hapus yang selesai</string>
+    <string name="remove_completed">Hapus semua</string>
     <string name="cancel_all">Batalkan semua</string>
     <string name="downloads_wifi_only">Unduh hanya lewat Wi-Fi</string>
     <string name="suggestion_manga">Saran: %s</string>
@@ -636,7 +636,8 @@
     <string name="no_thanks">Lain kali</string>
     <string name="cancel_all_downloads_confirm">Semua unduhan aktif akan dibatalkan, dan data yang sudah terunduh sebagian akan hilang</string>
     <string name="remove_completed_downloads_confirm">Riwayat unduhan akan dihapus permanen. File yang sudah diunduh tidak akan terhapus</string>
-    <string name="text_downloads_list_holder">Belum ada unduhan</string>
+    <string name="downloads_tab_active">Aktif</string>
+    <string name="no_active_downloads">Tidak ada unduhan aktif</string>
     <string name="downloads_resumed">Unduhan dilanjutkan</string>
     <string name="downloads_paused">Unduhan dijeda</string>
     <string name="downloads_removed">Unduhan dihapus</string>
