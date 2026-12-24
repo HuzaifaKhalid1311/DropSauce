@@ -852,6 +852,8 @@
     <string name="use_two_pages_landscape">Hiển thị hai trang ở màn hình ngang</string>
     <string name="auto_double_foldable">Tự động trang đôi trên máy gập</string>
     <string name="single_page_scroll_sensitivity">Độ nhạy cuộn trang đơn</string>
+    <string name="sensitivity_medium">Trung bình</string>
+    <string name="sensitivity_low">Thấp</string>
     <string name="two_page_scroll_sensitivity">Độ nhạy cuộn trang đôi</string>
     <string name="webtoon_zoom">Thu phóng webtoon</string>
     <string name="webtoon_zoom_summary">Cho phép chụm ngón hoặc chạm đúp để phóng to trong chế độ webtoon</string>

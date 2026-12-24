@@ -858,6 +858,8 @@
     <string name="use_two_pages_landscape">Układ dwustronicowy w poziomie</string>
     <string name="auto_double_foldable">Automatyczna podwójna strona na składanych ekranach</string>
     <string name="single_page_scroll_sensitivity">Czułość przewijania pojedynczych stron</string>
+    <string name="sensitivity_medium">Średnia</string>
+    <string name="sensitivity_low">Niska</string>
     <string name="two_page_scroll_sensitivity">Czułość przewijania podwójnych stron</string>
     <string name="webtoon_zoom">Powiększanie Webtoon</string>
     <string name="webtoon_zoom_summary">Pozwalaj na powiększanie gestem lub podwójnym dotknięciem w trybie Webtoon</string>

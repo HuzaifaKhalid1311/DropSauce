@@ -854,6 +854,8 @@
     <string name="use_two_pages_landscape">Doppelseiten im Querformat</string>
     <string name="auto_double_foldable">Auto-Doppelseite (Foldable)</string>
     <string name="single_page_scroll_sensitivity">Scroll-Empfindlichkeit (Einzelseite)</string>
+    <string name="sensitivity_medium">Mittel</string>
+    <string name="sensitivity_low">Niedrig</string>
     <string name="two_page_scroll_sensitivity">Scroll-Empfindlichkeit (Doppelseite)</string>
     <string name="webtoon_zoom">Webtoon-Zoom</string>
     <string name="webtoon_zoom_summary">Zoomen per Geste oder Doppeltipp im Webtoon-Modus erlauben</string>

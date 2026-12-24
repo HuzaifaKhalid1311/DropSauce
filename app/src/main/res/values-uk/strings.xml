@@ -858,6 +858,8 @@
     <string name="use_two_pages_landscape">Дві сторінки в альбомній орієнтації</string>
     <string name="auto_double_foldable">Автодві сторінки на складних</string>
     <string name="single_page_scroll_sensitivity">Чутливість гортання одиночних сторінок</string>
+    <string name="sensitivity_medium">Середня</string>
+    <string name="sensitivity_low">Низька</string>
     <string name="two_page_scroll_sensitivity">Чутливість гортання розвороту</string>
     <string name="webtoon_zoom">Масштаб у вебтуні</string>
     <string name="webtoon_zoom_summary">Дозволити масштабування зведенням пальців або подвійним дотиком у режимі вебтуну</string>

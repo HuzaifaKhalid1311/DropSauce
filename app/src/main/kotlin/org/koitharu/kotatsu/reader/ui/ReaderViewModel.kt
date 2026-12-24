@@ -188,10 +188,10 @@ class ReaderViewModel @Inject constructor(
         valueProducer = { readerAnimation },
     )
 
-    val pageSensitivity = settings.observeAsStateFlow(
+    val swipeSensitivity = settings.observeAsStateFlow(
         scope = viewModelScope + Dispatchers.Default,
-        key = AppSettings.KEY_READER_PAGE_SENSITIVITY,
-        valueProducer = { readerPageSensitivity },
+        key = AppSettings.KEY_READER_SWIPE_SENSITIVITY,
+        valueProducer = { readerSwipeSensitivity },
     )
 
     val isInfoBarEnabled = settings.observeAsStateFlow(

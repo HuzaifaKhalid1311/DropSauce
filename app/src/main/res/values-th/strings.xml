@@ -852,6 +852,8 @@
     <string name="use_two_pages_landscape">แสดงหน้าคู่ในแนวนอน</string>
     <string name="auto_double_foldable">หน้าคู่อัตโนมัติบนจอพับ</string>
     <string name="single_page_scroll_sensitivity">ความไวการเลื่อนแบบหน้าเดียว</string>
+    <string name="sensitivity_medium">ปานกลาง</string>
+    <string name="sensitivity_low">ต่ำ</string>
     <string name="two_page_scroll_sensitivity">ความไวการเลื่อนแบบหน้าคู่</string>
     <string name="webtoon_zoom">ซูมในโหมดเว็บตูน</string>
     <string name="webtoon_zoom_summary">อนุญาตให้จีบนิ้วหรือแตะสองครั้งเพื่อซูมในโหมดเว็บตูน</string>

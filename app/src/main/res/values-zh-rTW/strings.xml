@@ -852,6 +852,8 @@
     <string name="use_two_pages_landscape">橫向顯示時使用雙頁排版</string>
     <string name="auto_double_foldable">摺疊裝置自動雙頁</string>
     <string name="single_page_scroll_sensitivity">單頁捲動靈敏度</string>
+    <string name="sensitivity_medium">中</string>
+    <string name="sensitivity_low">低</string>
     <string name="two_page_scroll_sensitivity">雙頁捲動靈敏度</string>
     <string name="webtoon_zoom">條漫縮放</string>
     <string name="webtoon_zoom_summary">允許在條漫模式下使用雙指縮放或連點兩下縮放</string>

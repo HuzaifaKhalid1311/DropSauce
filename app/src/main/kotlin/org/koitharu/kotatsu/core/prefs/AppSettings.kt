@@ -403,8 +403,8 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		get() = prefs.getFloat(KEY_READER_DOUBLE_PAGES_SENSITIVITY, 0.5f)
 		set(@FloatRange(0.0, 1.0) value) = prefs.edit { putFloat(KEY_READER_DOUBLE_PAGES_SENSITIVITY, value) }
 
-	val readerPageSensitivity: Float
-		get() = prefs.getFloat(KEY_READER_PAGE_SENSITIVITY, 1f).coerceIn(0f, 1f)
+	val readerSwipeSensitivity: SwipeSensitivity
+		get() = prefs.getEnumValue(KEY_READER_SWIPE_SENSITIVITY, SwipeSensitivity.DEFAULT)
 
 	val readerScreenOrientation: Int
 		get() = prefs.getString(KEY_READER_ORIENTATION, null)?.toIntOrNull()
@@ -1685,7 +1685,7 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		const val KEY_LOCAL_STORAGE = "local_storage"
 		const val KEY_READER_DOUBLE_PAGES = "reader_double_pages"
 		const val KEY_READER_DOUBLE_PAGES_SENSITIVITY = "reader_double_pages_sensitivity_2"
-		const val KEY_READER_PAGE_SENSITIVITY = "reader_page_sensitivity"
+		const val KEY_READER_SWIPE_SENSITIVITY = "reader_swipe_sensitivity"
 		const val KEY_READER_DOUBLE_FOLDABLE = "reader_double_foldable"
 		const val KEY_READER_ZOOM_BUTTONS = "reader_zoom_buttons"
 		const val KEY_READER_CONTROL_LTR = "reader_taps_ltr"

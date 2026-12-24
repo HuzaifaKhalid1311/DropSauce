@@ -23,6 +23,7 @@ import kotlinx.coroutines.yield
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.os.NetworkState
 import org.koitharu.kotatsu.core.prefs.ReaderAnimation
+import org.koitharu.kotatsu.core.prefs.SwipeSensitivity
 import org.koitharu.kotatsu.core.ui.list.lifecycle.PagerLifecycleDispatcher
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.doOnPageChanged
@@ -109,7 +110,7 @@ abstract class BasePagerReaderFragment : BaseReaderFragment<FragmentReaderPagerB
 				}
 			}
 		}
-		viewModel.pageSensitivity.observe(viewLifecycleOwner) { binding.pager.setSwipeSensitivity(it) }
+		viewModel.swipeSensitivity.observe(viewLifecycleOwner) { binding.pager.setSwipeSensitivity(it) }
 		viewModel.readerSettingsProducer.map { it.isSplitWideEnabled }.distinctUntilChanged()
 			.observe(viewLifecycleOwner) { isSplit ->
 				if (!isSplit) readerAdapter?.clearSplits()
@@ -255,9 +256,9 @@ abstract class BasePagerReaderFragment : BaseReaderFragment<FragmentReaderPagerB
 		)
 	}
 
-	/** How far a swipe goes before the pager follows it: 1 is the system's own distance, lower needs a longer swipe. */
-	private fun ViewPager2.setSwipeSensitivity(sensitivity: Float) {
-		val extra = (1f - sensitivity) * MAX_EXTRA_SWIPE_DP * resources.displayMetrics.density
+	/** Sets how far a swipe goes before the pager follows it, on top of the system's own distance. */
+	private fun ViewPager2.setSwipeSensitivity(sensitivity: SwipeSensitivity) {
+		val extra = sensitivity.extraDistance * resources.displayMetrics.density
 		val slop = ViewConfiguration.get(context).scaledPagingTouchSlop + extra.roundToInt()
 		// RecyclerView only offers two fixed distances and has no setter for others
 		runCatching {
@@ -287,6 +288,5 @@ abstract class BasePagerReaderFragment : BaseReaderFragment<FragmentReaderPagerB
 	companion object {
 
 		const val SMOOTH_SCROLL_LIMIT = 3
-		private const val MAX_EXTRA_SWIPE_DP = 80
 	}
 }

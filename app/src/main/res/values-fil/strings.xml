@@ -854,6 +854,8 @@
     <string name="use_two_pages_landscape">Dalawahang pahina kapag naka-landscape</string>
     <string name="auto_double_foldable">Kusang dalawahang pahina sa foldable</string>
     <string name="single_page_scroll_sensitivity">Sensitivity ng pag-scroll sa iisang pahina</string>
+    <string name="sensitivity_medium">Katamtaman</string>
+    <string name="sensitivity_low">Mababa</string>
     <string name="two_page_scroll_sensitivity">Sensitivity ng pag-scroll sa dalawahang pahina</string>
     <string name="webtoon_zoom">Pag-zoom sa webtoon</string>
     <string name="webtoon_zoom_summary">Payagan ang pag-zoom gamit ang pinch o double-tap sa webtoon mode</string>

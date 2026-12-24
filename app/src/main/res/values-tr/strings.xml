@@ -854,6 +854,8 @@
     <string name="use_two_pages_landscape">Yatay yönde çift sayfa düzeni kullan</string>
     <string name="auto_double_foldable">Katlanabilir ekranda otomatik çift sayfa</string>
     <string name="single_page_scroll_sensitivity">Tek sayfa kaydırma hassasiyeti</string>
+    <string name="sensitivity_medium">Orta</string>
+    <string name="sensitivity_low">Düşük</string>
     <string name="two_page_scroll_sensitivity">Çift sayfa kaydırma hassasiyeti</string>
     <string name="webtoon_zoom">Webtoon yakınlaştırma</string>
     <string name="webtoon_zoom_summary">Webtoon modunda kıstırma hareketi veya çift dokunuşla yakınlaştırmaya izin ver</string>

@@ -850,6 +850,8 @@
     <string name="use_two_pages_landscape">横画面で見開き表示</string>
     <string name="auto_double_foldable">折りたたみ端末で自動見開き</string>
     <string name="single_page_scroll_sensitivity">単ページスクロール感度</string>
+    <string name="sensitivity_medium">中</string>
+    <string name="sensitivity_low">低</string>
     <string name="two_page_scroll_sensitivity">見開きスクロール感度</string>
     <string name="webtoon_zoom">ウェブトゥーンズーム</string>
     <string name="webtoon_zoom_summary">ウェブトゥーンモードでピンチやダブルタップの拡大を許可します</string>
