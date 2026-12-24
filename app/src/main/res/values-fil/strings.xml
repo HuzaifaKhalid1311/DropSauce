@@ -853,9 +853,9 @@
     <string name="config_reset_confirm">I-reset ang mga setting sa default? Hindi na ito maibabalik.</string>
     <string name="use_two_pages_landscape">Dalawahang pahina kapag naka-landscape</string>
     <string name="auto_double_foldable">Kusang dalawahang pahina sa foldable</string>
-    <string name="single_page_scroll_sensitivity">Sensitivity ng pag-scroll sa iisang pahina</string>
-    <string name="sensitivity_medium">Katamtaman</string>
-    <string name="sensitivity_low">Mababa</string>
+    <string name="swipe_friction">Friction ng pag-swipe ng pahina</string>
+    <string name="swipe_friction_firm">Matigas</string>
+    <string name="swipe_friction_firmest">Pinakamatigas</string>
     <string name="two_page_scroll_sensitivity">Sensitivity ng pag-scroll sa dalawahang pahina</string>
     <string name="webtoon_zoom">Pag-zoom sa webtoon</string>
     <string name="webtoon_zoom_summary">Payagan ang pag-zoom gamit ang pinch o double-tap sa webtoon mode</string>

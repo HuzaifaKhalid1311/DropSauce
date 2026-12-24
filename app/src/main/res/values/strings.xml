@@ -864,9 +864,9 @@
     <string name="config_reset_confirm">Reset settings to default values? This action cannot be undone.</string>
     <string name="use_two_pages_landscape">Use two pages layout on landscape orientation</string>
     <string name="auto_double_foldable">Auto Two-Page On Foldable</string>
-    <string name="single_page_scroll_sensitivity">Single-Page Scroll Sensitivity</string>
-    <string name="sensitivity_medium">Medium</string>
-    <string name="sensitivity_low">Low</string>
+    <string name="swipe_friction">Page swipe friction</string>
+    <string name="swipe_friction_firm">Firm</string>
+    <string name="swipe_friction_firmest">Firmest</string>
     <string name="two_page_scroll_sensitivity">Two-Page Scroll Sensitivity</string>
     <string name="webtoon_zoom">Webtoon zoom</string>
     <string name="webtoon_zoom_summary">Allow zoom in gesture or using double tap in webtoon mode</string>

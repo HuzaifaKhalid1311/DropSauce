@@ -857,9 +857,9 @@
     <string name="config_reset_confirm">Сбросить настройки по умолчанию? Это действие нельзя отменить.</string>
     <string name="use_two_pages_landscape">Двойные страницы в альбомном режиме</string>
     <string name="auto_double_foldable">Авторазворот на складных экранах</string>
-    <string name="single_page_scroll_sensitivity">Чувствительность прокрутки одиночных страниц</string>
-    <string name="sensitivity_medium">Средняя</string>
-    <string name="sensitivity_low">Низкая</string>
+    <string name="swipe_friction">Сопротивление при листании</string>
+    <string name="swipe_friction_firm">Сильное</string>
+    <string name="swipe_friction_firmest">Самое сильное</string>
     <string name="two_page_scroll_sensitivity">Чувствительность прокрутки разворота</string>
     <string name="webtoon_zoom">Масштаб в вебтуне</string>
     <string name="webtoon_zoom_summary">Разрешить приближение щипком и двойным нажатием в режиме вебтуна</string>

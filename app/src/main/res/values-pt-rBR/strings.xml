@@ -853,9 +853,9 @@
     <string name="config_reset_confirm">Restaurar as configurações padrão? Esta ação não pode ser desfeita.</string>
     <string name="use_two_pages_landscape">Duas páginas no modo paisagem</string>
     <string name="auto_double_foldable">Página dupla automática em dobráveis</string>
-    <string name="single_page_scroll_sensitivity">Sensibilidade da rolagem em página única</string>
-    <string name="sensitivity_medium">Média</string>
-    <string name="sensitivity_low">Baixa</string>
+    <string name="swipe_friction">Resistência ao deslizar páginas</string>
+    <string name="swipe_friction_firm">Firme</string>
+    <string name="swipe_friction_firmest">Muito firme</string>
     <string name="two_page_scroll_sensitivity">Sensibilidade da rolagem em página dupla</string>
     <string name="webtoon_zoom">Zoom no modo webtoon</string>
     <string name="webtoon_zoom_summary">Permitir zoom com pinça ou toque duplo no modo webtoon</string>

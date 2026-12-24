@@ -851,9 +851,9 @@
     <string name="config_reset_confirm">설정을 기본값으로 초기화할까요? 이 작업은 되돌릴 수 없어요.</string>
     <string name="use_two_pages_landscape">가로 화면에서 두 페이지 보기</string>
     <string name="auto_double_foldable">폴더블 자동 두 페이지 보기</string>
-    <string name="single_page_scroll_sensitivity">한 페이지 스크롤 감도</string>
-    <string name="sensitivity_medium">중간</string>
-    <string name="sensitivity_low">낮음</string>
+    <string name="swipe_friction">페이지 스와이프 저항</string>
+    <string name="swipe_friction_firm">강하게</string>
+    <string name="swipe_friction_firmest">가장 강하게</string>
     <string name="two_page_scroll_sensitivity">두 페이지 스크롤 감도</string>
     <string name="webtoon_zoom">웹툰 확대/축소</string>
     <string name="webtoon_zoom_summary">웹툰 모드에서 핀치 줌이나 두 번 탭으로 확대할 수 있어요</string>

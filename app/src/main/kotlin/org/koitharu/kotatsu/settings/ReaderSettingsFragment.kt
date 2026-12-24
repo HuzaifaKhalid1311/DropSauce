@@ -34,7 +34,6 @@ import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.ReaderAnimation
 import org.koitharu.kotatsu.core.prefs.ReaderBackground
 import org.koitharu.kotatsu.core.prefs.ReaderMode
-import org.koitharu.kotatsu.core.prefs.SwipeSensitivity
 import org.koitharu.kotatsu.parsers.util.names
 import org.koitharu.kotatsu.settings.reader.ReaderBarSettingsFragment
 import org.koitharu.kotatsu.settings.compose.ActionSettingsItem
@@ -100,8 +99,6 @@ private fun ReaderScreen(
 	val zoomModeValues = remember { ZoomMode.entries.names().toList() }
 	val readerAnimationEntries = remember { ctx.resources.getStringArray(R.array.reader_animation).toList() }
 	val readerAnimationValues = remember { ReaderAnimation.entries.names().toList() }
-	val swipeSensitivityEntries = remember { ctx.resources.getStringArray(R.array.swipe_sensitivity).toList() }
-	val swipeSensitivityValues = remember { SwipeSensitivity.entries.names().toList() }
 	val readerBackgroundEntries = remember { ctx.resources.getStringArray(R.array.reader_backgrounds).toList() }
 	val readerBackgroundValues = remember { ReaderBackground.entries.names().toList() }
 	val readerCropEntries = remember { ctx.resources.getStringArray(R.array.reader_crop).toList() }
@@ -134,7 +131,7 @@ private fun ReaderScreen(
 	var readerVolumeButtons by rememberBooleanPref(AppSettings.KEY_READER_VOLUME_BUTTONS, false)
 	var readerNavigationInverted by rememberBooleanPref(AppSettings.KEY_READER_NAVIGATION_INVERTED, false)
 	var readerAnimation by rememberStringPref(AppSettings.KEY_READER_ANIMATION, ReaderAnimation.DEFAULT.name)
-	var swipeSensitivity by rememberStringPref(AppSettings.KEY_READER_SWIPE_SENSITIVITY, SwipeSensitivity.DEFAULT.name)
+	var swipeFriction by rememberIntPref(AppSettings.KEY_READER_SWIPE_FRICTION, 0)
 	var webtoonPullGesture by rememberBooleanPref(AppSettings.KEY_WEBTOON_PULL_GESTURE, false)
 	var enhancedColors by rememberBooleanPref(AppSettings.KEY_32BIT_COLOR, false)
 	var readerOptimize by rememberBooleanPref(AppSettings.KEY_READER_OPTIMIZE, false)
@@ -425,12 +422,15 @@ private fun ReaderScreen(
 					)
 				}
 				item { pos ->
-					ListSettingsItem(
-						title = stringResource(R.string.single_page_scroll_sensitivity),
-						entries = swipeSensitivityEntries,
-						entryValues = swipeSensitivityValues,
-						selectedValue = swipeSensitivity,
-						onValueChange = { swipeSensitivity = it },
+					val levels = stringArrayResource(R.array.swipe_friction)
+					SliderSettingsItem(
+						title = stringResource(R.string.swipe_friction),
+						value = swipeFriction.coerceIn(levels.indices),
+						valueFrom = 0,
+						valueTo = levels.lastIndex,
+						stepSize = 1,
+						valueLabel = { levels[it] },
+						onValueChange = { swipeFriction = it },
 						icon = R.drawable.ic_swipe_left,
 						shape = pos.shape,
 					)

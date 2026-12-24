@@ -853,9 +853,9 @@
     <string name="config_reset_confirm">அமைப்புகளை இயல்புநிலை மதிப்புகளுக்கு மீட்டமைக்கவா? இதைச் செயல்தவிர்க்க முடியாது.</string>
     <string name="use_two_pages_landscape">கிடைமட்டத் திரையில் இரட்டைப் பக்க அமைப்பைப் பயன்படுத்து</string>
     <string name="auto_double_foldable">மடக்குத் திரையில் தானியங்கி இரட்டைப் பக்கம்</string>
-    <string name="single_page_scroll_sensitivity">ஒற்றைப் பக்க உருட்டல் உணர்திறன்</string>
-    <string name="sensitivity_medium">நடுத்தரம்</string>
-    <string name="sensitivity_low">குறைவு</string>
+    <string name="swipe_friction">பக்க ஸ்வைப் எதிர்ப்பு</string>
+    <string name="swipe_friction_firm">உறுதி</string>
+    <string name="swipe_friction_firmest">மிக உறுதி</string>
     <string name="two_page_scroll_sensitivity">இரட்டைப் பக்க உருட்டல் உணர்திறன்</string>
     <string name="webtoon_zoom">வெப்டூன் பெரிதாக்கம்</string>
     <string name="webtoon_zoom_summary">வெப்டூன் முறையில் விரல் சைகை அல்லது இருதட்டல் மூலம் பெரிதாக்க அனுமதி</string>
