@@ -11,6 +11,11 @@
 (function () {
   'use strict';
 
+  // Not left lying around for plugins, as it opens every plugin's storage. No real barrier though: they all
+  // share this page, and a new iframe gets its own copy.
+  var Native = globalThis.Native;
+  try { delete globalThis.Native; } catch (e) { globalThis.Native = undefined; }
+
   var host = (globalThis.__host = {});
   var plugins = {};
 
@@ -142,7 +147,7 @@
       var error = new Error(r.err);
       error.isCloudFlare = !!r.isCloudFlare;
       p.reject(error);
-    } else p.resolve(mkResponse(r));
+    } else p.resolve(p.isPage ? r : mkResponse(r));
   };
 
   globalThis.fetch = nativeFetch;
@@ -196,6 +201,17 @@
       });
   }
 
+  // Resolves with { ok, url, html, title } of the page after its scripts ran.
+  function fetchViaWebview(url, options, pluginId) {
+    return new Promise(function (resolve, reject) {
+      var id = ++httpSeq;
+      httpPending[id] = { resolve: resolve, reject: reject, isPage: true };
+      Native.httpRequest(String(id), JSON.stringify({
+        url: String(url), webview: options || {}, pluginId: pluginId,
+      }));
+    });
+  }
+
   function fetchProto() {
     // protobufjs is not bundled - see docs/lnreader/README.md.
     return Promise.reject(new Error('fetchProto is not supported by this app'));
@@ -209,6 +225,7 @@
     PublishingFinished: 'Publishing Finished',
     Cancelled: 'Cancelled',
     OnHiatus: 'On Hiatus',
+    Inactive: 'Inactive',
   };
 
   var FilterTypes = {
@@ -217,6 +234,7 @@
     CheckboxGroup: 'Checkbox',
     Switch: 'Switch',
     ExcludableCheckboxGroup: 'XCheckbox',
+    MultiText: 'MultiText',
   };
 
   function isUrlAbsolute(url) {
@@ -255,6 +273,16 @@
     };
   }
 
+  // What the site itself stored when it was last opened in the app's browser (BrowserActivity), e.g. a login.
+  function mkWebStorage(pluginId, key) {
+    return {
+      get: function () {
+        try { return JSON.parse(Native.storageGet(pluginId, 'web', key)) || undefined; }
+        catch (e) { return undefined; }
+      },
+    };
+  }
+
   function mkRequire(pluginId) {
     var libs = globalThis.__lnlibs || {};
     return function (name) {
@@ -263,6 +291,7 @@
           return {
             fetchApi: function (url, init) { return fetchApi(url, init, pluginId); },
             fetchText: function (url, init, encoding) { return fetchText(url, init, encoding, pluginId); },
+            fetchViaWebview: function (url, options) { return fetchViaWebview(url, options, pluginId); },
             fetchProto: fetchProto,
           };
         case '@libs/novelStatus':
@@ -276,8 +305,8 @@
         case '@libs/storage':
           return {
             storage: mkStorage(pluginId, 'db'),
-            localStorage: mkStorage(pluginId, 'local'),
-            sessionStorage: mkStorage(pluginId, 'session'),
+            localStorage: mkWebStorage(pluginId, 'local'),
+            sessionStorage: mkWebStorage(pluginId, 'session'),
           };
         default:
           return libs[name];
@@ -317,6 +346,7 @@
           pluginSettings: plugin.pluginSettings || null,
           hasParsePage: typeof plugin.parsePage === 'function',
           hasResolveUrl: typeof plugin.resolveUrl === 'function',
+          usesWebStorage: !!plugin.webStorageUtilized,
         },
       });
     } catch (e) {

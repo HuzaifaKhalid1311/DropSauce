@@ -25,6 +25,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.koitharu.kotatsu.core.cache.MemoryContentCache
+import org.koitharu.kotatsu.core.cache.SourceFileCache
 import org.koitharu.kotatsu.core.logs.breadcrumb
 import org.koitharu.kotatsu.core.parser.CachingMangaRepository
 import org.koitharu.kotatsu.core.util.MultiMutex
@@ -60,7 +61,8 @@ class MihonMangaRepository(
 	private val sourceSettings = SourceSettings(context, source)
 	private val appSettings = AppSettings(context)
 	private val sourceMetadata = MihonSourceMetadataStore(context)
-	private val pageLists = MihonPageListCache(File(context.cacheDir, MihonPageListCache.DIR), source.name)
+	private val pageLists = SourceFileCache(context, SourceFileCache.Kind.PAGE_LISTS, source.name)
+	private val chapterTexts = SourceFileCache(context, SourceFileCache.Kind.CHAPTER_TEXTS, source.name)
 
 	companion object {
 		private const val TAG = "MihonMangaRepository"
@@ -382,13 +384,16 @@ class MihonMangaRepository(
 	override fun invalidateCache() {
 		super.invalidateCache()
 		pageLists.clear()
+		chapterTexts.clear()
 		resolvedImageUrls.clear()
 	}
 
 	/** A novel chapter's body. Null for a manga source, which is what the text reader checks. */
 	override suspend fun getChapterHtml(chapter: MangaChapter): String? {
 		if (!source.isNovel) return null
-		return withContext(Dispatchers.IO) { fetchChapterText(chapter.url) }
+		return withContext(Dispatchers.IO) {
+			chapterTexts.getOrFetchText(storageKey(chapter.url)) { fetchChapterText(chapter.url) }
+		}
 	}
 
 	private suspend fun fetchChapterText(chapterUrl: String): String = try {

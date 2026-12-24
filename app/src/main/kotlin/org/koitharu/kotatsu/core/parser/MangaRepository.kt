@@ -180,6 +180,7 @@ interface MangaRepository {
 				cache = contentCache,
 				jsHost = jsHostProvider.get(),
 				pluginManager = lnPluginManager,
+				context = context,
 			)
 
 			else -> null

@@ -6,23 +6,29 @@ import eu.kanade.tachiyomi.source.online.HttpSource
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.util.ext.isHttpUrl
 import org.koitharu.kotatsu.explore.data.MangaSourcesRepository
+import org.koitharu.kotatsu.lnreader.LnMangaRepository
+import org.koitharu.kotatsu.lnreader.LnPluginManager
+import org.koitharu.kotatsu.lnreader.model.LnMangaSource
+import org.koitharu.kotatsu.lnreader.model.lnMangaId
 import org.koitharu.kotatsu.mihon.MihonExtensionManager
 import org.koitharu.kotatsu.mihon.model.MihonMangaSource
 import org.koitharu.kotatsu.parsers.exception.NotFoundException
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaListFilter
+import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.model.SortOrder
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import javax.inject.Inject
 
 /**
- * Finds the manga behind a site link: a known one from the database, otherwise by searching the link in
- * the extensions for that site, which is how Mihon hands links to them.
+ * Finds the manga behind a site link: a known one from the database, otherwise through the extensions and
+ * novel plugins for that site.
  */
 @Reusable
 class MangaLinkResolver @Inject constructor(
 	private val dataRepository: MangaDataRepository,
 	private val extensionManager: MihonExtensionManager,
+	private val lnPluginManager: LnPluginManager,
 	private val sourcesRepository: MangaSourcesRepository,
 	private val repositoryFactory: MangaRepository.Factory,
 	private val settings: AppSettings,
@@ -34,11 +40,9 @@ class MangaLinkResolver @Inject constructor(
 		extensionManager.ensureReady()
 		var error: Throwable? = null
 		for (source in findSources(link, pkgName)) {
+			val repository = repositoryFactory.create(source)
 			runCatchingCancellable {
-				val list = repositoryFactory.create(source)
-					.getList(0, SortOrder.RELEVANCE, MangaListFilter(query = link))
-				// Several results mean the extension took the link for a text search, or it's a list of titles
-				list.singleOrNull() ?: list.find { it.publicUrl.trimEnd('/') == link.trimEnd('/') }
+				if (repository is LnMangaRepository) findNovel(repository, link) else search(repository, link)
 			}.onSuccess { manga ->
 				if (manga != null) return manga
 			}.onFailure { e ->
@@ -49,19 +53,56 @@ class MangaLinkResolver @Inject constructor(
 		throw error ?: NotFoundException("Cannot resolve link", link)
 	}
 
-	private fun findSources(link: String, pkgName: String?): List<MihonMangaSource> {
-		val host = link.toUri().host?.removePrefix("www.")
-		return extensionManager.getMihonMangaSources()
+	/** Extensions take links as a search, which is how Mihon hands them over. */
+	private suspend fun search(repository: MangaRepository, link: String): Manga? {
+		val list = repository.getList(0, SortOrder.RELEVANCE, MangaListFilter(query = link))
+		// Several results mean the extension took the link for a text search, or it's a list of titles
+		return list.singleOrNull() ?: list.find { it.publicUrl.trimEnd('/') == link.trimEnd('/') }
+	}
+
+	/** Novel plugins have no such search, only paths. */
+	private suspend fun findNovel(repository: LnMangaRepository, link: String): Manga? {
+		val paths = repository.findNovelPaths(link)
+		// A plugin may write the same path with other slashes than the link. A novel already in the app counts
+		// as the same one only under the path it was saved with.
+		for (path in paths) {
+			val bare = path.trim('/')
+			for (variant in listOf(path, bare, "/$bare", "$bare/", "/$bare/")) {
+				dataRepository.findMangaById(lnMangaId(repository.source.name, variant), withChapters = false)
+					?.let { return it }
+			}
+		}
+		var error: Throwable? = null
+		for (path in paths) {
+			runCatchingCancellable { repository.findNovel(path) }
+				.onSuccess { if (it != null) return it }
+				.onFailure { error = error ?: it }
+		}
+		error?.let { throw it }
+		return null
+	}
+
+	private fun findSources(link: String, pkgName: String?): List<MangaSource> {
+		val host = link.toUri().siteHost()
+		val extensions = extensionManager.getMihonMangaSources()
 			.filter { if (pkgName != null) it.pkgName == pkgName else host != null && it.host() == host }
-			.filterNot { settings.isHiddenByContentFilter(it) }
 			.mapNotNull { sourcesRepository.resolveActiveSource(it).source as? MihonMangaSource }
 			.distinct()
 			.sortedByDescending { it.host() == host }
+		lnPluginManager.initialize()
+		val plugins: List<LnMangaSource> = if (pkgName == null && host != null) {
+			lnPluginManager.getAll().filter { it.plugin.site.toUri().siteHost() == host }
+		} else {
+			emptyList()
+		}
+		return (extensions + plugins).filterNot { settings.isHiddenByContentFilter(it) }
 	}
 
 	private fun MihonMangaSource.host(): String? = runCatching {
-		(catalogueSource as? HttpSource)?.baseUrl?.toUri()?.host?.removePrefix("www.")
+		(catalogueSource as? HttpSource)?.baseUrl?.toUri()?.siteHost()
 	}.getOrNull()
+
+	private fun android.net.Uri.siteHost(): String? = host?.lowercase()?.removePrefix("www.")
 
 	companion object {
 

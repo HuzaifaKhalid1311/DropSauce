@@ -21,8 +21,13 @@ object LnFilterMapper {
 	private const val TYPE_TEXT = "Text"
 	private const val TYPE_PICKER = "Picker"
 	private const val TYPE_CHECKBOX = "Checkbox"
+	private const val TYPE_CHECKBOX_GROUP = "CheckboxGroup" // the same thing, by the name of its constant
 	private const val TYPE_SWITCH = "Switch"
 	private const val TYPE_XCHECKBOX = "XCheckbox"
+	private const val TYPE_MULTI_TEXT = "MultiText"
+	private val TYPES = setOf(
+		TYPE_TEXT, TYPE_PICKER, TYPE_CHECKBOX, TYPE_CHECKBOX_GROUP, TYPE_SWITCH, TYPE_XCHECKBOX, TYPE_MULTI_TEXT,
+	)
 
 	/** Builds a fresh default filter list. Returns an empty list when the plugin declares none. */
 	fun toFilterList(rawFilters: String?): FilterList {
@@ -35,12 +40,14 @@ object LnFilterMapper {
 			when (spec.optString("type")) {
 				TYPE_SWITCH -> filters += LnCheckBox(label, spec.optBoolean("value"))
 				TYPE_TEXT -> filters += LnText(label, spec.optString("value"))
+				// Several values in one field, separated by commas
+				TYPE_MULTI_TEXT -> filters += LnText(label, spec.optJSONArray("value").toStringSet().joinToString(", "))
 				TYPE_PICKER -> {
 					val selected = options.indexOfFirst { it.value == spec.optString("value") }
 					filters += LnSelect(label, options, selected.coerceAtLeast(0))
 				}
 
-				TYPE_CHECKBOX -> {
+				TYPE_CHECKBOX, TYPE_CHECKBOX_GROUP -> {
 					val checked = spec.optJSONArray("value").toStringSet()
 					filters += LnCheckBoxGroup(
 						label,
@@ -81,7 +88,11 @@ object LnFilterMapper {
 	fun toValuesJson(rawFilters: String?, filters: FilterList): JSONObject? {
 		val root = rawFilters?.let { runCatching { JSONObject(it) }.getOrNull() } ?: return null
 		val out = JSONObject()
-		val keys = root.keys().asSequence().toList()
+		// A plugin reads every filter it declares, so one of a type this app doesn't know keeps its default
+		val (keys, unknown) = root.keys().asSequence().toList().partition { root.optJSONObject(it)?.optString("type") in TYPES }
+		for (key in unknown) {
+			out.put(key, root.optJSONObject(key) ?: continue)
+		}
 		val list = filters.toList()
 		for ((index, key) in keys.withIndex()) {
 			val spec = root.optJSONObject(key) ?: continue
@@ -90,10 +101,12 @@ object LnFilterMapper {
 			val value: Any = when {
 				filter is LnCheckBox && type == TYPE_SWITCH -> filter.state
 				filter is LnText && type == TYPE_TEXT -> filter.state
+				filter is LnText && type == TYPE_MULTI_TEXT ->
+					JSONArray(filter.state.split(',').map { it.trim() }.filter { it.isNotEmpty() })
 				filter is LnSelect && type == TYPE_PICKER ->
 					filter.options.getOrNull(filter.state)?.value ?: continue
 
-				filter is LnCheckBoxGroup && type == TYPE_CHECKBOX -> JSONArray().apply {
+				filter is LnCheckBoxGroup && (type == TYPE_CHECKBOX || type == TYPE_CHECKBOX_GROUP) -> JSONArray().apply {
 					filter.state.forEachIndexed { i, child ->
 						if (child.state) put(filter.options[i].value)
 					}
@@ -129,7 +142,7 @@ object LnFilterMapper {
 
 	private fun JSONArray?.toStringSet(): Set<String> {
 		if (this == null) return emptySet()
-		return (0 until length()).mapTo(HashSet()) { optString(it) }
+		return (0 until length()).mapTo(LinkedHashSet()) { optString(it) }
 	}
 
 	data class LnOption(val label: String, val value: String)

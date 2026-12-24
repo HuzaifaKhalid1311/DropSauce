@@ -35,14 +35,17 @@ class LnPluginManager @Inject constructor(
 ) {
 
 	private val loadMutex = Mutex()
-	private val loaded = HashSet<String>()
 
 	@Volatile
 	private var isInitialized = false
 
 	private val state = MutableStateFlow<List<LnMangaSource>>(emptyList())
 
+	/** For lists of plugins. Sources are equal by name, so after an update it still holds the old version. */
 	val sources: StateFlow<List<LnMangaSource>> = state
+
+	@Volatile
+	private var installed: List<LnMangaSource> = emptyList()
 
 	private val root: File
 		get() = File(context.filesDir, DIR_PLUGINS)
@@ -65,25 +68,33 @@ class LnPluginManager @Inject constructor(
 	}
 
 	private fun scan() {
-		state.value = root.listFiles { file: File -> file.isDirectory }
+		installed = root.listFiles { file: File -> file.isDirectory }
 			?.mapNotNull { dir -> readPlugin(dir)?.let(::LnMangaSource) }
 			?.sortedBy { it.displayName.lowercase() }
 			.orEmpty()
+		state.value = installed
 	}
 
-	fun getAll(): List<LnMangaSource> = state.value
+	fun getAll(): List<LnMangaSource> = installed
 
-	fun getById(pluginId: String): LnMangaSource? = state.value.find { it.pluginId == pluginId }
+	fun getById(pluginId: String): LnMangaSource? = installed.find { it.pluginId == pluginId }
 
 	/** Loads [pluginId]'s code into the JS realm if it is not there yet. Safe to call repeatedly. */
 	suspend fun ensureLoaded(pluginId: String) {
-		if (pluginId in loaded) return
+		val host = jsHost.get()
+		if (host.isLoaded(pluginId)) return
 		loadMutex.withLock {
-			if (pluginId in loaded) return
+			if (host.isLoaded(pluginId)) return
 			val code = codeFile(pluginId).takeIf { it.isFile }?.readText()
 				?: error("Plugin $pluginId is not installed")
-			jsHost.get().install(pluginId, code)
-			loaded.add(pluginId)
+			val reported = LnPlugin.fromJson(host.install(pluginId, code))
+			// An older version of the app may have read less from the plugin when it was installed
+			val current = getById(pluginId)?.plugin ?: return
+			val updated = reported.copy(iconUrl = current.iconUrl, lang = current.lang, storeId = current.storeId)
+			if (updated != current) {
+				File(File(root, pluginId), FILE_MANIFEST).writeText(updated.toJson().toString())
+				scan()
+			}
 		}
 	}
 
@@ -120,21 +131,16 @@ class LnPluginManager @Inject constructor(
 				error("Could not write plugin $pluginId")
 			}
 			File(dir, FILE_MANIFEST).writeText(metadata.toJson().toString())
-			loaded.add(pluginId)
 		}
 		scan()
 		return metadata
 	}
 
 	suspend fun uninstall(pluginId: String) {
-		val wasLoaded = loadMutex.withLock {
-			loaded.remove(pluginId).also {
-				File(root, pluginId).deleteRecursively()
-			}
+		loadMutex.withLock {
+			File(root, pluginId).deleteRecursively()
 		}
-		if (wasLoaded) {
-			jsHost.get().uninstall(pluginId)
-		}
+		jsHost.get().uninstall(pluginId)
 		scan()
 	}
 

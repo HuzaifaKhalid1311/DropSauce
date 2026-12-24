@@ -193,7 +193,10 @@ class SourceSettingsFragment : BaseComposeSettingsFragment(0) {
 		}
 		val browserUrl = novelSource?.plugin?.site?.takeIf { it.isNotBlank() }
 			?: (catalogueSource as? HttpSource)?.baseUrl?.takeIf { it.isNotBlank() }
-		return SourceVariant(sourceName, sections = sections, sourcePrefs = prefs, openBrowserUrl = browserUrl)
+		val pluginPrefs = novelSource?.let {
+			requireContext().getSharedPreferences(LnPluginSettings.storageName(it.pluginId), Context.MODE_PRIVATE)
+		}
+		return SourceVariant(sourceName, sections, prefs, pluginPrefs, openBrowserUrl = browserUrl)
 	}
 
 	/**
@@ -321,6 +324,8 @@ private class SourceVariant(
 	val sourceName: String,
 	val sections: List<PreferenceSection>,
 	val sourcePrefs: SharedPreferences,
+	/** Where a novel plugin's own settings are kept. */
+	val pluginPrefs: SharedPreferences?,
 	val openBrowserUrl: String?,
 )
 
@@ -353,8 +358,9 @@ private fun SourceSettingsScreen(
 			rev++
 			onPreferenceChanged(variant.sourceName, key)
 		}
-		sourcePrefs.registerOnSharedPreferenceChangeListener(listener)
-		onDispose { sourcePrefs.unregisterOnSharedPreferenceChangeListener(listener) }
+		val prefs = listOfNotNull(sourcePrefs, variant.pluginPrefs)
+		prefs.forEach { it.registerOnSharedPreferenceChangeListener(listener) }
+		onDispose { prefs.forEach { it.unregisterOnSharedPreferenceChangeListener(listener) } }
 	}
 
 	SettingsScaffold {

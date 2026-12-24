@@ -24,9 +24,16 @@ data class LnPlugin(
 	val pluginSettings: String?,
 	val hasParsePage: Boolean,
 	val hasResolveUrl: Boolean,
+	/** Whether the plugin signs in with what the site keeps in its web storage. */
+	val usesWebStorage: Boolean = false,
 	/** Store this plugin was installed from, so the catalog can name its provider. */
 	val storeId: String? = null,
 ) {
+
+	/** The keys of [pluginSettings], which is what the user can change. */
+	val settingKeys: Set<String> by lazy {
+		runCatching { JSONObject(pluginSettings.orEmpty()).keys().asSequence().toSet() }.getOrDefault(emptySet())
+	}
 
 	fun toJson(): JSONObject = JSONObject()
 		.put("storeId", storeId ?: JSONObject.NULL)
@@ -41,6 +48,7 @@ data class LnPlugin(
 		.put("pluginSettings", pluginSettings ?: JSONObject.NULL)
 		.put("hasParsePage", hasParsePage)
 		.put("hasResolveUrl", hasResolveUrl)
+		.put("usesWebStorage", usesWebStorage)
 
 	companion object {
 
@@ -56,6 +64,7 @@ data class LnPlugin(
 			pluginSettings = json.optJsonString("pluginSettings"),
 			hasParsePage = json.optBoolean("hasParsePage"),
 			hasResolveUrl = json.optBoolean("hasResolveUrl"),
+			usesWebStorage = json.optBoolean("usesWebStorage"),
 			storeId = json.optString("storeId").takeIf { it.isNotEmpty() },
 		)
 

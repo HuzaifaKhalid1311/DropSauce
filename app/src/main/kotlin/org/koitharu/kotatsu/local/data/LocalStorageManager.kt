@@ -18,6 +18,7 @@ import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import okhttp3.Cache
 import org.koitharu.kotatsu.core.LocalizedAppContext
+import org.koitharu.kotatsu.core.cache.SourceFileCache
 import org.koitharu.kotatsu.core.exceptions.NonFileUriException
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.util.ext.computeSize
@@ -27,7 +28,6 @@ import org.koitharu.kotatsu.core.util.ext.isReadable
 import org.koitharu.kotatsu.core.util.ext.isWriteable
 import org.koitharu.kotatsu.core.util.ext.resolveFile
 import org.koitharu.kotatsu.core.util.ext.takeIfWriteable
-import org.koitharu.kotatsu.mihon.MihonPageListCache
 import org.koitharu.kotatsu.parsers.util.mapToSet
 import java.io.File
 import javax.inject.Inject
@@ -74,7 +74,7 @@ class LocalStorageManager @Inject constructor(
 	suspend fun clearCache(cache: CacheDir) = runInterruptible(Dispatchers.IO) {
 		getCacheDirs(cache.dir).forEach { it.deleteRecursively() }
 		if (cache == CacheDir.PAGES) {
-			File(context.cacheDir, MihonPageListCache.DIR).deleteRecursively()
+			SourceFileCache.Kind.entries.forEach { File(context.cacheDir, it.dir).deleteRecursively() }
 		}
 	}
 

@@ -6,6 +6,14 @@ import org.koitharu.kotatsu.parsers.model.MangaChapter
 import org.koitharu.kotatsu.parsers.model.MangaState
 import org.koitharu.kotatsu.parsers.model.MangaTag
 import org.koitharu.kotatsu.parsers.model.RATING_UNKNOWN
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.OffsetDateTime
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
+import java.util.Locale
+import java.util.concurrent.TimeUnit
 
 /**
  * Maps LNReader's plugin JSON (`NovelItem` / `SourceNovel` / `ChapterItem`) onto Kotatsu models.
@@ -30,7 +38,7 @@ fun JSONObject.toManga(
 	details: Boolean = false,
 ): Manga {
 	val path = optString("path")
-	val cover = optString("cover").takeIf { it.isNotEmpty() }?.let { source.absoluteUrl(it) }
+	val cover = optText("cover")?.let { source.absoluteUrl(it) }
 	val genres = optString("genres")
 		.split(',')
 		.mapNotNull { it.trim().takeIf(String::isNotEmpty) }
@@ -51,12 +59,12 @@ fun JSONObject.toManga(
 			"Ongoing" -> MangaState.ONGOING
 			"Completed", "Publishing Finished" -> MangaState.FINISHED
 			"Cancelled" -> MangaState.ABANDONED
-			"On Hiatus" -> MangaState.PAUSED
+			"On Hiatus", "Inactive" -> MangaState.PAUSED
 			"Licensed" -> MangaState.RESTRICTED
 			else -> null
 		},
-		authors = setOfNotNull(optString("author").takeIf { it.isNotEmpty() }),
-		description = optString("summary").takeIf { it.isNotEmpty() },
+		authors = listOf("author", "artist").mapNotNullTo(LinkedHashSet()) { optText(it) },
+		description = optText("summary"),
 		// Kotatsu treats a null chapter list as "details not loaded yet".
 		chapters = if (details) chapters else chapters.takeIf { it.isNotEmpty() },
 		source = source,
@@ -79,13 +87,44 @@ fun JSONObject.toMangaChapter(source: LnMangaSource, fallbackNumber: Int): Manga
 			?: fallbackNumber.toFloat(),
 		volume = 0,
 		url = path,
-		scanlator = null,
-		// releaseTime is a free-form plugin string ("3 days ago", "2026-01-02", "Jan 2, 2026"), so
-		// there is nothing reliable to parse. 0 means "unknown" to every consumer.
-		uploadDate = 0L,
+		scanlator = optJSONArray("scanlator")?.let { names ->
+			(0 until names.length()).joinToString(", ") { names.optString(it) }.ifEmpty { null }
+		} ?: optText("scanlator"),
+		uploadDate = parseReleaseTime(optString("releaseTime")),
+		// Not the scanlator, unlike Mihon chapters: each chapter may name another translator, and a
+		// branch per translator would cut the novel into pieces
 		branch = null,
 		source = source,
 	)
+}
+
+/** Plugins often send null, which optString turns into "null". */
+private fun JSONObject.optText(key: String): String? =
+	if (isNull(key)) null else optString(key).trim().takeIf { it.isNotEmpty() }
+
+private val RELATIVE_TIME = Regex("""(\d+|an?)\s+(second|minute|hour|day|week|month|year)s?\s+ago""", RegexOption.IGNORE_CASE)
+private val DATE_FORMATS = listOf(
+	"yyyy-MM-dd", "yyyy/MM/dd", "MMMM d, yyyy", "MMM d, yyyy", "d MMMM yyyy", "d MMM yyyy", "dd/MM/yyyy", "MM/dd/yyyy",
+).map { DateTimeFormatter.ofPattern(it, Locale.ENGLISH) }
+
+/** A chapter's free-form date ("2026-01-02", "Jan 2, 2026", "3 days ago") in milliseconds, or 0 if it can't be read. */
+internal fun parseReleaseTime(value: String, now: ZonedDateTime = ZonedDateTime.now()): Long {
+	val text = value.trim()
+	if (text.isEmpty()) return 0L
+	text.toLongOrNull()?.let { timestamp ->
+		return if (text.length <= 10) TimeUnit.SECONDS.toMillis(timestamp) else timestamp
+	}
+	RELATIVE_TIME.find(text)?.let { match ->
+		val amount = match.groupValues[1].toLongOrNull() ?: 1L
+		val unit = ChronoUnit.valueOf(match.groupValues[2].uppercase(Locale.ROOT) + "S")
+		return runCatching { now.minus(amount, unit).toInstant().toEpochMilli() }.getOrDefault(0L)
+	}
+	runCatching { return OffsetDateTime.parse(text).toInstant().toEpochMilli() }
+	runCatching { return LocalDateTime.parse(text.replace(' ', 'T')).atZone(now.zone).toInstant().toEpochMilli() }
+	for (format in DATE_FORMATS) {
+		runCatching { return LocalDate.parse(text, format).atStartOfDay(now.zone).toInstant().toEpochMilli() }
+	}
+	return 0L
 }
 
 /** Resolves a plugin-relative path against the plugin's own site. */

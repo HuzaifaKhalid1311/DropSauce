@@ -4,18 +4,22 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.util.Base64
 import android.webkit.JavascriptInterface
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.core.content.edit
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import okhttp3.Headers
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
@@ -25,10 +29,14 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
+import org.jsoup.Jsoup
+import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.exceptions.CloudFlareException
+import org.koitharu.kotatsu.core.exceptions.CloudFlareProtectedException
 import org.koitharu.kotatsu.core.network.CommonHeaders
 import org.koitharu.kotatsu.core.network.MangaHttpClient
 import org.koitharu.kotatsu.core.network.RateLimitInterceptor
+import org.koitharu.kotatsu.core.network.proxy.ProxyProvider
 import org.koitharu.kotatsu.core.network.webview.WebViewExecutor
 import org.koitharu.kotatsu.lnreader.LnPluginManager
 import org.koitharu.kotatsu.parsers.model.MangaSource
@@ -56,9 +64,11 @@ class JsHost @Inject constructor(
 	@ApplicationContext private val context: Context,
 	@MangaHttpClient private val okHttpClientProvider: Provider<OkHttpClient>,
 	private val webViewExecutor: WebViewExecutor,
+	private val proxyProvider: ProxyProvider,
 ) {
 
 	private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+	private val pageRenderer = LnPageRenderer(context)
 	private val bootMutex = Mutex()
 	private val seq = AtomicLong()
 	private val pending = ConcurrentHashMap<Long, CompletableDeferred<String>>()
@@ -77,65 +87,102 @@ class JsHost @Inject constructor(
 		}.build()
 	}
 
+	/** One WebView with everything loaded into it. All of it is lost when the renderer dies. */
+	private class Realm(val view: WebView) {
+
+		val plugins: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+		/** Fails once the renderer is gone; nothing can reply after that. */
+		val gone = CompletableDeferred<String>()
+
+		suspend fun await(reply: CompletableDeferred<String>): String = select {
+			reply.onAwait { it }
+			gone.onAwait { it }
+		}
+	}
+
 	@Volatile
-	private var webView: WebView? = null
+	private var realm: Realm? = null
 
 	// fetch is plugin-scoped, so concurrent failures cannot make one plugin open another site's
 	// resolver. The real exception is retained because the JS bridge can only return plain JSON.
 	private val cloudFlareErrors = ConcurrentHashMap<String, CloudFlareException>()
 
 	@SuppressLint("SetJavaScriptEnabled")
-	private suspend fun ensureReady(): WebView {
-		webView?.let { return it }
+	private suspend fun ensureReady(): Realm {
+		realm?.let { return it }
 		return bootMutex.withLock {
-			webView?.let { return@withLock it }
+			realm?.let { return@withLock it }
 			// Assets are read off the main thread; only the WebView itself is touched on it.
 			val hostJs = context.assets.open(ASSET_HOST).use { it.readBytes().decodeToString() }
 			val libsJs = context.assets.open(ASSET_LIBS).use { it.readBytes().decodeToString() }
 			withContext(Dispatchers.Main) {
-				val loaded = CompletableDeferred<Unit>()
+				val loaded = CompletableDeferred<String>()
 				val view = WebView(context)
+				val fresh = Realm(view)
 				view.settings.javaScriptEnabled = true
 				view.settings.domStorageEnabled = true
 				view.webViewClient = object : WebViewClient() {
 					override fun onPageFinished(view: WebView, url: String?) {
-						loaded.complete(Unit)
+						loaded.complete("")
+					}
+
+					// Not handling it kills the app. The next call starts over with a new WebView.
+					override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+						if (realm === fresh) realm = null
+						fresh.gone.completeExceptionally(JsException(context.getString(R.string.error_occurred)))
+						view.destroy()
+						return true
 					}
 				}
-				view.addJavascriptInterface(Bridge(), "Native")
+				view.addJavascriptInterface(Bridge(fresh), "Native")
 				// A real https origin rather than about:blank: DOM storage is unavailable on an opaque
 				// origin, and some plugins build urls against location.
 				view.loadDataWithBaseURL(BASE_URL, "<html><body></body></html>", "text/html", "utf-8", null)
-				loaded.await()
+				fresh.await(loaded)
 				// Host glue first - it installs globalThis.fetch, and the libs bundle would otherwise
 				// capture the real one and bypass OkHttp.
 				view.evaluateJavascript(hostJs, null)
 				view.evaluateJavascript(libsJs, null)
-				webView = view
-				view
+				if (fresh.gone.isCompleted) fresh.gone.await() // throws
+				realm = fresh
+				fresh
 			}
 		}
 	}
 
 	/** Evaluates [script] and returns its value, which the JS side must produce synchronously. */
-	private suspend fun eval(script: String): String {
-		val view = ensureReady()
+	private suspend fun eval(script: String, realm: Realm? = null): String {
+		val target = realm ?: ensureReady()
 		return withContext(Dispatchers.Main) {
 			val result = CompletableDeferred<String>()
-			view.evaluateJavascript(script) { result.complete(it ?: "null") }
-			result.await()
+			target.view.evaluateJavascript(script) { result.complete(it ?: "null") }
+			target.await(result)
 		}.unwrapJsString()
 	}
+
+	fun isLoaded(pluginId: String): Boolean = realm?.plugins?.contains(pluginId) == true
 
 	/**
 	 * Loads [rawCode] as plugin [pluginId] and returns the metadata the JS side extracted from it.
 	 * @throws JsException when the plugin fails to evaluate or exports no default.
 	 */
-	suspend fun install(pluginId: String, rawCode: String): JSONObject =
-		eval("__host.install(${JSONObject.quote(pluginId)},${JSONObject.quote(rawCode)})").requireOk()
+	suspend fun install(pluginId: String, rawCode: String): JSONObject {
+		val target = ensureReady()
+		return eval("__host.install(${JSONObject.quote(pluginId)},${JSONObject.quote(rawCode)})", target).requireOk()
+			.also { target.plugins += pluginId }
+	}
+
+	/** Has the plugin created again before its next call. Calls already running finish with the old one. */
+	fun unload(pluginId: String) {
+		realm?.plugins?.remove(pluginId)
+	}
 
 	suspend fun uninstall(pluginId: String) {
-		eval("__host.uninstall(${JSONObject.quote(pluginId)});''")
+		val target = realm ?: return
+		if (target.plugins.remove(pluginId)) {
+			eval("__host.uninstall(${JSONObject.quote(pluginId)});''", target)
+		}
 	}
 
 	/** `resolveUrl` is sync in the plugin contract, so it needs no round trip through [pending]. */
@@ -155,18 +202,18 @@ class JsHost @Inject constructor(
 		timeoutMs: Long = DEFAULT_TIMEOUT_MS,
 	): Any? {
 		val argsJson = args.toJsonArrayString()
-		val view = ensureReady()
+		val target = ensureReady()
 		val id = seq.incrementAndGet()
 		val deferred = CompletableDeferred<String>()
 		pending[id] = deferred
 		try {
 			withContext(Dispatchers.Main) {
-				view.evaluateJavascript(
+				target.view.evaluateJavascript(
 					"__host.call($id,${JSONObject.quote(pluginId)},${JSONObject.quote(fn)},${JSONObject.quote(argsJson)})",
 					null,
 				)
 			}
-			val reply = withTimeout(timeoutMs) { deferred.await() }
+			val reply = withTimeout(timeoutMs) { target.await(deferred) }
 			val json = JSONObject(reply)
 			json.optString("err").takeIf { it.isNotEmpty() }?.let { err ->
 				cloudFlareErrors.remove(pluginId)?.let { cf ->
@@ -187,7 +234,8 @@ class JsHost @Inject constructor(
 		}
 	}
 
-	private inner class Bridge {
+	/** Replies go to the [realm] that asked: a new one counts its requests from the start again. */
+	private inner class Bridge(private val realm: Realm) {
 
 		@JavascriptInterface
 		fun resolve(id: String, json: String) {
@@ -199,7 +247,8 @@ class JsHost @Inject constructor(
 			// Arrives on a JavaBridge thread, so the reply has to be posted back to Main.
 			scope.launch {
 				val reply = try {
-					performRequest(JSONObject(spec))
+					val request = JSONObject(spec)
+					request.optJSONObject("webview")?.let { renderPage(request, it) } ?: performRequest(request)
 				} catch (e: CloudFlareException) {
 					JSONObject()
 						.put("err", e.toString())
@@ -207,9 +256,9 @@ class JsHost @Inject constructor(
 				} catch (e: Exception) {
 					JSONObject().put("err", e.toString())
 				}
-				val view = webView ?: return@launch
 				withContext(Dispatchers.Main) {
-					view.evaluateJavascript(
+					if (realm.gone.isCompleted) return@withContext
+					realm.view.evaluateJavascript(
 						"__host.httpResolve(${JSONObject.quote(id)},${JSONObject.quote(reply.toString())})",
 						null,
 					)
@@ -218,25 +267,57 @@ class JsHost @Inject constructor(
 		}
 
 		@JavascriptInterface
-		fun storageGet(pluginId: String, ns: String, key: String): String? = prefs(pluginId, ns).getString(key, null)
+		fun storageGet(pluginId: String, ns: String, key: String): String? = when {
+			ns != NS_SETTINGS || isSetting(pluginId, key) -> prefs(pluginId, ns).getString(key, null)
+			else -> prefs(pluginId, NS_STATE).getString(key, null) ?: prefs(pluginId, ns).getString(key, null)
+		}
 
 		@JavascriptInterface
 		fun storageSet(pluginId: String, ns: String, key: String, value: String?) {
-			prefs(pluginId, ns).edit().apply { if (value == null) remove(key) else putString(key, value) }.apply()
+			val target = if (isSetting(pluginId, key)) ns else NS_STATE
+			if (value == null) {
+				setOf(ns, target).forEach { prefs(pluginId, it).edit { remove(key) } }
+			} else {
+				prefs(pluginId, target).edit { putString(key, value) }
+			}
 		}
 
 		@JavascriptInterface
 		fun storageKeys(pluginId: String, ns: String): String =
-			prefs(pluginId, ns).all.keys.toList().toJsonArrayString()
+			(prefs(pluginId, ns).all.keys + prefs(pluginId, NS_STATE).all.keys).toList().toJsonArrayString()
 
 		@JavascriptInterface
 		fun storageClear(pluginId: String, ns: String) {
-			prefs(pluginId, ns).edit().clear().apply()
+			listOf(ns, NS_STATE).forEach { prefs(pluginId, it).edit { clear() } }
 		}
 	}
 
+	/**
+	 * Backups and sync take the settings file. What a plugin stores on its own may be a login, so that goes to
+	 * another one; values stored before they were split are still read from the settings.
+	 */
+	private fun isSetting(pluginId: String, key: String) =
+		LnPluginManager.findByPluginId(pluginId)?.plugin?.settingKeys?.contains(key) == true
+
 	private fun prefs(pluginId: String, ns: String) =
 		context.getSharedPreferences("ln_${pluginId}_$ns", Context.MODE_PRIVATE)
+
+	private suspend fun renderPage(spec: JSONObject, options: JSONObject): JSONObject {
+		val url = spec.getString("url")
+		val pluginId = spec.getString("pluginId")
+		val source = LnPluginManager.findByPluginId(pluginId) ?: throw JsException("Unknown plugin: $pluginId")
+		proxyProvider.applyWebViewConfig()
+		val page = pageRenderer.render(url, source.plugin.site, options, userAgent)
+		if (Jsoup.parse(page.getString("html")).title() in CHALLENGE_TITLES) {
+			// The plugin gets the page and gives up on it; then this is what the user can act on
+			cloudFlareErrors[pluginId] = CloudFlareProtectedException(
+				url = url,
+				source = source,
+				headers = Headers.headersOf(CommonHeaders.USER_AGENT, userAgent),
+			)
+		}
+		return page
+	}
 
 	private fun performRequest(spec: JSONObject): JSONObject {
 		val method = spec.optString("method", "GET").ifEmpty { "GET" }
@@ -324,6 +405,9 @@ class JsHost @Inject constructor(
 		const val BASE_URL = "https://lnreader.localhost/"
 		const val DEFAULT_TIMEOUT_MS = 60_000L
 		const val GENERIC_PLUGIN_CAPTCHA_ERROR = "Captcha error, please open in webview"
+		const val NS_SETTINGS = "db" // see LnPluginSettings.storageName
+		const val NS_STATE = "state"
+		private val CHALLENGE_TITLES = setOf("Just a moment...", "Attention Required! | Cloudflare")
 		private val METHODS_REQUIRING_BODY = setOf("POST", "PUT", "PATCH", "PROPPATCH", "REPORT")
 	}
 }
@@ -331,7 +415,7 @@ class JsHost @Inject constructor(
 class JsException(message: String) : Exception(message)
 
 /** `evaluateJavascript` hands back a JSON-encoded value, so a string result arrives quoted. */
-private fun String.unwrapJsString(): String = when (val value = runCatching { JSONTokener(this).nextValue() }.getOrNull()) {
+internal fun String.unwrapJsString(): String = when (val value = runCatching { JSONTokener(this).nextValue() }.getOrNull()) {
 	is String -> value
 	null, JSONObject.NULL -> ""
 	else -> value.toString()
