@@ -70,7 +70,6 @@ import org.koitharu.kotatsu.core.ui.dialog.showTextInputDialog
 import org.koitharu.kotatsu.core.ui.list.ListCheckpointView
 import org.koitharu.kotatsu.core.ui.menu.MenuPopup
 import org.koitharu.kotatsu.core.ui.util.FadingAppbarMediator
-import org.koitharu.kotatsu.core.ui.util.RecyclerViewOwner
 import org.koitharu.kotatsu.core.ui.util.StatusBarScrim
 import org.koitharu.kotatsu.core.ui.widgets.SlidingBottomNavigationView
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
@@ -971,12 +970,8 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 	}
 
 	private fun resolveBottomBlurFactor(screenBottomInContainer: Float, barOverlap: Float): Float {
-		val fragment = navigationDelegate.primaryFragment ?: return 1f
-		if (fragment is BottomBlurFactorProvider) {
-			return fragment.getBottomBlurFactor(screenBottomInContainer, barOverlap)
-		}
-		val recyclerView = (fragment as? RecyclerViewOwner)?.recyclerView ?: return 1f
-		return recyclerView.bottomBlurFactor(viewBinding.container, screenBottomInContainer, barOverlap)
+		val provider = navigationDelegate.primaryFragment as? BottomBlurFactorProvider ?: return 1f
+		return provider.getBottomBlurFactor(screenBottomInContainer, barOverlap)
 	}
 
 	private fun updateContainerBottomMargin() {

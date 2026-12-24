@@ -48,7 +48,6 @@ import org.koitharu.kotatsu.core.util.ext.start
 import org.koitharu.kotatsu.databinding.ActivityMangaListBinding
 import org.koitharu.kotatsu.explore.data.MangaSourcesRepository
 import org.koitharu.kotatsu.filter.ui.FilterCoordinator
-import org.koitharu.kotatsu.filter.ui.FilterHeaderFragment
 import org.koitharu.kotatsu.mihon.MihonFilterMapper
 import org.koitharu.kotatsu.mihon.model.MihonMangaSource
 import org.koitharu.kotatsu.list.ui.preview.PreviewFragment
@@ -249,7 +248,7 @@ class MangaListActivity :
 	}
 
 	/**
-	 * Replaces the list (and filter header/side) with a fresh fragment for [newSource]. A plain
+	 * Replaces the list with a fresh fragment for [newSource]. A plain
 	 * recreate() can't be used here: the FragmentManager would restore the previous source's list
 	 * fragment, so only the title would change while the content stayed on the old language.
 	 */
@@ -258,9 +257,6 @@ class MangaListActivity :
 		supportFragmentManager.commit {
 			setReorderingAllowed(true)
 			replace(R.id.container, RemoteListFragment.newInstance(newSource))
-			// The filter header/side capture their FilterCoordinator at creation, so recreate them
-			// too — otherwise they keep driving the old source's list.
-			replace(R.id.container_filter_header, FilterHeaderFragment::class.java, null)
 			runOnCommit { findFilterOwner()?.let { initFilter(it) } }
 		}
 	}
@@ -381,13 +377,6 @@ class MangaListActivity :
 	}
 
 	private fun initFilter(filterOwner: FilterCoordinator.Owner) {
-		// Local storage draws its own chips above the cards, like the home pages.
-		if (source != LocalMangaSource && supportFragmentManager.findFragmentById(R.id.container_filter_header) == null) {
-			supportFragmentManager.commit {
-				setReorderingAllowed(true)
-				replace(R.id.container_filter_header, FilterHeaderFragment::class.java, null)
-			}
-		}
 		val filter = filterOwner.filterCoordinator
 		val chipSort = viewBinding.buttonOrder
 		val filterBadge = ViewBadge(chipSort, this)

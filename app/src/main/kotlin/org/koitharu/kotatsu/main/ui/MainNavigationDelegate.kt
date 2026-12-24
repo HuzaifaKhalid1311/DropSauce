@@ -18,7 +18,6 @@ import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.navigation.NavigationBarView
 import com.google.android.material.navigationrail.NavigationRailView
 import kotlinx.coroutines.channels.awaitClose
@@ -31,18 +30,17 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.bookmarks.ui.AllBookmarksFragment
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.NavItem
-import org.koitharu.kotatsu.core.ui.util.RecyclerViewOwner
 import org.koitharu.kotatsu.core.ui.widgets.FloatingBottomNavigationView
 import org.koitharu.kotatsu.core.ui.widgets.SlidingBottomNavigationView
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.hapticFeedback
 import org.koitharu.kotatsu.core.util.ext.isAnimationsEnabled
 import org.koitharu.kotatsu.core.util.ext.setContentDescriptionAndTooltip
-import org.koitharu.kotatsu.core.util.ext.smoothScrollToTop
 import org.koitharu.kotatsu.databinding.NavigationRailFabBinding
 import org.koitharu.kotatsu.explore.ui.ExploreFragment
 import org.koitharu.kotatsu.favourites.ui.container.FavouritesContainerFragment
 import org.koitharu.kotatsu.history.ui.HistoryListFragment
+import org.koitharu.kotatsu.list.ui.MangaListFragment
 import org.koitharu.kotatsu.local.ui.LocalListFragment
 import org.koitharu.kotatsu.suggestions.ui.SuggestionsFragment
 import org.koitharu.kotatsu.tracker.ui.feed.FeedFragment
@@ -300,7 +298,7 @@ class MainNavigationDelegate(
 			// Tabs are kept alive, so the list would otherwise retain its previous scroll position.
 			// Reset it to the top so every tab always opens at the top. Done here, before the first
 			// frame is drawn (and while the fade-in is still near-transparent), so there's no visible jump.
-			shown.resetContentToTop()
+			shown.scrollContentToTop(smooth = false)
 			onFragmentChanged(shown, fromUser = true, transition)
 		}
 		transaction.commit()
@@ -321,20 +319,14 @@ class MainNavigationDelegate(
 		}
 	}
 
-	private fun Fragment.resetContentToTop() {
-		// Most tabs are Compose screens rather than RecyclerView lists.
-		val recyclerView = (this as? RecyclerViewOwner)?.recyclerView ?: run {
-			(this as? ExploreFragment)?.scrollToTop(smooth = false)
-			(this as? FeedFragment)?.scrollToTop(smooth = false)
-			(this as? FavouritesContainerFragment)?.scrollToTop(smooth = false)
-			(this as? HistoryListFragment)?.scrollToTop(smooth = false)
-			(this as? LocalListFragment)?.scrollToTop(smooth = false)
-			(this as? AllBookmarksFragment)?.scrollToTop(smooth = false)
-			return
-		}
-		when (val lm = recyclerView.layoutManager) {
-			is LinearLayoutManager -> lm.scrollToPositionWithOffset(0, 0)
-			else -> recyclerView.scrollToPosition(0)
+	private fun Fragment.scrollContentToTop(smooth: Boolean) {
+		when (this) {
+			is ExploreFragment -> scrollToTop(smooth)
+			is FeedFragment -> scrollToTop(smooth)
+			is FavouritesContainerFragment -> scrollToTop(smooth)
+			is HistoryListFragment -> scrollToTop(smooth)
+			is MangaListFragment -> scrollToTop(smooth)
+			is AllBookmarksFragment -> scrollToTop(smooth)
 		}
 	}
 
@@ -366,16 +358,7 @@ class MainNavigationDelegate(
 	}
 
 	private fun onNavigationItemReselected() {
-		val fragment = primaryFragment
-		val recyclerView = (fragment as? RecyclerViewOwner)?.recyclerView ?: run {
-			(fragment as? FeedFragment)?.scrollToTop(smooth = true)
-			(fragment as? FavouritesContainerFragment)?.scrollToTop(smooth = true)
-			(fragment as? HistoryListFragment)?.scrollToTop(smooth = true)
-			(fragment as? LocalListFragment)?.scrollToTop(smooth = true)
-			(fragment as? AllBookmarksFragment)?.scrollToTop(smooth = true)
-			return
-		}
-		recyclerView.smoothScrollToTop()
+		primaryFragment?.scrollContentToTop(smooth = true)
 	}
 
 	private fun onFragmentChanged(

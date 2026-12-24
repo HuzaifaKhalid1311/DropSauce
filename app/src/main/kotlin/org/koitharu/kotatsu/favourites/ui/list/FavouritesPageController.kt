@@ -45,8 +45,14 @@ import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.list.domain.ListSortOrder
 import org.koitharu.kotatsu.list.domain.MangaListMapper
 import org.koitharu.kotatsu.list.domain.QuickFilterListener
+import org.koitharu.kotatsu.list.ui.model.ButtonFooter
 import org.koitharu.kotatsu.list.ui.model.EmptyState
+import org.koitharu.kotatsu.list.ui.model.ErrorFooter
 import org.koitharu.kotatsu.list.ui.model.ErrorState
+import org.koitharu.kotatsu.list.ui.model.ListHeader
+import org.koitharu.kotatsu.list.ui.model.ListModel
+import org.koitharu.kotatsu.list.ui.model.LoadingFooter
+import org.koitharu.kotatsu.list.ui.model.LoadingState
 import org.koitharu.kotatsu.list.ui.model.MangaCompactListModel
 import org.koitharu.kotatsu.list.ui.model.MangaDetailedListModel
 import org.koitharu.kotatsu.list.ui.model.MangaGridModel
@@ -73,6 +79,10 @@ data class FavouritesPageState(
 	val pins: List<FavouriteIndexRow> = emptyList(),
 	val regular: List<FavouriteIndexRow> = emptyList(),
 	val tip: TipModel? = null,
+	/** Titled groups inside [regular], by the index each one starts at. */
+	val headers: Map<Int, ListHeader> = emptyMap(),
+	/** What follows the last title: the next page loading, its error or a button. */
+	val footer: ListModel? = null,
 ) {
 	val canLoadMore: Boolean get() = pins.size + regular.size > pinnedItems.size + items.size
 
@@ -86,6 +96,30 @@ data class FavouritesPageState(
 		items.isEmpty() -> pinnedItems
 		else -> pinnedItems + items
 	}
+}
+
+/** Rows of any title list in the shape of the Favourites page, which draws those lists too. */
+fun List<ListModel>.toPageState(): FavouritesPageState {
+	val items = ArrayList<MangaListModel>(size)
+	val headers = LinkedHashMap<Int, ListHeader>()
+	for (row in this) {
+		when (row) {
+			is MangaListModel -> items += row
+			is ListHeader -> headers[items.size] = row
+			else -> Unit
+		}
+	}
+	return FavouritesPageState(
+		isLoading = any { it is LoadingState },
+		error = firstNotNullOfOrNull { it as? ErrorState },
+		quickFilter = firstNotNullOfOrNull { it as? QuickFilter },
+		items = items,
+		emptyState = firstNotNullOfOrNull { it as? EmptyState },
+		regular = items.map { FavouriteIndexRow(it.id, it.title.take(1)) },
+		tip = firstNotNullOfOrNull { it as? TipModel },
+		headers = headers,
+		footer = lastOrNull()?.takeIf { it is LoadingFooter || it is ErrorFooter || it is ButtonFooter },
+	)
 }
 
 private data class FavoritesSlice(

@@ -22,7 +22,7 @@
 - Faster and lighter all round: jump anywhere in favourites, history and the feed
 - Redesigned downloads, bookmarks and storage pages, with Active/History tabs, continuing cancelled downloads and instant pause (6-title queue, 2 per extension)
 - Downloaded files keep spaces, symbols and non-English letters in their names
-- Extension manager and stores redesign with store icons, select all, language switching and failed extensions in global search
+- Redesigned extension pages, manager and stores, with store icons, select all, language switching and failed extensions in global search
 - Redesigned chapters, pages and bookmarks sheet, with reversing also applying to Pages
 - Discord status uses Sign in with Discord, no more account token or flagged accounts (settings > services > discord)
 - Peeking mode shows the chapter name alongside a Peeking badge in the reader

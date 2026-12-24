@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.runningReduce
 import kotlinx.coroutines.flow.stateIn
@@ -27,8 +26,8 @@ import org.koitharu.kotatsu.core.util.ext.toFileOrNull
 import org.koitharu.kotatsu.core.util.ext.toUriOrNull
 import org.koitharu.kotatsu.explore.data.MangaSourcesRepository
 import org.koitharu.kotatsu.explore.domain.ExploreRepository
-import org.koitharu.kotatsu.favourites.data.FavouriteIndexRow
 import org.koitharu.kotatsu.favourites.ui.list.FavouritesPageState
+import org.koitharu.kotatsu.favourites.ui.list.toPageState
 import org.koitharu.kotatsu.filter.ui.FilterCoordinator
 import org.koitharu.kotatsu.filter.ui.FilterHeaderProducer
 import org.koitharu.kotatsu.list.domain.ListFilterOption
@@ -36,7 +35,6 @@ import org.koitharu.kotatsu.list.domain.ListSortOrder
 import org.koitharu.kotatsu.list.domain.MangaListMapper
 import org.koitharu.kotatsu.list.domain.QuickFilterListener
 import org.koitharu.kotatsu.list.ui.model.EmptyState
-import org.koitharu.kotatsu.list.ui.model.ErrorState
 import org.koitharu.kotatsu.list.ui.model.ListModel
 import org.koitharu.kotatsu.list.ui.model.LoadingState
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
@@ -78,41 +76,34 @@ class LocalListViewModel @Inject constructor(
 	sourcesRepository = sourcesRepository,
 	mangaDataRepository = mangaDataRepository,
 	extensionStoreManager = extensionStoreManager,
+	filterHeaderProducer = filterHeaderProducer,
 	localStorageChanges = localStorageChanges,
 ), SharedPreferences.OnSharedPreferenceChangeListener, QuickFilterListener {
 
 	val onMangaRemoved = MutableEventFlow<Unit>()
 
-	/** [content] in the shape of the Favourites page, which draws this list too. */
-	val state: StateFlow<FavouritesPageState> = combine(
-		// The list empties while a filter or refresh loads: keep the old one, so the chips and cards don't blink.
-		content.runningReduce { shown, rows ->
-			if (rows.isEmpty() || rows.any { it is LoadingState }) shown else rows
-		},
-		filterHeaderProducer.observeHeader(filterCoordinator),
-	) { rows, header ->
-		val items = rows.filterIsInstance<MangaListModel>()
-		FavouritesPageState(
-			isLoading = rows.any { it is LoadingState },
-			error = rows.firstNotNullOfOrNull { it as? ErrorState },
-			quickFilter = createChips(header.chips).takeIf {
-				it.isNotEmpty() && (items.isNotEmpty() || header.isFilterApplied)
-			}?.let(::QuickFilter),
-			items = items,
-			emptyState = rows.firstNotNullOfOrNull { it as? EmptyState },
-			regular = items.map { FavouriteIndexRow(it.id, it.title.take(1)) },
-			tip = rows.firstNotNullOfOrNull { it as? TipModel },
-		)
-	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Lazily, FavouritesPageState())
+	override val state: StateFlow<FavouritesPageState> by lazy {
+		combine(
+			// The list empties while a filter or refresh loads: keep the old one, so the chips and cards don't blink.
+			content.runningReduce { shown, rows ->
+				if (rows.isEmpty() || rows.any { it is LoadingState }) shown else rows
+			},
+			filterHeaderProducer.observeHeader(filterCoordinator),
+		) { rows, header ->
+			val page = rows.toPageState()
+			page.copy(
+				quickFilter = createChips(header.chips).takeIf {
+					it.isNotEmpty() && (page.hasManga || header.isFilterApplied)
+				}?.let(::QuickFilter),
+				footer = null, // everything is listed at once
+			)
+		}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Lazily, FavouritesPageState())
+	}
 
 	/** Only the name order has letters to show on the scrollbar. */
-	val sortOrder: StateFlow<ListSortOrder?> = filterCoordinator.observe().map {
+	override val sortOrder: StateFlow<ListSortOrder?> = filterCoordinator.observe().map {
 		if (it.sortOrder == SortOrder.ALPHABETICAL) ListSortOrder.ALPHABETIC else null
 	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Lazily, null)
-
-	suspend fun awaitRefresh() {
-		isRefreshing.first { !it }
-	}
 
 	init {
 		launchJob(Dispatchers.Default) {
@@ -207,13 +198,7 @@ class LocalListViewModel @Inject constructor(
 		// By name: the filter sheet can hand out the same genre under another key.
 		val applied = filterCoordinator.snapshot().listFilter.tags.associateBy { it.title }
 		val available = repository.getFilterOptions().availableTags.sortedBy { it.title }.take(MAX_GENRE_CHIPS)
-		return headerChips.mapNotNull {
-			when (it.data) {
-				is MangaTag -> null
-				null -> it.copy(icon = R.drawable.ic_tag, isDropdown = true)
-				else -> it
-			}
-		} + (applied.values + available).distinctBy { it.title }.sortedBy { it.title }.map {
+		return headerChips.filterNot { it.data is MangaTag } +(applied.values + available).distinctBy { it.title }.sortedBy { it.title }.map {
 			ListFilterOption.Tag(applied[it.title] ?: it).toChipModel(isChecked = it.title in applied)
 		}
 	}

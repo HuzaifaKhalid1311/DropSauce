@@ -56,7 +56,7 @@ class HistoryListViewModel @Inject constructor(
 	@LocalStorageChanges localStorageChanges: SharedFlow<LocalManga?>,
 ) : MangaListViewModel(settings, dataRepository, localStorageChanges), QuickFilterListener by quickFilter {
 
-	private val sortOrder: StateFlow<ListSortOrder> = settings.observeAsStateFlow(
+	override val sortOrder: StateFlow<ListSortOrder> = settings.observeAsStateFlow(
 		scope = viewModelScope + Dispatchers.IO,
 		key = AppSettings.KEY_HISTORY_ORDER,
 		valueProducer = { historySortOrder },

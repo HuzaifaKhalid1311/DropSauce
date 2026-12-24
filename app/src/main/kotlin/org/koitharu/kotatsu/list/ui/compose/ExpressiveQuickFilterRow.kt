@@ -110,8 +110,8 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
- * Measures a single [Chip] configured identically to `ChipsView.DataChip` (`item_quick_filter.xml`),
- * so Compose quick-filter rows match legacy chip height to the exact pixel on every density and font scale.
+ * Measures a single Material [Chip] in the app's filter style, so Compose quick-filter rows have its exact
+ * height on every density and font scale.
  */
 private fun measureFilterChipHeightPx(context: Context): Int {
 	val probe = Chip(context).apply {
@@ -162,9 +162,8 @@ fun rememberFilterChipHeightPx(): Int {
 }
 
 /**
- * Shared M3 Expressive quick-filter chip strip used by History, Feed, and Favourites: pixel-matched
- * to [ChipsView] at rest, with an optimistic instant flip and a spring press expansion that nudges
- * neighbour chips.
+ * Shared M3 Expressive quick-filter chip strip of every title list, with an optimistic instant flip and a
+ * spring press expansion that nudges neighbour chips.
  */
 @Composable
 fun ExpressiveQuickFilterRow(

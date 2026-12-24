@@ -122,7 +122,6 @@ class FastScroller @JvmOverloads constructor(
 	private var dragSectionText: String? = null
 	private var lastSectionTickAt = 0L
 
-	private var fastScrollListener: FastScrollListener? = null
 	private var sectionIndexer: SectionIndexer? = null
 
 	private val locationBuf = IntArray(2)
@@ -297,7 +296,6 @@ class FastScroller @JvmOverloads constructor(
 					)
 					handler.removeCallbacks(scrollbarHider)
 					showScrollbar()
-					fastScrollListener?.onFastScrollStart(this)
 				}
 				setYPositions()
 				return true
@@ -315,8 +313,6 @@ class FastScroller @JvmOverloads constructor(
 
 				if (hideScrollbar) handler.postDelayed(scrollbarHider, SCROLLBAR_HIDE_DELAY)
 				if (!showBubbleAlways) hideBubble()
-
-				fastScrollListener?.onFastScrollStop(this)
 
 				return true
 			}
@@ -473,15 +469,6 @@ class FastScroller @JvmOverloads constructor(
 				p.post { if (recyclerView == null && this.parent === p) p.removeView(this) }
 			}
 		}
-	}
-
-	/**
-	 * Set a new [FastScrollListener] that will listen to fast scroll events.
-	 *
-	 * @param fastScrollListener The new [FastScrollListener] to set, or null to set none
-	 */
-	fun setFastScrollListener(fastScrollListener: FastScrollListener?) {
-		this.fastScrollListener = fastScrollListener
 	}
 
 	/**
@@ -712,13 +699,6 @@ class FastScroller @JvmOverloads constructor(
 
 	private val BubbleSize.textSize
 		@Px get() = resources.getDimension(textSizeId)
-
-	interface FastScrollListener {
-
-		fun onFastScrollStart(fastScroller: FastScroller)
-
-		fun onFastScrollStop(fastScroller: FastScroller)
-	}
 
 	interface SectionIndexer {
 

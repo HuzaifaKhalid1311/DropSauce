@@ -2,16 +2,27 @@ package org.koitharu.kotatsu.scrobbling.common.ui.selector.adapter
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.view.View
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.RecyclerView.NO_ID
+import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.ui.list.decor.AbstractSelectionItemDecoration
 import org.koitharu.kotatsu.core.util.ext.getItem
-import org.koitharu.kotatsu.list.ui.MangaSelectionDecoration
+import org.koitharu.kotatsu.core.util.ext.getThemeColor
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerManga
+import androidx.appcompat.R as appcompatR
 
-class ScrobblerMangaSelectionDecoration(context: Context) : MangaSelectionDecoration(context) {
+class ScrobblerMangaSelectionDecoration(context: Context) : AbstractSelectionItemDecoration() {
+
+	private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+		color = context.getThemeColor(appcompatR.attr.colorPrimary, Color.RED)
+		style = Paint.Style.STROKE
+		strokeWidth = context.resources.getDimension(R.dimen.selection_stroke_width)
+	}
+	private val radius = context.resources.getDimension(R.dimen.list_selector_corner)
 
 	var checkedItemId: Long
 		get() = if (selection.size == 1) {
@@ -26,6 +37,11 @@ class ScrobblerMangaSelectionDecoration(context: Context) : MangaSelectionDecora
 			}
 		}
 
+	init {
+		hasForeground = true
+		isIncludeDecorAndMargins = false
+	}
+
 	override fun getItemId(parent: RecyclerView, child: View): Long {
 		val holder = parent.getChildViewHolder(child) ?: return NO_ID
 		val item = holder.getItem(ScrobblerManga::class.java) ?: return NO_ID
@@ -39,8 +55,6 @@ class ScrobblerMangaSelectionDecoration(context: Context) : MangaSelectionDecora
 		bounds: RectF,
 		state: RecyclerView.State,
 	) {
-		paint.color = strokeColor
-		paint.style = Paint.Style.STROKE
-		canvas.drawRoundRect(bounds, defaultRadius, defaultRadius, paint)
+		canvas.drawRoundRect(bounds, radius, radius, paint)
 	}
 }

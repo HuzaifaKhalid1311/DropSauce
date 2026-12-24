@@ -29,7 +29,6 @@ import org.koitharu.kotatsu.core.ui.dialog.ExpressiveDialogCard
 import org.koitharu.kotatsu.core.ui.dialog.ExpressiveOptionGroupItem
 import org.koitharu.kotatsu.core.ui.dialog.showComposeDialog
 import org.koitharu.kotatsu.core.ui.list.OnListItemClickListener
-import org.koitharu.kotatsu.core.ui.util.RecyclerViewOwner
 import org.koitharu.kotatsu.core.util.ext.consumeAllSystemBarsInsets
 import org.koitharu.kotatsu.settings.SettingsActivity
 import org.koitharu.kotatsu.core.util.ext.end
@@ -46,14 +45,11 @@ import org.koitharu.kotatsu.settings.nav.adapter.navAddAD
 import org.koitharu.kotatsu.settings.nav.adapter.navConfigAD
 
 @AndroidEntryPoint
-class NavConfigFragment : BaseFragment<FragmentSettingsSourcesBinding>(), RecyclerViewOwner,
+class NavConfigFragment : BaseFragment<FragmentSettingsSourcesBinding>(),
 	OnListItemClickListener<NavItem>, View.OnClickListener {
 
 	private var reorderHelper: ItemTouchHelper? = null
 	private val viewModel by viewModels<NavConfigViewModel>()
-
-	override val recyclerView: RecyclerView?
-		get() = viewBinding?.recyclerView
 
 	override fun onCreateViewBinding(
 		inflater: LayoutInflater,

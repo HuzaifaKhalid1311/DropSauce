@@ -1,7 +1,5 @@
 package org.koitharu.kotatsu.tracker.ui.updates
 
-import android.view.Menu
-import android.view.MenuInflater
 import android.view.MenuItem
 import androidx.appcompat.view.ActionMode
 import androidx.fragment.app.viewModels
@@ -15,17 +13,7 @@ class UpdatesFragment : MangaListFragment() {
 
 	override val viewModel by viewModels<UpdatesViewModel>()
 	override val isSwipeRefreshEnabled = false
-
-	override fun onScrolledToEnd() = Unit
-
-	override fun onCreateActionMode(
-		controller: ListSelectionController,
-		menuInflater: MenuInflater,
-		menu: Menu
-	): Boolean {
-		menuInflater.inflate(R.menu.mode_updates, menu)
-		return super.onCreateActionMode(controller, menuInflater, menu)
-	}
+	override val selectionMenu = R.menu.mode_updates
 
 	override fun onActionItemClicked(controller: ListSelectionController, mode: ActionMode?, item: MenuItem): Boolean {
 		return when (item.itemId) {

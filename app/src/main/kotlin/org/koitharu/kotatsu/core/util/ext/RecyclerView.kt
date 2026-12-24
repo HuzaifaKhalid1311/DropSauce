@@ -1,7 +1,5 @@
 package org.koitharu.kotatsu.core.util.ext
 
-import android.animation.ValueAnimator
-import androidx.core.animation.doOnEnd
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.StaggeredGridLayoutManager
@@ -45,46 +43,3 @@ val RecyclerView.LayoutManager?.isLayoutReversed
 		is StaggeredGridLayoutManager -> reverseLayout
 		else -> false
 	}
-
-// https://medium.com/flat-pack-tech/quickly-scroll-to-the-top-of-a-recyclerview-da15b717f3c4
-fun RecyclerView.smoothScrollToTop() {
-	val layoutManager = layoutManager as? LinearLayoutManager ?: return
-
-	if (!context.isAnimationsEnabled) {
-		layoutManager.scrollToPositionWithOffset(0, 0)
-		return
-	}
-
-	val totalOffset = computeVerticalScrollOffset()
-	if (totalOffset <= 0) {
-		return
-	}
-
-	// ponytail: no jump-to-position-N shortcut first — past that threshold it teleported the list and
-	// only animated the tail end. Animating the whole offset just scrolls faster on a long list.
-	animateScrollOffsetToTop(DEFAULT_SCROLL_DURATION_MS)
-}
-
-private const val DEFAULT_SCROLL_DURATION_MS = 1000L
-
-private fun RecyclerView.animateScrollOffsetToTop(durationMs: Long) {
-	val startOffset = computeVerticalScrollOffset()
-	if (startOffset <= 0) {
-		return
-	}
-	var previousOffset = startOffset
-	ValueAnimator.ofInt(startOffset, 0).apply {
-		duration = durationMs
-		addUpdateListener { animator ->
-			val currentOffset = animator.animatedValue as Int
-			val delta = previousOffset - currentOffset
-			if (delta != 0) {
-				scrollBy(0, -delta)
-				previousOffset = currentOffset
-			}
-		}
-		// The offset is an estimate from average item height, so land on the first item exactly.
-		doOnEnd { (layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(0, 0) }
-		start()
-	}
-}

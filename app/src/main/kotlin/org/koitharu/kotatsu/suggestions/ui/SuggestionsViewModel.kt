@@ -73,7 +73,7 @@ class SuggestionsViewModel @Inject constructor(
 
 			else -> buildList(list.size + 1) {
 				quickFilter.filterItem(filters)?.let(::add)
-				mangaListMapper.toListModelList(this, list, mode)
+				mangaListMapper.toListModelList(this, list, mode, MangaListMapper.NO_UNREAD)
 			}
 		}
 	}.onStart {

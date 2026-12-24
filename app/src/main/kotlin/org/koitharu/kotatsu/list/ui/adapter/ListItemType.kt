@@ -2,14 +2,9 @@ package org.koitharu.kotatsu.list.ui.adapter
 
 enum class ListItemType {
 
-	QUICK_FILTER,
 	FILTER_TAG,
-	MIHON_SORT_OPTION,
-	MIHON_SORT_SECTION,
 	HEADER,
-	MANGA_LIST,
 	MANGA_LIST_DETAILED,
-	MANGA_GRID,
 	FOOTER_LOADING,
 	FOOTER_ERROR,
 	FOOTER_BUTTON,

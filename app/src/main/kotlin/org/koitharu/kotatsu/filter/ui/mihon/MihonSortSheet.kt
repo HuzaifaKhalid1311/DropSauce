@@ -4,32 +4,50 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.isInvisible
-import androidx.core.view.updatePaddingRelative
+import androidx.core.view.updatePadding
 import androidx.fragment.app.viewModels
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.transition.ChangeBounds
-import androidx.transition.TransitionManager
-import com.hannesdorfmann.adapterdelegates4.dsl.adapterDelegateViewBinding
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.withCreationCallback
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.ui.BaseListAdapter
+import org.koitharu.kotatsu.core.ui.model.titleRes
 import org.koitharu.kotatsu.core.ui.sheet.BaseAdaptiveSheet
-import org.koitharu.kotatsu.core.util.ext.consumeAll
-import org.koitharu.kotatsu.core.util.ext.observe
-import org.koitharu.kotatsu.databinding.ItemSortOptionBinding
-import org.koitharu.kotatsu.databinding.ItemSortSectionBinding
-import org.koitharu.kotatsu.databinding.SheetSortBinding
+import org.koitharu.kotatsu.core.ui.sheet.SheetContentPadding
+import org.koitharu.kotatsu.core.util.ext.consume
+import org.koitharu.kotatsu.databinding.SheetSortOrderBinding
 import org.koitharu.kotatsu.filter.ui.FilterCoordinator
-import org.koitharu.kotatsu.filter.ui.mihon.model.SortOptionModel
-import org.koitharu.kotatsu.filter.ui.mihon.model.SortSectionModel
-import org.koitharu.kotatsu.list.ui.adapter.ListItemType
-import org.koitharu.kotatsu.list.ui.model.ListModel
+import org.koitharu.kotatsu.list.ui.sort.SortRow
+import org.koitharu.kotatsu.parsers.model.SortOrder
+import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 
+/** The compact sort picker: the in-app listings (Popular/Latest) plus the source's own sort options. */
 @AndroidEntryPoint
-class MihonSortSheet : BaseAdaptiveSheet<SheetSortBinding>() {
+class MihonSortSheet : BaseAdaptiveSheet<SheetSortOrderBinding>() {
 
 	private val viewModel by viewModels<MihonSortViewModel>(
 		extrasProducer = {
@@ -39,99 +57,98 @@ class MihonSortSheet : BaseAdaptiveSheet<SheetSortBinding>() {
 		},
 	)
 
-	private var isSectionAnimationPending = false
+	override fun onCreateViewBinding(
+		inflater: LayoutInflater,
+		container: ViewGroup?,
+	) = SheetSortOrderBinding.inflate(inflater, container, false)
 
-	override fun onCreateViewBinding(inflater: LayoutInflater, container: ViewGroup?): SheetSortBinding {
-		return SheetSortBinding.inflate(inflater, container, false)
-	}
-
-	override fun onViewBindingCreated(binding: SheetSortBinding, savedInstanceState: Bundle?) {
+	override fun onViewBindingCreated(binding: SheetSortOrderBinding, savedInstanceState: Bundle?) {
 		super.onViewBindingCreated(binding, savedInstanceState)
-		val adapter = BaseListAdapter<ListModel>()
-			.addDelegate(ListItemType.MIHON_SORT_OPTION, sortOptionDelegate(viewModel::onOptionClick))
-			.addDelegate(ListItemType.MIHON_SORT_SECTION, sortSectionDelegate(::toggleSection))
-		binding.recyclerView.layoutManager = LinearLayoutManager(binding.root.context)
-		// The rows are revealed by the growing sheet, so the per-item animator would only fight it.
-		binding.recyclerView.itemAnimator = null
-		binding.recyclerView.adapter = adapter
-		// The list wraps its content inside a wrap_content sheet: adding rows resizes the sheet in a
-		// single layout pass. Capturing the bounds here — after the differ has notified the adapter
-		// but before that layout runs — is what turns the jump into a slide.
-		adapter.addListListener { _, _ ->
-			if (isSectionAnimationPending) {
-				isSectionAnimationPending = false
-				sceneRoot()?.let { TransitionManager.beginDelayedTransition(it, ChangeBounds().setDuration(250)) }
+		binding.composeView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+		binding.composeView.setContent {
+			DropSauceTheme {
+				Content()
 			}
 		}
-		viewModel.content.observe(viewLifecycleOwner, adapter)
-	}
-
-	private fun toggleSection() {
-		isSectionAnimationPending = true
-		viewModel.onSectionClick()
-	}
-
-	/**
-	 * The bottom/side sheet container itself changes height, so the transition has to be rooted above
-	 * it — animating inside the content view would leave the sheet edge snapping.
-	 */
-	private fun sceneRoot(): ViewGroup? {
-		val content = viewBinding?.root ?: return null
-		val container = content.parent as? ViewGroup ?: return null
-		return container.parent as? ViewGroup ?: container
 	}
 
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
 		val typeMask = WindowInsetsCompat.Type.systemBars()
-		val barsInsets = insets.getInsets(typeMask)
-		viewBinding?.recyclerView?.setPadding(barsInsets.left, 0, barsInsets.right, barsInsets.bottom)
-		return insets.consumeAll(typeMask)
+		viewBinding?.scrollView?.updatePadding(
+			bottom = insets.getInsets(typeMask).bottom,
+		)
+		return insets.consume(v, typeMask, bottom = true)
 	}
-}
 
-private fun sortOptionDelegate(
-	onClick: (SortOptionModel) -> Unit,
-) = adapterDelegateViewBinding<SortOptionModel, ListModel, ItemSortOptionBinding>(
-	{ inflater, parent -> ItemSortOptionBinding.inflate(inflater, parent, false) },
-) {
-	binding.layoutRoot.setOnClickListener { onClick(item) }
-	val paddingStart = binding.layoutRoot.paddingStart
-	val paddingStartNested = paddingStart + context.resources.getDimensionPixelOffset(R.dimen.margin_normal)
-	bind {
-		binding.layoutRoot.updatePaddingRelative(start = if (item.isInApp) paddingStart else paddingStartNested)
-		binding.textViewTitle.text = item.title
-		binding.textViewTitle.setCompoundDrawablesRelativeWithIntrinsicBounds(item.iconResId, 0, 0, 0)
-		when (item.indicator) {
-			SortOptionModel.Indicator.NONE -> binding.imageViewArrow.isInvisible = true
-			SortOptionModel.Indicator.ASCENDING -> {
-				binding.imageViewArrow.isInvisible = false
-				binding.imageViewArrow.setImageResource(R.drawable.ic_arrow_up)
-				binding.imageViewArrow.rotation = 0f
+	@Composable
+	private fun Content() {
+		val sortState by viewModel.state.collectAsState()
+		val isExpanded by viewModel.isSourceSectionExpanded.collectAsState()
+		val state = sortState ?: return
+		Column(modifier = Modifier.padding(vertical = 8.dp)) {
+			state.inAppOptions.forEach { order ->
+				// "Latest" reads better than the library-wide "Updated" for a source's own listing.
+				val isLatest = viewModel.isDynamicFilter && order == SortOrder.UPDATED
+				SortRow(
+					title = stringResource(if (isLatest) R.string.latest else order.titleRes),
+					isSelected = order == state.inAppSelected,
+					isAscending = true,
+					hasDirection = false,
+					icon = when {
+						isLatest -> R.drawable.ic_sort_latest
+						viewModel.isDynamicFilter && order == SortOrder.POPULARITY -> R.drawable.ic_sort_popular
+						else -> 0
+					},
+					onClick = { viewModel.onInAppClick(order) },
+				)
 			}
-
-			SortOptionModel.Indicator.DESCENDING -> {
-				binding.imageViewArrow.isInvisible = false
-				binding.imageViewArrow.setImageResource(R.drawable.ic_arrow_up)
-				binding.imageViewArrow.rotation = 180f
-			}
-
-			SortOptionModel.Indicator.SELECTED -> {
-				binding.imageViewArrow.isInvisible = false
-				binding.imageViewArrow.setImageResource(R.drawable.ic_check)
-				binding.imageViewArrow.rotation = 0f
+			val source = state.source ?: return@Column
+			SectionHeader(isExpanded = isExpanded, onClick = viewModel::onSectionClick)
+			AnimatedVisibility(visible = isExpanded) {
+				Column(modifier = Modifier.padding(start = 16.dp)) {
+					source.options.forEachIndexed { index, title ->
+						SortRow(
+							title = title,
+							isSelected = index == source.selectedIndex,
+							isAscending = source.isAscending,
+							hasDirection = source.supportsDirection,
+							onClick = { viewModel.onSourceClick(index) },
+						)
+					}
+				}
 			}
 		}
 	}
-}
 
-private fun sortSectionDelegate(
-	onClick: () -> Unit,
-) = adapterDelegateViewBinding<SortSectionModel, ListModel, ItemSortSectionBinding>(
-	{ inflater, parent -> ItemSortSectionBinding.inflate(inflater, parent, false) },
-) {
-	binding.layoutRoot.setOnClickListener { onClick() }
-	bind {
-		binding.textViewTitle.text = item.title
-		binding.imageViewChevron.rotation = if (item.isExpanded) 180f else 0f
+	@Composable
+	private fun SectionHeader(isExpanded: Boolean, onClick: () -> Unit) {
+		HorizontalDivider(Modifier.padding(horizontal = SheetContentPadding, vertical = 8.dp))
+		Row(
+			modifier = Modifier
+				.fillMaxWidth()
+				.heightIn(min = 52.dp)
+				.clip(RoundedCornerShape(16.dp))
+				.clickable(
+					onClickLabel = stringResource(if (isExpanded) R.string.collapse else R.string.expand),
+					onClick = onClick,
+				)
+				.padding(horizontal = SheetContentPadding),
+			verticalAlignment = Alignment.CenterVertically,
+		) {
+			Text(
+				text = stringResource(R.string.sort_section_source),
+				style = MaterialTheme.typography.titleSmall,
+				color = MaterialTheme.colorScheme.primary,
+				modifier = Modifier.weight(1f),
+			)
+			Icon(
+				painter = painterResource(R.drawable.ic_expand_more),
+				contentDescription = null,
+				tint = MaterialTheme.colorScheme.primary,
+				modifier = Modifier
+					.size(24.dp)
+					.rotate(animateFloatAsState(if (isExpanded) 180f else 0f, label = "sortSection").value),
+			)
+		}
 	}
 }

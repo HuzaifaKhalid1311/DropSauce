@@ -12,6 +12,8 @@ import org.koitharu.kotatsu.core.model.LocalMangaSource
 import org.koitharu.kotatsu.favourites.ui.container.FavouriteTabModel
 import org.koitharu.kotatsu.favourites.ui.container.FavouritesDragController
 import org.koitharu.kotatsu.favourites.ui.container.TabStripLiveGeometry
+import org.koitharu.kotatsu.list.ui.model.ListHeader
+import org.koitharu.kotatsu.list.ui.model.LoadingFooter
 import org.koitharu.kotatsu.list.ui.model.MangaGridModel
 import org.koitharu.kotatsu.parsers.model.Manga
 
@@ -60,6 +62,23 @@ class FavouritesPagePartitionTest {
 
 		assertTrue(pinned.isEmpty())
 		assertEquals(listOf(1L, 2L), regular.map { it.id })
+	}
+
+	@Test
+	fun toPageState_keepsGroupsAndFooter() {
+		val state = listOf(
+			ListHeader("History"),
+			dummyGridModel(1),
+			dummyGridModel(2),
+			ListHeader("Reading"),
+			dummyGridModel(1),
+			LoadingFooter(),
+		).toPageState()
+
+		assertFalse(state.isLoading)
+		assertEquals(listOf(1L, 2L, 1L), state.regular.map { it.id })
+		assertEquals(setOf(0, 2), state.headers.keys)
+		assertEquals(LoadingFooter(), state.footer)
 	}
 
 	@Test

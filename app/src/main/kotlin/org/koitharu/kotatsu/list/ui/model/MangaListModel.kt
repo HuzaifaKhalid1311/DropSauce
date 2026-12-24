@@ -1,9 +1,5 @@
 package org.koitharu.kotatsu.list.ui.model
 
-import android.content.Context
-import androidx.core.text.bold
-import androidx.core.text.buildSpannedString
-import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.model.withOverride
 import org.koitharu.kotatsu.core.ui.model.MangaOverride
 import org.koitharu.kotatsu.list.ui.ListModelDiffCallback.Companion.PAYLOAD_ANYTHING_CHANGED
@@ -30,18 +26,6 @@ sealed class MangaListModel : ListModel {
 		get() = manga.source
 
 	fun toMangaWithOverride() = manga.withOverride(override)
-
-	open fun getSummary(context: Context): CharSequence = buildSpannedString {
-		bold {
-			append(manga.title)
-		}
-		appendLine()
-		if (manga.tags.isNotEmpty()) {
-			manga.tags.joinTo(this) { it.title }
-			appendLine()
-		}
-		append(manga.source.getTitle(context))
-	}
 
 	override fun areItemsTheSame(other: ListModel): Boolean {
 		return other is MangaListModel && other.javaClass == javaClass && id == other.id

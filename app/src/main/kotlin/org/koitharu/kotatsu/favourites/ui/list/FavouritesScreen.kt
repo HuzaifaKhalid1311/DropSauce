@@ -44,6 +44,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -96,11 +97,14 @@ import org.koitharu.kotatsu.list.ui.compose.ExpressiveTipCard
 import org.koitharu.kotatsu.list.ui.compose.MangaCardJoinedGap
 import org.koitharu.kotatsu.list.ui.compose.MangaItemActions
 import org.koitharu.kotatsu.list.ui.compose.MangaListCell
+import org.koitharu.kotatsu.list.ui.compose.MangaListFooter
 import org.koitharu.kotatsu.list.ui.compose.MangaPlaceholder
+import org.koitharu.kotatsu.list.ui.compose.MangaSectionLabel
 import org.koitharu.kotatsu.list.ui.compose.MangaWindowEffect
 import org.koitharu.kotatsu.favourites.data.FavouriteIndexRow
 import org.koitharu.kotatsu.list.ui.compose.rememberFilterChipHeightPx
 import org.koitharu.kotatsu.list.ui.compose.selectionMask
+import org.koitharu.kotatsu.list.ui.model.CategoryFilter
 import org.koitharu.kotatsu.list.ui.model.ExtensionFilter
 import org.koitharu.kotatsu.list.ui.model.MangaGridModel
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
@@ -110,10 +114,13 @@ import org.koitharu.kotatsu.list.ui.model.layoutModeOf
 interface FavouritesPageActions : MangaItemActions {
 	fun onFilterOptionClick(option: ListFilterOption)
 	fun onExtensionFilterClick(filter: ExtensionFilter, anchorBounds: AndroidRect) = Unit
+	fun onCategoryFilterClick(filter: CategoryFilter, anchorBounds: AndroidRect) = Unit
 	fun onClearFiltersClick()
 	fun onTogglePinnedCollapsed() = Unit
 	fun onVisible(first: Int, last: Int) = Unit
 	fun onRetryClick() = Unit
+	fun onSecondaryErrorClick() = Unit
+	fun onFooterButtonClick() = Unit
 	fun onOtherChipClick(chip: ChipsView.ChipModel) = Unit
 	fun onOtherChipLongClick(chip: ChipsView.ChipModel) = Unit
 	fun onTipPrimaryClick() = Unit
@@ -133,7 +140,7 @@ private val ItemFadeOutSpec = tween<Float>(durationMillis = 120)
 /**
  * Shared M3 Expressive Compose Favourites list/grid surface used inside each category page of
  * [org.koitharu.kotatsu.favourites.ui.container.FavouritesContainerFragment], standalone in
- * [FavouritesListFragment] and on the Local storage page.
+ * [FavouritesListFragment] and in every [org.koitharu.kotatsu.list.ui.MangaListFragment].
  */
 @Composable
 fun FavouritesPageContent(
@@ -237,7 +244,7 @@ fun FavouritesPageContent(
 		val gapPx = with(density) { cellSpacing.roundToPx() } * (resolvedColumns - 1).coerceAtLeast(0)
 		((viewportWidthPx - padPx - gapPx) / resolvedColumns.coerceAtLeast(1)).coerceAtLeast(120)
 	}
-	// Match DynamicItemSizeResolver: compact sizing depends on actual cover width, not column count,
+	// Compact sizing depends on actual cover width, not column count,
 	// so 5–6 column tablets with wide covers keep full-sized badges and typography.
 	val isCompactCover = gridCoverWidthPx < smallGridWidthPx
 
@@ -261,15 +268,29 @@ fun FavouritesPageContent(
 		else -> -1
 	}
 	val totalGridItems = when {
-		state.isLoading || state.error != null -> 1
-		state.emptyState != null -> prefixSlotCount + 1
+		state.isLoading || state.error != null || state.emptyState != null -> prefixSlotCount + 1
 		else -> prefixSlotCount +
 			(if (hasPinned) 1 + visiblePinnedCount else 0) +
 			(if (hasPinned && hasRegular) 1 else 0) +
-			state.regular.size
+			state.headers.size +
+			state.regular.size +
+			(if (state.footer != null) 1 else 0)
 	}
+	// Each titled group is a joined block of its own; a list without titles is one block.
+	val sectionStarts = remember(state.headers) { (state.headers.keys + 0).sorted() }
 
 	MangaWindowEffect(gridState, actions::onVisible)
+
+	// The grid holds on to its first title, so chips or a tip arriving above it would stay out of sight.
+	val shownPrefixSlots = remember { intArrayOf(prefixSlotCount) }
+	SideEffect {
+		if (prefixSlotCount > shownPrefixSlots[0] &&
+			gridState.firstVisibleItemIndex == 0 && gridState.firstVisibleItemScrollOffset == 0
+		) {
+			gridState.requestScrollToItem(0)
+		}
+		shownPrefixSlots[0] = prefixSlotCount
+	}
 
 	Box(
 		modifier = modifier
@@ -301,34 +322,6 @@ fun FavouritesPageContent(
 				.fillMaxSize()
 				.clip(topClipShape),
 		) {
-			if (state.isLoading) {
-				item(key = "state_loading", span = { GridItemSpan(maxLineSpan) }, contentType = "state") {
-					Box(
-						modifier = Modifier
-							.fillMaxWidth()
-							.defaultMinSize(minHeight = stateMinHeight),
-						contentAlignment = Alignment.Center,
-					) {
-						LoadingIndicator()
-					}
-				}
-				return@LazyVerticalGrid
-			}
-
-			val errorState = state.error
-			if (errorState != null) {
-				item(key = "state_error", span = { GridItemSpan(maxLineSpan) }, contentType = "state") {
-					ExpressiveErrorState(
-						state = errorState,
-						onRetryClick = actions::onRetryClick,
-						modifier = Modifier
-							.fillMaxWidth()
-							.defaultMinSize(minHeight = stateMinHeight),
-					)
-				}
-				return@LazyVerticalGrid
-			}
-
 			state.tip?.let { tip ->
 				item(key = "tip", span = { GridItemSpan(maxLineSpan) }, contentType = "tip") {
 					ExpressiveTipCard(
@@ -355,6 +348,7 @@ fun FavouritesPageContent(
 						imageLoader = imageLoader,
 						onFilterOptionClick = actions::onFilterOptionClick,
 						onExtensionFilterClick = actions::onExtensionFilterClick,
+						onCategoryFilterClick = actions::onCategoryFilterClick,
 						onOtherChipClick = { chip, _ -> actions.onOtherChipClick(chip) },
 						onOtherChipLongClick = actions::onOtherChipLongClick,
 						startPadding = chipStartPad,
@@ -379,6 +373,36 @@ fun FavouritesPageContent(
 							.animateItem(ItemFadeInSpec, ItemPlacementSpec, ItemFadeOutSpec),
 					)
 				}
+			}
+
+			// Below the chips, so a filter can still be changed while its results load or fail.
+			if (state.isLoading) {
+				item(key = "state_loading", span = { GridItemSpan(maxLineSpan) }, contentType = "state") {
+					Box(
+						modifier = Modifier
+							.fillMaxWidth()
+							.defaultMinSize(minHeight = stateMinHeight),
+						contentAlignment = Alignment.Center,
+					) {
+						LoadingIndicator()
+					}
+				}
+				return@LazyVerticalGrid
+			}
+
+			val errorState = state.error
+			if (errorState != null) {
+				item(key = "state_error", span = { GridItemSpan(maxLineSpan) }, contentType = "state") {
+					ExpressiveErrorState(
+						state = errorState,
+						onRetryClick = actions::onRetryClick,
+						onSecondaryClick = actions::onSecondaryErrorClick,
+						modifier = Modifier
+							.fillMaxWidth()
+							.defaultMinSize(minHeight = stateMinHeight),
+					)
+				}
+				return@LazyVerticalGrid
 			}
 
 			val emptyState = state.emptyState
@@ -467,13 +491,24 @@ fun FavouritesPageContent(
 				}
 			}
 
-			if (hasRegular) {
+			if (hasRegular) sectionStarts.forEachIndexed { section, start ->
+				val count = (sectionStarts.getOrNull(section + 1) ?: state.regular.size) - start
+				val header = state.headers[start]
+				if (header != null) {
+					item(key = "header_$section", span = { GridItemSpan(maxLineSpan) }, contentType = "header") {
+						MangaSectionLabel(
+							text = header.getText(context)?.toString().orEmpty(),
+							modifier = Modifier.animateItem(ItemFadeInSpec, ItemPlacementSpec, ItemFadeOutSpec),
+						)
+					}
+				}
 				items(
-					count = state.regular.size,
-					key = { i -> state.regular[i].id },
+					count = count,
+					// The same title can be in several groups, e.g. history and a favourite category.
+					key = { i -> state.regular[start + i].id.let { if (header == null) it else "$section:$it" } },
 					contentType = { listMode.name },
 				) { index ->
-					val item = loaded[state.regular[index].id]
+					val item = loaded[state.regular[start + index].id]
 					if (item == null) {
 						MangaPlaceholder(listMode, gridSample, isCompactCover)
 						return@items
@@ -482,13 +517,13 @@ fun FavouritesPageContent(
 					val mask = if (!isSelected || isGridMode) {
 						0
 					} else {
-						selectionMask(state.regular.size, index, if (listMode == ListMode.LIST) resolvedColumns else 1, selectedIds) { state.regular[it].id }
+						selectionMask(count, index, if (listMode == ListMode.LIST) resolvedColumns else 1, selectedIds) { state.regular[start + it].id }
 					}
 					MangaListCell(
 						host = host,
 						item = item,
 						index = index,
-						sectionCount = state.regular.size,
+						sectionCount = count,
 						columns = resolvedColumns,
 						gridCoverWidthPx = gridCoverWidthPx,
 						isCompactCover = isCompactCover,
@@ -500,6 +535,16 @@ fun FavouritesPageContent(
 						imageLoader = imageLoader,
 						actions = actions,
 						modifier = Modifier.animateItem(ItemFadeInSpec, ItemPlacementSpec, ItemFadeOutSpec),
+					)
+				}
+			}
+
+			state.footer?.let { footer ->
+				item(key = "footer", span = { GridItemSpan(maxLineSpan) }, contentType = "footer") {
+					MangaListFooter(
+						footer = footer,
+						onRetryClick = actions::onRetryClick,
+						onButtonClick = actions::onFooterButtonClick,
 					)
 				}
 			}

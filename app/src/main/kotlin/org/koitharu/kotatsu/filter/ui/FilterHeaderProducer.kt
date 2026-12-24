@@ -189,6 +189,7 @@ class FilterHeaderProducer @Inject constructor(
 
     private fun moreTagsChip() = ChipsView.ChipModel(
         titleResId = R.string.genres,
-        icon = R.drawable.ic_drawer_menu_open,
+        icon = R.drawable.ic_tag,
+        isDropdown = true,
     )
 }

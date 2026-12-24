@@ -20,8 +20,7 @@
 			android:id="@id/container"
 			android:layout_width="match_parent"
 			android:layout_height="match_parent"
-			app:layout_behavior="com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior"
-			tools:layout="@layout/fragment_list" />
+			app:layout_behavior="com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior" />
 
 		<com.google.android.material.appbar.AppBarLayout
 			android:id="@+id/appbar"
@@ -101,12 +100,6 @@
 					tools:title="Title" />
 
 			</org.koitharu.kotatsu.core.ui.widgets.CurvedTitleCollapsingToolbarLayout>
-
-			<androidx.fragment.app.FragmentContainerView
-				android:id="@+id/container_filter_header"
-				android:layout_width="match_parent"
-				android:layout_height="wrap_content"
-				tools:layout="@layout/fragment_filter_header" />
 
 		</com.google.android.material.appbar.AppBarLayout>
 

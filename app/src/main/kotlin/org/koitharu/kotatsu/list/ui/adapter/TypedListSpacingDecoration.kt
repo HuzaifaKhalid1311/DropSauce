@@ -27,15 +27,9 @@ class TypedListSpacingDecoration(
 		}
 		when (itemType) {
 			ListItemType.FILTER_TAG,
-			ListItemType.QUICK_FILTER,
-			ListItemType.MIHON_SORT_OPTION,
-			ListItemType.MIHON_SORT_SECTION,
-				-> outRect.set(0)
-
 			ListItemType.HEADER,
 			ListItemType.FEED,
 			ListItemType.MANGA_SCROBBLING,
-			ListItemType.MANGA_LIST,
 				-> outRect.set(0)
 
 			ListItemType.HINT_EMPTY,
@@ -43,7 +37,6 @@ class TypedListSpacingDecoration(
 				-> outRect.set(spacingNormal)
 
 			ListItemType.PAGE_THUMB -> outRect.set(spacingNormal)
-			ListItemType.MANGA_GRID -> outRect.set(0)
 
 			ListItemType.FOOTER_LOADING,
 			ListItemType.FOOTER_ERROR,

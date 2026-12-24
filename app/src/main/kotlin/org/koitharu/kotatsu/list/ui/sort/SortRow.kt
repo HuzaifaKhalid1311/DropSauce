@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.list.ui.sort
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -31,6 +32,7 @@ internal fun SortRow(
 	isAscending: Boolean,
 	onClick: () -> Unit,
 	hasDirection: Boolean = true,
+	@DrawableRes icon: Int = 0,
 ) {
 	val color = if (isSelected) {
 		MaterialTheme.colorScheme.primary
@@ -46,11 +48,20 @@ internal fun SortRow(
 			.padding(horizontal = SheetContentPadding),
 		verticalAlignment = Alignment.CenterVertically,
 	) {
+		if (icon != 0) {
+			Icon(
+				painter = painterResource(icon),
+				contentDescription = null,
+				tint = color,
+				modifier = Modifier.size(24.dp),
+			)
+			Spacer(Modifier.size(16.dp))
+		}
 		Text(
 			text = title,
 			style = MaterialTheme.typography.bodyLarge,
 			color = color,
-			maxLines = 1,
+			maxLines = 2,
 			overflow = TextOverflow.Ellipsis,
 			modifier = Modifier.weight(1f),
 		)

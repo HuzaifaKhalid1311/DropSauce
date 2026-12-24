@@ -112,9 +112,10 @@ internal fun DescriptionCard(
 	LaunchedEffect(expanded) {
 		if (expanded) isSettledCollapsed = false
 	}
-	// Links only become tappable once expanded, so a tap on a collapsed description always expands it.
-	val rich = remember(description, linkColor, expanded) {
-		description?.toAnnotatedString(linkColor, linksClickable = expanded) ?: AnnotatedString("")
+	// While there is more to show, links aren't tappable, so a tap on a collapsed description always expands it.
+	val linksClickable = expanded || !hasOverflow
+	val rich = remember(description, linkColor, linksClickable) {
+		description?.toAnnotatedString(linkColor, linksClickable) ?: AnnotatedString("")
 	}
 	val text = rich.text
 	val cardColor = MaterialTheme.colorScheme.surfaceContainer

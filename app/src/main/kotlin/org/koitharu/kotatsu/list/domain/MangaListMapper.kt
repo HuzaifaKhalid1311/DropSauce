@@ -93,7 +93,7 @@ class MangaListMapper @Inject constructor(
 						put(mangaId, progress)
 					}
 				}
-				if (mode == ListMode.LIST) {
+				if (mode == ListMode.LIST && options.isBadgeEnabled(UNREAD)) {
 					// Compact rows also show titles that haven't been started, as "0 / N".
 					val unread = ids - rawProgress.keys
 					val counts = db.getChaptersDao().findCounts(unread)
@@ -140,7 +140,6 @@ class MangaListMapper @Inject constructor(
 				ListMode.LIST -> MangaCompactListModel(
 					manga = item,
 					override = overrides[id],
-					subtitle = item.authors.joinToString(", "),
 					counter = counters[id] ?: 0,
 					progress = progressMap[id],
 				)
@@ -255,7 +254,6 @@ class MangaListMapper @Inject constructor(
 	) = MangaCompactListModel(
 		manga = manga,
 		override = override,
-		subtitle = manga.authors.joinToString(", "),
 		counter = getCounter(manga.id),
 		progress = getProgress(manga.id, options),
 	)
@@ -376,16 +374,16 @@ class MangaListMapper @Inject constructor(
 	@Options
 	@SuppressLint("WrongConstant")
 	private fun getOptions(@Flags flags: Int): Int {
-		var options = settings.getMangaListBadges() or PROGRESS
+		var options = settings.getMangaListBadges() or PROGRESS or UNREAD
 		options = options and flags.inv()
 		return options
 	}
 
-	@IntDef(DEFAULTS, NO_SAVED, NO_PROGRESS, NO_FAVORITE, flag = true)
+	@IntDef(DEFAULTS, NO_SAVED, NO_PROGRESS, NO_FAVORITE, NO_UNREAD, flag = true)
 	@Retention(AnnotationRetention.SOURCE)
 	annotation class Flags
 
-	@IntDef(NONE, SAVED, FAVORITE, PROGRESS)
+	@IntDef(NONE, SAVED, FAVORITE, PROGRESS, UNREAD)
 	@Retention(AnnotationRetention.SOURCE)
 	private annotation class Options
 
@@ -395,10 +393,14 @@ class MangaListMapper @Inject constructor(
 		private const val SAVED = 1
 		private const val PROGRESS = 2
 		private const val FAVORITE = 4
+		private const val UNREAD = 8
 
 		const val DEFAULTS = NONE
 		const val NO_SAVED = SAVED
 		const val NO_PROGRESS = PROGRESS
 		const val NO_FAVORITE = FAVORITE
+
+		/** For lists of titles to discover: "0 / ?" would be on nearly every compact row. */
+		const val NO_UNREAD = UNREAD
 	}
 }

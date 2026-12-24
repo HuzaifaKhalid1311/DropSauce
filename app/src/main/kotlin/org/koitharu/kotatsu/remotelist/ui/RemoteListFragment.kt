@@ -5,7 +5,6 @@ import android.widget.Toast
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
-import android.view.View
 import androidx.core.view.MenuProvider
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
@@ -17,9 +16,6 @@ import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.nav.router
-import androidx.core.view.isVisible
-import org.koitharu.kotatsu.core.ui.list.ListSelectionController
-import org.koitharu.kotatsu.core.ui.widgets.TipView
 import org.koitharu.kotatsu.core.util.ext.addMenuProvider
 import org.koitharu.kotatsu.core.util.ext.getCauseUrl
 import org.koitharu.kotatsu.core.util.ext.isHttpUrl
@@ -27,9 +23,9 @@ import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.core.util.ext.withArgs
-import org.koitharu.kotatsu.databinding.FragmentListBinding
 import org.koitharu.kotatsu.explore.ui.openRandomManga
 import org.koitharu.kotatsu.extensions.install.ExtensionUpdateInstaller
+import org.koitharu.kotatsu.favourites.ui.list.FavouritesHostBinding
 import org.koitharu.kotatsu.filter.ui.FilterCoordinator
 import org.koitharu.kotatsu.list.ui.MangaListFragment
 import org.koitharu.kotatsu.parsers.model.MangaSource
@@ -49,20 +45,23 @@ class RemoteListFragment : MangaListFragment(), FilterCoordinator.Owner {
     lateinit var extensionUpdateInstallerFactory: ExtensionUpdateInstaller.Factory
 
     private lateinit var extensionUpdateInstaller: ExtensionUpdateInstaller
-    private var updateTip: TipView? = null
     private var isInstallingUpdate = false
+    private var lastVisibleIndex = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         extensionUpdateInstaller = extensionUpdateInstallerFactory.create(this)
     }
 
-    override fun onViewBindingCreated(binding: FragmentListBinding, savedInstanceState: Bundle?) {
+    override fun onViewBindingCreated(binding: FavouritesHostBinding, savedInstanceState: Bundle?) {
         super.onViewBindingCreated(binding, savedInstanceState)
         addMenuProvider(RemoteListMenuProvider())
         addMenuProvider(MangaSearchMenuProvider(filterCoordinator, viewModel, activity))
-        viewModel.onBrokenSortFallback.observeEvent(viewLifecycleOwner) { showBrokenSortWarning() }
-        viewModel.extensionUpdatePackage.observe(viewLifecycleOwner, ::onExtensionUpdateChanged)
+        viewModel.onBrokenSortFallback.observeEvent(viewLifecycleOwner) {
+            showMessage(R.string.source_sort_broken_warning, Snackbar.LENGTH_LONG)
+        }
+        // A short page can end within reach of the screen, and then no scroll would ask for the next one.
+        viewModel.state.observe(viewLifecycleOwner) { loadNextPageIfNeeded() }
         filterCoordinator.observe().distinctUntilChangedBy { it.listFilter.isEmpty() }
             .drop(1)
             .observe(viewLifecycleOwner) {
@@ -70,35 +69,19 @@ class RemoteListFragment : MangaListFragment(), FilterCoordinator.Owner {
             }
     }
 
-    override fun onDestroyView() {
-        updateTip = null
-        super.onDestroyView()
+    override fun onVisible(first: Int, last: Int) {
+        lastVisibleIndex = last
+        loadNextPageIfNeeded()
     }
 
-    override fun onScrolledToEnd() {
-        viewModel.loadNextPage()
-    }
-
-    override fun onCreateActionMode(
-        controller: ListSelectionController,
-        menuInflater: MenuInflater,
-        menu: Menu
-    ): Boolean {
-        menuInflater.inflate(R.menu.mode_remote, menu)
-        return super.onCreateActionMode(controller, menuInflater, menu)
-    }
-
-    fun onFilterClick(view: View?) {
-        router.showFilterSheet()
-    }
-
-    override fun onEmptyActionClick() {
-        if (filterCoordinator.isFilterApplied) {
-            filterCoordinator.reset()
-        } else {
-            openInBrowser(null) // should never be called
+    private fun loadNextPageIfNeeded() {
+        val state = viewModel.state.value
+        if (state.hasManga && lastVisibleIndex >= state.regular.size - PAGINATION_PREFETCH_ITEMS) {
+            viewModel.loadNextPage()
         }
     }
+
+    override fun onClearFiltersClick() = filterCoordinator.reset()
 
     override fun onFooterButtonClick() {
         val filter = filterCoordinator.snapshot().listFilter
@@ -109,11 +92,8 @@ class RemoteListFragment : MangaListFragment(), FilterCoordinator.Owner {
         }
     }
 
-    override fun onSecondaryErrorActionClick(error: Throwable) {
-        openInBrowser(error.getCauseUrl())
-    }
-
-    private fun openInBrowser(url: String?) {
+    override fun onSecondaryErrorClick() {
+        val url = viewModel.state.value.error?.exception?.getCauseUrl()
         if (url?.isHttpUrl() == true) {
             router.openBrowser(
                 url = url,
@@ -121,38 +101,14 @@ class RemoteListFragment : MangaListFragment(), FilterCoordinator.Owner {
                 title = viewModel.source.getTitle(requireContext()),
             )
         } else {
-            Snackbar.make(requireViewBinding().recyclerView, R.string.operation_not_supported, Snackbar.LENGTH_SHORT)
-                .show()
+            showMessage(R.string.operation_not_supported)
         }
     }
 
-    /**
-     * Persistent, non-dismissable notice above the list while this source's extension has an update
-     * waiting. The button hands the package to the extension manager, which owns the whole
-     * download-and-install flow.
-     */
-    private fun onExtensionUpdateChanged(packageName: String?) {
-        val binding = viewBinding ?: return
-        if (packageName == null) {
-            updateTip?.isVisible = false
-            return
-        }
-        val tip = updateTip ?: (binding.stubTip.inflate() as TipView).also { updateTip = it }
-        tip.setIcon(R.drawable.ic_extension_update)
-        tip.setTitle(R.string.extension_update_available)
-        tip.setText(R.string.extension_update_available_summary)
-        tip.setPrimaryButtonText(R.string.update)
-        tip.onButtonClickListener = object : TipView.OnButtonClickListener {
-            override fun onPrimaryButtonClick(tipView: TipView) = installExtensionUpdate(packageName)
-
-            override fun onSecondaryButtonClick(tipView: TipView) = Unit
-        }
-        tip.isVisible = true
-    }
-
-    /** Downloads and installs the update in place, then reloads extensions so the source picks it up. */
-    private fun installExtensionUpdate(packageName: String) {
-        if (isInstallingUpdate) {
+    /** Downloads and installs the extension's update in place, then reloads extensions so the source picks it up. */
+    override fun onTipPrimaryClick() {
+        val packageName = viewModel.extensionUpdatePackage.value
+        if (packageName == null || isInstallingUpdate) {
             return
         }
         isInstallingUpdate = true
@@ -171,16 +127,8 @@ class RemoteListFragment : MangaListFragment(), FilterCoordinator.Owner {
                 ExtensionUpdateInstaller.Result.INVALID -> R.string.shizuku_invalid_package
                 ExtensionUpdateInstaller.Result.FAILED -> R.string.error_occurred
             }
-            Snackbar.make(viewBinding?.recyclerView ?: return@launch, message, Snackbar.LENGTH_LONG).show()
+            showMessage(message, Snackbar.LENGTH_LONG)
         }
-    }
-
-    private fun showBrokenSortWarning() {
-        Snackbar.make(
-            viewBinding?.recyclerView ?: return,
-            R.string.source_sort_broken_warning,
-            Snackbar.LENGTH_LONG,
-        ).show()
     }
 
     private inner class RemoteListMenuProvider : MenuProvider {
@@ -201,7 +149,7 @@ class RemoteListFragment : MangaListFragment(), FilterCoordinator.Owner {
             }
 
             R.id.action_filter -> {
-                onFilterClick(null)
+                router.showFilterSheet()
                 true
             }
 
@@ -225,6 +173,10 @@ class RemoteListFragment : MangaListFragment(), FilterCoordinator.Owner {
 
         /** Set when the opener applies a filter/sort right after creation (see MangaListActivity). */
         const val ARG_PRESET_FILTER = "preset_filter"
+
+        // Like Mihon's paging prefetch distance. Asking only at the very end showed the loading
+        // footer for the whole network round trip on every page.
+        private const val PAGINATION_PREFETCH_ITEMS = 25
 
         fun newInstance(source: MangaSource) = RemoteListFragment().withArgs(1) {
             putString(ARG_SOURCE, source.name)

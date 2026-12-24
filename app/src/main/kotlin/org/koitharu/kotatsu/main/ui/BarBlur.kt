@@ -9,7 +9,6 @@ import android.view.ViewTreeObserver
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
-import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.color.MaterialColors
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.widgets.FloatingBottomNavigationView
@@ -70,34 +69,6 @@ fun LazyListState.bottomBlurFactor(screenBottomInContainer: Float, barOverlap: F
 	val last = visible.last()
 	if (last.index < total - 1) return 1f
 	val contentBottom = (last.offset + last.size - info.viewportStartOffset).toFloat()
-	return blurFactorForContentBottom(contentBottom, screenBottomInContainer, barOverlap)
-}
-
-fun RecyclerView.bottomBlurFactor(
-	container: View,
-	screenBottomInContainer: Float,
-	barOverlap: Float,
-): Float {
-	val total = adapter?.itemCount ?: 0
-	if (total == 0 || childCount == 0) return 0f
-	val lm = layoutManager ?: return 1f
-	var maxAdapterPos = -1
-	var maxDecoratedBottom = Int.MIN_VALUE
-	for (i in 0 until childCount) {
-		val child = getChildAt(i)
-		val pos = getChildAdapterPosition(child)
-		if (pos > maxAdapterPos) maxAdapterPos = pos
-		val b = lm.getDecoratedBottom(child)
-		if (b > maxDecoratedBottom) maxDecoratedBottom = b
-	}
-	if (maxAdapterPos < total - 1) return 1f
-	var offsetY = 0f
-	var current: View? = this
-	while (current != null && current !== container) {
-		offsetY += current.top + current.translationY
-		current = current.parent as? View
-	}
-	val contentBottom = offsetY + maxDecoratedBottom
 	return blurFactorForContentBottom(contentBottom, screenBottomInContainer, barOverlap)
 }
 

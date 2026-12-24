@@ -40,6 +40,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -115,8 +116,12 @@ import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.core.util.ext.stableMangaCoverKey
 import org.koitharu.kotatsu.parsers.util.formatSimple
 import org.koitharu.kotatsu.list.domain.ReadingProgress
+import org.koitharu.kotatsu.list.ui.model.ButtonFooter
 import org.koitharu.kotatsu.list.ui.model.EmptyState
+import org.koitharu.kotatsu.list.ui.model.ErrorFooter
 import org.koitharu.kotatsu.list.ui.model.ErrorState
+import org.koitharu.kotatsu.list.ui.model.ListModel
+import org.koitharu.kotatsu.list.ui.model.LoadingFooter
 import org.koitharu.kotatsu.list.ui.model.MangaCompactListModel
 import org.koitharu.kotatsu.list.ui.model.MangaDetailedListModel
 import org.koitharu.kotatsu.list.ui.model.MangaGridModel
@@ -1453,6 +1458,7 @@ fun ExpressiveErrorState(
 	state: ErrorState,
 	modifier: Modifier = Modifier,
 	onRetryClick: (() -> Unit)? = null,
+	onSecondaryClick: (() -> Unit)? = null,
 ) {
 	val context = LocalContext.current
 	val colors = MaterialTheme.colorScheme
@@ -1481,6 +1487,70 @@ fun ExpressiveErrorState(
 			FilledTonalButton(onClick = onRetryClick) {
 				Text(text = stringResource(state.buttonText))
 			}
+		}
+		if (state.secondaryButtonText != 0 && onSecondaryClick != null) {
+			TextButton(onClick = onSecondaryClick) {
+				Text(text = stringResource(state.secondaryButtonText))
+			}
+		}
+	}
+}
+
+/** Same look as History's date headers, without the folding. */
+@Composable
+internal fun MangaSectionLabel(text: String, modifier: Modifier = Modifier) {
+	Text(
+		text = text,
+		style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 20.sp),
+		fontWeight = FontWeight.SemiBold,
+		color = MaterialTheme.colorScheme.primary,
+		maxLines = 1,
+		overflow = TextOverflow.Ellipsis,
+		modifier = modifier
+			.fillMaxWidth()
+			.padding(horizontal = 10.dp, vertical = 10.dp),
+	)
+}
+
+/** What follows the last card: the next page loading, its error (tap to retry) or a button. */
+@Composable
+internal fun MangaListFooter(footer: ListModel, onRetryClick: () -> Unit, onButtonClick: () -> Unit) {
+	val colors = MaterialTheme.colorScheme
+	Box(
+		modifier = Modifier
+			.fillMaxWidth()
+			.padding(top = 6.dp),
+		contentAlignment = Alignment.Center,
+	) {
+		when (footer) {
+			is LoadingFooter -> LoadingIndicator()
+
+			is ErrorFooter -> Column(
+				modifier = Modifier
+					.fillMaxWidth()
+					.clip(RoundedCornerShape(MangaCardOuterCorner))
+					.clickable(onClick = onRetryClick)
+					.padding(horizontal = 16.dp, vertical = 12.dp),
+				horizontalAlignment = Alignment.CenterHorizontally,
+			) {
+				Text(
+					text = footer.exception.getDisplayMessage(LocalContext.current.resources),
+					style = MaterialTheme.typography.titleSmall,
+					color = colors.onSurface,
+					textAlign = TextAlign.Center,
+				)
+				Text(
+					text = stringResource(R.string.tap_to_try_again),
+					style = MaterialTheme.typography.bodySmall,
+					color = colors.onSurfaceVariant,
+				)
+			}
+
+			is ButtonFooter -> FilledTonalButton(onClick = onButtonClick, modifier = Modifier.fillMaxWidth()) {
+				Text(text = stringResource(footer.textResId))
+			}
+
+			else -> Unit
 		}
 	}
 }
