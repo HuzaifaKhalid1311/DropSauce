@@ -1317,12 +1317,14 @@
     <string name="error_corrupted_zip">Corrupted ZIP archive (%s)</string>
     <string name="discord" translatable="false">Discord</string>
     <string name="discord_rpc">Discord Rich Presence</string>
-    <string name="discord_sign_in">Sign in with Discord</string>
-    <string name="discord_sign_in_again">Discord status now uses Sign in with Discord. Sign in again to keep showing what you read.</string>
+    <string name="discord_connection">Discord connection</string>
+    <string name="discord_app_active">Active through the Discord app, no sign-in needed</string>
+    <string name="discord_app_missing">Discord app not found. Tap to install it</string>
+    <string name="discord_app_outdated">Your Discord app is too old for this. Tap to update it</string>
+    <string name="discord_app_unavailable">Can\'t reach the Discord app. Open it and check you\'re signed in</string>
     <string name="discord_rpc_summary">Show your reading status on Discord</string>
     <string name="discord_rpc_description">Get DropSauce on GitHub</string>
     <string name="reading_s">Reading %s</string>
-    <string name="read_on_s">Read on %s</string>
     <string name="rpc_skip_nsfw_summary">Do not use RPC for adult content</string>
     <string name="show_floating_control_button">Show floating control button</string>
     <string name="unavailable">Unavailable</string>

@@ -1294,12 +1294,14 @@
     <string name="main_screen_fab_summary">Direktang ituloy ang pagbabasa sa isang tap. Hindi lilitaw kapag naka-incognito o walang laman ang kasaysayan</string>
     <string name="error_corrupted_zip">Sirang ZIP archive (%s)</string>
     <string name="discord_rpc">Discord Rich Presence</string>
-    <string name="discord_sign_in">Mag-sign in gamit ang Discord</string>
-    <string name="discord_sign_in_again">Gumagamit na ang Discord status ng pag-sign in gamit ang Discord. Mag-sign in ulit para patuloy na maipakita ang binabasa mo.</string>
+    <string name="discord_connection">Koneksyon sa Discord</string>
+    <string name="discord_app_active">Aktibo sa pamamagitan ng Discord app, hindi kailangang mag-sign in</string>
+    <string name="discord_app_missing">Hindi nakita ang Discord app. I-tap para i-install ito</string>
+    <string name="discord_app_outdated">Masyadong luma ang Discord app mo para dito. I-tap para i-update ito</string>
+    <string name="discord_app_unavailable">Hindi maabot ang Discord app. Buksan ito at tiyaking naka-sign in ka</string>
     <string name="discord_rpc_summary">Ipakita sa Discord ang binabasa mo</string>
     <string name="discord_rpc_description">Kunin ang DropSauce sa GitHub</string>
     <string name="reading_s">Binabasa: %s</string>
-    <string name="read_on_s">Basahin sa %s</string>
     <string name="rpc_skip_nsfw_summary">Huwag gamitin ang RPC para sa pang-matandang nilalaman</string>
     <string name="show_floating_control_button">Ipakita ang lumulutang na control button</string>
     <string name="unavailable">Hindi available</string>

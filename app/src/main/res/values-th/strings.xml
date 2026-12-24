@@ -1286,12 +1286,14 @@
     <string name="main_screen_fab_summary">กดอ่านต่อได้ในแตะเดียว ปุ่มนี้จะไม่แสดงในโหมดไม่ระบุตัวตนหรือเมื่อประวัติว่าง</string>
     <string name="error_corrupted_zip">ไฟล์บีบอัด ZIP เสียหาย (%s)</string>
     <string name="discord_rpc">Discord Rich Presence</string>
-    <string name="discord_sign_in">ลงชื่อเข้าใช้ด้วย Discord</string>
-    <string name="discord_sign_in_again">สถานะ Discord เปลี่ยนมาใช้การลงชื่อเข้าใช้ด้วย Discord แล้ว ลงชื่อเข้าใช้อีกครั้งเพื่อแสดงสิ่งที่คุณอ่านต่อไป</string>
+    <string name="discord_connection">การเชื่อมต่อ Discord</string>
+    <string name="discord_app_active">ทำงานผ่านแอป Discord ไม่ต้องลงชื่อเข้าใช้</string>
+    <string name="discord_app_missing">ไม่พบแอป Discord แตะเพื่อติดตั้ง</string>
+    <string name="discord_app_outdated">แอป Discord ของคุณเก่าเกินไปสำหรับฟีเจอร์นี้ แตะเพื่ออัปเดต</string>
+    <string name="discord_app_unavailable">เข้าถึงแอป Discord ไม่ได้ เปิดแอปและตรวจสอบว่าคุณลงชื่อเข้าใช้แล้ว</string>
     <string name="discord_rpc_summary">แสดงสถานะการอ่านของคุณบน Discord</string>
     <string name="discord_rpc_description">ดาวน์โหลด DropSauce บน GitHub</string>
     <string name="reading_s">กำลังอ่าน %s</string>
-    <string name="read_on_s">อ่านบน %s</string>
     <string name="rpc_skip_nsfw_summary">ไม่แสดงสถานะ RPC สำหรับเนื้อหา 18+</string>
     <string name="show_floating_control_button">แสดงปุ่มควบคุมแบบลอย</string>
     <string name="unavailable">ไม่พร้อมใช้งาน</string>

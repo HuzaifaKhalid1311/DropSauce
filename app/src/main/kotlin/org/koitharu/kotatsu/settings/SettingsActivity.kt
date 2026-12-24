@@ -40,7 +40,6 @@ import android.widget.TextView
 import org.koitharu.kotatsu.databinding.ActivitySettingsBinding
 import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
 import org.koitharu.kotatsu.settings.about.AboutSettingsFragment
-import org.koitharu.kotatsu.settings.discord.DiscordSettingsFragment
 import org.koitharu.kotatsu.settings.search.SettingsItem
 import org.koitharu.kotatsu.settings.search.SettingsSearchFragment
 import org.koitharu.kotatsu.settings.search.SettingsSearchViewModel
@@ -117,15 +116,6 @@ class SettingsActivity :
 		viewModel.isSearchActive.observe(this, ::toggleSearchMode)
 		viewModel.onNavigateToPreference.observeEvent(this, ::navigateToPreference)
 		observeFoldHinge()
-	}
-
-	override fun onNewIntent(intent: Intent) {
-		super.onNewIntent(intent)
-		if (intent.action == AppRouter.ACTION_MANAGE_DISCORD &&
-			supportFragmentManager.findFragmentById(R.id.container) !is DiscordSettingsFragment
-		) {
-			openFragment(DiscordSettingsFragment::class.java, null, isFromRoot = false)
-		}
 	}
 
 	override fun dispatchNavigateUp() {
@@ -246,7 +236,6 @@ class SettingsActivity :
 			AppRouter.ACTION_BULK_TRACK -> BulkTrackFragment()
 			AppRouter.ACTION_SYNC -> SyncFeature.createSettingsFragment()
 			AppRouter.ACTION_SOURCES -> ExtensionsSettingsFragment()
-			AppRouter.ACTION_MANAGE_DISCORD -> DiscordSettingsFragment()
 			AppRouter.ACTION_PROXY -> ProxySettingsFragment()
 			AppRouter.ACTION_MANAGE_DOWNLOADS -> DownloadsSettingsFragment()
 			AppRouter.ACTION_SOURCE -> SourceSettingsFragment.newInstance(

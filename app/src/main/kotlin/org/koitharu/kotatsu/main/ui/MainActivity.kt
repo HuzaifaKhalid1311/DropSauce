@@ -96,14 +96,12 @@ import org.koitharu.kotatsu.main.ui.welcome.OnboardingActivity
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.remotelist.ui.MangaSearchMenuProvider
-import org.koitharu.kotatsu.scrobbling.discord.data.DiscordRepository
 import org.koitharu.kotatsu.search.domain.SearchKind
 import org.koitharu.kotatsu.search.domain.joinTagQuery
 import org.koitharu.kotatsu.search.ui.suggestion.SearchOverlayActions
 import org.koitharu.kotatsu.search.ui.suggestion.SearchOverlayScreen
 import org.koitharu.kotatsu.search.ui.suggestion.SearchSuggestionViewModel
 import org.koitharu.kotatsu.settings.compose.DropSauceTheme
-import org.koitharu.kotatsu.settings.discord.startDiscordSignIn
 import javax.inject.Inject
 import kotlin.math.roundToInt
 
@@ -122,9 +120,6 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 
 	@Inject
 	lateinit var coil: ImageLoader
-
-	@Inject
-	lateinit var discordRepository: DiscordRepository
 
 	private val viewModel by viewModels<MainViewModel>()
 	private val searchSuggestionViewModel by viewModels<SearchSuggestionViewModel>()
@@ -771,17 +766,6 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 				} catch (e: IllegalStateException) {
 					// BackgroundServiceStartNotAllowedException if AMS hasn't completed process state transition
 					e.printStackTraceDebug()
-				}
-				if (settings.consumeDiscordSignInNotice()) {
-					showConfirmDialog(
-						context = this@MainActivity,
-						icon = R.drawable.ic_discord,
-						title = getString(R.string.discord),
-						message = getString(R.string.discord_sign_in_again),
-						confirmLabel = getString(R.string.discord_sign_in),
-					) {
-						startDiscordSignIn(this@MainActivity, discordRepository)
-					}
 				}
 			}
 		}

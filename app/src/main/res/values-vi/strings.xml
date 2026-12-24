@@ -1286,12 +1286,14 @@
     <string name="main_screen_fab_summary">Giúp đọc tiếp chỉ với một chạm. Nút này sẽ ẩn khi bật chế độ ẩn danh hoặc khi lịch sử trống</string>
     <string name="error_corrupted_zip">Tệp nén ZIP bị hỏng (%s)</string>
     <string name="discord_rpc">Discord Rich Presence</string>
-    <string name="discord_sign_in">Đăng nhập bằng Discord</string>
-    <string name="discord_sign_in_again">Trạng thái Discord giờ dùng đăng nhập bằng Discord. Hãy đăng nhập lại để tiếp tục hiển thị những gì bạn đang đọc.</string>
+    <string name="discord_connection">Kết nối Discord</string>
+    <string name="discord_app_active">Đang hoạt động qua ứng dụng Discord, không cần đăng nhập</string>
+    <string name="discord_app_missing">Không tìm thấy ứng dụng Discord. Chạm để cài đặt</string>
+    <string name="discord_app_outdated">Ứng dụng Discord của bạn quá cũ để dùng tính năng này. Chạm để cập nhật</string>
+    <string name="discord_app_unavailable">Không thể kết nối với ứng dụng Discord. Hãy mở ứng dụng và kiểm tra bạn đã đăng nhập</string>
     <string name="discord_rpc_summary">Hiển thị trạng thái đọc của bạn trên Discord</string>
     <string name="discord_rpc_description">Tải DropSauce trên GitHub</string>
     <string name="reading_s">Đang đọc %s</string>
-    <string name="read_on_s">Đọc trên %s</string>
     <string name="rpc_skip_nsfw_summary">Không dùng RPC cho nội dung 18+</string>
     <string name="show_floating_control_button">Hiện nút điều khiển nổi</string>
     <string name="unavailable">Không khả dụng</string>

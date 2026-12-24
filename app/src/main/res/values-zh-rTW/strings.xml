@@ -1286,12 +1286,14 @@
     <string name="main_screen_fab_summary">一鍵接續上次閱讀進度。無痕模式或歷史紀錄為空時不會顯示</string>
     <string name="error_corrupted_zip">ZIP 壓縮檔已損毀（%s）</string>
     <string name="discord_rpc">Discord Rich Presence</string>
-    <string name="discord_sign_in">使用 Discord 登入</string>
-    <string name="discord_sign_in_again">Discord 狀態現在改用 Discord 登入。請重新登入，以繼續顯示您正在閱讀的內容。</string>
+    <string name="discord_connection">Discord 連線</string>
+    <string name="discord_app_active">已透過 Discord 應用程式啟用，無需登入</string>
+    <string name="discord_app_missing">找不到 Discord 應用程式。輕觸即可安裝</string>
+    <string name="discord_app_outdated">您的 Discord 應用程式版本過舊，不支援此功能。輕觸即可更新</string>
+    <string name="discord_app_unavailable">無法連線至 Discord 應用程式。請開啟該應用程式並確認已登入</string>
     <string name="discord_rpc_summary">在 Discord 上顯示您的閱讀狀態</string>
     <string name="discord_rpc_description">在 GitHub 取得 DropSauce</string>
     <string name="reading_s">正在閱讀 %s</string>
-    <string name="read_on_s">閱讀於 %s</string>
     <string name="rpc_skip_nsfw_summary">18+ 作品不顯示於 Discord 狀態</string>
     <string name="show_floating_control_button">顯示浮動控制按鈕</string>
     <string name="unavailable">無法使用</string>

@@ -1316,12 +1316,14 @@
     <string name="main_screen_fab_summary">يتيح متابعة القراءة بنقرة واحدة. يختفي في التصفح الخفي أو عندما يكون السجل فارغًا</string>
     <string name="error_corrupted_zip">أرشيف ZIP تالف (%s)</string>
     <string name="discord_rpc">حالة Discord</string>
-    <string name="discord_sign_in">تسجيل الدخول عبر Discord</string>
-    <string name="discord_sign_in_again">أصبحت حالة Discord تستخدم تسجيل الدخول عبر Discord. سجّل الدخول مجددًا لمواصلة عرض ما تقرأه.</string>
+    <string name="discord_connection">اتصال Discord</string>
+    <string name="discord_app_active">نشط عبر تطبيق Discord، دون الحاجة إلى تسجيل الدخول</string>
+    <string name="discord_app_missing">لم يُعثر على تطبيق Discord. اضغط لتثبيته</string>
+    <string name="discord_app_outdated">إصدار تطبيق Discord لديك قديم ولا يدعم ذلك. اضغط لتحديثه</string>
+    <string name="discord_app_unavailable">تعذّر الوصول إلى تطبيق Discord. افتحه وتأكد من تسجيل دخولك</string>
     <string name="discord_rpc_summary">عرض ما تقرؤه حاليًا على Discord</string>
     <string name="discord_rpc_description">احصل على DropSauce من GitHub</string>
     <string name="reading_s">يقرأ %s</string>
-    <string name="read_on_s">اقرأ على %s</string>
     <string name="rpc_skip_nsfw_summary">عدم عرض حالة القراءة لمحتوى البالغين</string>
     <string name="show_floating_control_button">عرض زر التحكم العائم</string>
     <string name="unavailable">غير متاح</string>

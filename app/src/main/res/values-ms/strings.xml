@@ -1286,12 +1286,14 @@
     <string name="main_screen_fab_summary">Membolehkan anda menyambung bacaan dengan satu ketikan. Butang ini tidak akan muncul dalam mod inkognito atau apabila sejarah kosong</string>
     <string name="error_corrupted_zip">Arkib ZIP rosak (%s)</string>
     <string name="discord_rpc">Discord Rich Presence</string>
-    <string name="discord_sign_in">Log masuk dengan Discord</string>
-    <string name="discord_sign_in_again">Status Discord kini menggunakan log masuk dengan Discord. Log masuk semula untuk terus memaparkan bacaan anda.</string>
+    <string name="discord_connection">Sambungan Discord</string>
+    <string name="discord_app_active">Aktif melalui aplikasi Discord, tidak perlu log masuk</string>
+    <string name="discord_app_missing">Aplikasi Discord tidak ditemui. Ketik untuk memasangnya</string>
+    <string name="discord_app_outdated">Aplikasi Discord anda terlalu lama untuk ciri ini. Ketik untuk mengemas kininya</string>
+    <string name="discord_app_unavailable">Aplikasi Discord tidak dapat dicapai. Buka dan pastikan anda sudah log masuk</string>
     <string name="discord_rpc_summary">Papar status bacaan anda di Discord</string>
     <string name="discord_rpc_description">Dapatkan DropSauce di GitHub</string>
     <string name="reading_s">Membaca %s</string>
-    <string name="read_on_s">Baca di %s</string>
     <string name="rpc_skip_nsfw_summary">Jangan gunakan RPC untuk kandungan dewasa</string>
     <string name="show_floating_control_button">Papar butang kawalan terapung</string>
     <string name="unavailable">Tidak tersedia</string>

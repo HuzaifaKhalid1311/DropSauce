@@ -1310,12 +1310,14 @@
     <string name="main_screen_fab_summary">Дає змогу продовжити читання одним дотиком. Кнопка ховається в режимі інкогніто або коли історія порожня</string>
     <string name="error_corrupted_zip">Пошкоджений архів ZIP (%s)</string>
     <string name="discord_rpc">Discord Rich Presence</string>
-    <string name="discord_sign_in">Увійти через Discord</string>
-    <string name="discord_sign_in_again">Статус у Discord тепер використовує вхід через Discord. Увійдіть знову, щоб і далі показувати, що ви читаєте.</string>
+    <string name="discord_connection">Підключення до Discord</string>
+    <string name="discord_app_active">Працює через застосунок Discord, вхід не потрібен</string>
+    <string name="discord_app_missing">Застосунок Discord не знайдено. Натисніть, щоб установити його</string>
+    <string name="discord_app_outdated">Ваш застосунок Discord застарий для цього. Натисніть, щоб оновити його</string>
+    <string name="discord_app_unavailable">Не вдається зв\'язатися із застосунком Discord. Відкрийте його й перевірте, чи ви увійшли в акаунт</string>
     <string name="discord_rpc_summary">Показувати статус читання в Discord</string>
     <string name="discord_rpc_description">Завантажити DropSauce на GitHub</string>
     <string name="reading_s">Читає %s</string>
-    <string name="read_on_s">Читати на %s</string>
     <string name="rpc_skip_nsfw_summary">Не показувати RPC для контенту 18+</string>
     <string name="show_floating_control_button">Кнопка керування поверх екрана</string>
     <string name="unavailable">Недоступно</string>

@@ -1310,12 +1310,14 @@
     <string name="main_screen_fab_summary">Pozwala wznowić czytanie jednym dotknięciem. Ukrywany w trybie incognito i przy pustej historii</string>
     <string name="error_corrupted_zip">Uszkodzone archiwum ZIP (%s)</string>
     <string name="discord_rpc">Discord Rich Presence</string>
-    <string name="discord_sign_in">Zaloguj się przez Discorda</string>
-    <string name="discord_sign_in_again">Status Discorda korzysta teraz z logowania przez Discorda. Zaloguj się ponownie, aby dalej pokazywać, co czytasz.</string>
+    <string name="discord_connection">Połączenie z Discordem</string>
+    <string name="discord_app_active">Aktywne przez aplikację Discord, bez logowania</string>
+    <string name="discord_app_missing">Nie znaleziono aplikacji Discord. Dotknij, aby ją zainstalować</string>
+    <string name="discord_app_outdated">Twoja aplikacja Discord jest na to za stara. Dotknij, aby ją zaktualizować</string>
+    <string name="discord_app_unavailable">Nie można połączyć się z aplikacją Discord. Otwórz ją i sprawdź, czy jesteś zalogowany</string>
     <string name="discord_rpc_summary">Pokazuj status czytania na Discordzie</string>
     <string name="discord_rpc_description">Pobierz DropSauce z GitHuba</string>
     <string name="reading_s">Czyta: %s</string>
-    <string name="read_on_s">Czytaj na %s</string>
     <string name="rpc_skip_nsfw_summary">Nie pokazuj statusu RPC dla treści dla dorosłych</string>
     <string name="show_floating_control_button">Pływający przycisk sterowania</string>
     <string name="unavailable">Niedostępne</string>

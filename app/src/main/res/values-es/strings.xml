@@ -1294,12 +1294,14 @@
     <string name="main_screen_fab_summary">Permite seguir leyendo con un toque. Este botón no aparece en modo incógnito ni con el historial vacío</string>
     <string name="error_corrupted_zip">Archivo ZIP dañado (%s)</string>
     <string name="discord_rpc">Discord Rich Presence</string>
-    <string name="discord_sign_in">Iniciar sesión con Discord</string>
-    <string name="discord_sign_in_again">El estado de Discord ahora usa el inicio de sesión con Discord. Vuelve a iniciar sesión para seguir mostrando lo que lees.</string>
+    <string name="discord_connection">Conexión con Discord</string>
+    <string name="discord_app_active">Activo mediante la app de Discord, sin iniciar sesión</string>
+    <string name="discord_app_missing">No se encontró la app de Discord. Toca para instalarla</string>
+    <string name="discord_app_outdated">Tu app de Discord es demasiado antigua para esto. Toca para actualizarla</string>
+    <string name="discord_app_unavailable">No se puede acceder a la app de Discord. Ábrela y comprueba que has iniciado sesión</string>
     <string name="discord_rpc_summary">Muestra tu estado de lectura en Discord</string>
     <string name="discord_rpc_description">Consigue DropSauce en GitHub</string>
     <string name="reading_s">Leyendo %s</string>
-    <string name="read_on_s">Leer en %s</string>
     <string name="rpc_skip_nsfw_summary">No mostrar RPC con contenido para adultos</string>
     <string name="show_floating_control_button">Botón de control flotante</string>
     <string name="unavailable">No disponible</string>

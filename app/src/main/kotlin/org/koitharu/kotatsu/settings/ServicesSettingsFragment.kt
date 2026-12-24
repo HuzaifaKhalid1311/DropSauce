@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -43,6 +44,7 @@ import org.koitharu.kotatsu.scrobbling.bulk.BulkTrackFragment
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerService
 import org.koitharu.kotatsu.scrobbling.common.domain.model.TrackerTitleLanguage
 import org.koitharu.kotatsu.scrobbling.common.ui.ScrobblerAuthHelper
+import org.koitharu.kotatsu.scrobbling.discord.data.DiscordAppClient
 import org.koitharu.kotatsu.reader.ui.eyeReminderDuration
 import org.koitharu.kotatsu.settings.compose.ActionSettingsItem
 import org.koitharu.kotatsu.settings.compose.ChoiceDialog
@@ -57,7 +59,6 @@ import org.koitharu.kotatsu.settings.compose.SwitchSettingsItem
 import org.koitharu.kotatsu.settings.compose.rememberBooleanPref
 import org.koitharu.kotatsu.settings.compose.rememberIntPref
 import org.koitharu.kotatsu.settings.compose.rememberStringPref
-import org.koitharu.kotatsu.settings.discord.DiscordSettingsFragment
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -65,6 +66,12 @@ class ServicesSettingsFragment : BaseComposeSettingsFragment(R.string.services) 
 
 	@Inject
 	lateinit var scrobblerAuthHelper: ScrobblerAuthHelper
+
+	@Inject
+	lateinit var discordAppClient: DiscordAppClient
+
+	/** What an install or update of the Discord app would fix. */
+	private val discordStoreProblem = MutableStateFlow<Int?>(null)
 
 	private val scrobblerSummary = MutableStateFlow<Map<ScrobblerService, String?>>(emptyMap())
 
@@ -95,11 +102,13 @@ class ServicesSettingsFragment : BaseComposeSettingsFragment(R.string.services) 
 					},
 					onOpenStatistics = router::openStatistic,
 					onScrobblerClick = ::handleScrobblerClick,
-					onOpenDiscord = {
-						(activity as? SettingsActivity)?.openFragment(
-							DiscordSettingsFragment::class.java,
-							null,
-							isFromRoot = false,
+					discordSettings = {
+						val storeProblem by discordStoreProblem.collectAsState()
+						val isFailing by discordAppClient.isFailing.collectAsState()
+						DiscordSettings(
+							appProblem = storeProblem ?: R.string.discord_app_unavailable.takeIf { isFailing },
+							onOpenStore = { router.openExternalBrowser(getString(R.string.url_discord_store)); Unit }
+								.takeIf { storeProblem != null },
 						)
 					},
 				)
@@ -110,6 +119,11 @@ class ServicesSettingsFragment : BaseComposeSettingsFragment(R.string.services) 
 	override fun onResume() {
 		super.onResume()
 		refreshScrobblers()
+		discordStoreProblem.value = when {
+			discordAppClient.isAvailable -> null
+			discordAppClient.isInstalled -> R.string.discord_app_outdated
+			else -> R.string.discord_app_missing
+		}
 	}
 
 	private fun refreshScrobblers() {
@@ -181,7 +195,7 @@ private fun ServicesScreen(
 	onOpenSuggestions: () -> Unit,
 	onOpenStatistics: () -> Unit,
 	onScrobblerClick: (ScrobblerService) -> Unit,
-	onOpenDiscord: () -> Unit,
+	discordSettings: @Composable () -> Unit,
 ) {
 	var suggestionsEnabled by rememberBooleanPref(AppSettings.KEY_SUGGESTIONS, false)
 	var relatedManga by rememberBooleanPref(AppSettings.KEY_RELATED_MANGA, true)
@@ -366,20 +380,57 @@ private fun ServicesScreen(
 			}
 		}
 		item { Spacer(Modifier.height(8.dp).fillMaxWidth()) }
-		item {
-			SettingsGroup(title = "External") {
-				item { pos ->
-					NavigationSettingsItem(
-						title = stringResource(R.string.discord_rpc),
-						subtitle = stringResource(R.string.discord_rpc_summary),
-						icon = R.drawable.ic_discord,
-						
-						shape = pos.shape,
-						onClick = onOpenDiscord,
-					)
-				}
+		item { discordSettings() }
+		item { Spacer(Modifier.height(24.dp).fillMaxWidth()) }
+	}
+}
+
+@Composable
+private fun DiscordSettings(
+	@StringRes appProblem: Int?,
+	onOpenStore: (() -> Unit)?,
+) {
+	var rpcEnabled by rememberBooleanPref(AppSettings.KEY_DISCORD_RPC, false)
+	var skipNsfw by rememberBooleanPref(AppSettings.KEY_DISCORD_RPC_SKIP_NSFW, false)
+
+	Column {
+		SettingsGroup(title = stringResource(R.string.discord)) {
+			item {
+				SwitchSettingsItem(
+					title = stringResource(R.string.discord_rpc),
+					subtitle = stringResource(R.string.discord_rpc_summary),
+					checked = rpcEnabled,
+					onCheckedChange = { rpcEnabled = it },
+					icon = R.drawable.ic_discord,
+					main = true,
+				)
 			}
 		}
-		item { Spacer(Modifier.height(24.dp).fillMaxWidth()) }
+		Spacer(Modifier.height(8.dp).fillMaxWidth())
+		SettingsGroup {
+			item { pos ->
+				SettingsItem(
+					title = stringResource(R.string.discord_connection),
+					subtitle = stringResource(
+						if (rpcEnabled) appProblem ?: R.string.discord_app_active else R.string.disabled,
+					),
+					icon = R.drawable.ic_cable,
+					shape = pos.shape,
+					enabled = rpcEnabled,
+					onClick = onOpenStore,
+				)
+			}
+			item { pos ->
+				SwitchSettingsItem(
+					title = stringResource(R.string.disable_nsfw),
+					subtitle = stringResource(R.string.rpc_skip_nsfw_summary),
+					checked = skipNsfw,
+					onCheckedChange = { skipNsfw = it },
+					icon = R.drawable.ic_nsfw,
+					shape = pos.shape,
+					enabled = rpcEnabled,
+				)
+			}
+		}
 	}
 }

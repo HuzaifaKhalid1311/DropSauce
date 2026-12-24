@@ -1294,12 +1294,14 @@
     <string name="main_screen_fab_summary">ஒரே தட்டலில் தொடர்ந்து வாசிக்க உதவும். மறைநிலை முறையிலோ வரலாறு காலியாக இருக்கும்போதோ தோன்றாது</string>
     <string name="error_corrupted_zip">சிதைந்த ZIP காப்பகம் (%s)</string>
     <string name="discord_rpc">Discord Rich Presence</string>
-    <string name="discord_sign_in">Discord மூலம் உள்நுழை</string>
-    <string name="discord_sign_in_again">Discord நிலை இப்போது Discord மூலம் உள்நுழைவைப் பயன்படுத்துகிறது. நீங்கள் படிப்பதைத் தொடர்ந்து காட்ட மீண்டும் உள்நுழையவும்.</string>
+    <string name="discord_connection">Discord இணைப்பு</string>
+    <string name="discord_app_active">Discord ஆப் மூலம் செயலில் உள்ளது, உள்நுழைவு தேவையில்லை</string>
+    <string name="discord_app_missing">Discord ஆப் கிடைக்கவில்லை. நிறுவ தட்டவும்</string>
+    <string name="discord_app_outdated">உங்கள் Discord ஆப் இதற்கு மிகவும் பழையது. புதுப்பிக்க தட்டவும்</string>
+    <string name="discord_app_unavailable">Discord ஆப்பை அணுக முடியவில்லை. அதைத் திறந்து, உள்நுழைந்துள்ளீர்களா எனப் பாருங்கள்</string>
     <string name="discord_rpc_summary">உங்கள் வாசிப்பு நிலையை Discord-ல் காட்டு</string>
     <string name="discord_rpc_description">GitHub-இல் DropSauce-ஐப் பெறுக</string>
     <string name="reading_s">%s வாசிக்கிறது</string>
-    <string name="read_on_s">%s-ல் வாசி</string>
     <string name="rpc_skip_nsfw_summary">வயதுவந்தோர் உள்ளடக்கத்திற்கு RPC-ஐப் பயன்படுத்தாதே</string>
     <string name="show_floating_control_button">மிதக்கும் கட்டுப்பாட்டுப் பொத்தானைக் காட்டு</string>
     <string name="unavailable">கிடைக்கவில்லை</string>

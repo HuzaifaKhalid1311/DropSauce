@@ -1289,12 +1289,14 @@
     <string name="main_screen_fab_summary">ادامهٔ مطالعه با یک ضربه. این دکمه در حالت ناشناس یا وقتی تاریخچه خالی است نمایش داده نمی‌شود</string>
     <string name="error_corrupted_zip">فایل ZIP خراب است (%s)</string>
     <string name="discord_rpc">Discord Rich Presence</string>
-    <string name="discord_sign_in">ورود با Discord</string>
-    <string name="discord_sign_in_again">وضعیت Discord اکنون از ورود با Discord استفاده می‌کند. برای ادامهٔ نمایش آنچه می‌خوانید، دوباره وارد شوید.</string>
+    <string name="discord_connection">اتصال Discord</string>
+    <string name="discord_app_active">فعال از طریق برنامهٔ Discord، بدون نیاز به ورود</string>
+    <string name="discord_app_missing">برنامهٔ Discord پیدا نشد. برای نصب ضربه بزنید</string>
+    <string name="discord_app_outdated">نسخهٔ برنامهٔ Discord شما برای این کار قدیمی است. برای به‌روزرسانی ضربه بزنید</string>
+    <string name="discord_app_unavailable">دسترسی به برنامهٔ Discord ممکن نیست. آن را باز کنید و مطمئن شوید وارد شده‌اید</string>
     <string name="discord_rpc_summary">نمایش وضعیت مطالعهٔ شما در Discord</string>
     <string name="discord_rpc_description">دریافت DropSauce از GitHub</string>
     <string name="reading_s">در حال مطالعهٔ %s</string>
-    <string name="read_on_s">مطالعه در %s</string>
     <string name="rpc_skip_nsfw_summary">عدم نمایش RPC برای محتوای بزرگسال</string>
     <string name="show_floating_control_button">نمایش دکمهٔ کنترل شناور</string>
     <string name="unavailable">در دسترس نیست</string>

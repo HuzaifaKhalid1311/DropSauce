@@ -1294,12 +1294,14 @@
     <string name="main_screen_fab_summary">Permet de reprendre la lecture en un appui. Masqué en mode incognito ou si l\'historique est vide</string>
     <string name="error_corrupted_zip">Archive ZIP corrompue (%s)</string>
     <string name="discord_rpc">Discord Rich Presence</string>
-    <string name="discord_sign_in">Se connecter avec Discord</string>
-    <string name="discord_sign_in_again">Le statut Discord utilise désormais la connexion avec Discord. Reconnectez-vous pour continuer à afficher ce que vous lisez.</string>
+    <string name="discord_connection">Connexion à Discord</string>
+    <string name="discord_app_active">Actif via l\'application Discord, sans connexion</string>
+    <string name="discord_app_missing">Application Discord introuvable. Appuyez pour l\'installer</string>
+    <string name="discord_app_outdated">Votre application Discord est trop ancienne pour cela. Appuyez pour la mettre à jour</string>
+    <string name="discord_app_unavailable">Application Discord injoignable. Ouvrez-la et vérifiez que vous êtes connecté</string>
     <string name="discord_rpc_summary">Afficher votre lecture en cours sur Discord</string>
     <string name="discord_rpc_description">Obtenir DropSauce sur GitHub</string>
     <string name="reading_s">Lit %s</string>
-    <string name="read_on_s">Lire sur %s</string>
     <string name="rpc_skip_nsfw_summary">Ne pas afficher Rich Presence pour le contenu adulte</string>
     <string name="show_floating_control_button">Bouton de contrôle flottant</string>
     <string name="unavailable">Indisponible</string>

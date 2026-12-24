@@ -1294,12 +1294,14 @@
     <string name="main_screen_fab_summary">Tek dokunuşla okumaya devam etmenizi sağlar. Gizli moddayken veya geçmiş boşken görünmez</string>
     <string name="error_corrupted_zip">Bozuk ZIP arşivi (%s)</string>
     <string name="discord_rpc">Discord Rich Presence</string>
-    <string name="discord_sign_in">Discord ile oturum aç</string>
-    <string name="discord_sign_in_again">Discord durumu artık Discord ile oturum açmayı kullanıyor. Okuduklarınızı göstermeye devam etmek için yeniden oturum açın.</string>
+    <string name="discord_connection">Discord bağlantısı</string>
+    <string name="discord_app_active">Discord uygulaması üzerinden etkin, oturum açmak gerekmez</string>
+    <string name="discord_app_missing">Discord uygulaması bulunamadı. Yüklemek için dokunun</string>
+    <string name="discord_app_outdated">Discord uygulamanız bunun için çok eski. Güncellemek için dokunun</string>
+    <string name="discord_app_unavailable">Discord uygulamasına ulaşılamıyor. Uygulamayı açıp oturum açtığınızdan emin olun</string>
     <string name="discord_rpc_summary">Okuma durumunuzu Discord\'da gösterin</string>
     <string name="discord_rpc_description">DropSauce\'u GitHub\'dan edinin</string>
     <string name="reading_s">%s okuyor</string>
-    <string name="read_on_s">%s üzerinde oku</string>
     <string name="rpc_skip_nsfw_summary">Yetişkin içerik için RPC kullanma</string>
     <string name="show_floating_control_button">Yüzen kontrol düğmesini göster</string>
     <string name="unavailable">Kullanılamıyor</string>

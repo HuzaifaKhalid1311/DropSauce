@@ -1276,12 +1276,14 @@
     <string name="main_screen_fab_summary">ワンタップで前回の続きを開けます。シークレットモード中や履歴が空のときは表示されません</string>
     <string name="error_corrupted_zip">ZIP アーカイブが破損しています（%s）</string>
     <string name="discord_rpc">Discord Rich Presence</string>
-    <string name="discord_sign_in">Discord でサインイン</string>
-    <string name="discord_sign_in_again">Discord のステータスは Discord でのサインインを使うようになりました。読んでいる作品を表示し続けるには、もう一度サインインしてください。</string>
+    <string name="discord_connection">Discord との接続</string>
+    <string name="discord_app_active">Discord アプリ経由で有効（サインイン不要）</string>
+    <string name="discord_app_missing">Discord アプリが見つかりません。タップしてインストールしてください</string>
+    <string name="discord_app_outdated">Discord アプリが古いため利用できません。タップして更新してください</string>
+    <string name="discord_app_unavailable">Discord アプリに接続できません。アプリを開いて、サインイン済みか確認してください</string>
     <string name="discord_rpc_summary">Discord に読書中のステータスを表示します</string>
     <string name="discord_rpc_description">GitHub で DropSauce を入手</string>
     <string name="reading_s">%s を読書中</string>
-    <string name="read_on_s">%s で読む</string>
     <string name="rpc_skip_nsfw_summary">成人向け作品では RPC を使用しません</string>
     <string name="show_floating_control_button">フローティング操作ボタンを表示</string>
     <string name="unavailable">利用不可</string>

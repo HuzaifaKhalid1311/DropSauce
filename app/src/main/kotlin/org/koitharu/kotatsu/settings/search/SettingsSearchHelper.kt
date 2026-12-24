@@ -19,7 +19,6 @@ import org.koitharu.kotatsu.settings.StorageAndNetworkSettingsFragment
 import org.koitharu.kotatsu.settings.SuggestionsSettingsFragment
 import org.koitharu.kotatsu.settings.about.AboutSettingsFragment
 import org.koitharu.kotatsu.settings.appearance.PreviewSettingsFragment
-import org.koitharu.kotatsu.settings.discord.DiscordSettingsFragment
 import org.koitharu.kotatsu.settings.sources.ExtensionsSettingsFragment
 import org.koitharu.kotatsu.settings.tracker.TrackerSettingsFragment
 import org.koitharu.kotatsu.settings.userdata.storage.DataCleanupSettingsFragment
@@ -345,10 +344,10 @@ class SettingsSearchHelper @Inject constructor(
 				addItem("mal", R.string.mal, breadcrumbs = crumbs, fragmentClass = ServicesSettingsFragment::class.java)
 				addItem("shikimori", R.string.shikimori, breadcrumbs = crumbs, fragmentClass = ServicesSettingsFragment::class.java)
 			}
-			group(sectionCrumbs, "External") { crumbs ->
-				addItem("discord_rpc", R.string.discord_rpc, R.string.discord_rpc_summary, crumbs, DiscordSettingsFragment::class.java)
-				addItem("discord_sign_in", R.string.discord_sign_in, breadcrumbs = crumbs + ctx.getString(R.string.discord), fragmentClass = DiscordSettingsFragment::class.java, keywordText = listOf("account", "login", "log out"))
-				addItem("discord_skip_nsfw", R.string.disable_nsfw, R.string.rpc_skip_nsfw_summary, crumbs + ctx.getString(R.string.discord), DiscordSettingsFragment::class.java)
+			group(sectionCrumbs, ctx.getString(R.string.discord)) { crumbs ->
+				addItem(AppSettings.KEY_DISCORD_RPC, R.string.discord_rpc, R.string.discord_rpc_summary, crumbs, ServicesSettingsFragment::class.java)
+				addItem("discord_connection", R.string.discord_connection, breadcrumbs = crumbs, fragmentClass = ServicesSettingsFragment::class.java)
+				addItem(AppSettings.KEY_DISCORD_RPC_SKIP_NSFW, R.string.disable_nsfw, R.string.rpc_skip_nsfw_summary, crumbs, ServicesSettingsFragment::class.java)
 			}
 		}
 

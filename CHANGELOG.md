@@ -24,7 +24,7 @@
 - Downloaded files keep spaces, symbols and non-English letters in their names
 - Redesigned extension pages, manager and stores, with store icons, select all, language switching and failed extensions in global search
 - Redesigned chapters, pages and bookmarks sheet, with reversing also applying to Pages
-- Discord status uses Sign in with Discord, no more account token or flagged accounts (settings > services > discord)
+- Discord status without signing in, no more account token or flagged accounts (settings > services, needs an up-to-date Discord app)
 - Peeking mode shows the chapter name alongside a Peeking badge in the reader
 
 ### Fixed

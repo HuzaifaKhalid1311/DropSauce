@@ -1294,12 +1294,14 @@
     <string name="main_screen_fab_summary">एक क्लिक में पढ़ना जारी रखने की सुविधा देता है। यह बटन इंकॉग्निटो मोड या खाली इतिहास में नहीं दिखेगा</string>
     <string name="error_corrupted_zip">खराब ZIP आर्काइव (%s)</string>
     <string name="discord_rpc">Discord Rich Presence</string>
-    <string name="discord_sign_in">Discord से साइन इन करें</string>
-    <string name="discord_sign_in_again">Discord स्टेटस अब Discord से साइन इन का उपयोग करता है। आप जो पढ़ रहे हैं उसे दिखाते रहने के लिए फिर से साइन इन करें।</string>
+    <string name="discord_connection">Discord कनेक्शन</string>
+    <string name="discord_app_active">Discord ऐप के ज़रिए चालू, साइन इन की ज़रूरत नहीं</string>
+    <string name="discord_app_missing">Discord ऐप नहीं मिला। इंस्टॉल करने के लिए टैप करें</string>
+    <string name="discord_app_outdated">इसके लिए आपका Discord ऐप बहुत पुराना है। अपडेट करने के लिए टैप करें</string>
+    <string name="discord_app_unavailable">Discord ऐप से संपर्क नहीं हो सका। उसे खोलें और देखें कि आप साइन इन हैं</string>
     <string name="discord_rpc_summary">Discord पर अपनी पढ़ने की स्थिति दिखाएं</string>
     <string name="discord_rpc_description">GitHub से DropSauce पाएं</string>
     <string name="reading_s">%s पढ़ रहे हैं</string>
-    <string name="read_on_s">%s पर पढ़ें</string>
     <string name="rpc_skip_nsfw_summary">वयस्क सामग्री के लिए RPC का उपयोग न करें</string>
     <string name="show_floating_control_button">फ़्लोटिंग नियंत्रण बटन दिखाएं</string>
     <string name="unavailable">उपलब्ध नहीं</string>
