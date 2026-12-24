@@ -9,6 +9,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.children
+import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView
 import androidx.viewpager2.widget.ViewPager2
 import androidx.viewpager2.widget.ViewPager2.PageTransformer
 import com.google.android.material.snackbar.Snackbar
@@ -91,6 +92,11 @@ abstract class BasePagerReaderFragment : BaseReaderFragment<FragmentReaderPagerB
 			adapter = readerAdapter
 		}
 		readerAdapter?.onPageShown = ::updateSpread
+
+		binding.swipeTolerance.isBypassed = { isCurrentPageZoomed() }
+		viewModel.swipeTolerance.observe(viewLifecycleOwner) {
+			binding.swipeTolerance.tolerance = it
+		}
 
 		viewModel.pageAnimation.observe(viewLifecycleOwner) {
 			val transformer = when (it) {
@@ -248,6 +254,21 @@ abstract class BasePagerReaderFragment : BaseReaderFragment<FragmentReaderPagerB
 			page = page.index,
 			scroll = 0,
 		)
+	}
+
+	/** A zoomed page is panned by the finger, so its gestures must reach it unfiltered. */
+	private fun isCurrentPageZoomed(): Boolean {
+		val pager = viewBinding?.pager ?: return false
+		val page = pager.recyclerView?.findViewHolderForAdapterPosition(pager.currentItem)?.itemView ?: return false
+		return page.findZoomable()?.let { it.scale > it.minScale * 1.02f } ?: false
+	}
+
+	private fun View.findZoomable(): SubsamplingScaleImageView? {
+		if (this is SubsamplingScaleImageView) return this
+		if (this is ViewGroup) {
+			for (i in 0 until childCount) getChildAt(i).findZoomable()?.let { return it }
+		}
+		return null
 	}
 
 	protected open fun onWheelScroll(axisValue: Float) {

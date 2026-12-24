@@ -188,6 +188,12 @@ class ReaderViewModel @Inject constructor(
         valueProducer = { readerAnimation },
     )
 
+    val swipeTolerance = settings.observeAsStateFlow(
+        scope = viewModelScope + Dispatchers.Default,
+        key = AppSettings.KEY_READER_SWIPE_TOLERANCE,
+        valueProducer = { readerSwipeTolerance },
+    )
+
     val isInfoBarEnabled = settings.observeAsStateFlow(
         scope = viewModelScope + Dispatchers.Default,
         key = AppSettings.KEY_READER_BAR,

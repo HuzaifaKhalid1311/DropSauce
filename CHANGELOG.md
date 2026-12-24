@@ -11,6 +11,7 @@
 - Novel TTS can start reading from any sentence (reader menu)
 - Blank page between chapters in the reader, plus a clearer chapter popup (settings > reader)
 - Option to use your device's system font (settings > appearance)
+- Page swipe tolerance for paged reader modes, ignoring small accidental thumb movements (settings > reader)
 
 ### Improved
 - Favourites and history show chapters read in compact mode, and the status in detailed mode
