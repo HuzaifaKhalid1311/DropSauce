@@ -75,6 +75,9 @@
     public protected *;
 }
 
+# Injekt reads the generic type of these anonymous subclasses by reflection; R8 must not merge or strip them
+-keep class * extends uy.kohesive.injekt.api.TypeReference { *; }
+
 # RxJava (used by legacy extension API)
 -keep class rx.** { *; }
 -keep interface rx.** { *; }
