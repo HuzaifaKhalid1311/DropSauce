@@ -544,7 +544,7 @@ private fun PersistentDownloadSectionHeader(
 	) { (_, label) ->
 		Text(
 			text = label,
-			style = MaterialTheme.typography.titleSmall,
+			style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 20.sp),
 			fontWeight = FontWeight.SemiBold,
 			color = MaterialTheme.colorScheme.primary,
 			maxLines = 1,
@@ -630,7 +630,7 @@ private fun DownloadSectionHeader(
 ) {
 	Text(
 		text = title,
-		style = MaterialTheme.typography.titleSmall,
+		style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 20.sp),
 		fontWeight = FontWeight.SemiBold,
 		color = MaterialTheme.colorScheme.primary,
 		maxLines = 1,

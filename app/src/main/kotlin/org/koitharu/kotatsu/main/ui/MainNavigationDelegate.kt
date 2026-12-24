@@ -29,14 +29,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.bookmarks.ui.AllBookmarksFragment
-import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.NavItem
 import org.koitharu.kotatsu.core.ui.util.RecyclerViewOwner
 import org.koitharu.kotatsu.core.ui.widgets.FloatingBottomNavigationView
 import org.koitharu.kotatsu.core.ui.widgets.SlidingBottomNavigationView
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
-import org.koitharu.kotatsu.core.util.ext.buildBundle
 import org.koitharu.kotatsu.core.util.ext.hapticFeedback
 import org.koitharu.kotatsu.core.util.ext.isAnimationsEnabled
 import org.koitharu.kotatsu.core.util.ext.setContentDescriptionAndTooltip
@@ -290,11 +288,7 @@ class MainNavigationDelegate(
 			}
 			transaction.show(existing)
 		} else {
-			shownFragment = instantiateFragment(fragmentClass).apply {
-				arguments = buildBundle(1) {
-					putBoolean(AppRouter.KEY_IS_BOTTOMTAB, true)
-				}
-			}
+			shownFragment = instantiateFragment(fragmentClass)
 			transaction.add(R.id.container, shownFragment, tag)
 		}
 		if (shownFragment is FavouritesContainerFragment && transition != TabTransition.NONE) {
@@ -328,12 +322,14 @@ class MainNavigationDelegate(
 	}
 
 	private fun Fragment.resetContentToTop() {
-		// Explore, Feed, Favourites, and History are Compose screens rather than RecyclerView lists.
+		// Most tabs are Compose screens rather than RecyclerView lists.
 		val recyclerView = (this as? RecyclerViewOwner)?.recyclerView ?: run {
 			(this as? ExploreFragment)?.scrollToTop(smooth = false)
 			(this as? FeedFragment)?.scrollToTop(smooth = false)
 			(this as? FavouritesContainerFragment)?.scrollToTop(smooth = false)
 			(this as? HistoryListFragment)?.scrollToTop(smooth = false)
+			(this as? LocalListFragment)?.scrollToTop(smooth = false)
+			(this as? AllBookmarksFragment)?.scrollToTop(smooth = false)
 			return
 		}
 		when (val lm = recyclerView.layoutManager) {
@@ -375,6 +371,8 @@ class MainNavigationDelegate(
 			(fragment as? FeedFragment)?.scrollToTop(smooth = true)
 			(fragment as? FavouritesContainerFragment)?.scrollToTop(smooth = true)
 			(fragment as? HistoryListFragment)?.scrollToTop(smooth = true)
+			(fragment as? LocalListFragment)?.scrollToTop(smooth = true)
+			(fragment as? AllBookmarksFragment)?.scrollToTop(smooth = true)
 			return
 		}
 		recyclerView.smoothScrollToTop()

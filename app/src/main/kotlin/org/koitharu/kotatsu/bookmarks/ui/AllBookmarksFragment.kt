@@ -9,61 +9,76 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.appcompat.view.ActionMode
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.viewModels
-import androidx.recyclerview.widget.GridLayoutManager
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.recyclerview.widget.RecyclerView
+import coil3.ImageLoader
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.util.ext.roundTopCorners
 import org.koitharu.kotatsu.bookmarks.domain.Bookmark
-import org.koitharu.kotatsu.bookmarks.ui.adapter.BookmarksAdapter
 import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
 import org.koitharu.kotatsu.core.nav.ReaderIntent
 import org.koitharu.kotatsu.core.nav.router
-import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.ui.BaseFragment
+import org.koitharu.kotatsu.core.ui.compose.MovingContainerComposeHost
 import org.koitharu.kotatsu.core.ui.list.ListSelectionController
-import org.koitharu.kotatsu.core.ui.list.OnListItemClickListener
-import org.koitharu.kotatsu.core.ui.util.RecyclerViewOwner
+import org.koitharu.kotatsu.core.ui.list.decor.AbstractSelectionItemDecoration
 import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
-import org.koitharu.kotatsu.core.util.ext.consumeAllSystemBarsInsets
+import org.koitharu.kotatsu.core.util.ext.HapticEffect
+import org.koitharu.kotatsu.core.util.ext.consumeAll
 import org.koitharu.kotatsu.core.util.ext.findAppCompatDelegate
+import org.koitharu.kotatsu.core.util.ext.hapticFeedback
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.core.util.ext.systemBarsInsets
-import org.koitharu.kotatsu.databinding.FragmentListSimpleBinding
-import org.koitharu.kotatsu.list.ui.GridSpanResolver
-import org.koitharu.kotatsu.list.ui.adapter.ListHeaderClickListener
-import org.koitharu.kotatsu.list.ui.adapter.ListItemType
-import org.koitharu.kotatsu.list.ui.adapter.ListStateHolderListener
-import org.koitharu.kotatsu.list.ui.adapter.TypedListSpacingDecoration
-import org.koitharu.kotatsu.list.ui.model.ListHeader
-import org.koitharu.kotatsu.parsers.model.Manga
+import org.koitharu.kotatsu.core.util.ext.toSet
+import org.koitharu.kotatsu.history.ui.HistoryHostBinding
+import org.koitharu.kotatsu.list.ui.model.LoadingState
+import org.koitharu.kotatsu.main.ui.BottomBlurFactorProvider
+import org.koitharu.kotatsu.main.ui.bottomBlurFactor
+import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
 import org.koitharu.kotatsu.reader.ui.PageSaveHelper
+import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import javax.inject.Inject
 
 @AndroidEntryPoint
 class AllBookmarksFragment :
-	BaseFragment<FragmentListSimpleBinding>(),
-	ListStateHolderListener,
-	OnListItemClickListener<Bookmark>,
+	BaseFragment<HistoryHostBinding>(),
+	AllBookmarksActions,
 	ListSelectionController.Callback,
-	ListHeaderClickListener,
-	RecyclerViewOwner {
-
-	override val recyclerView
-		get() = viewBinding?.recyclerView
+	BottomBlurFactorProvider {
 
 	@Inject
-	lateinit var settings: AppSettings
+	lateinit var coil: ImageLoader
 
 	@Inject
 	lateinit var pageSaveHelperFactory: PageSaveHelper.Factory
 
 	private lateinit var pageSaveHelper: PageSaveHelper
 	private val viewModel by viewModels<AllBookmarksViewModel>()
-	private var bookmarksAdapter: BookmarksAdapter? = null
 	private var selectionController: ListSelectionController? = null
+	private var lazyGridState: LazyGridState? = null
+	private var composeScope: CoroutineScope? = null
+
+	private val selectedIds = mutableStateOf(emptySet<Long>())
+	private val leftInsetPx = mutableIntStateOf(0)
+	private val rightInsetPx = mutableIntStateOf(0)
+	private val bottomInsetPx = mutableIntStateOf(0)
+
+	private val sections: List<BookmarkSection>
+		get() = viewModel.content.value.filterIsInstance<BookmarkSection>()
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
@@ -73,100 +88,132 @@ class AllBookmarksFragment :
 	override fun onCreateViewBinding(
 		inflater: LayoutInflater,
 		container: ViewGroup?,
-	): FragmentListSimpleBinding {
-		return FragmentListSimpleBinding.inflate(inflater, container, false)
-	}
+	) = HistoryHostBinding(MovingContainerComposeHost(inflater.context))
 
-	override fun onViewBindingCreated(
-		binding: FragmentListSimpleBinding,
-		savedInstanceState: Bundle?,
-	) {
+	override fun onViewBindingCreated(binding: HistoryHostBinding, savedInstanceState: Bundle?) {
 		super.onViewBindingCreated(binding, savedInstanceState)
 		selectionController = ListSelectionController(
 			appCompatDelegate = checkNotNull(findAppCompatDelegate()),
-			decoration = BookmarksSelectionDecoration(binding.root.context),
+			decoration = object : AbstractSelectionItemDecoration() {
+				override fun getItemId(parent: RecyclerView, child: View) = RecyclerView.NO_ID
+			},
 			registryOwner = this,
 			callback = this,
 		)
-		bookmarksAdapter = BookmarksAdapter(
-			clickListener = this,
-			headerClickListener = this,
-		)
-		val spanSizeLookup = SpanSizeLookup()
-		with(binding.recyclerView) {
-			roundTopCorners(
-				radius = resources.getDimension(R.dimen.cover_corner_large),
-				extraInset = resources.getDimensionPixelOffset(R.dimen.list_spacing_normal),
-			)
-			setHasFixedSize(true)
-			val spanResolver = GridSpanResolver(resources)
-			addItemDecoration(TypedListSpacingDecoration(context, false))
-			adapter = bookmarksAdapter
-			addOnLayoutChangeListener(spanResolver)
-			spanResolver.setGridSize(settings.gridSize / 100f, this)
-			val lm = GridLayoutManager(context, spanResolver.spanCount)
-			lm.spanSizeLookup = spanSizeLookup
-			layoutManager = lm
-			selectionController?.attachToRecyclerView(this)
+		binding.host.composeView.setContent {
+			val items by viewModel.content.collectAsStateWithLifecycle()
+			val gridScale by viewModel.gridScale.collectAsStateWithLifecycle()
+			val gridState = rememberLazyGridState().also { lazyGridState = it }
+			composeScope = rememberCoroutineScope()
+
+			val density = LocalDensity.current
+			val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+			val leftDp = with(density) { leftInsetPx.intValue.toDp() }
+			val rightDp = with(density) { rightInsetPx.intValue.toDp() }
+
+			DropSauceTheme {
+				AllBookmarksScreen(
+					host = binding.host,
+					gridState = gridState,
+					items = items,
+					gridScale = gridScale,
+					selectedIds = selectedIds.value,
+					startInset = if (isRtl) rightDp else leftDp,
+					endInset = if (isRtl) leftDp else rightDp,
+					bottomInset = with(density) { bottomInsetPx.intValue.toDp() },
+					imageLoader = coil,
+					actions = this,
+				)
+			}
 		}
-		viewModel.content.observe(viewLifecycleOwner) {
-			bookmarksAdapter?.setItems(it, spanSizeLookup)
+		viewModel.content.observe(viewLifecycleOwner) { list ->
+			if (list.none { it is LoadingState }) {
+				selectionController?.retainAll(sections.flatMapTo(HashSet()) { it.ids })
+			}
 		}
-		viewModel.onError.observeEvent(
-			viewLifecycleOwner,
-			SnackbarErrorObserver(binding.recyclerView, this),
-		)
-		viewModel.onActionDone.observeEvent(viewLifecycleOwner, ReversibleActionObserver(binding.recyclerView))
+		viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(binding.host.composeView, this))
+		viewModel.onActionDone.observeEvent(viewLifecycleOwner, ReversibleActionObserver(binding.host.composeView))
 	}
 
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
-		val barsInsets = insets.systemBarsInsets
-		val basePadding = resources.getDimensionPixelOffset(R.dimen.list_spacing_normal)
-		viewBinding?.recyclerView?.setPadding(
-			barsInsets.left + basePadding,
-			basePadding,
-			barsInsets.right + basePadding,
-			barsInsets.bottom + basePadding,
+		val bars = insets.systemBarsInsets
+		val cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
+		leftInsetPx.intValue = maxOf(bars.left, cutout.left)
+		rightInsetPx.intValue = maxOf(bars.right, cutout.right)
+		bottomInsetPx.intValue = bars.bottom
+		return insets.consumeAll(
+			WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
 		)
-		return insets.consumeAllSystemBarsInsets()
 	}
 
 	override fun onDestroyView() {
-		super.onDestroyView()
-		bookmarksAdapter = null
 		selectionController = null
+		lazyGridState = null
+		composeScope = null
+		super.onDestroyView()
 	}
 
-	override fun onItemClick(item: Bookmark, view: View) {
-		if (selectionController?.onItemClick(view, item.pageId) != true) {
-			val intent = ReaderIntent.Builder(view.context)
-				.bookmark(item)
-				.incognito()
-				.build()
-			router.openReader(intent)
-			Toast.makeText(view.context, R.string.incognito_mode, Toast.LENGTH_SHORT).show()
+	override fun getBottomBlurFactor(screenBottomInContainer: Float, barOverlap: Float): Float {
+		if (sections.isEmpty()) return 0f
+		return lazyGridState?.bottomBlurFactor(screenBottomInContainer, barOverlap) ?: 0f
+	}
+
+	/** Back to the top (and re-expands a hidden top bar), for tab switches and reselecting its nav item. */
+	fun scrollToTop(smooth: Boolean) {
+		(activity as? AppBarOwner)?.appBar?.setExpanded(true, smooth)
+		val state = lazyGridState ?: return
+		composeScope?.launch {
+			if (smooth) {
+				if (state.firstVisibleItemIndex > 24) state.scrollToItem(24)
+				state.animateScrollToItem(0)
+			} else {
+				state.scrollToItem(0)
+			}
 		}
 	}
 
-	override fun onListHeaderClick(item: ListHeader, view: View) {
-		val manga = item.payload as? Manga ?: return
-		router.openDetails(manga)
+	// region AllBookmarksActions
+
+	override fun onBookmarkClick(item: Bookmark) {
+		val controller = selectionController ?: return
+		if (controller.onItemClick(null, item.pageId)) {
+			val isChecked = item.pageId in controller.peekCheckedIds()
+			view?.hapticFeedback(if (isChecked) HapticEffect.LIGHT_CLICK else HapticEffect.DESELECT)
+			return
+		}
+		val context = context ?: return
+		router.openReader(ReaderIntent.Builder(context).bookmark(item).incognito().build())
+		Toast.makeText(context, R.string.incognito_mode, Toast.LENGTH_SHORT).show()
 	}
 
-	override fun onItemLongClick(item: Bookmark, view: View): Boolean {
-		return selectionController?.onItemLongClick(view, item.pageId) == true
+	// The card itself plays the long-press haptic.
+	override fun onBookmarkLongClick(item: Bookmark) {
+		selectionController?.onItemLongClick(null, item.pageId)
 	}
 
-	override fun onItemContextClick(item: Bookmark, view: View): Boolean {
-		return selectionController?.onItemContextClick(view, item.pageId) == true
+	/** Opens the title, or while selecting, picks (or drops) all of its bookmarks. */
+	override fun onSectionClick(section: BookmarkSection) {
+		if (selectedIds.value.isEmpty()) router.openDetails(section.manga) else onSectionLongClick(section)
 	}
 
-	override fun onRetryClick(error: Throwable) = Unit
+	override fun onSectionLongClick(section: BookmarkSection) {
+		val controller = selectionController ?: return
+		val checked = controller.snapshot()
+		if (checked.containsAll(section.ids)) {
+			controller.retainAll(checked - section.ids.toSet())
+			view?.hapticFeedback(HapticEffect.DESELECT)
+		} else {
+			controller.addAll(section.ids)
+			view?.hapticFeedback(if (checked.isEmpty()) HapticEffect.LONG_PRESS else HapticEffect.CLICK)
+		}
+	}
 
-	override fun onEmptyActionClick() = Unit
+	// endregion
+
+	// region Selection
 
 	override fun onSelectionChanged(controller: ListSelectionController, count: Int) {
-		requireViewBinding().recyclerView.invalidateItemDecorations()
+		selectedIds.value = if (count == 0) emptySet() else controller.peekCheckedIds().toSet()
 	}
 
 	override fun onCreateActionMode(
@@ -178,48 +225,15 @@ class AllBookmarksFragment :
 		return true
 	}
 
-	override fun onActionItemClicked(
-		controller: ListSelectionController,
-		mode: ActionMode?,
-		item: MenuItem,
-	): Boolean {
-		return when (item.itemId) {
-			R.id.action_remove -> {
-				val ids = selectionController?.snapshot() ?: return false
-				viewModel.removeBookmarks(ids)
-				mode?.finish()
-				true
-			}
-
-			R.id.action_save -> {
-				viewModel.savePages(pageSaveHelper, selectionController?.snapshot() ?: return false)
-				mode?.finish()
-				true
-			}
-
-			else -> false
+	override fun onActionItemClicked(controller: ListSelectionController, mode: ActionMode?, item: MenuItem): Boolean {
+		when (item.itemId) {
+			R.id.action_remove -> viewModel.removeBookmarks(controller.snapshot())
+			R.id.action_save -> viewModel.savePages(pageSaveHelper, controller.snapshot())
+			else -> return false
 		}
+		mode?.finish()
+		return true
 	}
 
-	private inner class SpanSizeLookup : GridLayoutManager.SpanSizeLookup(), Runnable {
-
-		init {
-			isSpanIndexCacheEnabled = true
-			isSpanGroupIndexCacheEnabled = true
-		}
-
-		override fun getSpanSize(position: Int): Int {
-			val total = (viewBinding?.recyclerView?.layoutManager as? GridLayoutManager)?.spanCount
-				?: return 1
-			return when (bookmarksAdapter?.getItemViewType(position)) {
-				ListItemType.PAGE_THUMB.ordinal -> 1
-				else -> total
-			}
-		}
-
-		override fun run() {
-			invalidateSpanGroupIndexCache()
-			invalidateSpanIndexCache()
-		}
-	}
+	// endregion
 }

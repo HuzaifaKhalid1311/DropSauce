@@ -632,7 +632,7 @@ private fun HistorySectionHeader(
 				label = "trailing",
 			) { selecting ->
 				if (selecting) {
-					HistorySelectMark(selected = selected, total = section.count, isAll = isAllSelected)
+					SectionSelectMark(selected = selected, total = section.count, isAll = isAllSelected)
 				} else {
 					HistoryChevron(isCollapsed)
 				}
@@ -737,7 +737,7 @@ private fun HistoryChevron(isCollapsed: Boolean) {
 }
 
 @Composable
-private fun HistorySelectMark(selected: Int, total: Int, isAll: Boolean) {
+internal fun SectionSelectMark(selected: Int, total: Int, isAll: Boolean) {
 	val colors = MaterialTheme.colorScheme
 	val sweep by animateFloatAsState(
 		targetValue = if (total > 0) selected.coerceAtMost(total) / total.toFloat() else 0f,

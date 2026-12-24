@@ -11,7 +11,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
@@ -175,6 +175,7 @@ fun ExpressiveQuickFilterRow(
 	onExtensionFilterClick: ((ExtensionFilter, AndroidRect) -> Unit)? = null,
 	onCategoryFilterClick: ((CategoryFilter, AndroidRect) -> Unit)? = null,
 	onOtherChipClick: ((ChipsView.ChipModel, AndroidRect) -> Unit)? = null,
+	onOtherChipLongClick: ((ChipsView.ChipModel) -> Unit)? = null,
 	startPadding: Dp = dimensionResource(R.dimen.grid_spacing_outer),
 	endPadding: Dp = startPadding,
 	topPadding: Dp = 2.dp,
@@ -224,6 +225,7 @@ fun ExpressiveQuickFilterRow(
 						chipHeight = chipHeight,
 						pulse = pulse,
 						imageLoader = imageLoader,
+						onLongClick = onOtherChipLongClick?.takeIf { chip.data !is ListFilterOption }?.let { { it(chip) } },
 					) { chipBounds ->
 						when (val data = chip.data) {
 							is ExtensionFilter -> {
@@ -404,6 +406,7 @@ private fun QuickFilterChip(
 	chipHeight: Dp,
 	pulse: Animatable<Float, AnimationVector1D>,
 	imageLoader: ImageLoader,
+	onLongClick: (() -> Unit)?,
 	onClick: (AndroidRect) -> Unit,
 ) {
 	val colors = MaterialTheme.colorScheme
@@ -538,7 +541,8 @@ private fun QuickFilterChip(
 					)
 				}
 			}
-			.clickable(
+			.combinedClickable(
+				onLongClick = onLongClick,
 				enabled = isEnabled && !isLockedSelected,
 				interactionSource = interactionSource,
 				indication = ripple(),

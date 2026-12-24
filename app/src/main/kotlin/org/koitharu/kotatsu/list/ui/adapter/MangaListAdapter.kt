@@ -20,7 +20,6 @@ class MangaListAdapter(
 		addDelegate(ListItemType.STATE_EMPTY, emptyStateListAD(listener))
 		addDelegate(ListItemType.HEADER, listHeaderAD(listener))
 		addDelegate(ListItemType.QUICK_FILTER, quickFilterAD(listener))
-		addDelegate(ListItemType.TIP, tipAD(listener))
 		addDelegate(ListItemType.FOOTER_BUTTON, buttonFooterAD(listener))
 	}
 }

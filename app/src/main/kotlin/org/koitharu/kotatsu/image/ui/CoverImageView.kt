@@ -24,15 +24,12 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import okio.FileNotFoundException
 import org.jsoup.HttpStatusException
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.bookmarks.domain.Bookmark
 import org.koitharu.kotatsu.core.exceptions.CloudFlareProtectedException
 import org.koitharu.kotatsu.core.exceptions.UnsupportedSourceException
 import org.koitharu.kotatsu.core.image.CoilImageView
 import org.koitharu.kotatsu.core.ui.image.AnimatedPlaceholderDrawable
 import org.koitharu.kotatsu.core.ui.image.TextDrawable
 import org.koitharu.kotatsu.core.ui.image.TrimTransformation
-import org.koitharu.kotatsu.core.util.ext.bookmarkExtra
-import org.koitharu.kotatsu.core.util.ext.decodeRegion
 import org.koitharu.kotatsu.core.util.ext.getThemeColor
 import org.koitharu.kotatsu.core.util.ext.isNetworkError
 import org.koitharu.kotatsu.core.util.ext.mangaExtra
@@ -134,16 +131,6 @@ class CoverImageView @JvmOverloads constructor(
 			.data(coverUrl)
 			.mangaExtra(manga)
 			.stableMangaCoverKey(manga, coverUrl)
-			.build(),
-	)
-
-	fun setImageAsync(
-		bookmark: Bookmark
-	) = enqueueRequest(
-		newRequestBuilder()
-			.data(bookmark.toMangaPage())
-			.decodeRegion(bookmark.scroll)
-			.bookmarkExtra(bookmark)
 			.build(),
 	)
 

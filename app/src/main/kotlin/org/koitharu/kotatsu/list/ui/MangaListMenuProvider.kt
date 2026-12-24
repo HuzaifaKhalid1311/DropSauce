@@ -4,6 +4,7 @@ import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import androidx.core.view.MenuProvider
+import androidx.fragment.app.Fragment
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.list.ui.config.ListConfigSection
@@ -11,7 +12,7 @@ import org.koitharu.kotatsu.suggestions.ui.SuggestionsFragment
 import org.koitharu.kotatsu.tracker.ui.updates.UpdatesFragment
 
 class MangaListMenuProvider(
-	private val fragment: MangaListFragment,
+	private val fragment: Fragment,
 ) : MenuProvider {
 
 	private val section: ListConfigSection

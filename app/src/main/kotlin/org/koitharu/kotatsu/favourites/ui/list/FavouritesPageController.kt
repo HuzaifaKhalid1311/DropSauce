@@ -52,6 +52,7 @@ import org.koitharu.kotatsu.list.ui.model.MangaDetailedListModel
 import org.koitharu.kotatsu.list.ui.model.MangaGridModel
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.list.ui.model.QuickFilter
+import org.koitharu.kotatsu.list.ui.model.TipModel
 import org.koitharu.kotatsu.list.ui.model.toErrorState
 import org.koitharu.kotatsu.local.data.LocalStorageChanges
 import org.koitharu.kotatsu.local.domain.model.LocalManga
@@ -71,6 +72,7 @@ data class FavouritesPageState(
 	val emptyState: EmptyState? = null,
 	val pins: List<FavouriteIndexRow> = emptyList(),
 	val regular: List<FavouriteIndexRow> = emptyList(),
+	val tip: TipModel? = null,
 ) {
 	val canLoadMore: Boolean get() = pins.size + regular.size > pinnedItems.size + items.size
 

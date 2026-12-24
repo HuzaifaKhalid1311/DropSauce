@@ -12,12 +12,13 @@ import kotlinx.coroutines.plus
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.bookmarks.domain.Bookmark
 import org.koitharu.kotatsu.bookmarks.domain.BookmarksRepository
+import org.koitharu.kotatsu.core.prefs.AppSettings
+import org.koitharu.kotatsu.core.prefs.observeAsStateFlow
 import org.koitharu.kotatsu.core.ui.BaseViewModel
 import org.koitharu.kotatsu.core.ui.util.ReversibleAction
 import org.koitharu.kotatsu.core.util.ext.MutableEventFlow
 import org.koitharu.kotatsu.core.util.ext.call
 import org.koitharu.kotatsu.list.ui.model.EmptyState
-import org.koitharu.kotatsu.list.ui.model.ListHeader
 import org.koitharu.kotatsu.list.ui.model.ListModel
 import org.koitharu.kotatsu.list.ui.model.LoadingState
 import org.koitharu.kotatsu.list.ui.model.toErrorState
@@ -25,12 +26,28 @@ import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.reader.ui.PageSaveHelper
 import javax.inject.Inject
 
+/** A title on the Bookmarks page, with the [ids] of all its bookmarks. */
+data class BookmarkSection(
+	val manga: Manga,
+	val ids: List<Long>,
+) : ListModel {
+
+	override fun areItemsTheSame(other: ListModel) = other is BookmarkSection && other.manga.id == manga.id
+}
+
 @HiltViewModel
 class AllBookmarksViewModel @Inject constructor(
 	private val repository: BookmarksRepository,
+	settings: AppSettings,
 ) : BaseViewModel() {
 
 	val onActionDone = MutableEventFlow<ReversibleAction>()
+
+	val gridScale = settings.observeAsStateFlow(
+		scope = viewModelScope + Dispatchers.Default,
+		key = AppSettings.KEY_GRID_SIZE,
+		valueProducer = { gridSize / 100f },
+	)
 
 	val content: StateFlow<List<ListModel>> = repository.observeBookmarks()
 		.map { list ->
@@ -77,7 +94,7 @@ class AllBookmarksViewModel @Inject constructor(
 	private fun mapList(data: Map<Manga, List<Bookmark>>): List<ListModel> {
 		val result = ArrayList<ListModel>(data.values.sumOf { it.size + 1 })
 		for ((manga, bookmarks) in data) {
-			result.add(ListHeader(manga.title, R.string.more, manga))
+			result.add(BookmarkSection(manga, bookmarks.map { it.pageId }))
 			result.addAll(bookmarks)
 		}
 		return result

@@ -91,7 +91,7 @@ open class RemoteListViewModel @Inject constructor(
 	private val hasNextPage = MutableStateFlow(false)
 	private val listError = MutableStateFlow<Throwable?>(null)
 	// a pull-to-refresh shows only its own spinner, not the full-screen loading state
-	private val isRefreshing = MutableStateFlow(false)
+	protected val isRefreshing = MutableStateFlow(false)
 	private var loadingJob: Job? = null
 
 	override val content = combine(

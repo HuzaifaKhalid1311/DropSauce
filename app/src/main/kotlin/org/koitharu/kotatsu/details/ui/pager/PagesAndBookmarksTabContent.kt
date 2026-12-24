@@ -13,16 +13,12 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -474,29 +470,15 @@ internal fun BookmarksTabContent(
 							horizontalPadding = 4.dp,
 						)
 
-						is Bookmark -> {
-							val highlight = model.highlightText
-							if (highlight != null) {
-								HighlightCard(
-									text = highlight,
-									pageId = model.pageId,
-									isSelected = model.pageId in selectedIds,
-									isSelecting = isSelecting,
-									onClick = { onBookmarkClick(model) },
-									onLongClick = { onBookmarkLongClick(model) },
-								)
-							} else {
-								BookmarkThumbCard(
-									item = model,
-									isSelected = model.pageId in selectedIds,
-									isSelecting = isSelecting,
-									thumbSize = thumbSize,
-									imageLoader = imageLoader,
-									onClick = { onBookmarkClick(model) },
-									onLongClick = { onBookmarkLongClick(model) },
-								)
-							}
-						}
+						is Bookmark -> BookmarkCard(
+							item = model,
+							isSelected = model.pageId in selectedIds,
+							isSelecting = isSelecting,
+							thumbSize = thumbSize,
+							imageLoader = imageLoader,
+							onClick = { onBookmarkClick(model) },
+							onLongClick = { onBookmarkLongClick(model) },
+						)
 					}
 				}
 			}
@@ -522,6 +504,26 @@ internal fun BookmarksTabContent(
 				modifier = Modifier.align(Alignment.Center),
 			)
 		}
+	}
+}
+
+/** Shared by the chapters sheet's Bookmarks tab and the Bookmarks page. */
+@Composable
+internal fun BookmarkCard(
+	item: Bookmark,
+	isSelected: Boolean,
+	isSelecting: Boolean,
+	thumbSize: Size,
+	imageLoader: ImageLoader,
+	onClick: () -> Unit,
+	onLongClick: () -> Unit,
+	modifier: Modifier = Modifier,
+) = Box(modifier) {
+	val highlight = item.highlightText
+	if (highlight != null) {
+		HighlightCard(highlight, item.pageId, isSelected, isSelecting, onClick, onLongClick)
+	} else {
+		BookmarkThumbCard(item, isSelected, isSelecting, thumbSize, imageLoader, onClick, onLongClick)
 	}
 }
 
@@ -674,28 +676,14 @@ private fun HighlightCard(
 				},
 			),
 	) {
-		Row(
-			modifier = Modifier
-				.fillMaxSize()
-				.padding(14.dp),
-		) {
-			Box(
-				modifier = Modifier
-					.width(3.dp)
-					.fillMaxHeight()
-					.clip(CircleShape)
-					.background(colors.primary.copy(alpha = 0.7f)),
-			)
-			Spacer(Modifier.width(10.dp))
-			Text(
-				text = text,
-				style = MaterialTheme.typography.bodyMedium,
-				color = colors.onSurface,
-				maxLines = 6,
-				overflow = TextOverflow.Ellipsis,
-				modifier = Modifier.weight(1f),
-			)
-		}
+		Text(
+			text = text,
+			style = MaterialTheme.typography.bodyMedium,
+			color = colors.onSurface,
+			maxLines = 6,
+			overflow = TextOverflow.Ellipsis,
+			modifier = Modifier.padding(14.dp),
+		)
 
 		if (isSelected) {
 			Box(

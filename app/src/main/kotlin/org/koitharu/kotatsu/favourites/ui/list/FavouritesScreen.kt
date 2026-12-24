@@ -80,6 +80,7 @@ import org.koitharu.kotatsu.core.ui.compose.MovingContainerComposeHost
 import org.koitharu.kotatsu.core.ui.compose.rememberCoordinatorBarScrollConnection
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ComposeFastScroller
 import org.koitharu.kotatsu.core.ui.util.RoundedTopShape
+import org.koitharu.kotatsu.core.ui.widgets.ChipsView
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.coverCrossfade
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
@@ -91,6 +92,7 @@ import org.koitharu.kotatsu.list.ui.GridColumns
 import org.koitharu.kotatsu.list.ui.compose.ExpressiveEmptyState
 import org.koitharu.kotatsu.list.ui.compose.ExpressiveErrorState
 import org.koitharu.kotatsu.list.ui.compose.ExpressiveQuickFilterRow
+import org.koitharu.kotatsu.list.ui.compose.ExpressiveTipCard
 import org.koitharu.kotatsu.list.ui.compose.MangaCardJoinedGap
 import org.koitharu.kotatsu.list.ui.compose.MangaItemActions
 import org.koitharu.kotatsu.list.ui.compose.MangaListCell
@@ -107,10 +109,15 @@ import org.koitharu.kotatsu.list.ui.model.layoutModeOf
 @Stable
 interface FavouritesPageActions : MangaItemActions {
 	fun onFilterOptionClick(option: ListFilterOption)
-	fun onExtensionFilterClick(filter: ExtensionFilter, anchorBounds: AndroidRect)
+	fun onExtensionFilterClick(filter: ExtensionFilter, anchorBounds: AndroidRect) = Unit
 	fun onClearFiltersClick()
-	fun onTogglePinnedCollapsed()
-	fun onVisible(first: Int, last: Int)
+	fun onTogglePinnedCollapsed() = Unit
+	fun onVisible(first: Int, last: Int) = Unit
+	fun onRetryClick() = Unit
+	fun onOtherChipClick(chip: ChipsView.ChipModel) = Unit
+	fun onOtherChipLongClick(chip: ChipsView.ChipModel) = Unit
+	fun onTipPrimaryClick() = Unit
+	fun onTipSecondaryClick() = Unit
 }
 
 private const val COMPACT_SPAN_COUNT = 2
@@ -125,8 +132,8 @@ private val ItemFadeOutSpec = tween<Float>(durationMillis = 120)
 
 /**
  * Shared M3 Expressive Compose Favourites list/grid surface used inside each category page of
- * [org.koitharu.kotatsu.favourites.ui.container.FavouritesContainerFragment] and standalone in
- * [FavouritesListFragment].
+ * [org.koitharu.kotatsu.favourites.ui.container.FavouritesContainerFragment], standalone in
+ * [FavouritesListFragment] and on the Local storage page.
  */
 @Composable
 fun FavouritesPageContent(
@@ -241,7 +248,7 @@ fun FavouritesPageContent(
 	}
 
 	// Build a lightweight index map for fast-scroll section bubbles and pagination count.
-	val prefixSlotCount = if (state.quickFilter != null) 1 else 0
+	val prefixSlotCount = listOfNotNull(state.tip, state.quickFilter).size
 	val loaded = remember(state.pinnedItems, state.items) { state.allMangaModels().associateBy { it.id } }
 	val hasPinned = state.pins.isNotEmpty()
 	val hasRegular = state.regular.isNotEmpty()
@@ -313,12 +320,27 @@ fun FavouritesPageContent(
 				item(key = "state_error", span = { GridItemSpan(maxLineSpan) }, contentType = "state") {
 					ExpressiveErrorState(
 						state = errorState,
+						onRetryClick = actions::onRetryClick,
 						modifier = Modifier
 							.fillMaxWidth()
 							.defaultMinSize(minHeight = stateMinHeight),
 					)
 				}
 				return@LazyVerticalGrid
+			}
+
+			state.tip?.let { tip ->
+				item(key = "tip", span = { GridItemSpan(maxLineSpan) }, contentType = "tip") {
+					ExpressiveTipCard(
+						tip = tip,
+						onDismiss = {},
+						onPrimaryClick = actions::onTipPrimaryClick,
+						onSecondaryClick = actions::onTipSecondaryClick,
+						modifier = Modifier
+							.padding(bottom = 6.dp)
+							.animateItem(ItemFadeInSpec, ItemPlacementSpec, ItemFadeOutSpec),
+					)
+				}
 			}
 
 			state.quickFilter?.let { filter ->
@@ -333,6 +355,8 @@ fun FavouritesPageContent(
 						imageLoader = imageLoader,
 						onFilterOptionClick = actions::onFilterOptionClick,
 						onExtensionFilterClick = actions::onExtensionFilterClick,
+						onOtherChipClick = { chip, _ -> actions.onOtherChipClick(chip) },
+						onOtherChipLongClick = actions::onOtherChipLongClick,
 						startPadding = chipStartPad,
 						endPadding = chipEndPad,
 						topPadding = if (isGridMode) 2.dp else 4.dp,

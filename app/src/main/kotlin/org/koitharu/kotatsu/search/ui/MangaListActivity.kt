@@ -381,7 +381,8 @@ class MangaListActivity :
 	}
 
 	private fun initFilter(filterOwner: FilterCoordinator.Owner) {
-		if (supportFragmentManager.findFragmentById(R.id.container_filter_header) == null) {
+		// Local storage draws its own chips above the cards, like the home pages.
+		if (source != LocalMangaSource && supportFragmentManager.findFragmentById(R.id.container_filter_header) == null) {
 			supportFragmentManager.commit {
 				setReorderingAllowed(true)
 				replace(R.id.container_filter_header, FilterHeaderFragment::class.java, null)

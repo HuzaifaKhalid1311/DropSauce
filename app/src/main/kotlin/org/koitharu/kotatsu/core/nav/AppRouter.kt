@@ -902,7 +902,6 @@ class AppRouter private constructor(
         const val KEY_ID = "id"
         const val KEY_INDEX = "index"
         const val KEY_ACCENT_COLOR = "accent_color"
-        const val KEY_IS_BOTTOMTAB = "is_btab"
         const val KEY_KIND = "kind"
         const val KEY_LIST_SECTION = "list_section"
         const val KEY_MANGA = "manga"
