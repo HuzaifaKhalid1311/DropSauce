@@ -72,13 +72,15 @@ interface NetworkModule {
 					maxRequestsPerHost = 8
 				},
 			)
+			val idleConnectionGuard = IdleConnectionGuard(contextProvider.get())
+			connectionPool(idleConnectionGuard.pool)
 			connectTimeout(20, TimeUnit.SECONDS)
 			readTimeout(60, TimeUnit.SECONDS)
 			writeTimeout(20, TimeUnit.SECONDS)
 			cookieJar(cookieJar)
 			proxySelector(proxyProvider.selector)
 			proxyAuthenticator(proxyProvider.authenticator)
-			dns(DoHManager(cache, settings))
+			dns(DoHManager(cache, settings, idleConnectionGuard.pool))
 			if (settings.isSSLBypassEnabled) {
 				disableCertificateVerification()
 			} else {
@@ -86,6 +88,7 @@ interface NetworkModule {
 			}
 			cache(cache)
 			addInterceptor(RecordingHttpLogInterceptor()) // outermost: sees each call's final outcome
+			addInterceptor(idleConnectionGuard)
 			addInterceptor(GZipInterceptor())
 			addInterceptor(CloudFlareInterceptor())
 			addInterceptor(RateLimitInterceptor())

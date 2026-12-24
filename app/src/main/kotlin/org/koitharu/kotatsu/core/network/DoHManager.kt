@@ -1,22 +1,30 @@
 package org.koitharu.kotatsu.core.network
 
 import okhttp3.Cache
+import okhttp3.ConnectionPool
 import okhttp3.Dns
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.dnsoverhttps.DnsOverHttps
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
+import java.io.IOException
 import java.net.InetAddress
 import java.net.UnknownHostException
+import java.util.concurrent.TimeUnit
 
 class DoHManager(
 	cache: Cache,
 	private val settings: AppSettings,
+	connectionPool: ConnectionPool,
 ) : Dns {
 
 	private val bootstrapClient by lazy {
-		OkHttpClient.Builder().cache(cache).build()
+		OkHttpClient.Builder()
+			.cache(cache)
+			.connectionPool(connectionPool)
+			.callTimeout(5, TimeUnit.SECONDS) // an unreachable provider shouldn't hold up the fallback for long
+			.build()
 	}
 
 	private var cachedDelegate: Dns? = null
@@ -25,8 +33,8 @@ class DoHManager(
 	override fun lookup(hostname: String): List<InetAddress> {
 		return try {
 			getDelegate().lookup(hostname)
-		} catch (e: UnknownHostException) {
-			// fallback
+		} catch (e: IOException) {
+			// fallback; an unreachable provider throws the connection error itself, not UnknownHostException
 			Dns.SYSTEM.lookup(hostname)
 		}
 	}

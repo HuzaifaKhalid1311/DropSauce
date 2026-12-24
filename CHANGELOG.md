@@ -29,6 +29,7 @@
 
 ### Fixed
 - App lock being skipped when quickly reopening the app or returning from recents
+- Chapters hanging on mobile data, or when your DNS over HTTPS provider is down
 - One failed title or chapter stopping the whole bulk download
 - Downloads getting stuck on captchas or showing wrong progress (new solve button)
 - Novel reader crashing when selecting text
