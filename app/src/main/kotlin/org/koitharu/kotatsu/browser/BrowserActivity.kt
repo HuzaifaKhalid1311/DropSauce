@@ -9,15 +9,24 @@ import androidx.activity.result.contract.ActivityResultContract
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
+import eu.kanade.tachiyomi.source.online.HttpSource
+import eu.kanade.tachiyomi.util.system.setUserAgent
+import eu.kanade.tachiyomi.util.system.toWebViewHeaders
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.exceptions.InteractiveActionRequiredException
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.nav.router
+import org.koitharu.kotatsu.core.network.CommonHeaders
 import org.koitharu.kotatsu.core.parser.MangaRepository
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
+import org.koitharu.kotatsu.mihon.MihonMangaRepository
 import org.koitharu.kotatsu.parsers.model.MangaSource
+import org.koitharu.kotatsu.parsers.util.nullIfEmpty
+import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 
 import android.webkit.CookieManager
 
@@ -40,6 +49,16 @@ class BrowserActivity : BaseBrowserActivity() {
 				e.printStackTraceDebug()
 				Snackbar.make(viewBinding.webView, e.getDisplayMessage(resources), Snackbar.LENGTH_LONG).show()
 			}
+			// Like Mihon: the site has to see the same browser as the extension, or the cookies earned here
+			// don't work for it. Built off the main thread, it's the extension's code.
+			val headers = withContext(Dispatchers.IO) {
+				runCatchingCancellable {
+					((repository as? MihonMangaRepository)?.mihonSource as? HttpSource)?.headers
+				}.getOrNull()
+			}
+			if (!intent.hasExtra(AppRouter.KEY_USER_AGENT)) {
+				headers?.get(CommonHeaders.USER_AGENT)?.nullIfEmpty()?.let(viewBinding.webView::setUserAgent)
+			}
 			if (savedInstanceState == null) {
 				val url = intent?.dataString
 				if (url.isNullOrEmpty()) {
@@ -49,7 +68,7 @@ class BrowserActivity : BaseBrowserActivity() {
 						intent?.getStringExtra(AppRouter.KEY_TITLE) ?: getString(R.string.loading_),
 						url,
 					)
-					viewBinding.webView.loadUrl(url)
+					viewBinding.webView.loadUrl(url, headers?.toWebViewHeaders().orEmpty())
 				}
 			}
 		}

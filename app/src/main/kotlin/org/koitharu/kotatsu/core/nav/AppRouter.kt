@@ -95,6 +95,7 @@ import org.koitharu.kotatsu.scrobbling.common.ui.config.ScrobblerConfigActivity
 import org.koitharu.kotatsu.scrobbling.common.ui.selector.ScrobblingSelectorSheet
 import org.koitharu.kotatsu.search.domain.SearchKind
 import org.koitharu.kotatsu.search.ui.MangaListActivity
+import org.koitharu.kotatsu.search.ui.OpenLinkActivity
 import org.koitharu.kotatsu.search.ui.multi.SearchActivity
 import org.koitharu.kotatsu.settings.SettingsActivity
 import org.koitharu.kotatsu.settings.about.AppUpdateActivity
@@ -177,12 +178,8 @@ class AppRouter private constructor(
         startActivity(detailsIntent(contextOrNull() ?: return, mangaId))
     }
 
-    fun openDetails(link: Uri) {
-        val context = contextOrNull() ?: return
-        startActivity(
-            Intent(context, DetailsExpressiveActivity::class.java)
-                .setData(link),
-        )
+    fun openLink(link: String) {
+        startActivity(Intent(contextOrNull() ?: return, OpenLinkActivity::class.java).setData(link.toUri()))
     }
 
     fun openReader(manga: Manga, anchor: View? = null) {

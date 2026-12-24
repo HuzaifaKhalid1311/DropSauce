@@ -56,6 +56,7 @@ import org.koitharu.kotatsu.core.util.ext.trySetForeground
 import org.koitharu.kotatsu.download.ui.worker.DownloadTask
 import org.koitharu.kotatsu.download.ui.worker.DownloadWorker
 import org.koitharu.kotatsu.favourites.domain.FavouritesRepository
+import org.koitharu.kotatsu.mihon.MihonSourceMetadataStore
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import org.koitharu.kotatsu.settings.work.PeriodicWorkScheduler
 import org.koitharu.kotatsu.tracker.domain.CheckNewChaptersUseCase
@@ -140,6 +141,10 @@ class TrackWorker @AssistedInject constructor(
 			// Like Mihon, every run checks every title, so the chosen interval is how often notifications can come.
 			// If a run is cut short, the next one starts with the titles checked longest ago.
 			getTracksUseCase(Int.MAX_VALUE)
+		}.let { all ->
+			// Also like Mihon, without the ones already checked whose extension says they never change
+			val metadata = MihonSourceMetadataStore(applicationContext)
+			all.filterNot { !it.isEmpty() && metadata.isFetchedOnce(it.manga) }
 		}
 		if (tracks.isEmpty()) {
 			return Result.success()

@@ -26,6 +26,10 @@ class ExpiringLruCache<T>(
 		cache.put(key, value)
 	}
 
+	fun remove(key: CacheKey) {
+		cache.remove(key)
+	}
+
 	fun clear() {
 		cache.evictAll()
 	}

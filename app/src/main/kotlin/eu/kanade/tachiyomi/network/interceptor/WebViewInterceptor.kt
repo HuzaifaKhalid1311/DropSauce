@@ -7,11 +7,10 @@ import android.webkit.WebView
 import eu.kanade.tachiyomi.util.system.DeviceUtil
 import eu.kanade.tachiyomi.util.system.WebViewUtil
 import eu.kanade.tachiyomi.util.system.setDefaultSettings
-import okhttp3.Headers
+import eu.kanade.tachiyomi.util.system.setUserAgent
 import okhttp3.Interceptor
 import okhttp3.Request
 import okhttp3.Response
-import java.util.Locale
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -34,18 +33,17 @@ abstract class WebViewInterceptor(
 	override fun intercept(chain: Interceptor.Chain): Response {
 		val request = chain.request()
 		val response = chain.proceed(request)
-		if (!shouldIntercept(response) || !WebViewUtil.supportsWebView(context)) {
+		if (!shouldIntercept(response) || !prepareWebView()) {
 			return response
 		}
-		initWebView
 		return intercept(chain, request, response)
 	}
 
-	fun parseHeaders(headers: Headers): Map<String, String> {
-		return headers
-			.filter { (name, value) -> isRequestHeaderSafe(name, value) }
-			.groupBy(keySelector = { (name, _) -> name }) { (_, value) -> value }
-			.mapValues { it.value.getOrNull(0).orEmpty() }
+	/** Returns whether a WebView can be used, initializing it if so. */
+	protected fun prepareWebView(): Boolean {
+		if (!WebViewUtil.supportsWebView(context)) return false
+		initWebView
+		return true
 	}
 
 	fun CountDownLatch.awaitFor30Seconds() {
@@ -55,27 +53,7 @@ abstract class WebViewInterceptor(
 	fun createWebView(request: Request): WebView {
 		return WebView(context).apply {
 			setDefaultSettings()
-			settings.userAgentString = request.header("User-Agent") ?: defaultUserAgentProvider()
+			setUserAgent(request.header("User-Agent") ?: defaultUserAgentProvider())
 		}
 	}
 }
-
-private fun isRequestHeaderSafe(rawName: String, rawValue: String): Boolean {
-	val name = rawName.lowercase(Locale.ENGLISH)
-	val value = rawValue.lowercase(Locale.ENGLISH)
-	if (name in unsafeHeaderNames || name.startsWith("proxy-")) return false
-	if (name == "connection" && value == "upgrade") return false
-	return true
-}
-
-private val unsafeHeaderNames = listOf(
-	"content-length",
-	"host",
-	"trailer",
-	"te",
-	"upgrade",
-	"cookie2",
-	"keep-alive",
-	"transfer-encoding",
-	"set-cookie",
-)

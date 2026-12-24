@@ -38,9 +38,12 @@ class WebViewExecutor @Inject constructor(
 
 		private val ANDROID_VERSION_REGEX = Regex("; Android .*?\\)")
 		private val WEBVIEW_VERSION_REGEX = Regex("Version/.* Chrome/")
+		private val CHROME_VERSION_REGEX = Regex("Chrome/(\\d+)[\\d.]*")
 
+		/** What Chrome itself sends: a generic device and only the major version, never the WebView's exact one. */
 		fun normalizeUserAgent(userAgent: String): String = userAgent
 			.replace(ANDROID_VERSION_REGEX, "; Android 10; K)")
 			.replace(WEBVIEW_VERSION_REGEX, "Chrome/")
+			.replace(CHROME_VERSION_REGEX, "Chrome/$1.0.0.0")
 	}
 }

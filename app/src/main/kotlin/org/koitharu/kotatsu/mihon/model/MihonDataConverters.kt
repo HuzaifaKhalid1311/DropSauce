@@ -49,7 +49,10 @@ fun SManga.toManga(
 	return Manga(
 		id = stableId(source.name, "manga", safeUrl),
 		title = safeTitle,
-		altTitles = emptySet(),
+		// On one line each, as that is how they are stored
+		altTitles = altTitles.mapNotNullTo(LinkedHashSet()) { title ->
+			title.replace('\n', ' ').trim().takeIf { it.isNotEmpty() && !it.equals(safeTitle, ignoreCase = true) }
+		},
 		url = safeUrl,
 		publicUrl = resolvedUrl,
 		rating = RATING_UNKNOWN,
@@ -83,6 +86,7 @@ fun Manga.toSManga(): SManga {
 		// sources that intentionally use absolute URLs, non-HTTP schemes, or opaque identifiers.
 		this.url = this@toSManga.url
 		this.title = this@toSManga.title
+		this.altTitles = this@toSManga.altTitles.toList()
 		this.author = this@toSManga.authors.firstOrNull()
 		this.artist = this@toSManga.authors.drop(1).firstOrNull()
 		this.description = this@toSManga.description

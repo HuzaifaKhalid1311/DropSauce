@@ -157,10 +157,7 @@ class SearchV2Helper @AssistedInject constructor(
 		when (kind) {
 			SearchKind.SIMPLE,
 			SearchKind.TITLE -> sortBy { m ->
-				minOf(
-					m.title.levenshteinDistance(query),
-					m.altTitles.firstOrNull()?.levenshteinDistance(query) ?: Int.MAX_VALUE,
-				)
+				(m.altTitles + m.title).minOf { it.levenshteinDistance(query) }
 			}
 
 			SearchKind.AUTHOR -> sortByDescending { m ->
@@ -193,7 +190,7 @@ class SearchV2Helper @AssistedInject constructor(
 
 
 	private fun Manga.matches(query: String, threshold: Float): Boolean {
-		return matchesTitles(title, query, threshold) || matchesTitles(altTitles.firstOrNull(), query, threshold)
+		return matchesTitles(title, query, threshold) || altTitles.any { matchesTitles(it, query, threshold) }
 	}
 
 	private fun matchesTitles(a: String?, b: String?, threshold: Float): Boolean {

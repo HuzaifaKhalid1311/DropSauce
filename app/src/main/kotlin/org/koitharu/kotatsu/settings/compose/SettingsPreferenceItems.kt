@@ -50,6 +50,8 @@ fun ListSettingsItem(
 	iconColors: CategoryIconColors? = null,
 	shape: Shape = MaterialTheme.shapes.medium,
 	enabled: Boolean = true,
+	// Shown under the picked entry.
+	summary: String? = null,
 ) {
 	var showDialog by remember { mutableStateOf(false) }
 	val selectedIndex = entryValues.indexOf(selectedValue)
@@ -58,7 +60,7 @@ fun ListSettingsItem(
 	SettingsItem(
 		title = title,
 		modifier = modifier,
-		subtitle = displayValue,
+		subtitle = listOfNotNull(displayValue, summary?.ifBlank { null }).distinct().joinToString("\n"),
 		icon = icon,
 		iconColors = iconColors,
 		shape = shape,
@@ -172,9 +174,11 @@ fun EditTextSettingsItem(
 	keyboardType: KeyboardType = KeyboardType.Text,
 	isPassword: Boolean = false,
 	isValid: (String) -> Boolean = { true },
+	// Shown instead of the value.
+	summary: String? = null,
 ) {
 	var showDialog by remember { mutableStateOf(false) }
-	val displayValue = remember(value, mask) { mask?.invoke(value) ?: value }
+	val displayValue = summary?.ifBlank { null } ?: remember(value, mask) { mask?.invoke(value) ?: value }
 
 	SettingsItem(
 		title = title,

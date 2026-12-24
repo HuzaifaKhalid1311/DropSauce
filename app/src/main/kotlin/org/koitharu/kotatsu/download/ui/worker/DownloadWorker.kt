@@ -49,6 +49,7 @@ import org.koitharu.kotatsu.core.model.isLocal
 import org.koitharu.kotatsu.core.network.MangaHttpClient
 import org.koitharu.kotatsu.core.network.imageproxy.ImageProxyInterceptor
 import org.koitharu.kotatsu.core.os.NetworkState
+import org.koitharu.kotatsu.core.parser.FreshMangaDetailsRepository
 import org.koitharu.kotatsu.core.parser.MangaDataRepository
 import org.koitharu.kotatsu.core.parser.MangaRepository
 import org.koitharu.kotatsu.core.prefs.AppSettings
@@ -404,7 +405,11 @@ class DownloadWorker @AssistedInject constructor(
 		chaptersCount: Int,
 	): Boolean {
 		val pages = runFailsafe {
-			repo.getPages(manga, chapter.value)
+			if (repo is FreshMangaDetailsRepository) {
+				repo.getFreshPages(manga, chapter.value)
+			} else {
+				repo.getPages(manga, chapter.value)
+			}
 		}
 		if (pages.isNullOrEmpty()) {
 			return false

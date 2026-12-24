@@ -159,6 +159,7 @@ class SourceSettingsFragment : BaseComposeSettingsFragment(0) {
 					onUninstall = { pkg -> uninstallExtension(pkg) },
 					onDeletePlugin = { id -> confirmDeletePlugin(id) },
 					onLanguageSelected = { lang -> viewModel.setActiveLanguage(lang) },
+					onPreferenceChanged = viewModel::onPreferenceChanged,
 				)
 			}
 		}
@@ -192,7 +193,7 @@ class SourceSettingsFragment : BaseComposeSettingsFragment(0) {
 		}
 		val browserUrl = novelSource?.plugin?.site?.takeIf { it.isNotBlank() }
 			?: (catalogueSource as? HttpSource)?.baseUrl?.takeIf { it.isNotBlank() }
-		return SourceVariant(sections = sections, sourcePrefs = prefs, openBrowserUrl = browserUrl)
+		return SourceVariant(sourceName, sections = sections, sourcePrefs = prefs, openBrowserUrl = browserUrl)
 	}
 
 	/**
@@ -317,6 +318,7 @@ private data class LanguageOption(val lang: String, val displayName: String)
 
 /** Everything that depends on which language variant is currently selected. */
 private class SourceVariant(
+	val sourceName: String,
 	val sections: List<PreferenceSection>,
 	val sourcePrefs: SharedPreferences,
 	val openBrowserUrl: String?,
@@ -337,6 +339,7 @@ private fun SourceSettingsScreen(
 	onUninstall: (String) -> Unit,
 	onDeletePlugin: (String) -> Unit,
 	onLanguageSelected: (String) -> Unit,
+	onPreferenceChanged: (sourceName: String, key: String?) -> Unit,
 ) {
 	// The active language drives an in-place reload of the whole screen.
 	var selectedLang by remember { mutableStateOf(initialLang) }
@@ -346,7 +349,10 @@ private fun SourceSettingsScreen(
 	// Recomposition trigger for bridged preferences (they read live values from sourcePrefs).
 	var rev by remember { mutableIntStateOf(0) }
 	DisposableEffect(sourcePrefs) {
-		val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> rev++ }
+		val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+			rev++
+			onPreferenceChanged(variant.sourceName, key)
+		}
 		sourcePrefs.registerOnSharedPreferenceChangeListener(listener)
 		onDispose { sourcePrefs.unregisterOnSharedPreferenceChangeListener(listener) }
 	}
@@ -524,6 +530,8 @@ private fun MihonPreferenceRow(
 				},
 				shape = shape,
 				enabled = pref.isEnabled,
+				// Reading it fills in the picked entry, which fails on a summary with a stray "%"
+				summary = runCatching { pref.summary?.toString() }.getOrNull(),
 			)
 		}
 
@@ -544,6 +552,7 @@ private fun MihonPreferenceRow(
 				},
 				shape = shape,
 				enabled = pref.isEnabled,
+				emptySummary = pref.summary?.toString(),
 			)
 		}
 
@@ -561,6 +570,7 @@ private fun MihonPreferenceRow(
 				shape = shape,
 				enabled = pref.isEnabled,
 				// The extension's own popup title and instructions (expected format, what changing it does).
+				summary = pref.summary?.toString(),
 				dialogTitle = pref.dialogTitle?.toString() ?: title,
 				dialogMessage = pref.dialogMessage?.toString(),
 			)

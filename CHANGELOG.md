@@ -8,6 +8,7 @@
 - What's new page after every update
 - Guided reading through speech bubbles and narration boxes (reader menu, hold a bubble to zoom)
 - Random button in favourites, picking an unfinished title from your current tab (3-dot menu)
+- Open manga links straight in the app (paste one in search, share it, or tap it)
 - Novel TTS can start reading from any sentence (reader menu)
 - Blank page between chapters, page swipe friction and a clearer chapter popup in the reader (settings > reader)
 - Option to use your device's system font (settings > appearance)
@@ -19,7 +20,8 @@
 - Novel reader menu remembers the last tab you opened
 - Redesigned update screen, matching the changelog with live download progress (GitHub version only)
 - Full translations for all 22 languages
-- Faster and lighter all round: jump anywhere in favourites, history and the feed
+- Faster and lighter all round: jump anywhere in favourites, history and the feed, and reopen recent chapters without waiting
+- Alternative titles from extensions, shown in details and used in search
 - Redesigned downloads, bookmarks and storage pages, with Active/History tabs, continuing cancelled downloads and instant pause (6-title queue, 2 per extension)
 - Downloaded files keep spaces, symbols and non-English letters in their names
 - Redesigned extension pages, manager and stores, with store icons, select all, language switching and failed extensions in global search
@@ -30,6 +32,7 @@
 ### Fixed
 - App lock being skipped when quickly reopening the app or returning from recents
 - Chapters hanging on mobile data, or when your DNS over HTTPS provider is down
+- Cloudflare checks being slow, failing for no reason or closing the app
 - One failed title or chapter stopping the whole bulk download
 - Downloads getting stuck on captchas or showing wrong progress (new solve button)
 - Novel reader crashing when selecting text

@@ -188,7 +188,7 @@ interface MangaRepository {
 }
 
 /**
- * A repository that can bypass its in-memory details cache for update checks.
+ * A repository that can bypass its caches for update checks and downloads.
  *
  * This is separate from [MangaRepository.getDetails] because ordinary details screens should still
  * benefit from caching, while chapter checks must always ask the remote source for its latest list.
@@ -196,4 +196,7 @@ interface MangaRepository {
 interface FreshMangaDetailsRepository {
 
 	suspend fun getFreshDetails(manga: Manga): Manga
+
+	/** Like Mihon, a download starts from a new page list, so its links last until the end. */
+	suspend fun getFreshPages(manga: Manga, chapter: MangaChapter): List<MangaPage>
 }

@@ -19,6 +19,7 @@ import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaChapter
 import org.koitharu.kotatsu.parsers.model.MangaPage
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.ContinuationInterceptor
 
 abstract class CachingMangaRepository(
@@ -34,18 +35,38 @@ abstract class CachingMangaRepository(
 	final override suspend fun getFreshDetails(manga: Manga): Manga = getDetails(manga, CachePolicy.WRITE_ONLY)
 
 	final override suspend fun getPages(manga: Manga, chapter: MangaChapter): List<MangaPage> = pagesMutex.withLock(chapter.id) {
-		// Same key as Mihon's ChapterCache: chapter "12" of two manga must not share a page list.
-		val key = manga.url + "\n" + chapter.url
-		cache.getPages(source, key)?.let {
-			logPages(manga, chapter, it, "cache hit")
-			return it
+		val key = pagesKey(manga, chapter)
+		cache.getPages(source, key)?.let { pages ->
+			logPages(manga, chapter, pages, "cache hit")
+			pages.forEach { pageOwners[it.id] = key }
+			return pages
 		}
 		val pages = asyncSafe {
 			getPagesImpl(manga, chapter).distinctById()
 		}
 		cache.putPages(source, key, pages)
 		pages
-	}.await().also { logPages(manga, chapter, it, "fetched") }
+	}.await().also { pages ->
+		logPages(manga, chapter, pages, "fetched")
+		pages.forEach { pageOwners[it.id] = pagesKey(manga, chapter) }
+	}
+
+	final override suspend fun getFreshPages(manga: Manga, chapter: MangaChapter): List<MangaPage> {
+		forgetPages(pagesKey(manga, chapter))
+		return getPages(manga, chapter)
+	}
+
+	/** Drops the page list [page] came from, so opening its chapter again asks the source for a new one. */
+	protected fun forgetPagesOf(page: MangaPage) {
+		pageOwners[page.id]?.let(::forgetPages)
+	}
+
+	protected open fun forgetPages(key: String) {
+		cache.removePages(source, key)
+	}
+
+	/** Same key as Mihon's ChapterCache: chapter "12" of two manga must not share a page list. */
+	protected fun pagesKey(manga: Manga, chapter: MangaChapter) = manga.url + "\n" + chapter.url
 
 	private fun logPages(manga: Manga, chapter: MangaChapter, pages: List<MangaPage>, origin: String) = breadcrumb(TAG) {
 		"getPages ${source.name}: manga=${manga.url} chapter=${chapter.url} -> ${pages.size} pages ($origin)"
@@ -73,7 +94,7 @@ abstract class CachingMangaRepository(
 		details
 	}.await()
 
-	fun invalidateCache() {
+	open fun invalidateCache() {
 		cache.clear(source)
 	}
 
@@ -113,3 +134,9 @@ abstract class CachingMangaRepository(
 }
 
 private const val TAG = "MangaRepository"
+
+/**
+ * The chapter key each page id came with. Shared, as a chapter opened before extensions finished loading
+ * gets its list and its images from two repositories of the same source.
+ */
+private val pageOwners = ConcurrentHashMap<Long, String>()

@@ -1,6 +1,7 @@
 package org.koitharu.kotatsu.lnreader
 
 import eu.kanade.tachiyomi.source.NovelSource
+import eu.kanade.tachiyomi.util.system.chromeBrandVersions
 import eu.kanade.tachiyomi.source.RateLimited
 import eu.kanade.tachiyomi.source.SourceTracker
 import eu.kanade.tachiyomi.source.model.SChapter
@@ -81,6 +82,20 @@ class NovelExtensionCompatibilityTest {
 			"(KHTML, like Gecko) Chrome/125.0.0.0 Mobile Safari/537.36"
 		assertEquals(expected, WebViewExecutor.normalizeUserAgent(raw))
 		assertEquals(expected, WebViewExecutor.normalizeUserAgent(expected))
+		assertEquals(expected, WebViewExecutor.normalizeUserAgent(raw.replace("125.0.0.0", "125.0.6422.165")))
+	}
+
+	// As Chrome 158 sends them (Mihon's test)
+	@Test
+	fun `client hint brands follow the claimed chrome version`() {
+		assertEquals(
+			listOf(
+				Triple("Chromium", "158", "158.0.8127.42"),
+				Triple("Not.A/Brand", "24", "24.0.0.0"),
+				Triple("Google Chrome", "158", "158.0.8127.42"),
+			),
+			chromeBrandVersions(158, "158.0.8127.42"),
+		)
 	}
 
 	@Test

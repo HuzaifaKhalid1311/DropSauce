@@ -45,7 +45,6 @@ import javax.inject.Provider
 @Reusable
 class MangaDataRepository @Inject constructor(
 	private val db: MangaDatabase,
-	private val resolverProvider: Provider<MangaLinkResolver>,
 	private val appShortcutManagerProvider: Provider<AppShortcutManager>,
 ) {
 
@@ -192,7 +191,6 @@ class MangaDataRepository @Inject constructor(
 			resolved.withCachedChaptersIfNeeded(withChapters)
 		}
 		intent.mangaId != 0L -> findMangaById(intent.mangaId, withChapters)
-		intent.uri != null -> resolverProvider.get().resolve(intent.uri).withCachedChaptersIfNeeded(withChapters)
 		else -> null
 	}
 

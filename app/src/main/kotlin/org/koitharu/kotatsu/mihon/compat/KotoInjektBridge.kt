@@ -28,6 +28,7 @@ import org.koitharu.kotatsu.core.network.MangaHttpClient
 import org.koitharu.kotatsu.core.network.RateLimitInterceptor
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.network.webview.WebViewExecutor
+import org.koitharu.kotatsu.core.network.webview.WebViewExecutor.Companion.normalizeUserAgent
 import org.koitharu.kotatsu.parsers.network.UserAgents
 import tachiyomi.core.common.preference.AndroidPreferenceStore
 import tachiyomi.core.common.preference.PreferenceStore
@@ -64,6 +65,8 @@ class KotoNetworkHelper(
 		// Mihon caps a complete call at two minutes. Copying only connect/read/write timeouts leaves
 		// redirects and retries able to hang indefinitely, which is observably different to extensions.
 		callTimeout(2, java.util.concurrent.TimeUnit.MINUTES)
+		// Also Mihon's: a stalled page or cover frees its connection after 30 seconds instead of a minute.
+		readTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
 		// Mihon uses one AndroidCookieJar as the extension client's authoritative store. Do the
 		// same: merging Kotatsu's separate jar by cookie name can let a stale value override a
 		// WebView-issued cookie (mhub_access/cf_clearance), even though the extension just solved
@@ -213,14 +216,5 @@ class KotoInjektBridge @Inject constructor(
 			}
 		})
 		initialized = true
-	}
-
-	private companion object {
-		private val ANDROID_VERSION_REGEX = Regex("; Android .*?\\)")
-		private val WEBVIEW_VERSION_REGEX = Regex("Version/.* Chrome/")
-
-		private fun normalizeUserAgent(userAgent: String): String = userAgent
-			.replace(ANDROID_VERSION_REGEX, "; Android 10; K)")
-			.replace(WEBVIEW_VERSION_REGEX, "Chrome/")
 	}
 }

@@ -42,6 +42,8 @@ class MemoryContentCache @Inject constructor(application: Application) : Compone
 		pagesCache[Key(source, url)] = pages
 	}
 
+	fun removePages(source: MangaSource, url: String) = pagesCache.remove(Key(source, url))
+
 	suspend fun getRelatedManga(source: MangaSource, url: String): List<Manga>? {
 		return relatedMangaCache[Key(source, url)]?.awaitOrNull()
 	}

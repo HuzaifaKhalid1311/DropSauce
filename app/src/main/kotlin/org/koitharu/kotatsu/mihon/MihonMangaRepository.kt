@@ -11,6 +11,8 @@ import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.source.model.MangasPage
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.online.HttpSource
+import eu.kanade.tachiyomi.util.system.ChildFirstPathClassLoader
+import kotlinx.serialization.json.Json
 import okhttp3.Headers
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Protocol
@@ -19,6 +21,7 @@ import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.koitharu.kotatsu.core.exceptions.CloudFlareProtectedException
 import org.koitharu.kotatsu.core.exceptions.InteractiveActionRequiredException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.koitharu.kotatsu.core.cache.MemoryContentCache
@@ -44,6 +47,7 @@ import org.koitharu.kotatsu.parsers.model.MangaPage
 import org.koitharu.kotatsu.parsers.model.SortOrder
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import tachiyomi.domain.chapter.service.ChapterRecognition
+import java.io.File
 import java.util.EnumSet
 
 @OptIn(InternalParsersApi::class)
@@ -56,6 +60,7 @@ class MihonMangaRepository(
 	private val sourceSettings = SourceSettings(context, source)
 	private val appSettings = AppSettings(context)
 	private val sourceMetadata = MihonSourceMetadataStore(context)
+	private val pageLists = MihonPageListCache(File(context.cacheDir, MihonPageListCache.DIR), source.name)
 
 	companion object {
 		private const val TAG = "MihonMangaRepository"
@@ -91,6 +96,11 @@ class MihonMangaRepository(
 	// image fetch drops its entry so a retry resolves again.
 	// ponytail: never evicted; one short string per resolved page this session.
 	private val resolvedImageUrls = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+	// An updated extension may build its pages differently, so it doesn't read what the old one stored.
+	private val extensionApk = (mihonSource.javaClass.classLoader as? ChildFirstPathClassLoader)?.dexPath?.let(::File)
+
+	private fun storageKey(key: String) = "$extensionApk\n${extensionApk?.lastModified()}\n$key"
 
 	private fun paginationKey(order: SortOrder?, filter: MangaListFilter?): String =
 		"$order|${filter?.query}|${filter?.tags}|${filter?.tagsExclude}"
@@ -299,6 +309,13 @@ class MihonMangaRepository(
 				MangaPage(id = chapter.id, url = chapter.url, preview = null, source = source),
 			)
 		}
+		val pagesKey = storageKey(pagesKey(manga, chapter))
+		pageLists.get(pagesKey)?.let { stored ->
+			runCatching { Json.decodeFromString<List<Pair<Long, String>>>(stored) }.getOrNull()
+		}?.let { stored ->
+			breadcrumb(TAG) { "getPageList ${source.name}: chapter=${chapter.url} from storage" }
+			return@withContext stored.map { (id, url) -> MangaPage(id = id, url = url, preview = null, source = source) }
+		}
 		if (sourceMetadata.restoreChapterMemo(source.sourceId, manga.url, chapter.url) == null &&
 			sourceMetadata.restoreLegacyChapterMemo(source.sourceId, chapter.url) != null
 		) {
@@ -350,7 +367,22 @@ class MihonMangaRepository(
 
 				else -> mapped
 			}
+		}.also { result ->
+			if (result.isNotEmpty()) {
+				pageLists.put(pagesKey, Json.encodeToString(result.map { it.id to it.url }))
+			}
 		}
+	}
+
+	override fun forgetPages(key: String) {
+		super.forgetPages(key)
+		pageLists.remove(storageKey(key))
+	}
+
+	override fun invalidateCache() {
+		super.invalidateCache()
+		pageLists.clear()
+		resolvedImageUrls.clear()
 	}
 
 	/** A novel chapter's body. Null for a manga source, which is what the text reader checks. */
@@ -371,7 +403,8 @@ class MihonMangaRepository(
 		val ref = page.url.toMihonPageRef() ?: return@withContext page.url
 		when (ref.host) {
 			MIHON_RESOLVE_HOST -> resolvedImageUrls.getOrPut(page.url) {
-				httpSource.getImageUrl(Page(ref.index, ref.pageUrl))
+				val key = storageKey(page.url)
+				pageLists.get(key) ?: httpSource.getImageUrl(Page(ref.index, ref.pageUrl)).also { pageLists.put(key, it) }
 			}
 			MIHON_IMAGE_HOST -> ref.imageUrl ?: page.url
 			else -> page.url
@@ -412,8 +445,15 @@ class MihonMangaRepository(
 			val httpSource = mihonSource as? HttpSource ?: return@withContext null
 			try {
 				httpSource.getImage(page.toMihonPage(pageUrl))
+			} catch (e: CancellationException) {
+				throw e
 			} catch (e: Exception) {
 				resolvedImageUrls.remove(page.url)
+				pageLists.remove(storageKey(page.url))
+				// The links may have expired: reopening the chapter gets new ones
+				if (e is HttpException && e.code in 400..499 && e.code != 429) {
+					forgetPagesOf(page)
+				}
 				throw e
 			}
 		}

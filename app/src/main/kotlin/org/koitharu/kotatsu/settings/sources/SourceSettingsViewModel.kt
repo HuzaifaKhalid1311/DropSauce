@@ -1,7 +1,6 @@
 package org.koitharu.kotatsu.settings.sources
 
 import android.content.Context
-import android.content.SharedPreferences
 import androidx.lifecycle.SavedStateHandle
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -33,14 +32,14 @@ import javax.inject.Inject
 @HiltViewModel
 class SourceSettingsViewModel @Inject constructor(
 	savedStateHandle: SavedStateHandle,
-	mangaRepositoryFactory: MangaRepository.Factory,
+	private val mangaRepositoryFactory: MangaRepository.Factory,
 	private val settings: AppSettings,
 	private val mihonExtensionManager: MihonExtensionManager,
 	private val cookieJar: MutableCookieJar,
 	private val lnPluginManager: LnPluginManager,
 	private val storeManager: ExtensionStoreManager,
 	@ApplicationContext private val context: Context,
-) : BaseViewModel(), SharedPreferences.OnSharedPreferenceChangeListener {
+) : BaseViewModel() {
 
 	val source = MangaSource(savedStateHandle.get<String>(AppRouter.KEY_SOURCE))
 	val repository = mangaRepositoryFactory.create(source)
@@ -51,11 +50,11 @@ class SourceSettingsViewModel @Inject constructor(
 	/** The opened source as a Mihon source, or null if it isn't one. */
 	private val mihonSource: MihonMangaSource? = (repository as? MihonMangaRepository)?.source
 
-	override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
-		if (repository is CachingMangaRepository) {
-			if (key != SourceSettings.KEY_SLOWDOWN && key != SourceSettings.KEY_SORT_ORDER) {
-				repository.invalidateCache()
-			}
+	/** Details and page lists loaded with the old settings are asked for again. [sourceName] is the shown language's. */
+	fun onPreferenceChanged(sourceName: String, key: String?) {
+		if (key == SourceSettings.KEY_SLOWDOWN || key == SourceSettings.KEY_SORT_ORDER) return
+		launchJob(Dispatchers.Default) {
+			(mangaRepositoryFactory.create(MangaSource(sourceName)) as? CachingMangaRepository)?.invalidateCache()
 		}
 	}
 

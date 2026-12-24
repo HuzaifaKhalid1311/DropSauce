@@ -77,6 +77,9 @@ class LazyMihonMangaRepository(
 
 	override suspend fun getPages(manga: Manga, chapter: MangaChapter): List<MangaPage> = resolve().getPages(manga, chapter)
 
+	override suspend fun getFreshPages(manga: Manga, chapter: MangaChapter): List<MangaPage> =
+		resolve().getFreshPages(manga, chapter)
+
 	override suspend fun getPageUrl(page: MangaPage): String = resolve().getPageUrl(page)
 
 	// Without these the interface defaults answer null: a novel opened before extensions finished

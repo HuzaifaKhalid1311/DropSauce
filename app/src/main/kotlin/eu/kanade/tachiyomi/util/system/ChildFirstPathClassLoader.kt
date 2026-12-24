@@ -7,7 +7,7 @@ import java.net.URL
 import java.util.Enumeration
 
 class ChildFirstPathClassLoader(
-	dexPath: String,
+	val dexPath: String,
 	librarySearchPath: String?,
 	parent: ClassLoader,
 ) : PathClassLoader(dexPath, librarySearchPath, parent) {

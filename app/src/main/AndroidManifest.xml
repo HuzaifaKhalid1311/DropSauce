@@ -791,6 +791,24 @@
 			android:name="org.koitharu.kotatsu.search.ui.multi.SearchActivity"
 			android:label="@string/search" />
 		<activity
+			android:name="org.koitharu.kotatsu.search.ui.OpenLinkActivity"
+			android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+			android:exported="true"
+			android:label="@string/search"
+			android:launchMode="singleTask"
+			android:theme="@style/Theme.Kotatsu.Transparent">
+			<!-- Sent by an extension that a tapped link of its site was opened with -->
+			<intent-filter>
+				<action android:name="eu.kanade.tachiyomi.SEARCH" />
+				<category android:name="android.intent.category.DEFAULT" />
+			</intent-filter>
+			<intent-filter>
+				<action android:name="android.intent.action.SEND" />
+				<category android:name="android.intent.category.DEFAULT" />
+				<data android:mimeType="text/plain" />
+			</intent-filter>
+		</activity>
+		<activity
 			android:name="org.koitharu.kotatsu.main.ui.protect.ProtectActivity"
 			android:noHistory="true"
 			android:windowSoftInputMode="adjustResize" />
@@ -1123,7 +1141,7 @@
 		<activity-alias
 			android:name="org.koitharu.kotatsu.details.ui.DetailsByLinkActivity"
 			android:exported="true"
-			android:targetActivity="org.koitharu.kotatsu.details.ui.DetailsExpressiveActivity">
+			android:targetActivity="org.koitharu.kotatsu.search.ui.OpenLinkActivity">
 
 			<intent-filter android:autoVerify="false">
 				<action android:name="android.intent.action.VIEW" />

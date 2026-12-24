@@ -8,6 +8,7 @@ import eu.kanade.tachiyomi.util.lang.Hash
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
+import org.koitharu.kotatsu.parsers.model.Manga
 
 /**
  * Kotatsu's Manga model has no fields for Mihon's memo/update strategy/initialized state.
@@ -28,6 +29,13 @@ internal class MihonSourceMetadataStore(context: Context) {
 		if (preferences.contains(prefix + KEY_INITIALIZED)) {
 			manga.initialized = preferences.getBoolean(prefix + KEY_INITIALIZED, manga.initialized)
 		}
+	}
+
+	/** Whether the extension said this manga never gets new chapters, e.g. a gallery or a one-shot. */
+	fun isFetchedOnce(manga: Manga): Boolean {
+		val sourceId = manga.source.name.removePrefix("MIHON_").toLongOrNull() ?: return false
+		return preferences.getString(keyPrefix(sourceId, manga.url) + KEY_UPDATE_STRATEGY, null) ==
+			UpdateStrategy.ONLY_FETCH_ONCE.name
 	}
 
 	/**

@@ -41,6 +41,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.coroutineScope
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import eu.kanade.tachiyomi.util.system.setUserAgent
 import androidx.work.CoroutineWorker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -206,7 +207,7 @@ fun WebView.configureForParser(userAgentOverride: String?) = with(settings) {
 	// Spoof the UA to look like a real Chrome browser. The raw Android WebView UA contains
 	// "Version/x.x" and specific device strings that sites like MangaHub detect and block.
 	// Mihon applies the same replacements in WebViewUtil.getInferredUserAgent.
-	userAgentString = userAgentOverride ?: WebViewExecutor.normalizeUserAgent(userAgentString ?: "")
+	setUserAgent(userAgentOverride ?: WebViewExecutor.normalizeUserAgent(userAgentString ?: ""))
 	val cookieManager = CookieManager.getInstance()
 	cookieManager.setAcceptCookie(true)
 	cookieManager.setAcceptThirdPartyCookies(this@configureForParser, true)
