@@ -849,6 +849,7 @@
     <string name="config_reset_confirm">确定将设置重置为默认值吗？此操作无法撤销。</string>
     <string name="use_two_pages_landscape">横屏时使用双页布局</string>
     <string name="auto_double_foldable">折叠屏自动双页</string>
+    <string name="single_page_scroll_sensitivity">单页滑动灵敏度</string>
     <string name="two_page_scroll_sensitivity">双页滑动灵敏度</string>
     <string name="webtoon_zoom">条漫缩放</string>
     <string name="webtoon_zoom_summary">允许在条漫模式下双指缩放或双击放大</string>

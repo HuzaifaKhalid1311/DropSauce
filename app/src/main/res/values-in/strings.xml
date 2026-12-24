@@ -849,6 +849,7 @@
     <string name="config_reset_confirm">Kembalikan pengaturan ke nilai bawaan? Tindakan ini tidak dapat dibatalkan.</string>
     <string name="use_two_pages_landscape">Gunakan halaman ganda di mode lanskap</string>
     <string name="auto_double_foldable">Halaman ganda otomatis di ponsel lipat</string>
+    <string name="single_page_scroll_sensitivity">Sensitivitas gulir halaman tunggal</string>
     <string name="two_page_scroll_sensitivity">Sensitivitas gulir halaman ganda</string>
     <string name="webtoon_zoom">Zoom webtoon</string>
     <string name="webtoon_zoom_summary">Izinkan zoom lewat gestur cubit atau ketuk dua kali di mode webtoon</string>

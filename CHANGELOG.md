@@ -9,9 +9,8 @@
 - Guided reading through speech bubbles and narration boxes (reader menu, hold a bubble to zoom)
 - Random button in favourites, picking an unfinished title from your current tab (3-dot menu)
 - Novel TTS can start reading from any sentence (reader menu)
-- Blank page between chapters in the reader, plus a clearer chapter popup (settings > reader)
+- Blank page between chapters, page scroll sensitivity and a clearer chapter popup in the reader (settings > reader)
 - Option to use your device's system font (settings > appearance)
-- Page swipe tolerance for paged reader modes, ignoring small accidental thumb movements (settings > reader)
 
 ### Improved
 - Favourites and history show chapters read in compact mode, and the status in detailed mode

@@ -34,7 +34,6 @@ import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.ReaderAnimation
 import org.koitharu.kotatsu.core.prefs.ReaderBackground
 import org.koitharu.kotatsu.core.prefs.ReaderMode
-import org.koitharu.kotatsu.core.prefs.SwipeTolerance
 import org.koitharu.kotatsu.parsers.util.names
 import org.koitharu.kotatsu.settings.reader.ReaderBarSettingsFragment
 import org.koitharu.kotatsu.settings.compose.ActionSettingsItem
@@ -132,9 +131,7 @@ private fun ReaderScreen(
 	var readerVolumeButtons by rememberBooleanPref(AppSettings.KEY_READER_VOLUME_BUTTONS, false)
 	var readerNavigationInverted by rememberBooleanPref(AppSettings.KEY_READER_NAVIGATION_INVERTED, false)
 	var readerAnimation by rememberStringPref(AppSettings.KEY_READER_ANIMATION, ReaderAnimation.DEFAULT.name)
-	val swipeToleranceEntries = remember { ctx.resources.getStringArray(R.array.swipe_tolerance).toList() }
-	val swipeToleranceValues = remember { SwipeTolerance.entries.names().toList() }
-	var swipeTolerance by rememberStringPref(AppSettings.KEY_READER_SWIPE_TOLERANCE, SwipeTolerance.DEFAULT.name)
+	var pageSensitivity by rememberPercentPref(AppSettings.KEY_READER_PAGE_SENSITIVITY, 1f)
 	var webtoonPullGesture by rememberBooleanPref(AppSettings.KEY_WEBTOON_PULL_GESTURE, false)
 	var enhancedColors by rememberBooleanPref(AppSettings.KEY_32BIT_COLOR, false)
 	var readerOptimize by rememberBooleanPref(AppSettings.KEY_READER_OPTIMIZE, false)
@@ -425,6 +422,19 @@ private fun ReaderScreen(
 					)
 				}
 				item { pos ->
+					SliderSettingsItem(
+						title = stringResource(R.string.single_page_scroll_sensitivity),
+						value = pageSensitivity,
+						valueFrom = 0,
+						valueTo = 100,
+						stepSize = 5,
+						unitSuffix = "%",
+						onValueChange = { pageSensitivity = it },
+						icon = R.drawable.ic_swipe_left,
+						shape = pos.shape,
+					)
+				}
+				item { pos ->
 					ListSettingsItem(
 						title = stringResource(R.string.pages_animation),
 						entries = readerAnimationEntries,
@@ -433,17 +443,6 @@ private fun ReaderScreen(
 						onValueChange = { readerAnimation = it },
 						icon = R.drawable.ic_play,
 						
-						shape = pos.shape,
-					)
-				}
-				item { pos ->
-					ListSettingsItem(
-						title = stringResource(R.string.swipe_tolerance),
-						entries = swipeToleranceEntries,
-						entryValues = swipeToleranceValues,
-						selectedValue = swipeTolerance,
-						onValueChange = { swipeTolerance = it },
-						icon = R.drawable.ic_swipe,
 						shape = pos.shape,
 					)
 				}

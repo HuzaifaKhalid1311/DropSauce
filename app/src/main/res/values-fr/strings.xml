@@ -853,6 +853,7 @@
     <string name="config_reset_confirm">Rétablir les paramètres par défaut&#160;? Cette action est irréversible.</string>
     <string name="use_two_pages_landscape">Double page en paysage</string>
     <string name="auto_double_foldable">Double page auto sur pliable</string>
+    <string name="single_page_scroll_sensitivity">Sensibilité page simple</string>
     <string name="two_page_scroll_sensitivity">Sensibilité double page</string>
     <string name="webtoon_zoom">Zoom webtoon</string>
     <string name="webtoon_zoom_summary">Autoriser le zoom par pincement ou double appui en mode webtoon</string>

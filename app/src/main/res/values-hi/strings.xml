@@ -853,6 +853,7 @@
     <string name="config_reset_confirm">सेटिंग्स को डिफ़ॉल्ट मानों पर रीसेट करें? इसे पहले जैसा नहीं किया जा सकता।</string>
     <string name="use_two_pages_landscape">लैंडस्केप में दो-पेज लेआउट उपयोग करें</string>
     <string name="auto_double_foldable">फ़ोल्डेबल पर ऑटो दो-पेज</string>
+    <string name="single_page_scroll_sensitivity">एक-पेज स्क्रॉल संवेदनशीलता</string>
     <string name="two_page_scroll_sensitivity">दो-पेज स्क्रॉल संवेदनशीलता</string>
     <string name="webtoon_zoom">वेबटून ज़ूम</string>
     <string name="webtoon_zoom_summary">वेबटून मोड में पिंच या डबल टैप से ज़ूम करने की अनुमति दें</string>

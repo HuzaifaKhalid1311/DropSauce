@@ -94,11 +94,6 @@
 		<item>@string/system_default</item>
 		<item>@string/advanced</item>
 	</string-array>
-	<string-array name="swipe_tolerance" translatable="false">
-		<item>@string/system_default</item>
-		<item>@string/swipe_tolerance_relaxed</item>
-		<item>@string/swipe_tolerance_strict</item>
-	</string-array>
 	<string-array name="backup_frequency" translatable="false">
 		<item>@string/frequency_every_6_hours</item>
 		<item>@string/frequency_every_day</item>

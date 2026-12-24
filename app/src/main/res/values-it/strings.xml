@@ -853,6 +853,7 @@
     <string name="config_reset_confirm">Ripristinare le impostazioni ai valori predefiniti? L\'azione non può essere annullata.</string>
     <string name="use_two_pages_landscape">Doppia pagina in orizzontale</string>
     <string name="auto_double_foldable">Doppia pagina auto su pieghevoli</string>
+    <string name="single_page_scroll_sensitivity">Sensibilità scorrimento pagina singola</string>
     <string name="two_page_scroll_sensitivity">Sensibilità scorrimento doppia pagina</string>
     <string name="webtoon_zoom">Zoom webtoon</string>
     <string name="webtoon_zoom_summary">Consenti lo zoom con pizzico o doppio tocco in modalità webtoon</string>

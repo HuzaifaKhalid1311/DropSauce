@@ -851,6 +851,7 @@
     <string name="config_reset_confirm">تنظیمات به مقادیر پیش‌فرض بازنشانی شوند؟ این کار قابل بازگشت نیست.</string>
     <string name="use_two_pages_landscape">چیدمان دوصفحه‌ای در حالت افقی</string>
     <string name="auto_double_foldable">دوصفحه‌ای خودکار در تاشوها</string>
+    <string name="single_page_scroll_sensitivity">حساسیت پیمایش تک‌صفحه‌ای</string>
     <string name="two_page_scroll_sensitivity">حساسیت پیمایش دوصفحه‌ای</string>
     <string name="webtoon_zoom">بزرگ‌نمایی وب‌تون</string>
     <string name="webtoon_zoom_summary">اجازهٔ بزرگ‌نمایی با ژست لمسی یا دو ضربه در حالت وب‌تون</string>

@@ -7,11 +7,12 @@ import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.ViewGroup
 import androidx.core.view.children
+import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import androidx.viewpager2.widget.ViewPager2.PageTransformer
-import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.coroutineScope
@@ -28,6 +29,7 @@ import org.koitharu.kotatsu.core.util.ext.doOnPageChanged
 import org.koitharu.kotatsu.core.util.ext.findCurrentViewHolder
 import org.koitharu.kotatsu.core.util.ext.hapticFeedback
 import org.koitharu.kotatsu.core.util.ext.observe
+import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.core.util.ext.recyclerView
 import org.koitharu.kotatsu.core.util.ext.resetTransformations
 import org.koitharu.kotatsu.databinding.FragmentReaderPagerBinding
@@ -40,6 +42,7 @@ import org.koitharu.kotatsu.reader.ui.pager.standard.PagerEventSupplier
 import org.koitharu.kotatsu.reader.ui.pager.standard.PagesAdapter
 import javax.inject.Inject
 import kotlin.math.absoluteValue
+import kotlin.math.roundToInt
 import kotlin.math.sign
 
 @AndroidEntryPoint
@@ -93,11 +96,6 @@ abstract class BasePagerReaderFragment : BaseReaderFragment<FragmentReaderPagerB
 		}
 		readerAdapter?.onPageShown = ::updateSpread
 
-		binding.swipeTolerance.isBypassed = { isCurrentPageZoomed() }
-		viewModel.swipeTolerance.observe(viewLifecycleOwner) {
-			binding.swipeTolerance.tolerance = it
-		}
-
 		viewModel.pageAnimation.observe(viewLifecycleOwner) {
 			val transformer = when (it) {
 				ReaderAnimation.NONE -> NoAnimPageTransformer(binding.pager.orientation)
@@ -111,6 +109,7 @@ abstract class BasePagerReaderFragment : BaseReaderFragment<FragmentReaderPagerB
 				}
 			}
 		}
+		viewModel.pageSensitivity.observe(viewLifecycleOwner) { binding.pager.setSwipeSensitivity(it) }
 		viewModel.readerSettingsProducer.map { it.isSplitWideEnabled }.distinctUntilChanged()
 			.observe(viewLifecycleOwner) { isSplit ->
 				if (!isSplit) readerAdapter?.clearSplits()
@@ -256,19 +255,17 @@ abstract class BasePagerReaderFragment : BaseReaderFragment<FragmentReaderPagerB
 		)
 	}
 
-	/** A zoomed page is panned by the finger, so its gestures must reach it unfiltered. */
-	private fun isCurrentPageZoomed(): Boolean {
-		val pager = viewBinding?.pager ?: return false
-		val page = pager.recyclerView?.findViewHolderForAdapterPosition(pager.currentItem)?.itemView ?: return false
-		return page.findZoomable()?.let { it.scale > it.minScale * 1.02f } ?: false
-	}
-
-	private fun View.findZoomable(): SubsamplingScaleImageView? {
-		if (this is SubsamplingScaleImageView) return this
-		if (this is ViewGroup) {
-			for (i in 0 until childCount) getChildAt(i).findZoomable()?.let { return it }
-		}
-		return null
+	/** How far a swipe goes before the pager follows it: 1 is the system's own distance, lower needs a longer swipe. */
+	private fun ViewPager2.setSwipeSensitivity(sensitivity: Float) {
+		val extra = (1f - sensitivity) * MAX_EXTRA_SWIPE_DP * resources.displayMetrics.density
+		val slop = ViewConfiguration.get(context).scaledPagingTouchSlop + extra.roundToInt()
+		// RecyclerView only offers two fixed distances and has no setter for others
+		runCatching {
+			RecyclerView::class.java.getDeclaredField("mTouchSlop").apply {
+				isAccessible = true
+				setInt(recyclerView, slop)
+			}
+		}.onFailure { it.printStackTraceDebug() }
 	}
 
 	protected open fun onWheelScroll(axisValue: Float) {
@@ -290,5 +287,6 @@ abstract class BasePagerReaderFragment : BaseReaderFragment<FragmentReaderPagerB
 	companion object {
 
 		const val SMOOTH_SCROLL_LIMIT = 3
+		private const val MAX_EXTRA_SWIPE_DP = 80
 	}
 }

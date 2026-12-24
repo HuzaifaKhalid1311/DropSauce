@@ -859,6 +859,7 @@
     <string name="config_reset_confirm">هل تريد إعادة الإعدادات إلى القيم الافتراضية؟ لا يمكن التراجع عن ذلك.</string>
     <string name="use_two_pages_landscape">عرض صفحتين في الوضع الأفقي</string>
     <string name="auto_double_foldable">صفحتان تلقائيًا على الأجهزة القابلة للطي</string>
+    <string name="single_page_scroll_sensitivity">حساسية التمرير بصفحة واحدة</string>
     <string name="two_page_scroll_sensitivity">حساسية التمرير بصفحتين</string>
     <string name="webtoon_zoom">تكبير الويب تون</string>
     <string name="webtoon_zoom_summary">السماح بالتكبير بإيماءة الأصابع أو النقر المزدوج في وضع الويب تون</string>
