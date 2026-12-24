@@ -8,6 +8,7 @@
     <string name="network_error">Erreur réseau</string>
     <string name="details">Détails</string>
     <string name="chapters">Chapitres</string>
+    <string name="chapter_short">Ch. %s</string>
     <string name="list">Liste</string>
     <string name="detailed_list">Détaillé</string>
     <string name="grid">Grille</string>
@@ -763,6 +764,7 @@
     <string name="extension_install_permission_required_title">Autoriser l\'installation d\'applis</string>
     <string name="extension_install_permission_required_message">Activez «&#160;Installer des applis inconnues&#160;» pour installer ou mettre à jour des extensions.</string>
     <string name="installed">Installée</string>
+    <string name="added">Ajoutées</string>
     <string name="extension_installed">Extension installée</string>
     <string name="action_open">Ouvrir</string>
     <string name="available_to_install">Disponibles</string>

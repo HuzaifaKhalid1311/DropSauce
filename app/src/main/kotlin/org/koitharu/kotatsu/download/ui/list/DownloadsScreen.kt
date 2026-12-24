@@ -8,9 +8,11 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -131,6 +133,7 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
@@ -180,10 +183,13 @@ private val ActionButtonPressedCorner = 12.dp
 private val ChapterBoxCorner = 16.dp
 private val ChapterListMaxHeight = 240.dp
 private const val SCROLL_TO_TOP_DURATION_MS = 450L
-private val ItemPlacementSpec = spring<IntOffset>(
+private val DownloadPlacementSpec = spring<IntOffset>(
 	dampingRatio = Spring.DampingRatioNoBouncy,
-	stiffness = Spring.StiffnessMedium,
+	stiffness = 620f,
+	visibilityThreshold = IntOffset.VisibilityThreshold,
 )
+private val DownloadFadeInSpec = spring<Float>(stiffness = Spring.StiffnessMedium)
+private val DownloadFadeOutSpec = tween<Float>(durationMillis = 120)
 
 private class DownloadCardAction(
 	@StringRes val labelRes: Int,
@@ -348,6 +354,46 @@ private fun DownloadsTabPage(
 					if (seen.add(base)) base else "${base}_$index"
 				}
 			}
+			// Keep the top aligned when a new card is inserted at index 0 while already at the top.
+			var wasAtTop by remember { mutableStateOf(true) }
+			LaunchedEffect(listState) {
+				snapshotFlow {
+					listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
+				}.collect { wasAtTop = it }
+			}
+			val firstKey = itemKeys.firstOrNull()
+			var lastFirstKey by remember { mutableStateOf(firstKey) }
+			LaunchedEffect(firstKey) {
+				if (firstKey != null && firstKey != lastFirstKey) {
+					if (wasAtTop) {
+						listState.scrollToItem(0, 0)
+					}
+					lastFirstKey = firstKey
+				}
+			}
+			// Suppress placement springs only while an existing card is expanding/collapsing its chapters.
+			val currentDownloadIds = remember(listItems) {
+				listItems.mapNotNullTo(HashSet()) { (it as? DownloadItemModel)?.id }
+			}
+			val expandedDownloadIds = remember(listItems) {
+				listItems.mapNotNullTo(HashSet()) { (it as? DownloadItemModel)?.takeIf { d -> d.isExpanded }?.id }
+			}
+			var lastExpandedDownloadIds by remember { mutableStateOf(expandedDownloadIds) }
+			var isExpandAnimating by remember { mutableStateOf(false) }
+			if (expandedDownloadIds != lastExpandedDownloadIds) {
+				val toggled = (expandedDownloadIds - lastExpandedDownloadIds) + (lastExpandedDownloadIds - expandedDownloadIds)
+				lastExpandedDownloadIds = expandedDownloadIds
+				if (toggled.any { it in currentDownloadIds }) {
+					isExpandAnimating = true
+				}
+			}
+			LaunchedEffect(expandedDownloadIds) {
+				if (isExpandAnimating) {
+					delay(420L)
+					isExpandAnimating = false
+				}
+			}
+			val activePlacementSpec = if (isExpandAnimating) null else DownloadPlacementSpec
 			val sectionHeaders = remember(listItems, firstHeaderTitle, context) {
 				if (firstHeaderTitle == null) {
 					emptyList()
@@ -417,9 +463,9 @@ private fun DownloadsTabPage(
 								is ListHeader -> DownloadSectionHeader(
 									title = row.getText(context)?.toString().orEmpty(),
 									modifier = Modifier.animateItem(
-										fadeInSpec = null,
-										placementSpec = ItemPlacementSpec,
-										fadeOutSpec = null,
+										fadeInSpec = DownloadFadeInSpec,
+										placementSpec = activePlacementSpec,
+										fadeOutSpec = DownloadFadeOutSpec,
 									),
 								)
 
@@ -441,9 +487,9 @@ private fun DownloadsTabPage(
 										actions = actions,
 										modifier = Modifier
 											.animateItem(
-												fadeInSpec = null,
-												placementSpec = ItemPlacementSpec,
-												fadeOutSpec = null,
+												fadeInSpec = DownloadFadeInSpec,
+												placementSpec = activePlacementSpec,
+												fadeOutSpec = DownloadFadeOutSpec,
 											)
 											.padding(
 												start = ScreenHorizontalMargin,
@@ -1071,8 +1117,10 @@ private fun DownloadCard(
 
 		AnimatedVisibility(
 			visible = item.isExpanded && !chapters.isNullOrEmpty(),
-			enter = expandVertically(motion.defaultSpatialSpec()) + fadeIn(motion.fastEffectsSpec()),
-			exit = shrinkVertically(motion.defaultSpatialSpec()) + fadeOut(motion.fastEffectsSpec()),
+			enter = expandVertically(motion.defaultSpatialSpec(), expandFrom = Alignment.Top) +
+				fadeIn(motion.fastEffectsSpec()),
+			exit = shrinkVertically(motion.defaultSpatialSpec(), shrinkTowards = Alignment.Top) +
+				fadeOut(motion.fastEffectsSpec()),
 		) {
 			val chapterItems = chapters.orEmpty()
 			if (chapterItems.isNotEmpty()) {

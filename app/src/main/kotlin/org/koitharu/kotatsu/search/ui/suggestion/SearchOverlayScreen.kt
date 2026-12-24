@@ -200,15 +200,24 @@ private val GenreUnselectedCorner = 12.dp
 private val GenrePressedCorner = 8.dp
 private val GenreMinChipWidth = 48.dp
 private val GenreLeadingSlot = 24.dp
-private val GenreClickExpandWidth = 12.dp
+private val GenreClickExpandWidth = 10.dp
 private val GenreExpandSpring = spring<Float>(
-	dampingRatio = Spring.DampingRatioNoBouncy,
-	stiffness = 2200f,
-	visibilityThreshold = 0.1f,
+	dampingRatio = 0.84f,
+	stiffness = 520f,
+	visibilityThreshold = 0.002f,
 )
-private val GenreSettleSpring = spring<Float>(dampingRatio = 0.5f, stiffness = 900f)
-private fun <T> genreMorphSpring() = spring<T>(dampingRatio = 0.55f, stiffness = 1000f)
-private val GenreChipColorSpec = spring<Color>(stiffness = Spring.StiffnessMedium)
+private val GenreQuickPeakSpring = spring<Float>(
+	dampingRatio = Spring.DampingRatioNoBouncy,
+	stiffness = 620f,
+	visibilityThreshold = 0.04f,
+)
+private val GenreSettleSpring = spring<Float>(
+	dampingRatio = 0.76f,
+	stiffness = 420f,
+	visibilityThreshold = 0.002f,
+)
+private fun <T> genreMorphSpring() = spring<T>(dampingRatio = 0.80f, stiffness = 480f)
+private val GenreChipColorSpec = spring<Color>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 700f)
 
 @Stable
 interface SearchOverlayActions {
@@ -277,10 +286,11 @@ fun SearchOverlayScreen(
 	var backSwipeEdge by remember { mutableIntStateOf(BackEventCompat.EDGE_LEFT) }
 
 	// Keeps cursor position synced when inserting a query from recent history or clearing on close.
-	var textFieldValue by remember { mutableStateOf(TextFieldValue(query, TextRange(query.length))) }
+	var textFieldValue by remember { mutableStateOf(sanitizeSingleLine(TextFieldValue(query, TextRange(query.length)))) }
 	LaunchedEffect(query) {
-		if (query != textFieldValue.text) {
-			textFieldValue = TextFieldValue(query, TextRange(query.length))
+		val cleanQuery = sanitizeSingleLineText(query)
+		if (cleanQuery != textFieldValue.text) {
+			textFieldValue = TextFieldValue(cleanQuery, TextRange(cleanQuery.length))
 		}
 	}
 
@@ -602,9 +612,10 @@ fun SearchOverlayScreen(
 					isIncognito = isIncognito,
 					focusRequester = focusRequester,
 					onValueChange = { next ->
-						textFieldValue = next
-						if (next.text != query) {
-							actions.onQueryChanged(next.text)
+						val sanitized = sanitizeSingleLine(next)
+						textFieldValue = sanitized
+						if (sanitized.text != query) {
+							actions.onQueryChanged(sanitized.text)
 						}
 					},
 					onFieldFocused = {
@@ -862,7 +873,9 @@ private fun EmptySuggestionsList(
 						haptic(HapticEffect.LIGHT_CLICK)
 						onClearHistoryClick()
 					},
-					modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp),
+					modifier = Modifier
+						.animateItem()
+						.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp),
 				)
 			}
 			val count = uiState.recentQueries.size
@@ -902,7 +915,9 @@ private fun EmptySuggestionsList(
 			item(key = "recent_sources_header") {
 				SearchSectionHeader(
 					title = stringResource(R.string.recent_sources),
-					modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp),
+					modifier = Modifier
+						.animateItem()
+						.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp),
 				)
 			}
 			val count = uiState.recentSources.size
@@ -1159,6 +1174,61 @@ private fun TypingSuggestionsList(
  * Interior controls for the active search bar (the pill surface itself is painted by the morphing
  * GPU Canvas behind it so opening & closing never duplicates or shifts the capsule).
  */
+private fun sanitizeSingleLineText(text: String): String {
+	if ('\n' !in text && '\r' !in text) return text
+	val sb = StringBuilder(text.length)
+	var i = 0
+	while (i < text.length) {
+		when (val ch = text[i]) {
+			'\r' -> {
+				sb.append(' ')
+				if (i + 1 < text.length && text[i + 1] == '\n') i++
+			}
+			'\n' -> sb.append(' ')
+			else -> sb.append(ch)
+		}
+		i++
+	}
+	return sb.toString()
+}
+
+private fun sanitizeSingleLine(value: TextFieldValue): TextFieldValue {
+	val text = value.text
+	if ('\n' !in text && '\r' !in text) return value
+	val sb = StringBuilder(text.length)
+	val indexMap = IntArray(text.length + 1)
+	var i = 0
+	while (i < text.length) {
+		indexMap[i] = sb.length
+		when (val ch = text[i]) {
+			'\r' -> {
+				sb.append(' ')
+				if (i + 1 < text.length && text[i + 1] == '\n') {
+					indexMap[i + 1] = sb.length
+					i++
+				}
+			}
+			'\n' -> sb.append(' ')
+			else -> sb.append(ch)
+		}
+		i++
+	}
+	indexMap[text.length] = sb.length
+	val selStart = indexMap[value.selection.start.coerceIn(0, text.length)]
+	val selEnd = indexMap[value.selection.end.coerceIn(0, text.length)]
+	val newComposition = value.composition?.let { comp ->
+		TextRange(
+			indexMap[comp.start.coerceIn(0, text.length)],
+			indexMap[comp.end.coerceIn(0, text.length)],
+		)
+	}
+	return value.copy(
+		text = sb.toString(),
+		selection = TextRange(selStart, selEnd),
+		composition = newComposition,
+	)
+}
+
 @Composable
 private fun ActiveSearchInputBar(
 	value: TextFieldValue,
@@ -1493,12 +1563,12 @@ private fun QuickGenresSection(
 			chipKeys.forEachIndexed { index, k ->
 				val p = pulses[k]?.value ?: 0f
 				if (p != 0f && lastIndex > 0) {
-					val share = when (index) {
-						0 -> 0f
-						lastIndex -> 1f
-						else -> 0.5f
+					val extraPx = (expandPx * p).roundToInt()
+					leftShift += when (index) {
+						0 -> 0
+						lastIndex -> extraPx
+						else -> extraPx / 2
 					}
-					leftShift += (expandPx * p * share).roundToInt()
 				}
 			}
 			val originX = (startPadPx - leftShift).coerceAtLeast(-scrollState.value)
@@ -1550,8 +1620,8 @@ private fun HomeStyleFilterChip(
 					if (presses.isEmpty()) {
 						animJob?.cancel()
 						animJob = launch {
-							if (pulse.value < 0.9f) {
-								pulse.animateTo(1f, GenreExpandSpring)
+							if (pulse.value < 0.82f) {
+								pulse.animateTo(1f, GenreQuickPeakSpring)
 							}
 							pulse.animateTo(0f, GenreSettleSpring)
 						}
@@ -1642,12 +1712,21 @@ private fun HomeStyleFilterChip(
 			),
 		contentAlignment = Alignment.Center,
 	) {
-		Row(verticalAlignment = Alignment.CenterVertically) {
+		Row(
+			modifier = Modifier.layout { measurable, constraints ->
+				val placeable = measurable.measure(constraints)
+				val extraPx = (GenreClickExpandWidth.toPx() * pulseValue).roundToInt()
+				val totalWidth = (placeable.width + extraPx).coerceAtLeast(0)
+				layout(totalWidth, placeable.height) {
+					placeable.placeRelative(extraPx / 2, 0)
+				}
+			},
+			verticalAlignment = Alignment.CenterVertically,
+		) {
 			val leadingProgress = if (hasIcon) 1f else check.coerceIn(0f, 1f)
-			val extraEachSide = (GenreClickExpandWidth / 2) * pulseValue
-			val startPad = (lerpDp(16.dp, 8.dp, leadingProgress) + extraEachSide).coerceAtLeast(2.dp)
+			val startPad = lerpDp(16.dp, 8.dp, leadingProgress).coerceAtLeast(2.dp)
 			val slotWidth = if (hasIcon) GenreLeadingSlot else (GenreLeadingSlot * check).coerceAtLeast(0.dp)
-			val endPad = (16.dp + extraEachSide).coerceAtLeast(2.dp)
+			val endPad = 16.dp
 
 			Spacer(Modifier.width(startPad))
 			Box(

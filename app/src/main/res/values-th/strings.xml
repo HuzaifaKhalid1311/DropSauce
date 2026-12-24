@@ -8,6 +8,7 @@
     <string name="network_error">ข้อผิดพลาดเครือข่าย</string>
     <string name="details">รายละเอียด</string>
     <string name="chapters">ตอน</string>
+    <string name="chapter_short">ตอนที่ %s</string>
     <string name="list">รายการ</string>
     <string name="detailed_list">แบบละเอียด</string>
     <string name="grid">ตาราง</string>
@@ -762,6 +763,7 @@
     <string name="extension_install_permission_required_title">อนุญาตการติดตั้งแอป</string>
     <string name="extension_install_permission_required_message">เปิดสิทธิ์ \"ติดตั้งแอปที่ไม่รู้จัก\" ให้แอปนี้เพื่อติดตั้งหรืออัปเดตส่วนขยาย</string>
     <string name="installed">ติดตั้งแล้ว</string>
+    <string name="added">เพิ่มแล้ว</string>
     <string name="extension_installed">ติดตั้งส่วนขยายแล้ว</string>
     <string name="action_open">เปิด</string>
     <string name="available_to_install">พร้อมให้ติดตั้ง</string>

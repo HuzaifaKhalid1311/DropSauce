@@ -8,6 +8,7 @@
     <string name="network_error">Błąd sieci</string>
     <string name="details">Szczegóły</string>
     <string name="chapters">Rozdziały</string>
+    <string name="chapter_short">Rozdz. %s</string>
     <string name="list">Lista</string>
     <string name="detailed_list">Szczegółowy</string>
     <string name="grid">Siatka</string>
@@ -765,6 +766,7 @@
     <string name="extension_install_permission_required_title">Zezwól na instalację aplikacji</string>
     <string name="extension_install_permission_required_message">Włącz opcję „Instaluj nieznane aplikacje” dla tej aplikacji, aby instalować lub aktualizować rozszerzenia.</string>
     <string name="installed">Zainstalowane</string>
+    <string name="added">Dodane</string>
     <string name="extension_installed">Zainstalowano rozszerzenie</string>
     <string name="action_open">Otwórz</string>
     <string name="available_to_install">Dostępne do instalacji</string>

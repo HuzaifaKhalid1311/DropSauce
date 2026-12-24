@@ -8,6 +8,7 @@
     <string name="network_error">Erro de rede</string>
     <string name="details">Detalhes</string>
     <string name="chapters">Capítulos</string>
+    <string name="chapter_short">Cap. %s</string>
     <string name="list">Lista</string>
     <string name="detailed_list">Detalhada</string>
     <string name="grid">Grade</string>
@@ -763,6 +764,7 @@
     <string name="extension_install_permission_required_title">Permitir instalação de apps</string>
     <string name="extension_install_permission_required_message">Ative \"Instalar apps desconhecidos\" para este app poder instalar ou atualizar extensões.</string>
     <string name="installed">Instalada</string>
+    <string name="added">Adicionadas</string>
     <string name="extension_installed">Extensão instalada</string>
     <string name="action_open">Abrir</string>
     <string name="available_to_install">Disponível para instalar</string>

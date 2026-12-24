@@ -12,6 +12,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -111,6 +112,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
@@ -185,6 +187,14 @@ private val SwipeDisabledIconTint = Color(0xFFE0E0E0)
 
 private const val SWIPE_COMMIT_THRESHOLD = 0.38f
 private const val SWIPE_REJECT_RUBBER_LIMIT = 0.18f
+
+private val FeedPlacementSpec = spring<IntOffset>(
+	dampingRatio = Spring.DampingRatioNoBouncy,
+	stiffness = 620f,
+	visibilityThreshold = IntOffset.VisibilityThreshold,
+)
+private val FeedFadeInSpec = spring<Float>(stiffness = Spring.StiffnessMedium)
+private val FeedFadeOutSpec = tween<Float>(durationMillis = 120)
 
 @Composable
 fun FeedScreen(
@@ -287,6 +297,29 @@ fun FeedScreen(
 	}
 
 	val hasFeedEntries = remember(items) { items.any { it is FeedItem || it is FeedSlot } }
+	// Suppress LazyColumn placement springs only while an existing row is expanding/collapsing its
+	// chapters (so AnimatedVisibility moves siblings in lockstep), keeping full rearrangement animations
+	// for additions, removals, swipes, and filtering.
+	val currentFeedIds = remember(items) { items.mapNotNullTo(HashSet()) { (it as? FeedItem)?.id } }
+	val expandedFeedIds = remember(items) {
+		items.mapNotNullTo(HashSet()) { (it as? FeedItem)?.takeIf { f -> f.isExpanded }?.id }
+	}
+	var lastExpandedFeedIds by remember { mutableStateOf(expandedFeedIds) }
+	var isExpandAnimating by remember { mutableStateOf(false) }
+	if (expandedFeedIds != lastExpandedFeedIds) {
+		val toggled = (expandedFeedIds - lastExpandedFeedIds) + (lastExpandedFeedIds - expandedFeedIds)
+		lastExpandedFeedIds = expandedFeedIds
+		if (toggled.any { it in currentFeedIds }) {
+			isExpandAnimating = true
+		}
+	}
+	LaunchedEffect(expandedFeedIds) {
+		if (isExpandAnimating) {
+			delay(380L)
+			isExpandAnimating = false
+		}
+	}
+	val activePlacementSpec = if (isExpandAnimating) null else FeedPlacementSpec
 
 	PullToRefreshBox(
 		isRefreshing = isTrackerRunning,
@@ -330,8 +363,8 @@ fun FeedScreen(
 							tip = model,
 							onDismiss = actions::onTipDismiss,
 							modifier = Modifier
-								.padding(start = startPad, end = endPad, bottom = 8.dp)
-								.animateItem(),
+								.animateItem(FeedFadeInSpec, activePlacementSpec, FeedFadeOutSpec)
+								.padding(start = startPad, end = endPad, bottom = 8.dp),
 						)
 
 						is QuickFilter -> ExpressiveQuickFilterRow(
@@ -344,14 +377,14 @@ fun FeedScreen(
 							topPadding = 2.dp,
 							bottomPadding = 6.dp,
 							chipHeightPx = chipHeightPx,
-							modifier = Modifier.animateItem(),
+							modifier = Modifier.animateItem(FeedFadeInSpec, activePlacementSpec, FeedFadeOutSpec),
 						)
 
 						is FeedUpdatedBar -> Box(
 							modifier = Modifier
+								.animateItem(FeedFadeInSpec, activePlacementSpec, FeedFadeOutSpec)
 								.fillMaxWidth()
-								.padding(start = startPad, end = endPad, top = 2.dp)
-								.animateItem(),
+								.padding(start = startPad, end = endPad, top = 2.dp),
 							contentAlignment = Alignment.Center,
 						) {
 							FeedUpdatedPill(
@@ -367,14 +400,18 @@ fun FeedScreen(
 								topPadding = if (isAfterUpdatedBar) 2.dp else 8.dp,
 								bottomPadding = if (isAfterUpdatedBar) 6.dp else 8.dp,
 								modifier = Modifier
-									.padding(start = startPad, end = endPad)
-									.animateItem(),
+									.animateItem(FeedFadeInSpec, activePlacementSpec, FeedFadeOutSpec)
+									.padding(start = startPad, end = endPad),
 							)
 						}
 
 						is FeedSlot -> Spacer(
-							Modifier.fillMaxWidth().padding(start = startPad, end = endPad, bottom = JoinedGap)
-								.height(80.dp).background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(OuterCorner)),
+							Modifier
+								.animateItem(FeedFadeInSpec, activePlacementSpec, FeedFadeOutSpec)
+								.fillMaxWidth()
+								.padding(start = startPad, end = endPad, bottom = JoinedGap)
+								.height(80.dp)
+								.background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(OuterCorner)),
 						)
 
 						is FeedItem -> {
@@ -400,15 +437,12 @@ fun FeedScreen(
 								imageLoader = imageLoader,
 								actions = actions,
 								modifier = Modifier
-									.padding(start = startPad, end = endPad, bottom = bottomGap)
 									.animateItem(
-										fadeInSpec = spring(stiffness = Spring.StiffnessMedium),
-										placementSpec = spring(
-											dampingRatio = Spring.DampingRatioNoBouncy,
-											stiffness = 950f,
-										),
-										fadeOutSpec = tween(durationMillis = 80),
-									),
+										fadeInSpec = FeedFadeInSpec,
+										placementSpec = activePlacementSpec,
+										fadeOutSpec = FeedFadeOutSpec,
+									)
+									.padding(start = startPad, end = endPad, bottom = bottomGap),
 							)
 						}
 

@@ -13,7 +13,7 @@
 - Option to use your device's system font (settings > appearance)
 
 ### Improved
-- Favourites and history show chapters read in compact mode, and the status in detailed mode
+- Favourites and history show chapters read in compact mode, and status and last read in detailed mode
 - Tablet and landscape layouts, with smoother side menu resizing and wide images filling two-page mode
 - Floating controls for autoscroll, TTS and guided reading (swipe sideways to collapse). Autoscroll stays enabled but starts paused
 - Novel reader menu remembers the last tab you opened
@@ -33,7 +33,8 @@
 - Downloads getting stuck on captchas or showing wrong progress (new solve button)
 - Novel reader crashing when selecting text
 - Crashes from broken extensions or switching languages while browsing them
-- Swiping in the feed triggering pull to refresh
+- Swiping in the feed triggering pull to refresh, or cards overlapping and breaking the list
+- Covers showing the on-device badge when no chapters are actually downloaded
 - Other small bug fixes
 
 ## 1.2.3 (2026-12-08)

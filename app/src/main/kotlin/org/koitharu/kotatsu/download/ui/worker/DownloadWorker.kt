@@ -289,6 +289,7 @@ class DownloadWorker @AssistedInject constructor(
 						}
 						val chapters = getChapters(mangaDetails, task)
 						var failedChapters = 0
+						var savedChapters = 0
 						var chapterError: Exception? = null
 						for ((chapterIndex, chapter) in chapters.withIndex()) {
 							checkIsPaused()
@@ -310,17 +311,23 @@ class DownloadWorker @AssistedInject constructor(
 								continue
 							}
 							if (downloaded) {
+								savedChapters++
 								updateState { it.copy(downloadedChapters = it.downloadedChapters + 1) }
 							}
 						}
 						// Nothing was saved: fail as a whole rather than leave an empty title behind.
 						if (chapterError != null && failedChapters == chapters.size) throw chapterError
-						updateState { it.copy(isIndeterminate = true, eta = -1L, isStuck = false) }
-						output.mergeWithExisting()
-						output.finish()
-						val localManga = LocalMangaParser(output.rootFile).getManga(withDetails = false)
-						localStorageChanges.emit(localManga)
-						isCompleted = true
+						val localManga = if (savedChapters > 0) {
+							updateState { it.copy(isIndeterminate = true, eta = -1L, isStuck = false) }
+							output.mergeWithExisting()
+							output.finish()
+							LocalMangaParser(output.rootFile).getManga(withDetails = false).also {
+								localStorageChanges.emit(it)
+							}
+						} else {
+							null
+						}
+						isCompleted = savedChapters > 0
 						updateState(force = true) { state ->
 							if (chapterError != null) {
 								state.copy(
@@ -372,7 +379,10 @@ class DownloadWorker @AssistedInject constructor(
 					finalOutput?.closeQuietly()
 					if (!isCompleted && finalOutput != null && finalOutput.rootFile.exists()) {
 						runCatchingCancellable {
-							localStorageChanges.emit(LocalMangaParser(finalOutput.rootFile).getManga(withDetails = false))
+							val parser = LocalMangaParser(finalOutput.rootFile)
+							if (parser.hasChapters()) {
+								localStorageChanges.emit(parser.getManga(withDetails = false))
+							}
 						}.onFailure(Throwable::printStackTraceDebug)
 					}
 					// Only this download's own page files: other downloads share the folder and their

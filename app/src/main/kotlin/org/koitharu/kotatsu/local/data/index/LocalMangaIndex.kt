@@ -49,7 +49,7 @@ class LocalMangaIndex @Inject constructor(
 			val dao = db.getLocalMangaIndexDao()
 			dao.clear()
 			for (item in items) {
-				if (item.file.exists()) {
+				if (item.file.exists() && LocalMangaParser(item.file).hasChapters()) {
 					upsert(item)
 				}
 			}
@@ -73,7 +73,7 @@ class LocalMangaIndex @Inject constructor(
 			return null
 		}
 		val file = File(path)
-		if (!file.exists()) { // deleted outside the app
+		if (!file.exists() || !isValidSavedEntry(file)) { // deleted or emptied outside the app
 			db.getLocalMangaIndexDao().deletePath(mangaId, path)
 			return null
 		}
@@ -85,8 +85,10 @@ class LocalMangaIndex @Inject constructor(
 	}
 
 	suspend operator fun contains(mangaId: Long): Boolean {
+		updateIfRequired()
 		val path = db.getLocalMangaIndexDao().findPath(mangaId) ?: return false
-		if (!File(path).exists()) {
+		val file = File(path)
+		if (!file.exists() || !isValidSavedEntry(file)) {
 			db.getLocalMangaIndexDao().deletePath(mangaId, path)
 			return false
 		}
@@ -95,11 +97,13 @@ class LocalMangaIndex @Inject constructor(
 
 	suspend fun findSavedIds(mangaIds: Collection<Long>): Set<Long> {
 		if (mangaIds.isEmpty()) return emptySet()
+		updateIfRequired()
 		val dao = db.getLocalMangaIndexDao()
 		val result = HashSet<Long>()
 		for (chunk in mangaIds.chunked(SQL_IN_CHUNK_SIZE)) {
 			for (row in dao.findPaths(chunk)) {
-				if (File(row.path).exists()) {
+				val file = File(row.path)
+				if (file.exists() && isValidSavedEntry(file)) {
 					result.add(row.mangaId)
 				} else {
 					dao.deletePath(row.mangaId, row.path)
@@ -110,6 +114,10 @@ class LocalMangaIndex @Inject constructor(
 	}
 
 	suspend fun put(manga: LocalManga) = mutex.withLock {
+		if (!manga.file.exists() || !LocalMangaParser(manga.file).hasChapters()) {
+			db.getLocalMangaIndexDao().delete(manga.manga.id)
+			return@withLock
+		}
 		db.withTransaction {
 			upsert(manga)
 		}
@@ -138,13 +146,16 @@ class LocalMangaIndex @Inject constructor(
 		path = file.path,
 	)
 
+	private suspend fun isValidSavedEntry(file: File): Boolean =
+		if (file.isDirectory) LocalMangaParser(file).hasChapters() else true
+
 	private fun isUpdateRequired() = currentVersion < VERSION
 
 	companion object {
 
 		private const val PREF_NAME = "_local_index"
 		private const val KEY_VERSION = "ver"
-		private const val VERSION = 1
+		private const val VERSION = 2
 		private const val SQL_IN_CHUNK_SIZE = 500
 	}
 }

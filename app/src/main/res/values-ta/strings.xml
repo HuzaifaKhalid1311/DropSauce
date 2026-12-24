@@ -8,6 +8,7 @@
     <string name="network_error">இணையப் பிழை</string>
     <string name="details">விவரங்கள்</string>
     <string name="chapters">அத்தியாயங்கள்</string>
+    <string name="chapter_short">அத். %s</string>
     <string name="list">பட்டியல்</string>
     <string name="detailed_list">விரிவானது</string>
     <string name="grid">கட்டம்</string>
@@ -763,6 +764,7 @@
     <string name="extension_install_permission_required_title">செயலி நிறுவல்களை அனுமதி</string>
     <string name="extension_install_permission_required_message">நீட்சிகளை நிறுவ அல்லது புதுப்பிக்க இந்தச் செயலிக்கு \"அறியப்படாத செயலிகளை நிறுவு\" அனுமதியை இயக்கவும்.</string>
     <string name="installed">நிறுவப்பட்டது</string>
+    <string name="added">சேர்க்கப்பட்டது</string>
     <string name="extension_installed">நீட்சி நிறுவப்பட்டது</string>
     <string name="action_open">திற</string>
     <string name="available_to_install">நிறுவக் கிடைப்பவை</string>

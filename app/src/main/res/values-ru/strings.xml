@@ -8,6 +8,7 @@
     <string name="network_error">Ошибка сети</string>
     <string name="details">Подробности</string>
     <string name="chapters">Главы</string>
+    <string name="chapter_short">Гл. %s</string>
     <string name="list">Список</string>
     <string name="detailed_list">Подробный</string>
     <string name="grid">Сетка</string>
@@ -765,6 +766,7 @@
     <string name="extension_install_permission_required_title">Разрешите установку</string>
     <string name="extension_install_permission_required_message">Включите «Установку неизвестных приложений» для этого приложения, чтобы ставить и обновлять расширения.</string>
     <string name="installed">Установлено</string>
+    <string name="added">Добавлено</string>
     <string name="extension_installed">Расширение установлено</string>
     <string name="action_open">Открыть</string>
     <string name="available_to_install">Доступно</string>

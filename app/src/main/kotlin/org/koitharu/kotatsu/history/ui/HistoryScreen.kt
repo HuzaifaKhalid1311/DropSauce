@@ -6,6 +6,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -139,10 +140,11 @@ private const val COMPACT_SPAN_COUNT = 2
 
 private val ItemPlacementSpec = spring<androidx.compose.ui.unit.IntOffset>(
 	dampingRatio = Spring.DampingRatioNoBouncy,
-	stiffness = 900f,
+	stiffness = 620f,
+	visibilityThreshold = androidx.compose.ui.unit.IntOffset.VisibilityThreshold,
 )
 private val ItemFadeInSpec = spring<Float>(stiffness = Spring.StiffnessMedium)
-private val ItemFadeOutSpec = tween<Float>(durationMillis = 80)
+private val ItemFadeOutSpec = tween<Float>(durationMillis = 120)
 private val SectionBouncySpring = spring<Float>(
 	dampingRatio = Spring.DampingRatioMediumBouncy,
 	stiffness = Spring.StiffnessMediumLow,

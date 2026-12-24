@@ -16,6 +16,10 @@ data class MangaDetailedListModel(
 	val isSaved: Boolean,
 	val tags: List<ChipsView.ChipModel>,
 	val isPinned: Boolean = false,
+	val lastReadChapterNumber: Float? = null,
+	val lastReadChapterName: String? = null,
+	val lastReadAt: Long = 0L,
+	val totalChapters: Int = 0,
 ) : MangaListModel() {
 
 	override fun getChangePayload(previousState: ListModel): Any? = when {
@@ -24,7 +28,11 @@ data class MangaDetailedListModel(
 		previousState.progress != progress -> PAYLOAD_PROGRESS_CHANGED
 		previousState.isFavorite != isFavorite ||
 			previousState.isSaved != isSaved ||
-			previousState.isPinned != isPinned -> PAYLOAD_ANYTHING_CHANGED
+			previousState.isPinned != isPinned ||
+			previousState.lastReadChapterNumber != lastReadChapterNumber ||
+			previousState.lastReadChapterName != lastReadChapterName ||
+			previousState.lastReadAt != lastReadAt ||
+			previousState.totalChapters != totalChapters -> PAYLOAD_ANYTHING_CHANGED
 
 		else -> super.getChangePayload(previousState)
 	}

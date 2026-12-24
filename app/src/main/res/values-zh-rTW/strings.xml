@@ -8,6 +8,7 @@
     <string name="network_error">網路錯誤</string>
     <string name="details">詳細資訊</string>
     <string name="chapters">章節</string>
+    <string name="chapter_short">第%s話</string>
     <string name="list">清單</string>
     <string name="detailed_list">詳細</string>
     <string name="grid">網格</string>
@@ -762,6 +763,7 @@
     <string name="extension_install_permission_required_title">允許安裝應用程式</string>
     <string name="extension_install_permission_required_message">請為本應用程式開啟「安裝未知的應用程式」權限，才能安裝或更新擴充功能。</string>
     <string name="installed">已安裝</string>
+    <string name="added">已新增</string>
     <string name="extension_installed">已安裝擴充功能</string>
     <string name="action_open">開啟</string>
     <string name="available_to_install">可安裝</string>

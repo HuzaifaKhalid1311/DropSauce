@@ -3,8 +3,11 @@ package org.koitharu.kotatsu.settings.sources.catalog
 import android.view.Menu
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.TargetBasedAnimation
 import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -70,6 +73,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -115,10 +119,10 @@ internal fun SourcesCatalogScreen(
 	val pagesContent by viewModel.pagesContent.collectAsStateWithLifecycle()
 	val pager = rememberPagerState { pages.size }
 	val scrollToTop = remember { MutableSharedFlow<String>(extraBufferCapacity = 1) }
-	val installed = stringResource(R.string.installed)
-	val tabs = remember(pages, installed) {
+	val added = stringResource(R.string.added)
+	val tabs = remember(pages, added) {
 		pages.mapIndexed { index, page ->
-			FavouriteTabModel(index.toLong(), (page as? ExtensionCatalogPage.Store)?.title ?: installed)
+			FavouriteTabModel(index.toLong(), (page as? ExtensionCatalogPage.Store)?.title ?: added)
 		}
 	}
 	// Store order can change while the manager is in the background.
@@ -284,6 +288,7 @@ private fun CatalogPage(
 				.nestedScroll(rememberNestedScrollInteropConnection()),
 		) {
 			itemsIndexed(rows, key = { index, _ -> content.keys[index] }, contentType = { _, row -> row::class }) { index, row ->
+				val itemAnim = Modifier.animateItem(CatalogFadeInSpec, CatalogPlacementSpec, CatalogFadeOutSpec)
 				when (row) {
 					is SourceCatalogItem.Extension -> ExtensionRow(
 						item = row,
@@ -292,14 +297,16 @@ private fun CatalogPage(
 						imageLoader = imageLoader,
 						viewModel = viewModel,
 						router = router,
+						modifier = itemAnim,
 					)
 					is ListHeader -> CatalogSectionHeader(
 						title = row.getText(context).toString(),
 						isFirst = index == 0,
 						actionTextRes = row.buttonTextRes,
 						onAction = viewModel::updateAllExtensions,
+						modifier = itemAnim,
 					)
-					is SourceCatalogItem.Hint -> CatalogHint(row)
+					is SourceCatalogItem.Hint -> CatalogHint(row, modifier = itemAnim)
 				}
 			}
 		}
@@ -334,9 +341,10 @@ private fun CatalogSectionHeader(
 	isFirst: Boolean,
 	actionTextRes: Int,
 	onAction: () -> Unit,
+	modifier: Modifier = Modifier,
 ) {
 	Row(
-		modifier = Modifier
+		modifier = modifier
 			.fillMaxWidth()
 			.padding(start = 20.dp, end = 12.dp, top = if (isFirst) 8.dp else 16.dp, bottom = 4.dp)
 			.heightIn(min = 32.dp),
@@ -375,9 +383,9 @@ private fun CatalogSectionHeader(
 }
 
 @Composable
-private fun CatalogHint(hint: SourceCatalogItem.Hint) {
+private fun CatalogHint(hint: SourceCatalogItem.Hint, modifier: Modifier = Modifier) {
 	Row(
-		modifier = Modifier
+		modifier = modifier
 			.fillMaxWidth()
 			.padding(start = 12.dp, end = 12.dp, top = 12.dp)
 			.clip(RoundedCornerShape(24.dp))
@@ -399,6 +407,14 @@ private fun CatalogHint(hint: SourceCatalogItem.Hint) {
 }
 
 private const val SCROLL_TO_TOP_DURATION_MS = 600
+
+private val CatalogPlacementSpec = spring<IntOffset>(
+	dampingRatio = Spring.DampingRatioNoBouncy,
+	stiffness = 620f,
+	visibilityThreshold = IntOffset.VisibilityThreshold,
+)
+private val CatalogFadeInSpec = spring<Float>(stiffness = Spring.StiffnessMedium)
+private val CatalogFadeOutSpec = tween<Float>(durationMillis = 120)
 
 private suspend fun LazyListState.smoothScrollToTop(animated: Boolean) {
 	if (!animated) {

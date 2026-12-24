@@ -334,6 +334,50 @@ class LocalMangaParser(private val uri: Uri) {
 		}
 	}
 
+	/**
+	 * True when this file or folder holds at least one real chapter, rather than leftover download
+	 * metadata (`index.json` + cover) from a failed, cancelled, or emptied download.
+	 */
+	suspend fun hasChapters(): Boolean = runInterruptible(Dispatchers.IO) {
+		hasChaptersBlocking()
+	}
+
+	@Blocking
+	fun hasChaptersBlocking(): Boolean {
+		if (!rootFile.exists()) return false
+		if (rootFile.isPdfFile) return true
+		if (rootFile.isDirectory) {
+			val indexFile = File(rootFile, ENTRY_NAME_INDEX)
+			if (indexFile.isFile) {
+				val index = runCatchingCancellable {
+					val text = indexFile.readText()
+					if (text.length > 2) MangaIndex(text) else null
+				}.getOrNull()
+				if (index != null) {
+					return index.hasAnyChapter { File(rootFile, it).exists() }
+				}
+			}
+			return rootFile.hasMangaContent()
+		}
+		if (rootFile.isEpubFile) {
+			return runCatchingCancellable {
+				uri.resolveFsAndPath().use { (fileSystem, rootPath) ->
+					val index = MangaIndex.read(fileSystem, rootPath / ENTRY_NAME_INDEX) ?: return@use true
+					index.hasAnyChapter { fileSystem.exists(rootPath / it.toRootedPath()) }
+				}
+			}.getOrDefault(false)
+		}
+		if (rootFile.isZipArchive) {
+			return runCatchingCancellable {
+				uri.resolveFsAndPath().use { (fileSystem, rootPath) ->
+					val index = MangaIndex.read(fileSystem, rootPath / ENTRY_NAME_INDEX) ?: return@use true
+					index.hasChapters()
+				}
+			}.getOrDefault(false)
+		}
+		return false
+	}
+
 	suspend fun getPages(chapter: MangaChapter): List<MangaPage> = runInterruptible(Dispatchers.IO) {
 		if (hasEpubExtension(chapter.url.substringBefore('#'))) {
 			// EPUB chapters are rendered as a whole by the text reader - a single synthetic page

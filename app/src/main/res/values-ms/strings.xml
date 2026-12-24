@@ -8,6 +8,7 @@
     <string name="network_error">Ralat rangkaian</string>
     <string name="details">Butiran</string>
     <string name="chapters">Bab</string>
+    <string name="chapter_short">Bab %s</string>
     <string name="list">Senarai</string>
     <string name="detailed_list">Terperinci</string>
     <string name="grid">Grid</string>
@@ -762,6 +763,7 @@
     <string name="extension_install_permission_required_title">Benarkan pemasangan apl</string>
     <string name="extension_install_permission_required_message">Dayakan \"Pasang apl tidak diketahui\" untuk apl ini bagi memasang atau mengemas kini sambungan.</string>
     <string name="installed">Dipasang</string>
+    <string name="added">Ditambah</string>
     <string name="extension_installed">Sambungan dipasang</string>
     <string name="action_open">Buka</string>
     <string name="available_to_install">Tersedia untuk dipasang</string>

@@ -8,6 +8,7 @@
     <string name="network_error">नेटवर्क त्रुटि</string>
     <string name="details">विवरण</string>
     <string name="chapters">अध्याय</string>
+    <string name="chapter_short">अध्याय %s</string>
     <string name="list">सूची</string>
     <string name="detailed_list">विस्तृत</string>
     <string name="grid">ग्रिड</string>
@@ -763,6 +764,7 @@
     <string name="extension_install_permission_required_title">ऐप इंस्टॉल की अनुमति दें</string>
     <string name="extension_install_permission_required_message">एक्सटेंशन इंस्टॉल या अपडेट करने के लिए इस ऐप के लिए \"अज्ञात ऐप इंस्टॉल करें\" चालू करें।</string>
     <string name="installed">इंस्टॉल है</string>
+    <string name="added">जोड़े गए</string>
     <string name="extension_installed">एक्सटेंशन इंस्टॉल हो गया</string>
     <string name="action_open">खोलें</string>
     <string name="available_to_install">इंस्टॉल करने के लिए उपलब्ध</string>

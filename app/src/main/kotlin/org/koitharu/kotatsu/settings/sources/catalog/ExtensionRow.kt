@@ -83,6 +83,7 @@ internal fun ExtensionRow(
 	imageLoader: ImageLoader,
 	viewModel: SourcesCatalogViewModel,
 	router: AppRouter,
+	modifier: Modifier = Modifier,
 ) {
 	val source = item.sourceName
 	val installed = item.action != Action.INSTALL && item.action != Action.ENABLE
@@ -119,7 +120,7 @@ internal fun ExtensionRow(
 		bottomStart = bottomCorner,
 	)
 	Row(
-		modifier = Modifier
+		modifier = modifier
 			.fillMaxWidth()
 			.padding(start = 12.dp, end = 12.dp, bottom = if (hasBelow) 2.dp else 0.dp)
 			.clip(shape)

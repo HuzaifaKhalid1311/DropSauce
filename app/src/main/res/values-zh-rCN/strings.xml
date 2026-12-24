@@ -8,6 +8,7 @@
     <string name="network_error">网络错误</string>
     <string name="details">详情</string>
     <string name="chapters">章节</string>
+    <string name="chapter_short">第%s话</string>
     <string name="list">列表</string>
     <string name="detailed_list">详细</string>
     <string name="grid">网格</string>
@@ -760,6 +761,7 @@
     <string name="extension_install_permission_required_title">允许安装应用</string>
     <string name="extension_install_permission_required_message">请为本应用开启「安装未知应用」权限，以便安装或更新扩展。</string>
     <string name="installed">已安装</string>
+    <string name="added">已添加</string>
     <string name="extension_installed">扩展已安装</string>
     <string name="action_open">打开</string>
     <string name="available_to_install">可安装</string>

@@ -99,6 +99,19 @@ class LocalMangaDirOutput(
 		for (output in chaptersOutput.values) {
 			output.file.deleteAwait()
 		}
+		chaptersOutput.clear()
+		// A failed or cancelled download can leave a metadata-only folder (cover + index.json, 0 chapters).
+		if (!index.hasAnyChapter { File(rootFile, it).exists() } && rootFile.isDirectory) {
+			runInterruptible(Dispatchers.IO) {
+				val coverName = index.getCoverEntry()
+				val onlyMetadata = rootFile.listFiles()?.all { child ->
+					child.isFile && (child.name == ENTRY_NAME_INDEX || child.name == coverName || child.name.endsWith(SUFFIX_TMP))
+				} ?: true
+				if (onlyMetadata) {
+					rootFile.deleteRecursively()
+				}
+			}
+		}
 	}
 
 	override fun close() {

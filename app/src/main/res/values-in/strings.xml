@@ -8,6 +8,7 @@
     <string name="network_error">Kesalahan jaringan</string>
     <string name="details">Detail</string>
     <string name="chapters">Bab</string>
+    <string name="chapter_short">Bab %s</string>
     <string name="list">Daftar</string>
     <string name="detailed_list">Rinci</string>
     <string name="grid">Kisi</string>
@@ -760,6 +761,7 @@
     <string name="extension_install_permission_required_title">Izinkan instal aplikasi</string>
     <string name="extension_install_permission_required_message">Aktifkan \"Instal aplikasi yang tidak dikenal\" untuk aplikasi ini agar bisa menginstal atau memperbarui ekstensi.</string>
     <string name="installed">Terinstal</string>
+    <string name="added">Ditambahkan</string>
     <string name="extension_installed">Ekstensi terinstal</string>
     <string name="action_open">Buka</string>
     <string name="available_to_install">Tersedia untuk diinstal</string>

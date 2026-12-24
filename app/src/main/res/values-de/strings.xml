@@ -8,6 +8,7 @@
     <string name="network_error">Netzwerkfehler</string>
     <string name="details">Details</string>
     <string name="chapters">Kapitel</string>
+    <string name="chapter_short">Kap. %s</string>
     <string name="list">Liste</string>
     <string name="detailed_list">Detailliert</string>
     <string name="grid">Raster</string>
@@ -763,6 +764,7 @@
     <string name="extension_install_permission_required_title">App-Installationen erlauben</string>
     <string name="extension_install_permission_required_message">Aktiviere „Unbekannte Apps installieren“ für diese App, um Erweiterungen zu installieren oder zu aktualisieren.</string>
     <string name="installed">Installiert</string>
+    <string name="added">Hinzugefügt</string>
     <string name="extension_installed">Erweiterung installiert</string>
     <string name="action_open">Öffnen</string>
     <string name="available_to_install">Zur Installation verfügbar</string>

@@ -8,6 +8,7 @@
     <string name="network_error">Errore di rete</string>
     <string name="details">Dettagli</string>
     <string name="chapters">Capitoli</string>
+    <string name="chapter_short">Cap. %s</string>
     <string name="list">Lista</string>
     <string name="detailed_list">Dettagliata</string>
     <string name="grid">Griglia</string>
@@ -763,6 +764,7 @@
     <string name="extension_install_permission_required_title">Consenti installazione app</string>
     <string name="extension_install_permission_required_message">Attiva \"Installa app sconosciute\" per quest\'app per installare o aggiornare le estensioni.</string>
     <string name="installed">Installata</string>
+    <string name="added">Aggiunte</string>
     <string name="extension_installed">Estensione installata</string>
     <string name="action_open">Apri</string>
     <string name="available_to_install">Disponibile</string>

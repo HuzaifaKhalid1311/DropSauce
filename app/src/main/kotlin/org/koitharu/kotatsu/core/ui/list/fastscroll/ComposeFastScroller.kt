@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -57,6 +58,7 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -383,7 +385,7 @@ private fun ComposeFastScrollerImpl(
 					.align(Alignment.TopEnd)
 					.padding(end = scrollerOffset + thumbSlotWidth + scrollbarPaddingStart)
 					.onSizeChanged { bubbleHeightPx = it.height }
-					.graphicsLayer {
+					.offset {
 						val thumbTop = computeThumbTopPx(
 							insetTop = insetTopPx,
 							trackHeight = trackHeightPx,
@@ -392,7 +394,7 @@ private fun ComposeFastScrollerImpl(
 							proportion = listProportionState.value,
 						)
 						val thumbCenterY = thumbTop + handleHeightPx / 2f
-						translationY = if (trackHeightPx >= bubbleHeightPx) {
+						val bubbleTop = if (trackHeightPx >= bubbleHeightPx) {
 							(thumbCenterY - bubbleHeightPx / 2f).coerceIn(
 								insetTopPx,
 								(insetTopPx + trackHeightPx - bubbleHeightPx).coerceAtLeast(insetTopPx),
@@ -400,6 +402,9 @@ private fun ComposeFastScrollerImpl(
 						} else {
 							insetTopPx
 						}
+						IntOffset(0, bubbleTop.roundToInt())
+					}
+					.graphicsLayer {
 						scaleX = bubbleScale.value
 						scaleY = bubbleScale.value
 						alpha = bubbleAlpha.value.coerceIn(0f, 1f)
@@ -548,26 +553,32 @@ private fun ComposeFastScrollerImpl(
 				},
 		) {
 			if (renderThumb && trackHeightPx >= handleHeightPx) {
-				val slideSign = if (isRtl) -1f else 1f
+				// Use placement offset + direct draw alpha instead of graphicsLayer so the thumb's
+				// scroll-driven translationY never collides with list rows on Compose's shared
+				// ReusableGraphicsLayerScope during scroll.
 				Box(
 					modifier = Modifier
 						.align(Alignment.TopEnd)
 						.padding(end = scrollerOffset)
 						.width(thumbSlotWidth)
 						.height(handleHeight)
-						.graphicsLayer {
+						.offset {
 							val progress = scrollbarProgressState.value
-							translationY = computeThumbTopPx(
+							val top = computeThumbTopPx(
 								insetTop = insetTopPx,
 								trackHeight = trackHeightPx,
 								grabbed = isGrabbed,
 								dragY = dragThumbY,
 								proportion = listProportionState.value,
 							)
-							translationX = (1f - progress) * scrollbarSlidePx * slideSign
-							alpha = progress
+							IntOffset(
+								x = ((1f - progress) * scrollbarSlidePx).roundToInt(),
+								y = top.roundToInt(),
+							)
 						}
 						.drawBehind {
+							val alpha = scrollbarProgressState.value.coerceIn(0f, 1f)
+							if (alpha <= 0f) return@drawBehind
 							val w = (thinWidthPx + (thickWidthPx - thinWidthPx) * thumbExpansion.value).coerceAtLeast(0f)
 							val left = (size.width - w) / 2f
 							val r = w / 2f
@@ -576,6 +587,7 @@ private fun ComposeFastScrollerImpl(
 								topLeft = Offset(left, 0f),
 								size = Size(w, size.height),
 								cornerRadius = CornerRadius(r, r),
+								alpha = alpha,
 							)
 						},
 				)

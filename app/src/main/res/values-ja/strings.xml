@@ -8,6 +8,7 @@
     <string name="network_error">ネットワークエラー</string>
     <string name="details">詳細</string>
     <string name="chapters">チャプター</string>
+    <string name="chapter_short">第%s話</string>
     <string name="list">リスト</string>
     <string name="detailed_list">詳細</string>
     <string name="grid">グリッド</string>
@@ -760,6 +761,7 @@
     <string name="extension_install_permission_required_title">アプリのインストールを許可</string>
     <string name="extension_install_permission_required_message">拡張機能をインストールまたは更新するには、このアプリの「不明なアプリのインストール」を許可してください。</string>
     <string name="installed">インストール済み</string>
+    <string name="added">追加済み</string>
     <string name="extension_installed">拡張機能をインストールしました</string>
     <string name="action_open">開く</string>
     <string name="available_to_install">インストール可能</string>

@@ -8,6 +8,7 @@
     <string name="network_error">네트워크 오류</string>
     <string name="details">상세 정보</string>
     <string name="chapters">화 목록</string>
+    <string name="chapter_short">%s화</string>
     <string name="list">목록</string>
     <string name="detailed_list">자세히</string>
     <string name="grid">그리드</string>
@@ -762,6 +763,7 @@
     <string name="extension_install_permission_required_title">앱 설치 허용</string>
     <string name="extension_install_permission_required_message">확장 기능을 설치하거나 업데이트하려면 이 앱의 “출처를 알 수 없는 앱 설치” 권한을 허용해 주세요.</string>
     <string name="installed">설치됨</string>
+    <string name="added">추가됨</string>
     <string name="extension_installed">확장 기능을 설치했어요</string>
     <string name="action_open">열기</string>
     <string name="available_to_install">설치 가능</string>

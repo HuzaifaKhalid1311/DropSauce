@@ -8,6 +8,7 @@
     <string name="network_error">Помилка мережі</string>
     <string name="details">Деталі</string>
     <string name="chapters">Розділи</string>
+    <string name="chapter_short">Розд. %s</string>
     <string name="list">Список</string>
     <string name="detailed_list">Детальний</string>
     <string name="grid">Сітка</string>
@@ -765,6 +766,7 @@
     <string name="extension_install_permission_required_title">Дозвольте встановлення</string>
     <string name="extension_install_permission_required_message">Увімкніть «Установлення невідомих додатків» для цього застосунку, щоб установлювати та оновлювати розширення.</string>
     <string name="installed">Установлено</string>
+    <string name="added">Додано</string>
     <string name="extension_installed">Розширення встановлено</string>
     <string name="action_open">Відкрити</string>
     <string name="available_to_install">Доступно для встановлення</string>

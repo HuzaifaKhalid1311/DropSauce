@@ -8,6 +8,7 @@
     <string name="network_error">Ağ hatası</string>
     <string name="details">Ayrıntılar</string>
     <string name="chapters">Bölümler</string>
+    <string name="chapter_short">Böl. %s</string>
     <string name="list">Liste</string>
     <string name="detailed_list">Ayrıntılı</string>
     <string name="grid">Izgara</string>
@@ -763,6 +764,7 @@
     <string name="extension_install_permission_required_title">Uygulama yüklemelerine izin ver</string>
     <string name="extension_install_permission_required_message">Uzantıları yüklemek veya güncellemek için bu uygulamaya \"Bilinmeyen uygulamaları yükle\" izni verin.</string>
     <string name="installed">Yüklü</string>
+    <string name="added">Eklenenler</string>
     <string name="extension_installed">Uzantı yüklendi</string>
     <string name="action_open">Aç</string>
     <string name="available_to_install">Yüklenebilir</string>

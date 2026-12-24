@@ -1,6 +1,7 @@
 package org.koitharu.kotatsu.list.ui.compose
 
 import android.content.res.Configuration
+import android.text.format.DateUtils
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -109,8 +110,10 @@ import org.koitharu.kotatsu.core.ui.image.FaviconDrawable
 import org.koitharu.kotatsu.core.prefs.ListMode
 import org.koitharu.kotatsu.core.util.ext.coverCrossfade
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
+import org.koitharu.kotatsu.core.util.ext.getQuantityStringSafe
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.core.util.ext.stableMangaCoverKey
+import org.koitharu.kotatsu.parsers.util.formatSimple
 import org.koitharu.kotatsu.list.domain.ReadingProgress
 import org.koitharu.kotatsu.list.ui.model.EmptyState
 import org.koitharu.kotatsu.list.ui.model.ErrorState
@@ -998,7 +1001,7 @@ fun MangaDetailedCard(
 			modifier = Modifier
 				.weight(1f)
 				.padding(start = 14.dp, end = 4.dp),
-			verticalArrangement = Arrangement.spacedBy(5.dp),
+			verticalArrangement = Arrangement.spacedBy(4.dp),
 		) {
 			Row(
 				modifier = Modifier.fillMaxWidth(),
@@ -1088,6 +1091,60 @@ fun MangaDetailedCard(
 				Text(
 					text = tagsText,
 					style = MaterialTheme.typography.bodySmall,
+					color = colors.onSurfaceVariant,
+					maxLines = 1,
+					overflow = TextOverflow.Ellipsis,
+				)
+			}
+
+			val lastReadChapterLabel = when {
+				item.lastReadChapterNumber != null -> stringResource(
+					R.string.chapter_short,
+					item.lastReadChapterNumber.formatSimple(),
+				)
+				item.lastReadChapterName != null -> item.lastReadChapterName
+				else -> null
+			}
+			val lastReadTimeLabel = if (item.lastReadAt > 0L) {
+				val now = System.currentTimeMillis()
+				if (now - item.lastReadAt < DateUtils.MINUTE_IN_MILLIS) {
+					stringResource(R.string.just_now)
+				} else {
+					DateUtils.getRelativeTimeSpanString(
+						item.lastReadAt,
+						now,
+						DateUtils.MINUTE_IN_MILLIS,
+						DateUtils.FORMAT_ABBREV_RELATIVE,
+					).toString()
+				}
+			} else {
+				null
+			}
+			if (lastReadChapterLabel != null || lastReadTimeLabel != null) {
+				Row(verticalAlignment = Alignment.CenterVertically) {
+					if (lastReadChapterLabel != null) {
+						Text(
+							text = lastReadChapterLabel,
+							style = MaterialTheme.typography.labelSmall,
+							color = colors.onSurfaceVariant,
+							maxLines = 1,
+							overflow = TextOverflow.Ellipsis,
+							modifier = Modifier.weight(1f, fill = false),
+						)
+					}
+					if (lastReadTimeLabel != null) {
+						Text(
+							text = if (lastReadChapterLabel != null) " • $lastReadTimeLabel" else lastReadTimeLabel,
+							style = MaterialTheme.typography.labelSmall,
+							color = colors.onSurfaceVariant,
+							maxLines = 1,
+						)
+					}
+				}
+			} else if (item.totalChapters > 0) {
+				Text(
+					text = context.resources.getQuantityStringSafe(R.plurals.chapters, item.totalChapters, item.totalChapters),
+					style = MaterialTheme.typography.labelSmall,
 					color = colors.onSurfaceVariant,
 					maxLines = 1,
 					overflow = TextOverflow.Ellipsis,

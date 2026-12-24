@@ -110,6 +110,40 @@ abstract class HistoryDao : MangaQueryBuilder.ConditionCallback {
 		@ColumnInfo(name = "chapter_id") val chapterId: Long,
 	)
 
+	data class HistoryLastRead(
+		@ColumnInfo(name = "manga_id") val mangaId: Long,
+		@ColumnInfo(name = "updated_at") val updatedAt: Long,
+		@ColumnInfo(name = "number") val chapterNumber: Float?,
+		@ColumnInfo(name = "name") val chapterName: String?,
+		@ColumnInfo(name = "chapters") val chaptersCount: Int,
+		@ColumnInfo(name = "percent") val percent: Float,
+	)
+
+	@Query(
+		"SELECT h.manga_id, h.updated_at, c.number, c.name, h.chapters, h.percent " +
+			"FROM history h LEFT JOIN chapters c ON c.manga_id = h.manga_id AND c.chapter_id = h.chapter_id " +
+			"WHERE h.manga_id IN (:mangaIds) AND h.deleted_at = 0",
+	)
+	protected abstract suspend fun findLastReadRaw(mangaIds: Collection<Long>): List<HistoryLastRead>
+
+	suspend fun findLastReadMap(mangaIds: Collection<Long>): Map<Long, HistoryLastRead> {
+		if (mangaIds.isEmpty()) return emptyMap()
+		val result = HashMap<Long, HistoryLastRead>(mangaIds.size)
+		for (chunk in mangaIds.chunked(SQL_IN_CHUNK_SIZE)) {
+			for (row in findLastReadRaw(chunk)) {
+				result[row.mangaId] = row
+			}
+		}
+		return result
+	}
+
+	@Query(
+		"SELECT h.manga_id, h.updated_at, c.number, c.name, h.chapters, h.percent " +
+			"FROM history h LEFT JOIN chapters c ON c.manga_id = h.manga_id AND c.chapter_id = h.chapter_id " +
+			"WHERE h.manga_id = :mangaId AND h.deleted_at = 0",
+	)
+	abstract suspend fun findLastRead(mangaId: Long): HistoryLastRead?
+
 	@Query("SELECT manga_id, percent, chapters FROM history WHERE manga_id IN (:mangaIds) AND deleted_at = 0")
 	protected abstract suspend fun findProgressRaw(mangaIds: Collection<Long>): List<HistoryProgress>
 

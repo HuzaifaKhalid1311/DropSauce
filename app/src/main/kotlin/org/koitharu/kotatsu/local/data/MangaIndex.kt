@@ -126,6 +126,21 @@ class MangaIndex(source: String?) {
 		return json.optJSONObject(KEY_CHAPTERS)?.optJSONObject(chapterId.toString())?.getStringOrNull(KEY_FILE)
 	}
 
+	fun hasChapters(): Boolean = (json.optJSONObject(KEY_CHAPTERS)?.length() ?: 0) > 0
+
+	/** True when at least one indexed chapter either lives inline (no separate file) or satisfies [exists]. */
+	fun hasAnyChapter(exists: (String) -> Boolean): Boolean {
+		val chapters = json.optJSONObject(KEY_CHAPTERS) ?: return false
+		if (chapters.length() == 0) return false
+		for (k in chapters.keys()) {
+			val file = chapters.optJSONObject(k)?.getStringOrNull(KEY_FILE)
+			if (file == null || exists(file)) {
+				return true
+			}
+		}
+		return false
+	}
+
 	fun setCoverEntry(name: String) {
 		json.put(KEY_COVER_ENTRY, name)
 	}

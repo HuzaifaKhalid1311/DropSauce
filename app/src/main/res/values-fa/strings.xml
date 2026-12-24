@@ -8,6 +8,7 @@
     <string name="network_error">خطای شبکه</string>
     <string name="details">جزئیات</string>
     <string name="chapters">فصل‌ها</string>
+    <string name="chapter_short">فصل %s</string>
     <string name="list">فهرست</string>
     <string name="detailed_list">با جزئیات</string>
     <string name="grid">شبکه‌ای</string>
@@ -761,6 +762,7 @@
     <string name="extension_install_permission_required_title">اجازهٔ نصب برنامه</string>
     <string name="extension_install_permission_required_message">برای نصب یا به‌روزرسانی افزونه‌ها، گزینهٔ «نصب برنامه‌های ناشناس» را برای این برنامه فعال کنید.</string>
     <string name="installed">نصب‌شده</string>
+    <string name="added">افزوده‌شده</string>
     <string name="extension_installed">افزونه نصب شد</string>
     <string name="action_open">باز کردن</string>
     <string name="available_to_install">آمادهٔ نصب</string>

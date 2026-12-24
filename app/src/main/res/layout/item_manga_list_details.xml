@@ -121,6 +121,19 @@
 				app:lineHeight="14dp"
 				tools:text="@tools:sample/lorem/random" />
 
+			<TextView
+				android:id="@+id/textView_last_read"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:layout_weight="1"
+				android:ellipsize="end"
+				android:gravity="center_vertical"
+				android:maxLines="1"
+				android:textAppearance="?attr/textAppearanceLabelSmall"
+				android:textColor="?android:attr/textColorSecondary"
+				android:visibility="gone"
+				tools:text="Ch. 42 • 2 days ago" />
+
 		</LinearLayout>
 
 	</androidx.constraintlayout.widget.ConstraintLayout>

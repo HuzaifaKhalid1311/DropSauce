@@ -8,6 +8,7 @@
     <string name="network_error">خطأ في الشبكة</string>
     <string name="details">التفاصيل</string>
     <string name="chapters">الفصول</string>
+    <string name="chapter_short">فصل %s</string>
     <string name="list">قائمة</string>
     <string name="detailed_list">مفصّل</string>
     <string name="grid">شبكة</string>
@@ -765,6 +766,7 @@
     <string name="extension_install_permission_required_title">السماح بتثبيت التطبيقات</string>
     <string name="extension_install_permission_required_message">فعّل خيار «تثبيت التطبيقات غير المعروفة» لهذا التطبيق لتتمكن من تثبيت الإضافات أو تحديثها.</string>
     <string name="installed">مثبّتة</string>
+    <string name="added">مضافة</string>
     <string name="extension_installed">تم تثبيت الإضافة</string>
     <string name="action_open">فتح</string>
     <string name="available_to_install">متاحة للتثبيت</string>

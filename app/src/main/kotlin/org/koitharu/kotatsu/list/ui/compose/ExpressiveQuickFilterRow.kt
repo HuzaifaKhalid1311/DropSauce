@@ -280,12 +280,12 @@ fun ExpressiveQuickFilterRow(
 		chips.forEachIndexed { index, chip ->
 			val p = pulses[chipKey(chip)]?.value ?: 0f
 			if (p != 0f && lastIndex > 0) {
-				val share = when (index) {
-					0 -> 0f
-					lastIndex -> 1f
-					else -> 0.5f
+				val extraPx = (expandPx * p).roundToInt()
+				leftShift += when (index) {
+					0 -> 0
+					lastIndex -> extraPx
+					else -> extraPx / 2
 				}
-				leftShift += (expandPx * p * share).roundToInt()
 			}
 		}
 		val originX = (startPadPx - leftShift).coerceAtLeast(-scrollState.value)
@@ -373,16 +373,30 @@ private val ChipSpacing = 8.dp
 private val UnselectedCorner = 12.dp
 private val PressedCorner = 8.dp
 private val LeadingSlot = 24.dp
-private val ClickExpandWidth = 12.dp
+private val ClickExpandWidth = 10.dp
 
 private val ExpandSpring = spring<Float>(
-	dampingRatio = Spring.DampingRatioNoBouncy,
-	stiffness = 2200f,
-	visibilityThreshold = 0.1f,
+	dampingRatio = 0.84f,
+	stiffness = 520f,
+	visibilityThreshold = 0.002f,
 )
-private val SettleSpring = spring<Float>(dampingRatio = 0.5f, stiffness = 900f)
-private fun <T> morphSpring() = spring<T>(dampingRatio = 0.55f, stiffness = 1000f)
-private val ChipColorSpec = spring<Color>(stiffness = Spring.StiffnessMedium)
+private val QuickPeakSpring = spring<Float>(
+	dampingRatio = Spring.DampingRatioNoBouncy,
+	stiffness = 620f,
+	visibilityThreshold = 0.04f,
+)
+private val SettleSpring = spring<Float>(
+	dampingRatio = 0.76f,
+	stiffness = 420f,
+	visibilityThreshold = 0.002f,
+)
+private val LabelWidthSpring = spring<Float>(
+	dampingRatio = 0.84f,
+	stiffness = 460f,
+	visibilityThreshold = 0.5f,
+)
+private fun <T> morphSpring() = spring<T>(dampingRatio = 0.80f, stiffness = 480f)
+private val ChipColorSpec = spring<Color>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 700f)
 
 @Composable
 private fun QuickFilterChip(
@@ -416,8 +430,8 @@ private fun QuickFilterChip(
 					if (presses.isEmpty()) {
 						animJob?.cancel()
 						animJob = launch {
-							if (pulse.value < 0.9f) {
-								pulse.animateTo(1f, ExpandSpring)
+							if (pulse.value < 0.82f) {
+								pulse.animateTo(1f, QuickPeakSpring)
 							}
 							pulse.animateTo(0f, SettleSpring)
 						}
@@ -584,17 +598,26 @@ private fun QuickFilterChip(
 				)
 			}
 		} else {
-			Row(verticalAlignment = Alignment.CenterVertically) {
+			Row(
+				modifier = Modifier.layout { measurable, constraints ->
+					val placeable = measurable.measure(constraints)
+					val extraPx = (ClickExpandWidth.toPx() * pulseValue).roundToInt()
+					val totalWidth = (placeable.width + extraPx).coerceAtLeast(0)
+					layout(totalWidth, placeable.height) {
+						placeable.placeRelative(extraPx / 2, 0)
+					}
+				},
+				verticalAlignment = Alignment.CenterVertically,
+			) {
 				val leadingProgress = if (hasIcon) 1f else check.coerceIn(0f, 1f)
-				val extraEachSide = (ClickExpandWidth / 2) * pulseValue
-				val startPad = ((if (hasText) lerp(16.dp, 8.dp, leadingProgress) else 7.dp) + extraEachSide).coerceAtLeast(2.dp)
+				val startPad = (if (hasText) lerp(16.dp, 8.dp, leadingProgress) else 7.dp).coerceAtLeast(2.dp)
 				val baseSlot = if (hasText) LeadingSlot else 18.dp
 				val slotWidth = if (hasIcon) baseSlot else (baseSlot * check).coerceAtLeast(0.dp)
-				val endPad = ((when {
+				val endPad = when {
 					hasTrailing -> 10.dp
 					hasText -> 16.dp
 					else -> 7.dp
-				}) + extraEachSide).coerceAtLeast(2.dp)
+				}
 				Spacer(Modifier.width(startPad))
 				Box(
 					modifier = Modifier.layout { measurable, constraints ->
@@ -754,7 +777,7 @@ private class SpringWidthNode : Modifier.Node(), LayoutModifierNode, DrawModifie
 			if (target != targetWidth) {
 				targetWidth = target
 				coroutineScope.launch {
-					anim.animateTo(target.toFloat(), SettleSpring)
+					anim.animateTo(target.toFloat(), LabelWidthSpring)
 				}
 			}
 			anim.value.roundToInt().coerceAtLeast(0)

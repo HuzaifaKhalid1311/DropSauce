@@ -8,6 +8,7 @@
     <string name="network_error">Lỗi mạng</string>
     <string name="details">Chi tiết</string>
     <string name="chapters">Chương</string>
+    <string name="chapter_short">Ch. %s</string>
     <string name="list">Danh sách</string>
     <string name="detailed_list">Chi tiết</string>
     <string name="grid">Lưới</string>
@@ -762,6 +763,7 @@
     <string name="extension_install_permission_required_title">Cho phép cài đặt ứng dụng</string>
     <string name="extension_install_permission_required_message">Hãy bật \"Cài đặt ứng dụng không xác định\" cho ứng dụng này để cài hoặc cập nhật tiện ích.</string>
     <string name="installed">Đã cài</string>
+    <string name="added">Đã thêm</string>
     <string name="extension_installed">Đã cài tiện ích</string>
     <string name="action_open">Mở</string>
     <string name="available_to_install">Có thể cài đặt</string>

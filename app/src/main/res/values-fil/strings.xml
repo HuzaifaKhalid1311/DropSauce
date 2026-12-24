@@ -8,6 +8,7 @@
     <string name="network_error">Error sa network</string>
     <string name="details">Mga detalye</string>
     <string name="chapters">Mga kabanata</string>
+    <string name="chapter_short">Kab. %s</string>
     <string name="list">Listahan</string>
     <string name="detailed_list">Detalyado</string>
     <string name="grid">Grid</string>
@@ -763,6 +764,7 @@
     <string name="extension_install_permission_required_title">Payagan ang pag-install ng app</string>
     <string name="extension_install_permission_required_message">I-on ang \"Mag-install ng mga hindi kilalang app\" para sa app na ito para makapag-install o makapag-update ng mga extension.</string>
     <string name="installed">Naka-install</string>
+    <string name="added">Idinagdag</string>
     <string name="extension_installed">Na-install ang extension</string>
     <string name="action_open">Buksan</string>
     <string name="available_to_install">Available i-install</string>

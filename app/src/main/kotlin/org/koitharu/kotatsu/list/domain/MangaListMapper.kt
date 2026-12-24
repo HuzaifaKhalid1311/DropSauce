@@ -17,7 +17,9 @@ import org.koitharu.kotatsu.core.prefs.ProgressIndicatorMode
 import org.koitharu.kotatsu.core.ui.model.MangaOverride
 import org.koitharu.kotatsu.core.ui.widgets.ChipsView
 import org.koitharu.kotatsu.favourites.domain.FavouritesRepository
+import org.koitharu.kotatsu.history.data.HistoryDao
 import org.koitharu.kotatsu.history.data.HistoryRepository
+import kotlin.math.ceil
 import org.koitharu.kotatsu.list.ui.model.MangaCompactListModel
 import org.koitharu.kotatsu.list.ui.model.MangaDetailedListModel
 import org.koitharu.kotatsu.list.ui.model.MangaGridModel
@@ -101,6 +103,17 @@ class MangaListMapper @Inject constructor(
 		} else {
 			emptyMap()
 		}
+		val lastReadMap = if (mode == ListMode.DETAILED_LIST) {
+			db.getHistoryDao().findLastReadMap(ids)
+		} else {
+			emptyMap()
+		}
+		val detailedChapterCounts = if (mode == ListMode.DETAILED_LIST) {
+			val unread = ids - lastReadMap.keys
+			if (unread.isNotEmpty()) db.getChaptersDao().findCounts(unread) else emptyMap()
+		} else {
+			emptyMap()
+		}
 		val favouriteIds = if (needExtras && options.isBadgeEnabled(FAVORITE)) {
 			db.getFavouritesDao().findFavouriteIds(ids)
 		} else {
@@ -131,15 +144,22 @@ class MangaListMapper @Inject constructor(
 					counter = counters[id] ?: 0,
 					progress = progressMap[id],
 				)
-				ListMode.DETAILED_LIST -> MangaDetailedListModel(
-					manga = item,
-					override = overrides[id],
-					counter = counters[id] ?: 0,
-					progress = progressMap[id],
-					isFavorite = id in favouriteIds,
-					isSaved = id in savedIds,
-					tags = mapTags(item.tags),
-				)
+				ListMode.DETAILED_LIST -> {
+					val lastRead = lastReadMap[id]
+					MangaDetailedListModel(
+						manga = item,
+						override = overrides[id],
+						counter = counters[id] ?: 0,
+						progress = progressMap[id],
+						isFavorite = id in favouriteIds,
+						isSaved = id in savedIds,
+						tags = mapTags(item.tags),
+						lastReadChapterNumber = lastRead?.resolvedChapterNumber(),
+						lastReadChapterName = lastRead?.resolvedChapterName(),
+						lastReadAt = lastRead?.updatedAt ?: 0L,
+						totalChapters = detailedChapterCounts[id] ?: 0,
+					)
+				}
 				ListMode.GRID -> MangaGridModel(
 					manga = item,
 					override = overrides[id],
@@ -244,15 +264,37 @@ class MangaListMapper @Inject constructor(
 		manga: Manga,
 		@Options options: Int,
 		override: MangaOverride?,
-	) = MangaDetailedListModel(
-		manga = manga,
-		override = override,
-		counter = getCounter(manga.id),
-		progress = getProgress(manga.id, options),
-		isFavorite = isFavorite(manga.id, options),
-		isSaved = isSaved(manga.id, options),
-		tags = mapTags(manga.tags),
-	)
+	): MangaDetailedListModel {
+		val lastRead = db.getHistoryDao().findLastRead(manga.id)
+		val totalChapters = if (lastRead == null) {
+			db.getChaptersDao().findCounts(listOf(manga.id))[manga.id] ?: 0
+		} else {
+			0
+		}
+		return MangaDetailedListModel(
+			manga = manga,
+			override = override,
+			counter = getCounter(manga.id),
+			progress = getProgress(manga.id, options),
+			isFavorite = isFavorite(manga.id, options),
+			isSaved = isSaved(manga.id, options),
+			tags = mapTags(manga.tags),
+			lastReadChapterNumber = lastRead?.resolvedChapterNumber(),
+			lastReadChapterName = lastRead?.resolvedChapterName(),
+			lastReadAt = lastRead?.updatedAt ?: 0L,
+			totalChapters = totalChapters,
+		)
+	}
+
+	private fun HistoryDao.HistoryLastRead.resolvedChapterNumber(): Float? = when {
+		chapterNumber != null && chapterNumber > 0f -> chapterNumber
+		!chapterName.isNullOrBlank() -> null
+		chaptersCount > 0 && percent > 0f -> ceil(percent * chaptersCount - 0.01f).coerceIn(1f, chaptersCount.toFloat())
+		else -> null
+	}
+
+	private fun HistoryDao.HistoryLastRead.resolvedChapterName(): String? =
+		if (chapterNumber != null && chapterNumber > 0f) null else chapterName?.trim()?.takeIf { it.isNotEmpty() }
 
 	private suspend fun toGridModel(
 		manga: Manga,

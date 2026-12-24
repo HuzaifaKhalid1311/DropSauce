@@ -103,10 +103,10 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 	) : ViewTreeObserver.OnPreDrawListener {
 		private val worker = Dispatchers.Default.limitedParallelism(1)
 		private var job: Job? = null
+		private var turnLock: Job? = null
 		private var visible = emptyList<Page>()
 		private var stops = emptyList<Stop>()
 		private var index = 0
-		private var pendingMove = 0
 		// Set when the arrows turned the page: going back, the next "previous" starts from its last bubble.
 		private var entering = 0
 		private var enteredAt = 0L
@@ -131,9 +131,14 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 		fun close() {
 			root.viewTreeObserver.removeOnPreDrawListener(this)
 			job?.cancel()
-			pendingMove = 0
+			turnLock?.cancel()
+			turnLock = null
 			dismiss(false)
 			dock.root.isVisible = false
+			dock.previous.isEnabled = true
+			dock.previous.alpha = 1f
+			dock.next.isEnabled = true
+			dock.next.alpha = 1f
 			dock.previous.setOnClickListener(null)
 			dock.next.setOnClickListener(null)
 			dock.position.setOnLongClickListener(null)
@@ -167,7 +172,9 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 			}
 			visible = emptyList()
 			job?.cancel()
-			pendingMove = 0
+			job = null
+			turnLock?.cancel()
+			turnLock = null
 			stops = emptyList()
 			overview()
 			root.invalidate()
@@ -179,28 +186,37 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 			updatePositionButton()
 		}
 
+		private fun isReady() = visible.isNotEmpty() && job?.isActive != true && turnLock?.isActive != true
+
 		private fun updatePositionButton() {
-			val scanning = visible.isEmpty() || job?.isActive == true
+			val ready = isReady()
 			dock.position.text = root.resources.getString(
 				R.string.guided_position,
 				if (index in 1..stops.size) index.toString() else "–",
-				if (scanning) "–" else stops.size.toString(),
+				if (!ready) "–" else stops.size.toString(),
 			)
-			dock.position.alpha = if (scanning) 0.55f else 1f
+			dock.position.alpha = if (ready) 1f else 0.55f
+			val arrowAlpha = if (ready) 1f else 0.38f
+			dock.previous.isEnabled = ready
+			dock.previous.alpha = arrowAlpha
+			dock.next.isEnabled = ready
+			dock.next.alpha = arrowAlpha
 		}
 
 		private fun move(delta: Int) {
-			if (job?.isActive == true || visible.isEmpty()) {
-				pendingMove = delta
-				return
-			}
-			pendingMove = 0
+			if (!isReady()) return
 			val next = index + delta
 			if (next == 0) return overview()
 			if (next !in 1..stops.size) {
-				overview()
 				entering = delta
 				enteredAt = SystemClock.uptimeMillis()
+				turnLock?.cancel()
+				turnLock = scope.launch {
+					delay(250)
+					turnLock = null
+					updatePositionButton()
+				}
+				overview()
 				turn(delta)
 				return
 			}
@@ -228,9 +244,15 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 			val current = pages()
 			if (current == visible) return true
 			visible = current
+			turnLock?.cancel()
+			turnLock = null
 			job?.cancel()
-			pendingMove = 0
+			job = null
 			stops = emptyList()
+			if (current.isEmpty()) {
+				overview()
+				return true
+			}
 			job = scope.launch {
 				// Wait for page turns, pans and pinches to settle before reading the tiles.
 				delay(160)
@@ -264,14 +286,10 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 				}
 				stops = result
 				job = null
-				val queued = pendingMove
 				val entered = entering.takeIf { SystemClock.uptimeMillis() - enteredAt < 3000 && stops.isNotEmpty() } ?: 0
-				pendingMove = 0
 				entering = 0
 				overview()
-				if (queued != 0) {
-					move(queued)
-				} else if (entered < 0) {
+				if (entered < 0) {
 					index = stops.size + 1
 				}
 			}

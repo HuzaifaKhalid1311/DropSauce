@@ -9,6 +9,7 @@
     <string name="network_error">Network error</string>
     <string name="details">Details</string>
     <string name="chapters">Chapters</string>
+    <string name="chapter_short">Ch. %s</string>
     <string name="list">List</string>
     <string name="detailed_list">Detailed</string>
     <string name="grid">Grid</string>
@@ -774,6 +775,7 @@
     <string name="extension_install_permission_required_title">Allow app installs</string>
     <string name="extension_install_permission_required_message">Enable \"Install unknown apps\" for this app to install or update extensions.</string>
     <string name="installed">Installed</string>
+    <string name="added">Added</string>
     <string name="extension_installed">Extension installed</string>
     <string name="action_open">Open</string>
     <string name="available_to_install">Available to install</string>
