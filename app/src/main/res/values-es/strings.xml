@@ -855,6 +855,9 @@
     <string name="config_reset_confirm">¿Restablecer los ajustes predeterminados? Esta acción no se puede deshacer.</string>
     <string name="use_two_pages_landscape">Doble página en horizontal</string>
     <string name="auto_double_foldable">Doble página automática en plegables</string>
+    <string name="swipe_friction">Resistencia al deslizar páginas</string>
+    <string name="swipe_friction_firm">Firme</string>
+    <string name="swipe_friction_firmest">Muy firme</string>
     <string name="two_page_scroll_sensitivity">Sensibilidad de desplazamiento en doble página</string>
     <string name="webtoon_zoom">Zoom en webtoon</string>
     <string name="webtoon_zoom_summary">Permite hacer zoom pellizcando o con doble toque en modo webtoon</string>

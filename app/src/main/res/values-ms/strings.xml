@@ -853,6 +853,9 @@
     <string name="config_reset_confirm">Tetapkan semula tetapan ke nilai lalai? Tindakan ini tidak boleh dibuat asal.</string>
     <string name="use_two_pages_landscape">Guna susun atur dua halaman pada orientasi landskap</string>
     <string name="auto_double_foldable">Halaman berkembar automatik pada peranti lipat</string>
+    <string name="swipe_friction">Rintangan leret halaman</string>
+    <string name="swipe_friction_firm">Kuat</string>
+    <string name="swipe_friction_firmest">Paling kuat</string>
     <string name="two_page_scroll_sensitivity">Kepekaan tatalan halaman berkembar</string>
     <string name="webtoon_zoom">Zum webtoon</string>
     <string name="webtoon_zoom_summary">Benarkan gerak isyarat zum masuk atau ketik dua kali dalam mod webtoon</string>

@@ -131,6 +131,7 @@ private fun ReaderScreen(
 	var readerVolumeButtons by rememberBooleanPref(AppSettings.KEY_READER_VOLUME_BUTTONS, false)
 	var readerNavigationInverted by rememberBooleanPref(AppSettings.KEY_READER_NAVIGATION_INVERTED, false)
 	var readerAnimation by rememberStringPref(AppSettings.KEY_READER_ANIMATION, ReaderAnimation.DEFAULT.name)
+	var swipeFriction by rememberIntPref(AppSettings.KEY_READER_SWIPE_FRICTION, 0)
 	var webtoonPullGesture by rememberBooleanPref(AppSettings.KEY_WEBTOON_PULL_GESTURE, false)
 	var enhancedColors by rememberBooleanPref(AppSettings.KEY_32BIT_COLOR, false)
 	var readerOptimize by rememberBooleanPref(AppSettings.KEY_READER_OPTIMIZE, false)
@@ -417,6 +418,20 @@ private fun ReaderScreen(
 						onCheckedChange = { readerNavigationInverted = it },
 						icon = R.drawable.ic_revert,
 						
+						shape = pos.shape,
+					)
+				}
+				item { pos ->
+					val levels = stringArrayResource(R.array.swipe_friction)
+					SliderSettingsItem(
+						title = stringResource(R.string.swipe_friction),
+						value = swipeFriction.coerceIn(levels.indices),
+						valueFrom = 0,
+						valueTo = levels.lastIndex,
+						stepSize = 1,
+						valueLabel = { levels[it] },
+						onValueChange = { swipeFriction = it },
+						icon = R.drawable.ic_swipe_left,
 						shape = pos.shape,
 					)
 				}

@@ -94,6 +94,11 @@
 		<item>@string/system_default</item>
 		<item>@string/advanced</item>
 	</string-array>
+	<string-array name="swipe_friction" translatable="false">
+		<item>@string/system_default</item>
+		<item>@string/swipe_friction_firm</item>
+		<item>@string/swipe_friction_firmest</item>
+	</string-array>
 	<string-array name="backup_frequency" translatable="false">
 		<item>@string/frequency_every_6_hours</item>
 		<item>@string/frequency_every_day</item>

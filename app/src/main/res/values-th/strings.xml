@@ -853,6 +853,9 @@
     <string name="config_reset_confirm">รีเซ็ตการตั้งค่ากลับเป็นค่าเริ่มต้นใช่ไหม หากทำแล้วจะย้อนกลับไม่ได้</string>
     <string name="use_two_pages_landscape">แสดงหน้าคู่ในแนวนอน</string>
     <string name="auto_double_foldable">หน้าคู่อัตโนมัติบนจอพับ</string>
+    <string name="swipe_friction">แรงต้านการปัดหน้า</string>
+    <string name="swipe_friction_firm">หนืด</string>
+    <string name="swipe_friction_firmest">หนืดที่สุด</string>
     <string name="two_page_scroll_sensitivity">ความไวการเลื่อนแบบหน้าคู่</string>
     <string name="webtoon_zoom">ซูมในโหมดเว็บตูน</string>
     <string name="webtoon_zoom_summary">อนุญาตให้จีบนิ้วหรือแตะสองครั้งเพื่อซูมในโหมดเว็บตูน</string>

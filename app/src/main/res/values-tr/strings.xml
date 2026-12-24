@@ -855,6 +855,9 @@
     <string name="config_reset_confirm">Ayarlar varsayılan değerlere sıfırlansın mı? Bu işlem geri alınamaz.</string>
     <string name="use_two_pages_landscape">Yatay yönde çift sayfa düzeni kullan</string>
     <string name="auto_double_foldable">Katlanabilir ekranda otomatik çift sayfa</string>
+    <string name="swipe_friction">Sayfa kaydırma direnci</string>
+    <string name="swipe_friction_firm">Sert</string>
+    <string name="swipe_friction_firmest">En sert</string>
     <string name="two_page_scroll_sensitivity">Çift sayfa kaydırma hassasiyeti</string>
     <string name="webtoon_zoom">Webtoon yakınlaştırma</string>
     <string name="webtoon_zoom_summary">Webtoon modunda kıstırma hareketi veya çift dokunuşla yakınlaştırmaya izin ver</string>

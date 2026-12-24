@@ -859,6 +859,9 @@
     <string name="config_reset_confirm">Przywrócić domyślne ustawienia? Tej operacji nie można cofnąć.</string>
     <string name="use_two_pages_landscape">Układ dwustronicowy w poziomie</string>
     <string name="auto_double_foldable">Automatyczna podwójna strona na składanych ekranach</string>
+    <string name="swipe_friction">Opór przesuwania stron</string>
+    <string name="swipe_friction_firm">Duży</string>
+    <string name="swipe_friction_firmest">Największy</string>
     <string name="two_page_scroll_sensitivity">Czułość przewijania podwójnych stron</string>
     <string name="webtoon_zoom">Powiększanie Webtoon</string>
     <string name="webtoon_zoom_summary">Pozwalaj na powiększanie gestem lub podwójnym dotknięciem w trybie Webtoon</string>
