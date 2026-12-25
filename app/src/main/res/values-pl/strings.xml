@@ -256,7 +256,6 @@
     <string name="reverse_list">Odwróć listę</string>
     <string name="chapters_grid_view">Widok siatki</string>
     <string name="sign_in">Zaloguj się</string>
-    <string name="auth_required">Zaloguj się, aby wyświetlić tę zawartość</string>
     <string name="next">Dalej</string>
     <string name="confirm">Potwierdź</string>
     <string name="text_clear_search_history_prompt">Trwale usunąć wszystkie ostatnie zapytania wyszukiwania?</string>
@@ -265,7 +264,6 @@
     <string name="tracker_warning">Niektóre urządzenia inaczej zarządzają pracą w tle, co może zakłócać działanie zadań automatycznych.</string>
     <string name="queued">W kolejce</string>
     <string name="chapter_is_missing">Brak rozdziału</string>
-    <string name="auth_not_supported_by">Logowanie w %s nie jest obsługiwane</string>
     <string name="text_clear_cookies_prompt">Spowoduje to wylogowanie ze wszystkich źródeł</string>
     <string name="genres">Gatunki</string>
     <string name="state_finished">Zakończone</string>
@@ -783,7 +781,6 @@
     <string name="upscale_open_settings">Ustawienia skalowania</string>
     <string name="reader_optimize">Zmniejsz zużycie pamięci</string>
     <string name="reader_optimize_summary">Obniż jakość stron poza ekranem, aby oszczędzać pamięć</string>
-    <string name="state">Status</string>
     <string name="error_multiple_genres_not_supported">To źródło nie obsługuje filtrowania po wielu gatunkach naraz</string>
     <string name="error_multiple_states_not_supported">To źródło nie obsługuje filtrowania po wielu statusach naraz</string>
     <string name="error_search_not_supported">To źródło nie obsługuje wyszukiwania</string>
@@ -1126,17 +1123,13 @@
     <string name="popular_in_week">Popularne w tym tygodniu</string>
     <string name="popular_in_month">Popularne w tym miesiącu</string>
     <string name="popular_in_year">Popularne w tym roku</string>
-    <string name="original_language">Język oryginału</string>
     <string name="original_cover">Oryginalna okładka</string>
     <string name="copied_to_clipboard">Skopiowano do schowka</string>
     <string name="year">Rok</string>
-    <string name="demographics">Demografia</string>
     <string name="demographic_shounen">Shounen</string>
     <string name="demographic_shoujo">Shoujo</string>
     <string name="demographic_seinen">Seinen</string>
     <string name="demographic_josei">Josei</string>
-    <string name="years">Lata</string>
-    <string name="any">Dowolny</string>
     <string name="filter_search_warning">To źródło nie obsługuje wyszukiwania z filtrami. Filtry zostały wyczyszczone</string>
     <string name="demographic_kodomo">Kodomo</string>
     <string name="content_type_one_shot">One-shot</string>
@@ -1319,7 +1312,6 @@
     <string name="discord_rpc_description">Pobierz DropSauce z GitHuba</string>
     <string name="reading_s">Czyta: %s</string>
     <string name="rpc_skip_nsfw_summary">Nie pokazuj statusu RPC dla treści dla dorosłych</string>
-    <string name="show_floating_control_button">Pływający przycisk sterowania</string>
     <string name="unavailable">Niedostępne</string>
     <string name="manga_restricted_description">Ta manga nie jest dostępna do czytania w tym źródle. Spróbuj wyszukać ją w innych źródłach lub otworzyć w przeglądarce</string>
     <string name="no_chapters_in_manga">Ta manga nie ma żadnych rozdziałów</string>
@@ -1349,7 +1341,6 @@
     <string name="developer_status_blocked">Zablokowane</string>
     <string name="developer_status_error">Błąd</string>
     <string name="developer_status_passed">Zaliczone</string>
-    <string name="developer_status_skipped">Pominięte</string>
     <string name="private_extensions">Rozszerzenia w piaskownicy</string>
     <string name="private_extensions_summary">Instaluje rozszerzenia w izolowanej pamięci aplikacji. Bez systemowych uprawnień instalacji, z automatycznymi aktualizacjami i niewidoczne dla innych aplikacji.</string>
     <string name="private_extensions_migration_title">Przełączyć na tryb piaskownicy?</string>

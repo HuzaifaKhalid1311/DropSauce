@@ -12,18 +12,6 @@ import kotlin.math.min
 
 internal const val LONG_HASH_SEED = 1125899906842597L
 
-public fun String.removeSurrounding(vararg chars: Char): String {
-	if (isEmpty()) {
-		return this
-	}
-	for (c in chars) {
-		if (first() == c && last() == c) {
-			return substring(1, length - 1)
-		}
-	}
-	return this
-}
-
 public inline fun <C : R, R : CharSequence?> C?.ifNullOrEmpty(defaultValue: () -> R): R {
 	contract {
 		callsInPlace(defaultValue, InvocationKind.AT_MOST_ONCE)

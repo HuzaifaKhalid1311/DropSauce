@@ -380,8 +380,6 @@ class ExploreFragment :
 		menu.findItem(R.id.action_shortcut)?.isVisible = isSingleSelection
 		menu.findItem(R.id.action_pin)?.isVisible = selectedSources.all { !it.isPinned }
 		menu.findItem(R.id.action_unpin)?.isVisible = selectedSources.all { it.isPinned }
-		menu.findItem(R.id.action_disable)?.isVisible = false
-		menu.findItem(R.id.action_delete)?.isVisible = false
 		return super.onPrepareActionMode(controller, mode, menu)
 	}
 

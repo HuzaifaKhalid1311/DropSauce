@@ -84,12 +84,6 @@ class AlternativesViewModel @Inject constructor(
 		doSearch()
 	}
 
-	fun retry() {
-		searchJob?.cancel()
-		results.value = emptyList()
-		doSearch()
-	}
-
 	fun migrate(target: Manga) {
 		if (migrationJob?.isActive == true) {
 			return

@@ -478,16 +478,6 @@ private fun DeveloperExtensionStatus.label(): String = stringResource(
 	},
 )
 
-@Composable
-private fun DeveloperTestStageStatus.label(): String = stringResource(
-	when (this) {
-		DeveloperTestStageStatus.PASSED -> R.string.developer_status_passed
-		DeveloperTestStageStatus.SKIPPED -> R.string.developer_status_skipped
-		DeveloperTestStageStatus.BLOCKED -> R.string.developer_status_blocked
-		DeveloperTestStageStatus.FAILED -> R.string.developer_status_error
-	},
-)
-
 private fun formatDuration(durationMillis: Long): String = when {
 	durationMillis < 1_000 -> "${durationMillis} ms"
 	else -> String.format(java.util.Locale.getDefault(), "%.1f s", durationMillis / 1_000f)

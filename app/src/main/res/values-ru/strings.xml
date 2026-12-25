@@ -256,7 +256,6 @@
     <string name="reverse_list">Обратный порядок</string>
     <string name="chapters_grid_view">Сеткой</string>
     <string name="sign_in">Войти</string>
-    <string name="auth_required">Войдите, чтобы открыть этот контент</string>
     <string name="next">Далее</string>
     <string name="confirm">Подтвердить</string>
     <string name="text_clear_search_history_prompt">Удалить все недавние поисковые запросы навсегда?</string>
@@ -265,7 +264,6 @@
     <string name="tracker_warning">На некоторых устройствах система ограничивает фоновую работу, из-за чего задачи могут прерываться.</string>
     <string name="queued">В очереди</string>
     <string name="chapter_is_missing">Глава отсутствует</string>
-    <string name="auth_not_supported_by">Вход в %s не поддерживается</string>
     <string name="text_clear_cookies_prompt">Вы выйдете из аккаунтов во всех источниках</string>
     <string name="genres">Жанры</string>
     <string name="state_finished">Завершено</string>
@@ -783,7 +781,6 @@
     <string name="upscale_open_settings">Настройки апскейлинга</string>
     <string name="reader_optimize">Экономия памяти</string>
     <string name="reader_optimize_summary">Снижать качество соседних страниц за пределами экрана для экономии ОЗУ</string>
-    <string name="state">Статус</string>
     <string name="error_multiple_genres_not_supported">Этот источник не поддерживает фильтр по нескольким жанрам сразу</string>
     <string name="error_multiple_states_not_supported">Этот источник не поддерживает фильтр по нескольким статусам сразу</string>
     <string name="error_search_not_supported">Этот источник не поддерживает поиск</string>
@@ -1126,17 +1123,13 @@
     <string name="popular_in_week">Популярно за неделю</string>
     <string name="popular_in_month">Популярно за месяц</string>
     <string name="popular_in_year">Популярно за год</string>
-    <string name="original_language">Язык оригинала</string>
     <string name="original_cover">Оригинальная обложка</string>
     <string name="copied_to_clipboard">Скопировано в буфер обмена</string>
     <string name="year">Год</string>
-    <string name="demographics">Целевая аудитория</string>
     <string name="demographic_shounen">Сёнэн</string>
     <string name="demographic_shoujo">Сёдзё</string>
     <string name="demographic_seinen">Сэйнэн</string>
     <string name="demographic_josei">Дзёсэй</string>
-    <string name="years">Годы</string>
-    <string name="any">Любой</string>
     <string name="filter_search_warning">Этот источник не поддерживает поиск вместе с фильтрами. Фильтры сброшены</string>
     <string name="demographic_kodomo">Кодомо</string>
     <string name="content_type_one_shot">Ваншот</string>
@@ -1319,7 +1312,6 @@
     <string name="discord_rpc_description">Скачать DropSauce на GitHub</string>
     <string name="reading_s">Читает %s</string>
     <string name="rpc_skip_nsfw_summary">Не показывать в RPC контент для взрослых</string>
-    <string name="show_floating_control_button">Плавающая кнопка управления</string>
     <string name="unavailable">Недоступно</string>
     <string name="manga_restricted_description">Этот тайтл недоступен в данном источнике. Попробуйте найти его в других источниках или открыть в браузере</string>
     <string name="no_chapters_in_manga">В этом тайтле нет глав</string>
@@ -1349,7 +1341,6 @@
     <string name="developer_status_blocked">Заблокировано</string>
     <string name="developer_status_error">Ошибка</string>
     <string name="developer_status_passed">Успешно</string>
-    <string name="developer_status_skipped">Пропущено</string>
     <string name="private_extensions">Песочница расширений</string>
     <string name="private_extensions_summary">Устанавливать расширения во внутреннюю песочницу приложения. Системные разрешения не нужны, обновления ставятся сами, а другие приложения их не видят.</string>
     <string name="private_extensions_migration_title">Перейти в режим песочницы?</string>

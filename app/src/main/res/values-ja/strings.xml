@@ -255,7 +255,6 @@
     <string name="reverse_list">逆順に並べる</string>
     <string name="chapters_grid_view">グリッド表示</string>
     <string name="sign_in">サインイン</string>
-    <string name="auth_required">表示するにはサインインが必要です</string>
     <string name="next">次へ</string>
     <string name="confirm">確認</string>
     <string name="text_clear_search_history_prompt">最近の検索履歴をすべて完全に削除しますか？</string>
@@ -264,7 +263,6 @@
     <string name="tracker_warning">端末によってはバックグラウンド処理が制限され、正常に動作しない場合があります。</string>
     <string name="queued">待機中</string>
     <string name="chapter_is_missing">チャプターが見つかりません</string>
-    <string name="auth_not_supported_by">%s でのログインには対応していません</string>
     <string name="text_clear_cookies_prompt">すべてのソースからログアウトされます</string>
     <string name="genres">ジャンル</string>
     <string name="state_finished">完結</string>
@@ -778,7 +776,6 @@
     <string name="upscale_open_settings">高画質化の設定</string>
     <string name="reader_optimize">メモリ消費を削減</string>
     <string name="reader_optimize_summary">画面外ページの画質を下げてメモリ使用量を抑えます</string>
-    <string name="state">連載状況</string>
     <string name="error_multiple_genres_not_supported">このソースは複数ジャンルでの絞り込みに対応していません</string>
     <string name="error_multiple_states_not_supported">このソースは複数の連載状況での絞り込みに対応していません</string>
     <string name="error_search_not_supported">このソースは検索に対応していません</string>
@@ -1097,17 +1094,13 @@
     <string name="popular_in_week">今週の人気</string>
     <string name="popular_in_month">今月の人気</string>
     <string name="popular_in_year">今年の人気</string>
-    <string name="original_language">原作言語</string>
     <string name="original_cover">元の表紙</string>
     <string name="copied_to_clipboard">クリップボードにコピーしました</string>
     <string name="year">年</string>
-    <string name="demographics">対象層</string>
     <string name="demographic_shounen">少年</string>
     <string name="demographic_shoujo">少女</string>
     <string name="demographic_seinen">青年</string>
     <string name="demographic_josei">女性</string>
-    <string name="years">公開年</string>
-    <string name="any">指定なし</string>
     <string name="filter_search_warning">このソースはフィルター併用検索に対応していないため、フィルターをリセットしました</string>
     <string name="demographic_kodomo">児童</string>
     <string name="content_type_one_shot">読切</string>
@@ -1285,7 +1278,6 @@
     <string name="discord_rpc_description">GitHub で DropSauce を入手</string>
     <string name="reading_s">%s を読書中</string>
     <string name="rpc_skip_nsfw_summary">成人向け作品では RPC を使用しません</string>
-    <string name="show_floating_control_button">フローティング操作ボタンを表示</string>
     <string name="unavailable">利用不可</string>
     <string name="manga_restricted_description">この作品はこのソースでは読めません。別のソースで検索するか、ブラウザで開いて詳細を確認してください</string>
     <string name="no_chapters_in_manga">この作品にはチャプターがありません</string>
@@ -1315,7 +1307,6 @@
     <string name="developer_status_blocked">ブロック</string>
     <string name="developer_status_error">エラー</string>
     <string name="developer_status_passed">成功</string>
-    <string name="developer_status_skipped">スキップ</string>
     <string name="private_extensions">サンドボックス拡張機能</string>
     <string name="private_extensions_summary">アプリ内の隔離領域に拡張機能をインストールします。システムのインストール権限が不要になり、自動更新され、他アプリからは見えなくなります。</string>
     <string name="private_extensions_migration_title">サンドボックスモードに切り替えますか？</string>

@@ -24,8 +24,6 @@ import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.TextViewCompat
-import androidx.lifecycle.DefaultLifecycleObserver
-import androidx.lifecycle.LifecycleOwner
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.util.ext.getThemeColor
 import org.koitharu.kotatsu.settings.compose.DropSauceFonts
@@ -112,11 +110,6 @@ class ActionModeDelegate(
 
 	fun removeListener(listener: ActionModeListener) {
 		listeners?.remove(listener)
-	}
-
-	fun addListener(listener: ActionModeListener, owner: LifecycleOwner) {
-		addListener(listener)
-		owner.lifecycle.addObserver(ListenerLifecycleObserver(listener))
 	}
 
 	fun finishActionMode() {
@@ -395,16 +388,6 @@ class ActionModeDelegate(
 				ViewGroup.LayoutParams.WRAP_CONTENT,
 				Gravity.START or Gravity.CENTER_VERTICAL,
 			)
-		}
-	}
-
-	private inner class ListenerLifecycleObserver(
-		private val listener: ActionModeListener,
-	) : DefaultLifecycleObserver {
-
-		override fun onDestroy(owner: LifecycleOwner) {
-			super.onDestroy(owner)
-			removeListener(listener)
 		}
 	}
 }

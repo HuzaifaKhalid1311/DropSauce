@@ -17,15 +17,7 @@ class ExternalRepoInfoParseTest {
 		assertEquals("Keiyoushi", info.name)
 		assertEquals("KY", info.shortName)
 		assertEquals("9add655a", info.fingerprint)
-		assertEquals("KY", info.displayName)
 		assertEquals("https://keiyoushi.github.io", info.website)
-	}
-
-	@Test
-	fun `displayName falls back to name when shortName missing`() {
-		val body = """{"meta":{"name":"MyRepo","signingKeyFingerprint":"abc123"}}"""
-		val info = parseRepoInfo(URL, body)!!
-		assertEquals("MyRepo", info.displayName)
 	}
 
 	@Test

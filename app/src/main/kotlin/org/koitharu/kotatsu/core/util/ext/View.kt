@@ -12,9 +12,6 @@ import android.view.WindowManager
 import android.widget.Checkable
 import android.widget.TextView
 import androidx.annotation.StringRes
-import androidx.appcompat.widget.ActionMenuView
-import androidx.appcompat.widget.Toolbar
-import androidx.appcompat.widget.TooltipCompat
 import androidx.core.view.children
 import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
@@ -152,9 +149,6 @@ fun Slider.setValueRounded(newValue: Float) {
 	value = roundedValue.coerceIn(valueFrom, valueTo)
 }
 
-val View.parentView: ViewGroup?
-	get() = parent as? ViewGroup
-
 @Suppress("UnusedReceiverParameter")
 fun View.measureDimension(desiredSize: Int, measureSpec: Int): Int {
 	var result: Int
@@ -208,20 +202,10 @@ fun LoadingIndicator.showOrHide(value: Boolean) {
 }
 
 fun View.setTooltipCompat(tooltip: CharSequence?) {
-	if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-		tooltipText = tooltip
-	} else if (!isLongClickable) { // don't use TooltipCompat if has a LongClickListener
-		TooltipCompat.setTooltipText(this, tooltip)
-	}
+	tooltipText = tooltip
 }
 
 fun View.setTooltipCompat(@StringRes tooltipResId: Int) = setTooltipCompat(context.getString(tooltipResId))
-
-val Toolbar.menuView: ActionMenuView?
-	get() {
-		menu // to call ensureMenu()
-		return children.firstNotNullOfOrNull { it as? ActionMenuView }
-	}
 
 fun MaterialButton.setProgressIcon() {
 	val progressDrawable = CircularProgressDrawable(context)

@@ -256,7 +256,6 @@
     <string name="reverse_list">பட்டியலைத் திருப்பு</string>
     <string name="chapters_grid_view">கட்டப் பார்வை</string>
     <string name="sign_in">உள்நுழை</string>
-    <string name="auth_required">இதைக் காண உள்நுழையவும்</string>
     <string name="next">அடுத்து</string>
     <string name="confirm">உறுதி செய்</string>
     <string name="text_clear_search_history_prompt">சமீபத்திய அனைத்துத் தேடல்களையும் நிரந்தரமாக நீக்கவா?</string>
@@ -265,7 +264,6 @@
     <string name="tracker_warning">சில சாதனங்களில் கணினி கட்டுப்பாடுகள் காரணமாக பின்னணிப் பணிகள் தடைபடலாம்.</string>
     <string name="queued">வரிசையில்</string>
     <string name="chapter_is_missing">அத்தியாயம் கிடைக்கவில்லை</string>
-    <string name="auth_not_supported_by">%s-ல் உள்நுழைவது ஆதரிக்கப்படவில்லை</string>
     <string name="text_clear_cookies_prompt">அனைத்து மூலங்களிலிருந்தும் வெளியேற்றப்படுவீர்கள்</string>
     <string name="genres">வகைகள்</string>
     <string name="state_finished">முடிந்தது</string>
@@ -781,7 +779,6 @@
     <string name="upscale_open_settings">தெளிவாக்க அமைப்புகள்</string>
     <string name="reader_optimize">நினைவகப் பயன்பாட்டைக் குறை</string>
     <string name="reader_optimize_summary">குறைந்த நினைவகத்தைப் பயன்படுத்த திரையில் இல்லாத பக்கங்களின் தரத்தைக் குறைக்கும்</string>
-    <string name="state">நிலை</string>
     <string name="error_multiple_genres_not_supported">பல வகைகளால் வடிகட்டுவதை இந்த மங்கா மூலம் ஆதரிக்கவில்லை</string>
     <string name="error_multiple_states_not_supported">பல நிலைகளால் வடிகட்டுவதை இந்த மங்கா மூலம் ஆதரிக்கவில்லை</string>
     <string name="error_search_not_supported">தேடலை இந்த மங்கா மூலம் ஆதரிக்கவில்லை</string>
@@ -1112,17 +1109,13 @@
     <string name="popular_in_week">இந்த வாரப் பிரபலம்</string>
     <string name="popular_in_month">இந்த மாதப் பிரபலம்</string>
     <string name="popular_in_year">இந்த ஆண்டின் பிரபலம்</string>
-    <string name="original_language">அசல் மொழி</string>
     <string name="original_cover">அசல் அட்டைப்படம்</string>
     <string name="copied_to_clipboard">கிளிப்போர்டுக்கு நகலெடுக்கப்பட்டது</string>
     <string name="year">ஆண்டு</string>
-    <string name="demographics">வாசகர் பிரிவு</string>
     <string name="demographic_shounen">ஷோனென்</string>
     <string name="demographic_shoujo">ஷோஜோ</string>
     <string name="demographic_seinen">செய்னென்</string>
     <string name="demographic_josei">ஜோசெய்</string>
-    <string name="years">ஆண்டுகள்</string>
-    <string name="any">ஏதேனும்</string>
     <string name="filter_search_warning">வடிகட்டிகளுடன் தேடுவதை இந்த மூலம் ஆதரிக்கவில்லை. உங்கள் வடிகட்டிகள் அழிக்கப்பட்டன</string>
     <string name="demographic_kodomo">கொடோமோ</string>
     <string name="content_type_one_shot">ஒன்-ஷாட்</string>
@@ -1303,7 +1296,6 @@
     <string name="discord_rpc_description">GitHub-இல் DropSauce-ஐப் பெறுக</string>
     <string name="reading_s">%s வாசிக்கிறது</string>
     <string name="rpc_skip_nsfw_summary">வயதுவந்தோர் உள்ளடக்கத்திற்கு RPC-ஐப் பயன்படுத்தாதே</string>
-    <string name="show_floating_control_button">மிதக்கும் கட்டுப்பாட்டுப் பொத்தானைக் காட்டு</string>
     <string name="unavailable">கிடைக்கவில்லை</string>
     <string name="manga_restricted_description">இந்த மூலத்தில் இந்த மங்கா வாசிக்கக் கிடைக்கவில்லை. மற்ற மூலங்களில் தேடவும் அல்லது மேலும் அறிய உலாவியில் திறக்கவும்</string>
     <string name="no_chapters_in_manga">இந்த மங்காவில் அத்தியாயங்கள் எதுவுமில்லை</string>
@@ -1333,7 +1325,6 @@
     <string name="developer_status_blocked">தடுக்கப்பட்டது</string>
     <string name="developer_status_error">பிழை</string>
     <string name="developer_status_passed">தேர்ச்சி</string>
-    <string name="developer_status_skipped">தவிர்த்தது</string>
     <string name="private_extensions">சாண்ட்பாக்ஸ் நீட்சிகள்</string>
     <string name="private_extensions_summary">செயலியின் சாண்ட்பாக்ஸ் சேமிப்பகத்தில் நீட்சிகளை நிறுவு. சிஸ்டம் நிறுவல் அனுமதி தேவையில்லை, புதுப்பிப்புகள் தானாக நடக்கும், மற்ற செயலிகளுக்குத் தெரியாது.</string>
     <string name="private_extensions_migration_title">சாண்ட்பாக்ஸ் முறைக்கு மாறவா?</string>

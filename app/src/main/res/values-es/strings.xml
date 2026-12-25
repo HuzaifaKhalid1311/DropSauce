@@ -256,7 +256,6 @@
     <string name="reverse_list">Invertir lista</string>
     <string name="chapters_grid_view">Vista en cuadrícula</string>
     <string name="sign_in">Iniciar sesión</string>
-    <string name="auth_required">Inicia sesión para ver este contenido</string>
     <string name="next">Siguiente</string>
     <string name="confirm">Confirmar</string>
     <string name="text_clear_search_history_prompt">¿Eliminar todas las búsquedas recientes de forma permanente?</string>
@@ -265,7 +264,6 @@
     <string name="tracker_warning">Algunos dispositivos gestionan la batería de forma distinta y pueden interrumpir las tareas en segundo plano.</string>
     <string name="queued">En cola</string>
     <string name="chapter_is_missing">Falta el capítulo</string>
-    <string name="auth_not_supported_by">%s no admite inicio de sesión</string>
     <string name="text_clear_cookies_prompt">Se cerrará tu sesión en todas las fuentes</string>
     <string name="genres">Géneros</string>
     <string name="state_finished">Finalizado</string>
@@ -781,7 +779,6 @@
     <string name="upscale_open_settings">Ajustes de mejora</string>
     <string name="reader_optimize">Reducir consumo de memoria</string>
     <string name="reader_optimize_summary">Reduce la calidad de las páginas fuera de pantalla para usar menos memoria</string>
-    <string name="state">Estado</string>
     <string name="error_multiple_genres_not_supported">Esta fuente de manga no admite filtrar por varios géneros</string>
     <string name="error_multiple_states_not_supported">Esta fuente de manga no admite filtrar por varios estados</string>
     <string name="error_search_not_supported">Esta fuente de manga no admite búsquedas</string>
@@ -1112,17 +1109,13 @@
     <string name="popular_in_week">Populares esta semana</string>
     <string name="popular_in_month">Populares este mes</string>
     <string name="popular_in_year">Populares este año</string>
-    <string name="original_language">Idioma original</string>
     <string name="original_cover">Portada original</string>
     <string name="copied_to_clipboard">Copiado al portapapeles</string>
     <string name="year">Año</string>
-    <string name="demographics">Demografía</string>
     <string name="demographic_shounen">Shōnen</string>
     <string name="demographic_shoujo">Shōjo</string>
     <string name="demographic_seinen">Seinen</string>
     <string name="demographic_josei">Josei</string>
-    <string name="years">Años</string>
-    <string name="any">Cualquiera</string>
     <string name="filter_search_warning">Esta fuente no admite buscar con filtros. Se limpiaron tus filtros</string>
     <string name="demographic_kodomo">Kodomo</string>
     <string name="content_type_one_shot">One-shot</string>
@@ -1303,7 +1296,6 @@
     <string name="discord_rpc_description">Consigue DropSauce en GitHub</string>
     <string name="reading_s">Leyendo %s</string>
     <string name="rpc_skip_nsfw_summary">No mostrar RPC con contenido para adultos</string>
-    <string name="show_floating_control_button">Botón de control flotante</string>
     <string name="unavailable">No disponible</string>
     <string name="manga_restricted_description">Este manga no está disponible en esta fuente. Prueba a buscarlo en otras fuentes o ábrelo en el navegador para ver más detalles</string>
     <string name="no_chapters_in_manga">Este manga no contiene capítulos</string>
@@ -1333,7 +1325,6 @@
     <string name="developer_status_blocked">Bloqueada</string>
     <string name="developer_status_error">Error</string>
     <string name="developer_status_passed">Correcta</string>
-    <string name="developer_status_skipped">Omitida</string>
     <string name="private_extensions">Extensiones en entorno aislado</string>
     <string name="private_extensions_summary">Instala extensiones en el almacenamiento aislado de la app. Sin permisos de instalación del sistema, se actualizan solas y son invisibles para otras apps.</string>
     <string name="private_extensions_migration_title">¿Cambiar a entorno aislado?</string>

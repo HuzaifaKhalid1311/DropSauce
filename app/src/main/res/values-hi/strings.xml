@@ -256,7 +256,6 @@
     <string name="reverse_list">सूची उलटें</string>
     <string name="chapters_grid_view">ग्रिड व्यू</string>
     <string name="sign_in">साइन इन करें</string>
-    <string name="auth_required">यह सामग्री देखने के लिए साइन इन करें</string>
     <string name="next">अगला</string>
     <string name="confirm">पुष्टि करें</string>
     <string name="text_clear_search_history_prompt">हाल की सभी खोजें स्थायी रूप से हटाएं?</string>
@@ -265,7 +264,6 @@
     <string name="tracker_warning">कुछ डिवाइस में अलग सिस्टम व्यवहार होता है, जिससे बैकग्राउंड कार्य रुक सकते हैं।</string>
     <string name="queued">कतार में</string>
     <string name="chapter_is_missing">यह अध्याय उपलब्ध नहीं है</string>
-    <string name="auth_not_supported_by">%s पर लॉगिन समर्थित नहीं है</string>
     <string name="text_clear_cookies_prompt">आप सभी स्रोतों से लॉग आउट हो जाएंगे</string>
     <string name="genres">शैलियां</string>
     <string name="state_finished">पूर्ण</string>
@@ -781,7 +779,6 @@
     <string name="upscale_open_settings">अपस्केलिंग सेटिंग्स</string>
     <string name="reader_optimize">मेमोरी खपत कम करें</string>
     <string name="reader_optimize_summary">कम मेमोरी उपयोग करने के लिए स्क्रीन से बाहर के पेज की गुणवत्ता कम करें</string>
-    <string name="state">स्थिति</string>
     <string name="error_multiple_genres_not_supported">एक से अधिक शैलियों से फ़िल्टर करना इस मंगा स्रोत में समर्थित नहीं है</string>
     <string name="error_multiple_states_not_supported">एक से अधिक स्थितियों से फ़िल्टर करना इस मंगा स्रोत में समर्थित नहीं है</string>
     <string name="error_search_not_supported">इस मंगा स्रोत में खोज समर्थित नहीं है</string>
@@ -1112,17 +1109,13 @@
     <string name="popular_in_week">इस सप्ताह लोकप्रिय</string>
     <string name="popular_in_month">इस महीने लोकप्रिय</string>
     <string name="popular_in_year">इस साल लोकप्रिय</string>
-    <string name="original_language">मूल भाषा</string>
     <string name="original_cover">मूल कवर</string>
     <string name="copied_to_clipboard">क्लिपबोर्ड पर कॉपी किया गया</string>
     <string name="year">वर्ष</string>
-    <string name="demographics">डेमोग्राफ़िक्स</string>
     <string name="demographic_shounen">शोनेन</string>
     <string name="demographic_shoujo">शोजो</string>
     <string name="demographic_seinen">सीनेन</string>
     <string name="demographic_josei">जोसेई</string>
-    <string name="years">वर्ष</string>
-    <string name="any">कोई भी</string>
     <string name="filter_search_warning">यह स्रोत फ़िल्टर के साथ खोज सपोर्ट नहीं करता। आपके फ़िल्टर साफ़ कर दिए गए हैं</string>
     <string name="demographic_kodomo">कोडोमो</string>
     <string name="content_type_one_shot">वन-शॉट</string>
@@ -1303,7 +1296,6 @@
     <string name="discord_rpc_description">GitHub से DropSauce पाएं</string>
     <string name="reading_s">%s पढ़ रहे हैं</string>
     <string name="rpc_skip_nsfw_summary">वयस्क सामग्री के लिए RPC का उपयोग न करें</string>
-    <string name="show_floating_control_button">फ़्लोटिंग नियंत्रण बटन दिखाएं</string>
     <string name="unavailable">उपलब्ध नहीं</string>
     <string name="manga_restricted_description">यह मंगा इस स्रोत में पढ़ने के लिए उपलब्ध नहीं है। इसे अन्य स्रोतों में खोजें या अधिक जानकारी के लिए ब्राउज़र में खोलें</string>
     <string name="no_chapters_in_manga">इस मंगा में कोई अध्याय नहीं है</string>
@@ -1333,7 +1325,6 @@
     <string name="developer_status_blocked">ब्लॉक</string>
     <string name="developer_status_error">त्रुटि</string>
     <string name="developer_status_passed">सफल</string>
-    <string name="developer_status_skipped">छोड़ा गया</string>
     <string name="private_extensions">सैंडबॉक्स एक्सटेंशन</string>
     <string name="private_extensions_summary">ऐप के सैंडबॉक्स स्टोरेज के अंदर एक्सटेंशन इंस्टॉल करें। सिस्टम इंस्टॉल अनुमति की ज़रूरत नहीं, अपडेट अपने-आप होते हैं, और एक्सटेंशन दूसरे ऐप को नहीं दिखते।</string>
     <string name="private_extensions_migration_title">सैंडबॉक्स मोड पर स्विच करें?</string>

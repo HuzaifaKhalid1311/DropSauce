@@ -91,7 +91,6 @@ class FavoritesWidget : AppWidgetProvider() {
 		when (intent.action) {
 			ACTION_REFRESH,
 			Intent.ACTION_BOOT_COMPLETED,
-			Intent.ACTION_CONFIGURATION_CHANGED,
 			Intent.ACTION_MY_PACKAGE_REPLACED -> nudgeAll(context)
 		}
 	}

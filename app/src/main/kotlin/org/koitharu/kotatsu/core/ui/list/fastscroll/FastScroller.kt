@@ -95,7 +95,6 @@ class FastScroller @JvmOverloads constructor(
 	private var hideScrollbar = true
 	private var showBubble = true
 	private var showBubbleAlways = false
-	private var isTrackTouchEnabled = false
 	private var isTrackingThumb = false
 	private var isDraggingThumb = false
 	private var downY = 0f
@@ -263,7 +262,7 @@ class FastScroller @JvmOverloads constructor(
 				if (!isScrollbarVisible || event.x.toInt() !in binding.scrollbar.left..binding.scrollbar.right) {
 					return false
 				}
-				if (!isTrackTouchEnabled && !event.isInThumbDragBounds()) {
+				if (!event.isInThumbDragBounds()) {
 					return false
 				}
 
@@ -490,10 +489,6 @@ class FastScroller @JvmOverloads constructor(
 			this.hideScrollbar = hideScrollbar
 			binding.scrollbar.isGone = hideScrollbar
 		}
-	}
-
-	fun setTrackTouchEnabled(isEnabled: Boolean) {
-		isTrackTouchEnabled = isEnabled
 	}
 
 	/**

@@ -12,7 +12,7 @@ import androidx.core.view.marginTop
 
 /**
  * Top strip of a manga cover: child 0 sits top-start (saved/favourite pill), child 1 top-end
- * (pin, progress + new-chapters column). When the cover is too narrow for both side by side, the
+ * (reading progress). When the cover is too narrow for both side by side, the
  * start child drops right below the end child instead of overlapping it.
  */
 class CoverCornersLayout @JvmOverloads constructor(

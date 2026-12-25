@@ -20,7 +20,6 @@ open class ListModelDiffCallback<T : ListModel> : DiffUtil.ItemCallback<T>() {
 	companion object : ListModelDiffCallback<ListModel>() {
 
 		val PAYLOAD_CHECKED_CHANGED = Any()
-		val PAYLOAD_NESTED_LIST_CHANGED = Any()
 		val PAYLOAD_PROGRESS_CHANGED = Any()
 		val PAYLOAD_ANYTHING_CHANGED = Any()
 	}

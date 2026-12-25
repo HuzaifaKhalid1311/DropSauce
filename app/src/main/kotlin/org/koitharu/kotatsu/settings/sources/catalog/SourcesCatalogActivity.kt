@@ -680,16 +680,10 @@ class SourcesCatalogActivity : CatalogActivity() {
 	}
 
 	private fun canInstallPackages(): Boolean {
-		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-			return true
-		}
 		return packageManager.canRequestPackageInstalls()
 	}
 
 	private fun requestInstallPackagesPermission() {
-		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-			return
-		}
 		val intent = Intent(
 			Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
 			Uri.parse("package:$packageName"),

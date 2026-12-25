@@ -32,9 +32,6 @@ abstract class AbstractSelectionItemDecoration : RecyclerView.ItemDecoration() {
 	protected var hasForeground: Boolean = false
 	protected var isIncludeDecorAndMargins: Boolean = true
 
-	/** Off for decorations that merge neighbouring rows into one box and must not leave a seam. */
-	protected var isInsetStrokeVertically: Boolean = true
-
 	val checkedItemsCount: Int
 		get() = selection.size
 
@@ -125,7 +122,7 @@ abstract class AbstractSelectionItemDecoration : RecyclerView.ItemDecoration() {
 				// the stroke is centered on the bounds, so the outer half of it would be clipped
 				// away for items sitting against an edge of the list
 				val halfStroke = halfStrokeWidth(parent)
-				boundsF.inset(halfStroke, if (isInsetStrokeVertically) halfStroke else 0f)
+				boundsF.inset(halfStroke, halfStroke)
 				val layer = if (alpha < 1f) {
 					canvas.saveLayerAlpha(
 						boundsF.left - halfStroke, boundsF.top - halfStroke,

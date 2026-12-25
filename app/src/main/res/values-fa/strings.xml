@@ -255,7 +255,6 @@
     <string name="reverse_list">معکوس کردن فهرست</string>
     <string name="chapters_grid_view">نمای شبکه‌ای</string>
     <string name="sign_in">ورود</string>
-    <string name="auth_required">برای مشاهدهٔ این محتوا وارد شوید</string>
     <string name="next">بعدی</string>
     <string name="confirm">تأیید</string>
     <string name="text_clear_search_history_prompt">همهٔ جستجوهای اخیر برای همیشه حذف شوند؟</string>
@@ -264,7 +263,6 @@
     <string name="tracker_warning">رفتار سیستم در برخی دستگاه‌ها متفاوت است و ممکن است کارهای پس‌زمینه را متوقف کند.</string>
     <string name="queued">در صف</string>
     <string name="chapter_is_missing">این فصل پیدا نشد</string>
-    <string name="auth_not_supported_by">ورود به حساب در %s پشتیبانی نمی‌شود</string>
     <string name="text_clear_cookies_prompt">از حساب همهٔ منابع خارج خواهید شد</string>
     <string name="genres">ژانرها</string>
     <string name="state_finished">پایان‌یافته</string>
@@ -779,7 +777,6 @@
     <string name="upscale_open_settings">تنظیمات ارتقای کیفیت</string>
     <string name="reader_optimize">کاهش مصرف حافظه</string>
     <string name="reader_optimize_summary">کاهش کیفیت صفحه‌های خارج از دید برای مصرف کمتر رم</string>
-    <string name="state">وضعیت</string>
     <string name="error_multiple_genres_not_supported">فیلتر هم‌زمان چند ژانر در این منبع مانگا پشتیبانی نمی‌شود</string>
     <string name="error_multiple_states_not_supported">فیلتر هم‌زمان چند وضعیت در این منبع مانگا پشتیبانی نمی‌شود</string>
     <string name="error_search_not_supported">جستجو در این منبع مانگا پشتیبانی نمی‌شود</string>
@@ -1109,17 +1106,13 @@
     <string name="popular_in_week">محبوب این هفته</string>
     <string name="popular_in_month">محبوب این ماه</string>
     <string name="popular_in_year">محبوب امسال</string>
-    <string name="original_language">زبان اصلی</string>
     <string name="original_cover">جلد اصلی</string>
     <string name="copied_to_clipboard">در کلیپ‌بورد کپی شد</string>
     <string name="year">سال</string>
-    <string name="demographics">گروه سنی</string>
     <string name="demographic_shounen">شونن</string>
     <string name="demographic_shoujo">شوجو</string>
     <string name="demographic_seinen">سینن</string>
     <string name="demographic_josei">جوسی</string>
-    <string name="years">سال‌ها</string>
-    <string name="any">هر کدام</string>
     <string name="filter_search_warning">این منبع از جستجو همراه با فیلتر پشتیبانی نمی‌کند. فیلترهای شما پاک شدند</string>
     <string name="demographic_kodomo">کودومو</string>
     <string name="content_type_one_shot">وان‌شات</string>
@@ -1298,7 +1291,6 @@
     <string name="discord_rpc_description">دریافت DropSauce از GitHub</string>
     <string name="reading_s">در حال مطالعهٔ %s</string>
     <string name="rpc_skip_nsfw_summary">عدم نمایش RPC برای محتوای بزرگسال</string>
-    <string name="show_floating_control_button">نمایش دکمهٔ کنترل شناور</string>
     <string name="unavailable">در دسترس نیست</string>
     <string name="manga_restricted_description">این مانگا در این منبع در دسترس نیست. آن را در منابع دیگر جستجو کنید یا برای اطلاعات بیشتر در مرورگر باز کنید</string>
     <string name="no_chapters_in_manga">این مانگا هیچ فصلی ندارد</string>
@@ -1328,7 +1320,6 @@
     <string name="developer_status_blocked">مسدود</string>
     <string name="developer_status_error">خطا</string>
     <string name="developer_status_passed">موفق</string>
-    <string name="developer_status_skipped">ردشده</string>
     <string name="private_extensions">افزونه‌های ایزوله</string>
     <string name="private_extensions_summary">نصب افزونه‌ها درون حافظهٔ ایزولهٔ برنامه. نیازی به مجوز نصب سیستم نیست، به‌روزرسانی‌ها خودکارند و برای سایر برنامه‌ها پنهان‌اند.</string>
     <string name="private_extensions_migration_title">تغییر به حالت ایزوله؟</string>

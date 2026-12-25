@@ -256,7 +256,6 @@
     <string name="reverse_list">เรียงย้อนกลับ</string>
     <string name="chapters_grid_view">มุมมองตาราง</string>
     <string name="sign_in">ลงชื่อเข้าใช้</string>
-    <string name="auth_required">ลงชื่อเข้าใช้เพื่อดูเนื้อหานี้</string>
     <string name="next">ถัดไป</string>
     <string name="confirm">ยืนยัน</string>
     <string name="text_clear_search_history_prompt">ลบคำค้นหาล่าสุดทั้งหมดอย่างถาวรใช่ไหม</string>
@@ -265,7 +264,6 @@
     <string name="tracker_warning">อุปกรณ์บางรุ่นมีการจัดการระบบต่างกัน ซึ่งอาจกระทบการทำงานเบื้องหลัง</string>
     <string name="queued">อยู่ในคิว</string>
     <string name="chapter_is_missing">ไม่พบตอนนี้</string>
-    <string name="auth_not_supported_by">%s ไม่รองรับการเข้าสู่ระบบ</string>
     <string name="text_clear_cookies_prompt">ระบบจะออกจากระบบในทุกแหล่งที่มา</string>
     <string name="genres">แนว</string>
     <string name="state_finished">จบแล้ว</string>
@@ -780,7 +778,6 @@
     <string name="upscale_open_settings">ตั้งค่าการอัปสเกล</string>
     <string name="reader_optimize">ลดการใช้หน่วยความจำ</string>
     <string name="reader_optimize_summary">ลดคุณภาพของหน้าที่อยู่นอกจอเพื่อประหยัดหน่วยความจำ</string>
-    <string name="state">สถานะ</string>
     <string name="error_multiple_genres_not_supported">แหล่งที่มานี้ไม่รองรับการกรองหลายแนวพร้อมกัน</string>
     <string name="error_multiple_states_not_supported">แหล่งที่มานี้ไม่รองรับการกรองหลายสถานะพร้อมกัน</string>
     <string name="error_search_not_supported">แหล่งที่มานี้ไม่รองรับการค้นหา</string>
@@ -1105,17 +1102,13 @@
     <string name="popular_in_week">ฮิตสัปดาห์นี้</string>
     <string name="popular_in_month">ฮิตเดือนนี้</string>
     <string name="popular_in_year">ฮิตปีนี้</string>
-    <string name="original_language">ภาษาต้นฉบับ</string>
     <string name="original_cover">ปกต้นฉบับ</string>
     <string name="copied_to_clipboard">คัดลอกลงคลิปบอร์ดแล้ว</string>
     <string name="year">ปี</string>
-    <string name="demographics">กลุ่มเป้าหมาย</string>
     <string name="demographic_shounen">โชเน็ง</string>
     <string name="demographic_shoujo">โชโจ</string>
     <string name="demographic_seinen">เซเน็ง</string>
     <string name="demographic_josei">โจเซ</string>
-    <string name="years">ปี</string>
-    <string name="any">ทั้งหมด</string>
     <string name="filter_search_warning">แหล่งที่มานี้ไม่รองรับการค้นหาพร้อมตัวกรอง ระบบจึงล้างตัวกรองออกแล้ว</string>
     <string name="demographic_kodomo">โคโดโมะ</string>
     <string name="content_type_one_shot">ตอนเดียวจบ</string>
@@ -1295,7 +1288,6 @@
     <string name="discord_rpc_description">ดาวน์โหลด DropSauce บน GitHub</string>
     <string name="reading_s">กำลังอ่าน %s</string>
     <string name="rpc_skip_nsfw_summary">ไม่แสดงสถานะ RPC สำหรับเนื้อหา 18+</string>
-    <string name="show_floating_control_button">แสดงปุ่มควบคุมแบบลอย</string>
     <string name="unavailable">ไม่พร้อมใช้งาน</string>
     <string name="manga_restricted_description">เรื่องนี้ไม่พร้อมให้อ่านจากแหล่งที่มานี้ ลองค้นหาในแหล่งอื่นหรือเปิดในเบราว์เซอร์เพื่อดูรายละเอียด</string>
     <string name="no_chapters_in_manga">เรื่องนี้ยังไม่มีตอน</string>
@@ -1325,7 +1317,6 @@
     <string name="developer_status_blocked">ถูกบล็อก</string>
     <string name="developer_status_error">ผิดพลาด</string>
     <string name="developer_status_passed">ผ่าน</string>
-    <string name="developer_status_skipped">ข้าม</string>
     <string name="private_extensions">ส่วนขยายแบบแซนด์บ็อกซ์</string>
     <string name="private_extensions_summary">ติดตั้งส่วนขยายไว้ในพื้นที่แยกของแอปเอง ไม่ต้องขอสิทธิ์ติดตั้งของระบบ อัปเดตอัตโนมัติ และแอปอื่นมองไม่เห็น</string>
     <string name="private_extensions_migration_title">สลับไปโหมดแซนด์บ็อกซ์ไหม</string>

@@ -12,7 +12,6 @@ class TypedListSpacingDecoration(
 	private val addHorizontalPadding: Boolean,
 ) : ItemDecoration() {
 
-	private val spacingSmall = context.resources.getDimensionPixelOffset(R.dimen.list_spacing_small)
 	private val spacingNormal =
 		context.resources.getDimensionPixelOffset(R.dimen.list_spacing_normal)
 
@@ -40,7 +39,6 @@ class TypedListSpacingDecoration(
 
 			ListItemType.FOOTER_LOADING,
 			ListItemType.FOOTER_ERROR,
-			ListItemType.FOOTER_BUTTON,
 			ListItemType.STATE_LOADING,
 			ListItemType.STATE_ERROR,
 			ListItemType.STATE_EMPTY,

@@ -91,24 +91,6 @@ abstract class BaseReaderAdapter<H : BasePageHolder<*>>(
 		super.onViewRecycled(holder)
 	}
 
-	override fun onViewAttachedToWindow(holder: RecyclerView.ViewHolder) {
-		super.onViewAttachedToWindow(holder)
-		if (holder is BasePageHolder<*>) {
-			holder.onAttachedToWindow()
-		}
-	}
-
-	override fun onViewDetachedFromWindow(holder: RecyclerView.ViewHolder) {
-		if (holder is BasePageHolder<*>) {
-			holder.onDetachedFromWindow()
-		}
-		super.onViewDetachedFromWindow(holder)
-	}
-
-	open fun getItem(position: Int): ReaderPage = checkNotNull(getItemOrNull(position)) {
-		"Adapter item at $position is not a page"
-	}
-
 	open fun getItemOrNull(position: Int): ReaderPage? =
 		(differ.currentList.getOrNull(position) as? ReaderItem.Page)?.page
 
@@ -190,10 +172,6 @@ abstract class BaseReaderAdapter<H : BasePageHolder<*>>(
 			wholePage = null
 			submitItems()
 		}
-	}
-
-	fun toSourcePosition(position: Int): Int {
-		return toSourcePositionOrNull(position) ?: position.coerceIn(0, (sourceItems.lastIndex).coerceAtLeast(0))
 	}
 
 	/** Maps an adapter position to its index in [sourceItems], or null if [position] is a chapter break. */

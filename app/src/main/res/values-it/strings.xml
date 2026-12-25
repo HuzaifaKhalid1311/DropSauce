@@ -256,7 +256,6 @@
     <string name="reverse_list">Inverti lista</string>
     <string name="chapters_grid_view">Vista a griglia</string>
     <string name="sign_in">Accedi</string>
-    <string name="auth_required">Accedi per vedere questo contenuto</string>
     <string name="next">Avanti</string>
     <string name="confirm">Conferma</string>
     <string name="text_clear_search_history_prompt">Rimuovere definitivamente tutte le ricerche recenti?</string>
@@ -265,7 +264,6 @@
     <string name="tracker_warning">Alcuni dispositivi modificano il comportamento del sistema e potrebbero interrompere le attività in background.</string>
     <string name="queued">In coda</string>
     <string name="chapter_is_missing">Il capitolo è mancante</string>
-    <string name="auth_not_supported_by">L\'accesso su %s non è supportato</string>
     <string name="text_clear_cookies_prompt">Effettuerai la disconnessione da tutte le fonti</string>
     <string name="genres">Generi</string>
     <string name="state_finished">Completato</string>
@@ -781,7 +779,6 @@
     <string name="upscale_open_settings">Impostazioni upscaling</string>
     <string name="reader_optimize">Riduci consumo memoria</string>
     <string name="reader_optimize_summary">Riduci la qualità delle pagine fuori schermo per usare meno memoria</string>
-    <string name="state">Stato</string>
     <string name="error_multiple_genres_not_supported">Questa fonte manga non supporta il filtro per più generi</string>
     <string name="error_multiple_states_not_supported">Questa fonte manga non supporta il filtro per più stati</string>
     <string name="error_search_not_supported">Questa fonte manga non supporta la ricerca</string>
@@ -1112,17 +1109,13 @@
     <string name="popular_in_week">Popolari questa settimana</string>
     <string name="popular_in_month">Popolari questo mese</string>
     <string name="popular_in_year">Popolari quest\'anno</string>
-    <string name="original_language">Lingua originale</string>
     <string name="original_cover">Copertina originale</string>
     <string name="copied_to_clipboard">Copiato negli appunti</string>
     <string name="year">Anno</string>
-    <string name="demographics">Target demografico</string>
     <string name="demographic_shounen">Shounen</string>
     <string name="demographic_shoujo">Shoujo</string>
     <string name="demographic_seinen">Seinen</string>
     <string name="demographic_josei">Josei</string>
-    <string name="years">Anni</string>
-    <string name="any">Qualsiasi</string>
     <string name="filter_search_warning">Questa fonte non supporta la ricerca con i filtri. I filtri sono stati azzerati</string>
     <string name="demographic_kodomo">Kodomo</string>
     <string name="content_type_one_shot">One-shot</string>
@@ -1303,7 +1296,6 @@
     <string name="discord_rpc_description">Scarica DropSauce da GitHub</string>
     <string name="reading_s">Legge %s</string>
     <string name="rpc_skip_nsfw_summary">Non usare Rich Presence per contenuti per adulti</string>
-    <string name="show_floating_control_button">Mostra pulsante di controllo fluttuante</string>
     <string name="unavailable">Non disponibile</string>
     <string name="manga_restricted_description">Questo manga non è leggibile da questa fonte. Prova a cercarlo in altre fonti o ad aprirlo nel browser per maggiori informazioni</string>
     <string name="no_chapters_in_manga">Questo manga non contiene capitoli</string>
@@ -1333,7 +1325,6 @@
     <string name="developer_status_blocked">Bloccata</string>
     <string name="developer_status_error">Errore</string>
     <string name="developer_status_passed">Superata</string>
-    <string name="developer_status_skipped">Saltata</string>
     <string name="private_extensions">Estensioni in sandbox</string>
     <string name="private_extensions_summary">Installa le estensioni nella memoria sandbox dell\'app. Non servono permessi di sistema, gli aggiornamenti sono automatici e le estensioni restano invisibili alle altre app.</string>
     <string name="private_extensions_migration_title">Passare alla modalità sandbox?</string>

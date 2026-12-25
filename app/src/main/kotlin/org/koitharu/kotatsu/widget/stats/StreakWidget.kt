@@ -65,7 +65,6 @@ class StreakWidget : AppWidgetProvider() {
 		super.onReceive(context, intent)
 		when (intent.action) {
 			Intent.ACTION_BOOT_COMPLETED,
-			Intent.ACTION_CONFIGURATION_CHANGED,
 			Intent.ACTION_MY_PACKAGE_REPLACED -> {
 				val mgr = AppWidgetManager.getInstance(context)
 				val ids = mgr.getAppWidgetIds(ComponentName(context, StreakWidget::class.java))

@@ -256,7 +256,6 @@
     <string name="reverse_list">Listeyi ters çevir</string>
     <string name="chapters_grid_view">Izgara görünümü</string>
     <string name="sign_in">Oturum aç</string>
-    <string name="auth_required">Bu içeriği görüntülemek için oturum açın</string>
     <string name="next">İleri</string>
     <string name="confirm">Onayla</string>
     <string name="text_clear_search_history_prompt">Tüm son arama sorguları kalıcı olarak kaldırılsın mı?</string>
@@ -265,7 +264,6 @@
     <string name="tracker_warning">Bazı cihazların sistem davranışları arka plan görevlerinin çalışmasını engelleyebilir.</string>
     <string name="queued">Sıraya alındı</string>
     <string name="chapter_is_missing">Bölüm eksik</string>
-    <string name="auth_not_supported_by">%s üzerinde oturum açma desteklenmiyor</string>
     <string name="text_clear_cookies_prompt">Tüm kaynaklardaki oturumunuz kapatılacak</string>
     <string name="genres">Türler</string>
     <string name="state_finished">Tamamlandı</string>
@@ -781,7 +779,6 @@
     <string name="upscale_open_settings">Ölçekleme ayarları</string>
     <string name="reader_optimize">Bellek kullanımını azalt</string>
     <string name="reader_optimize_summary">Daha az bellek kullanmak için ekran dışı sayfaların kalitesini düşür</string>
-    <string name="state">Durum</string>
     <string name="error_multiple_genres_not_supported">Birden fazla türe göre filtreleme bu manga kaynağı tarafından desteklenmiyor</string>
     <string name="error_multiple_states_not_supported">Birden fazla duruma göre filtreleme bu manga kaynağı tarafından desteklenmiyor</string>
     <string name="error_search_not_supported">Arama bu manga kaynağı tarafından desteklenmiyor</string>
@@ -1112,17 +1109,13 @@
     <string name="popular_in_week">Bu hafta popüler</string>
     <string name="popular_in_month">Bu ay popüler</string>
     <string name="popular_in_year">Bu yıl popüler</string>
-    <string name="original_language">Orijinal dil</string>
     <string name="original_cover">Orijinal kapak</string>
     <string name="copied_to_clipboard">Panoya kopyalandı</string>
     <string name="year">Yıl</string>
-    <string name="demographics">Hedef kitle</string>
     <string name="demographic_shounen">Shounen</string>
     <string name="demographic_shoujo">Shoujo</string>
     <string name="demographic_seinen">Seinen</string>
     <string name="demographic_josei">Josei</string>
-    <string name="years">Yıllar</string>
-    <string name="any">Tümü</string>
     <string name="filter_search_warning">Bu kaynak filtreli aramayı desteklemiyor. Filtreleriniz temizlendi</string>
     <string name="demographic_kodomo">Kodomo</string>
     <string name="content_type_one_shot">Tek bölümlük</string>
@@ -1303,7 +1296,6 @@
     <string name="discord_rpc_description">DropSauce\'u GitHub\'dan edinin</string>
     <string name="reading_s">%s okuyor</string>
     <string name="rpc_skip_nsfw_summary">Yetişkin içerik için RPC kullanma</string>
-    <string name="show_floating_control_button">Yüzen kontrol düğmesini göster</string>
     <string name="unavailable">Kullanılamıyor</string>
     <string name="manga_restricted_description">Bu manga bu kaynakta okunamıyor. Başka kaynaklarda aramayı veya daha fazla bilgi için tarayıcıda açmayı deneyin</string>
     <string name="no_chapters_in_manga">Bu mangada hiç bölüm yok</string>
@@ -1333,7 +1325,6 @@
     <string name="developer_status_blocked">Engellendi</string>
     <string name="developer_status_error">Hata</string>
     <string name="developer_status_passed">Geçti</string>
-    <string name="developer_status_skipped">Atlandı</string>
     <string name="private_extensions">Korumalı alan uzantıları</string>
     <string name="private_extensions_summary">Uzantıları uygulamanın korumalı alan depolamasına yükler. Sistem kurulum izni gerekmez, güncellemeler otomatik yapılır ve uzantılar diğer uygulamalara görünmez.</string>
     <string name="private_extensions_migration_title">Korumalı alan moduna geçilsin mi?</string>

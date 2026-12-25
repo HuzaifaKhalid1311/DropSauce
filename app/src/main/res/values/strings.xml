@@ -257,7 +257,6 @@
     <string name="reverse_list">Reverse List</string>
     <string name="chapters_grid_view">Grid view</string>
     <string name="sign_in">Sign in</string>
-    <string name="auth_required">Sign in to view this content</string>
     <string name="next">Next</string>
     <string name="confirm">Confirm</string>
     <string name="text_clear_search_history_prompt">Remove all recent search queries permanently?</string>
@@ -266,7 +265,6 @@
     <string name="tracker_warning">Some devices have different system behavior, which may break background tasks.</string>
     <string name="queued">Queued</string>
     <string name="chapter_is_missing">The chapter is missing</string>
-    <string name="auth_not_supported_by">Logging in on %s is not supported</string>
     <string name="text_clear_cookies_prompt">You will be logged out from all sources</string>
     <string name="genres">Genres</string>
     <string name="state_finished">Finished</string>
@@ -792,7 +790,6 @@
     <string name="upscale_open_settings">Upscaling settings</string>
     <string name="reader_optimize">Reduce memory consumption</string>
     <string name="reader_optimize_summary">Reduce offscreen pages quality to use less memory</string>
-    <string name="state">State</string>
     <string name="error_multiple_genres_not_supported">Filtering by multiple genres is not supported by this manga source</string>
     <string name="error_multiple_states_not_supported">Filtering by multiple states is not supported by this manga source</string>
     <string name="error_search_not_supported">Search is not supported by this manga source</string>
@@ -1132,17 +1129,13 @@
     <string name="popular_in_week">Popular this week</string>
     <string name="popular_in_month">Popular this month</string>
     <string name="popular_in_year">Popular this year</string>
-    <string name="original_language">Original language</string>
     <string name="original_cover">Original cover</string>
     <string name="copied_to_clipboard">Copied to clipboard</string>
     <string name="year">Year</string>
-    <string name="demographics">Demographics</string>
     <string name="demographic_shounen">Shounen</string>
     <string name="demographic_shoujo">Shoujo</string>
     <string name="demographic_seinen">Seinen</string>
     <string name="demographic_josei">Josei</string>
-    <string name="years">Years</string>
-    <string name="any">Any</string>
     <string name="filter_search_warning">This source does not support search with filters. Your filters have been cleared</string>
     <string name="demographic_kodomo">Kodomo</string>
     <string name="content_type_one_shot">One shot</string>
@@ -1326,7 +1319,6 @@
     <string name="discord_rpc_description">Get DropSauce on GitHub</string>
     <string name="reading_s">Reading %s</string>
     <string name="rpc_skip_nsfw_summary">Do not use RPC for adult content</string>
-    <string name="show_floating_control_button">Show floating control button</string>
     <string name="unavailable">Unavailable</string>
     <string name="manga_restricted_description">This manga is not available to read in this source. Try searching for it in other sources or opening it in a browser for more information</string>
     <string name="no_chapters_in_manga">This manga does not contain any chapters</string>
@@ -1356,7 +1348,6 @@
 	<string name="developer_status_blocked">Blocked</string>
 	<string name="developer_status_error">Error</string>
 	<string name="developer_status_passed">Passed</string>
-    <string name="developer_status_skipped">Skipped</string>
     <string name="private_extensions">Sandbox extensions</string>
     <string name="private_extensions_summary">Install extensions inside the app\'s sandboxed storage. No system install permissions needed, updates are automatic, and extensions are invisible to other apps.</string>
     <string name="private_extensions_migration_title">Switch to sandbox mode?</string>

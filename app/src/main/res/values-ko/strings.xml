@@ -256,7 +256,6 @@
     <string name="reverse_list">목록 뒤집기</string>
     <string name="chapters_grid_view">그리드 보기</string>
     <string name="sign_in">로그인</string>
-    <string name="auth_required">이 콘텐츠를 보려면 로그인하세요</string>
     <string name="next">다음</string>
     <string name="confirm">확인</string>
     <string name="text_clear_search_history_prompt">최근 검색어를 모두 영구적으로 지울까요?</string>
@@ -265,7 +264,6 @@
     <string name="tracker_warning">기기 제조사의 시스템 정책에 따라 백그라운드 작업이 제한될 수 있어요.</string>
     <string name="queued">대기 중</string>
     <string name="chapter_is_missing">해당 화가 없어요</string>
-    <string name="auth_not_supported_by">%s에서는 로그인을 지원하지 않아요</string>
     <string name="text_clear_cookies_prompt">모든 소스에서 로그아웃돼요</string>
     <string name="genres">장르</string>
     <string name="state_finished">완결</string>
@@ -780,7 +778,6 @@
     <string name="upscale_open_settings">업스케일링 설정</string>
     <string name="reader_optimize">메모리 사용량 줄이기</string>
     <string name="reader_optimize_summary">메모리를 아끼기 위해 화면 밖 페이지의 화질을 낮춰요</string>
-    <string name="state">상태</string>
     <string name="error_multiple_genres_not_supported">이 소스는 여러 장르 필터를 지원하지 않아요</string>
     <string name="error_multiple_states_not_supported">이 소스는 여러 상태 필터를 지원하지 않아요</string>
     <string name="error_search_not_supported">이 소스는 검색을 지원하지 않아요</string>
@@ -1105,17 +1102,13 @@
     <string name="popular_in_week">주간 인기</string>
     <string name="popular_in_month">월간 인기</string>
     <string name="popular_in_year">연간 인기</string>
-    <string name="original_language">원어</string>
     <string name="original_cover">원본 표지</string>
     <string name="copied_to_clipboard">클립보드에 복사했어요</string>
     <string name="year">연도</string>
-    <string name="demographics">대상 독자층</string>
     <string name="demographic_shounen">소년</string>
     <string name="demographic_shoujo">소녀</string>
     <string name="demographic_seinen">청년</string>
     <string name="demographic_josei">여성</string>
-    <string name="years">연도</string>
-    <string name="any">전체</string>
     <string name="filter_search_warning">이 소스는 필터 검색을 지원하지 않아 필터가 초기화되었어요</string>
     <string name="demographic_kodomo">아동</string>
     <string name="content_type_one_shot">단편</string>
@@ -1295,7 +1288,6 @@
     <string name="discord_rpc_description">GitHub에서 DropSauce 받기</string>
     <string name="reading_s">%s 읽는 중</string>
     <string name="rpc_skip_nsfw_summary">성인(18+) 콘텐츠에서는 RPC를 사용하지 않아요</string>
-    <string name="show_floating_control_button">플로팅 제어 버튼 표시</string>
     <string name="unavailable">사용 불가</string>
     <string name="manga_restricted_description">이 소스에서는 해당 작품을 읽을 수 없어요. 다른 소스에서 검색하거나 브라우저에서 열어 확인해 보세요</string>
     <string name="no_chapters_in_manga">이 작품에는 회차가 없어요</string>
@@ -1325,7 +1317,6 @@
     <string name="developer_status_blocked">차단됨</string>
     <string name="developer_status_error">오류</string>
     <string name="developer_status_passed">통과</string>
-    <string name="developer_status_skipped">건너뜀</string>
     <string name="private_extensions">샌드박스 확장 기능</string>
     <string name="private_extensions_summary">앱의 샌드박스 저장소 내부에 확장 기능을 설치해요. 시스템 설치 권한이 필요 없고 자동으로 업데이트되며 다른 앱에 노출되지 않아요.</string>
     <string name="private_extensions_migration_title">샌드박스 모드로 전환할까요?</string>

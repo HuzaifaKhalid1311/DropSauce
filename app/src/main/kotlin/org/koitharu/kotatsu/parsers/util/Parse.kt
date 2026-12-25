@@ -41,10 +41,6 @@ public fun Response.parseJsonArray(): JSONArray = use { response ->
     JSONArray(response.body.string())
 }
 
-public fun Response.parseRaw(): String = use { response ->
-    response.body.string()
-}
-
 /**
  * Convert url to absolute with specified domain
  * @return an absolute url with [domain] if this is relative

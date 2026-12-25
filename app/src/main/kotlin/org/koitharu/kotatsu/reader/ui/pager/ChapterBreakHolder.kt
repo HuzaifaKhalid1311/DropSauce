@@ -1,7 +1,6 @@
 package org.koitharu.kotatsu.reader.ui.pager
 
 import android.content.res.ColorStateList
-import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.view.LayoutInflater
 import android.view.ViewGroup

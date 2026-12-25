@@ -256,7 +256,6 @@
     <string name="reverse_list">Inverser la liste</string>
     <string name="chapters_grid_view">Vue en grille</string>
     <string name="sign_in">Se connecter</string>
-    <string name="auth_required">Connectez-vous pour voir ce contenu</string>
     <string name="next">Suivant</string>
     <string name="confirm">Confirmer</string>
     <string name="text_clear_search_history_prompt">Supprimer définitivement toutes les recherches récentes&#160;?</string>
@@ -265,7 +264,6 @@
     <string name="tracker_warning">Certains appareils limitent l\'activité en arrière-plan, ce qui peut interrompre les tâches automatiques.</string>
     <string name="queued">En file d\'attente</string>
     <string name="chapter_is_missing">Chapitre introuvable</string>
-    <string name="auth_not_supported_by">La connexion sur %s n\'est pas prise en charge</string>
     <string name="text_clear_cookies_prompt">Vous serez déconnecté de toutes les sources</string>
     <string name="genres">Genres</string>
     <string name="state_finished">Terminé</string>
@@ -781,7 +779,6 @@
     <string name="upscale_open_settings">Paramètres d\'amélioration</string>
     <string name="reader_optimize">Réduire la mémoire utilisée</string>
     <string name="reader_optimize_summary">Réduire la qualité des pages hors écran pour consommer moins de mémoire</string>
-    <string name="state">Statut</string>
     <string name="error_multiple_genres_not_supported">Le filtrage par plusieurs genres n\'est pas pris en charge par cette source</string>
     <string name="error_multiple_states_not_supported">Le filtrage par plusieurs statuts n\'est pas pris en charge par cette source</string>
     <string name="error_search_not_supported">La recherche n\'est pas prise en charge par cette source</string>
@@ -1112,17 +1109,13 @@
     <string name="popular_in_week">Populaires cette semaine</string>
     <string name="popular_in_month">Populaires ce mois-ci</string>
     <string name="popular_in_year">Populaires cette année</string>
-    <string name="original_language">Langue d\'origine</string>
     <string name="original_cover">Couverture d\'origine</string>
     <string name="copied_to_clipboard">Copié dans le presse-papiers</string>
     <string name="year">Année</string>
-    <string name="demographics">Public cible</string>
     <string name="demographic_shounen">Shōnen</string>
     <string name="demographic_shoujo">Shōjo</string>
     <string name="demographic_seinen">Seinen</string>
     <string name="demographic_josei">Josei</string>
-    <string name="years">Années</string>
-    <string name="any">Tous</string>
     <string name="filter_search_warning">Cette source ne gère pas les filtres avec la recherche. Vos filtres ont été réinitialisés</string>
     <string name="demographic_kodomo">Kodomo</string>
     <string name="content_type_one_shot">One-shot</string>
@@ -1303,7 +1296,6 @@
     <string name="discord_rpc_description">Obtenir DropSauce sur GitHub</string>
     <string name="reading_s">Lit %s</string>
     <string name="rpc_skip_nsfw_summary">Ne pas afficher Rich Presence pour le contenu adulte</string>
-    <string name="show_floating_control_button">Bouton de contrôle flottant</string>
     <string name="unavailable">Indisponible</string>
     <string name="manga_restricted_description">Ce manga n\'est pas lisible sur cette source. Essayez de le chercher sur d\'autres sources ou ouvrez-le dans le navigateur pour en savoir plus</string>
     <string name="no_chapters_in_manga">Ce manga ne contient aucun chapitre</string>
@@ -1333,7 +1325,6 @@
     <string name="developer_status_blocked">Bloquée</string>
     <string name="developer_status_error">Erreur</string>
     <string name="developer_status_passed">Réussi</string>
-    <string name="developer_status_skipped">Ignorée</string>
     <string name="private_extensions">Extensions en sandbox</string>
     <string name="private_extensions_summary">Installe les extensions dans le stockage isolé de l\'appli. Aucune permission système requise, mises à jour automatiques et invisibles pour les autres applis.</string>
     <string name="private_extensions_migration_title">Passer en mode sandbox&#160;?</string>

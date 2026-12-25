@@ -1,6 +1,5 @@
 package org.koitharu.kotatsu.filter.ui.mihon.model
 
-import org.koitharu.kotatsu.list.ui.ListModelDiffCallback.Companion.PAYLOAD_CHECKED_CHANGED
 import org.koitharu.kotatsu.list.ui.model.ListModel
 
 /**
@@ -35,8 +34,6 @@ sealed class MihonFilterItem(
 		override fun equals(other: Any?) =
 			other is CheckBox && other.path == path && other.title == title && other.isChecked == isChecked && other.depth == depth
 		override fun hashCode() = path.hashCode() * 31 + isChecked.hashCode()
-		override fun getChangePayload(previousState: ListModel) =
-			if (previousState is CheckBox && previousState.isChecked != isChecked) PAYLOAD_CHECKED_CHANGED else null
 	}
 
 	/** [state] uses `Filter.TriState.STATE_*` (0 ignore, 1 include, 2 exclude). */
@@ -50,8 +47,6 @@ sealed class MihonFilterItem(
 		override fun equals(other: Any?) =
 			other is TriState && other.path == path && other.title == title && other.state == state && other.depth == depth
 		override fun hashCode() = path.hashCode() * 31 + state
-		override fun getChangePayload(previousState: ListModel) =
-			if (previousState is TriState && previousState.state != state) PAYLOAD_CHECKED_CHANGED else null
 	}
 
 	class Text(
@@ -129,7 +124,5 @@ sealed class MihonFilterItem(
 			other is SortOption && other.path == path && other.optionIndex == optionIndex &&
 				other.title == title && other.isAscending == isAscending && other.depth == depth
 		override fun hashCode() = (path.hashCode() * 31 + optionIndex) * 31 + (isAscending?.hashCode() ?: 0)
-		override fun getChangePayload(previousState: ListModel) =
-			if (previousState is SortOption && previousState.isAscending != isAscending) PAYLOAD_CHECKED_CHANGED else null
 	}
 }

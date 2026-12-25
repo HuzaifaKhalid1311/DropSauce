@@ -169,11 +169,6 @@ class MihonBackupManager @Inject constructor(
 
     private val proto = ProtoBuf
 
-    suspend fun analyzeBackup(uri: Uri, options: Options = Options()): RestoreReport = withContext(Dispatchers.IO) {
-        val backup = decode(uri)
-        buildDiagnostics(backup, options).toReport()
-    }
-
     suspend fun restoreBackup(uri: Uri, options: Options = Options()): RestoreReport {
         return withContext(Dispatchers.IO) {
             val backup = decode(uri)

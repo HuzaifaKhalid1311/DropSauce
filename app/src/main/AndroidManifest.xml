@@ -780,10 +780,6 @@
 			android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
 			android:windowSoftInputMode="adjustResize" />
 		<activity
-			android:name="org.koitharu.kotatsu.settings.sources.auth.SourceAuthActivity"
-			android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
-			android:windowSoftInputMode="adjustResize" />
-		<activity
 			android:name="org.koitharu.kotatsu.favourites.ui.categories.FavouriteCategoriesActivity"
 			android:label="@string/categories" />
 
@@ -1029,7 +1025,6 @@
 			<intent-filter>
 				<action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
 				<action android:name="android.intent.action.BOOT_COMPLETED" />
-				<action android:name="android.intent.action.CONFIGURATION_CHANGED" />
 				<action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
 				<action android:name="org.koitharu.kotatsu.widget.continuereading.REFRESH" />
 			</intent-filter>
@@ -1045,7 +1040,6 @@
 			<intent-filter>
 				<action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
 				<action android:name="android.intent.action.BOOT_COMPLETED" />
-				<action android:name="android.intent.action.CONFIGURATION_CHANGED" />
 				<action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
 				<action android:name="org.koitharu.kotatsu.widget.stats.REFRESH" />
 			</intent-filter>
@@ -1061,7 +1055,6 @@
 			<intent-filter>
 				<action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
 				<action android:name="android.intent.action.BOOT_COMPLETED" />
-				<action android:name="android.intent.action.CONFIGURATION_CHANGED" />
 				<action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
 			</intent-filter>
 			<meta-data
@@ -1076,7 +1069,6 @@
 			<intent-filter>
 				<action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
 				<action android:name="android.intent.action.BOOT_COMPLETED" />
-				<action android:name="android.intent.action.CONFIGURATION_CHANGED" />
 				<action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
 				<action android:name="org.koitharu.kotatsu.widget.favorites.REFRESH" />
 			</intent-filter>
@@ -1092,7 +1084,6 @@
 			<intent-filter>
 				<action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
 				<action android:name="android.intent.action.BOOT_COMPLETED" />
-				<action android:name="android.intent.action.CONFIGURATION_CHANGED" />
 				<action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
 				<action android:name="org.koitharu.kotatsu.widget.history.REFRESH" />
 				<action android:name="org.koitharu.kotatsu.widget.history.CLICK" />

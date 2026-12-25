@@ -256,7 +256,6 @@
     <string name="reverse_list">Songsangkan senarai</string>
     <string name="chapters_grid_view">Paparan grid</string>
     <string name="sign_in">Log masuk</string>
-    <string name="auth_required">Log masuk untuk melihat kandungan ini</string>
     <string name="next">Seterusnya</string>
     <string name="confirm">Sahkan</string>
     <string name="text_clear_search_history_prompt">Buang semua carian terkini secara kekal?</string>
@@ -265,7 +264,6 @@
     <string name="tracker_warning">Sesetengah peranti mempunyai kelakuan sistem yang berbeza yang mungkin menjejaskan tugasan latar belakang.</string>
     <string name="queued">Dalam giliran</string>
     <string name="chapter_is_missing">Bab tiada</string>
-    <string name="auth_not_supported_by">Log masuk pada %s tidak disokong</string>
     <string name="text_clear_cookies_prompt">Anda akan dilog keluar daripada semua sumber</string>
     <string name="genres">Genre</string>
     <string name="state_finished">Tamat</string>
@@ -780,7 +778,6 @@
     <string name="upscale_open_settings">Tetapan peningkatan skala</string>
     <string name="reader_optimize">Kurangkan penggunaan memori</string>
     <string name="reader_optimize_summary">Kurangkan kualiti halaman di luar skrin untuk menjimatkan memori</string>
-    <string name="state">Status</string>
     <string name="error_multiple_genres_not_supported">Penapisan berbilang genre tidak disokong oleh sumber manga ini</string>
     <string name="error_multiple_states_not_supported">Penapisan berbilang status tidak disokong oleh sumber manga ini</string>
     <string name="error_search_not_supported">Carian tidak disokong oleh sumber manga ini</string>
@@ -1105,17 +1102,13 @@
     <string name="popular_in_week">Popular minggu ini</string>
     <string name="popular_in_month">Popular bulan ini</string>
     <string name="popular_in_year">Popular tahun ini</string>
-    <string name="original_language">Bahasa asal</string>
     <string name="original_cover">Kulit asal</string>
     <string name="copied_to_clipboard">Disalin ke papan keratan</string>
     <string name="year">Tahun</string>
-    <string name="demographics">Demografi</string>
     <string name="demographic_shounen">Shounen</string>
     <string name="demographic_shoujo">Shoujo</string>
     <string name="demographic_seinen">Seinen</string>
     <string name="demographic_josei">Josei</string>
-    <string name="years">Tahun</string>
-    <string name="any">Mana-mana</string>
     <string name="filter_search_warning">Sumber ini tidak menyokong carian dengan penapis. Penapis anda telah dikosongkan</string>
     <string name="demographic_kodomo">Kodomo</string>
     <string name="content_type_one_shot">One-shot</string>
@@ -1295,7 +1288,6 @@
     <string name="discord_rpc_description">Dapatkan DropSauce di GitHub</string>
     <string name="reading_s">Membaca %s</string>
     <string name="rpc_skip_nsfw_summary">Jangan gunakan RPC untuk kandungan dewasa</string>
-    <string name="show_floating_control_button">Papar butang kawalan terapung</string>
     <string name="unavailable">Tidak tersedia</string>
     <string name="manga_restricted_description">Manga ini tidak tersedia untuk dibaca pada sumber ini. Cuba carinya di sumber lain atau bukanya dalam pelayar untuk maklumat lanjut</string>
     <string name="no_chapters_in_manga">Manga ini tidak mengandungi sebarang bab</string>
@@ -1325,7 +1317,6 @@
     <string name="developer_status_blocked">Disekat</string>
     <string name="developer_status_error">Ralat</string>
     <string name="developer_status_passed">Lulus</string>
-    <string name="developer_status_skipped">Dilangkau</string>
     <string name="private_extensions">Sambungan kotak pasir</string>
     <string name="private_extensions_summary">Pasang sambungan di dalam storan kotak pasir apl. Tiada kebenaran pemasangan sistem diperlukan, kemas kini adalah automatik dan sambungan tidak kelihatan kepada apl lain.</string>
     <string name="private_extensions_migration_title">Tukar ke mod kotak pasir?</string>

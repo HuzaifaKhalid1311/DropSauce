@@ -256,7 +256,6 @@
     <string name="reverse_list">Зворотний порядок</string>
     <string name="chapters_grid_view">Вигляд сітки</string>
     <string name="sign_in">Увійти</string>
-    <string name="auth_required">Увійдіть, щоб переглянути цей вміст</string>
     <string name="next">Далі</string>
     <string name="confirm">Підтвердити</string>
     <string name="text_clear_search_history_prompt">Назавжди видалити всі останні пошукові запити?</string>
@@ -265,7 +264,6 @@
     <string name="tracker_warning">На деяких пристроях система може обмежувати роботу фонових завдань.</string>
     <string name="queued">У черзі</string>
     <string name="chapter_is_missing">Розділ відсутній</string>
-    <string name="auth_not_supported_by">Вхід на %s не підтримується</string>
     <string name="text_clear_cookies_prompt">Ви вийдете з усіх джерел</string>
     <string name="genres">Жанри</string>
     <string name="state_finished">Завершено</string>
@@ -783,7 +781,6 @@
     <string name="upscale_open_settings">Налаштування масштабування</string>
     <string name="reader_optimize">Зменшувати споживання пам\'яті</string>
     <string name="reader_optimize_summary">Знижувати якість сторінок поза екраном для економії пам\'яті</string>
-    <string name="state">Стан</string>
     <string name="error_multiple_genres_not_supported">Це джерело манґи не підтримує фільтрацію за кількома жанрами</string>
     <string name="error_multiple_states_not_supported">Це джерело манґи не підтримує фільтрацію за кількома станами</string>
     <string name="error_search_not_supported">Це джерело манґи не підтримує пошук</string>
@@ -1126,17 +1123,13 @@
     <string name="popular_in_week">Популярне за тиждень</string>
     <string name="popular_in_month">Популярне за місяць</string>
     <string name="popular_in_year">Популярне за рік</string>
-    <string name="original_language">Мова оригіналу</string>
     <string name="original_cover">Оригінальна обкладинка</string>
     <string name="copied_to_clipboard">Скопійовано до буфера обміну</string>
     <string name="year">Рік</string>
-    <string name="demographics">Демографія</string>
     <string name="demographic_shounen">Шьонен</string>
     <string name="demographic_shoujo">Шьоджьо</string>
     <string name="demographic_seinen">Сейнен</string>
     <string name="demographic_josei">Джьосей</string>
-    <string name="years">Роки</string>
-    <string name="any">Будь-який</string>
     <string name="filter_search_warning">Це джерело не підтримує пошук із фільтрами. Ваші фільтри скинуто</string>
     <string name="demographic_kodomo">Кодомо</string>
     <string name="content_type_one_shot">Ваншот</string>
@@ -1319,7 +1312,6 @@
     <string name="discord_rpc_description">Завантажити DropSauce на GitHub</string>
     <string name="reading_s">Читає %s</string>
     <string name="rpc_skip_nsfw_summary">Не показувати RPC для контенту 18+</string>
-    <string name="show_floating_control_button">Кнопка керування поверх екрана</string>
     <string name="unavailable">Недоступно</string>
     <string name="manga_restricted_description">Ця манґа недоступна для читання в цьому джерелі. Спробуйте знайти її в інших джерелах або відкрийте в браузері для подробиць</string>
     <string name="no_chapters_in_manga">У цій манзі немає жодного розділу</string>
@@ -1349,7 +1341,6 @@
     <string name="developer_status_blocked">Заблоковано</string>
     <string name="developer_status_error">Помилка</string>
     <string name="developer_status_passed">Успішно</string>
-    <string name="developer_status_skipped">Пропущено</string>
     <string name="private_extensions">Ізольовані розширення</string>
     <string name="private_extensions_summary">Установлювати розширення у внутрішнє ізольоване сховище застосунку. Не потребує системних дозволів, оновлення відбуваються автоматично, а інші застосунки їх не бачать.</string>
     <string name="private_extensions_migration_title">Перейти в режим ізоляції?</string>

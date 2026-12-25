@@ -256,7 +256,6 @@
     <string name="reverse_list">Baliktarin ang listahan</string>
     <string name="chapters_grid_view">Grid view</string>
     <string name="sign_in">Mag-sign in</string>
-    <string name="auth_required">Mag-sign in para makita ang nilalamang ito</string>
     <string name="next">Susunod</string>
     <string name="confirm">Kumpirmahin</string>
     <string name="text_clear_search_history_prompt">Permanenteng alisin lahat ng kamakailang hinanap?</string>
@@ -265,7 +264,6 @@
     <string name="tracker_warning">Magkakaiba ang system behavior ng ilang device, na puwedeng makaapekto sa mga task sa background.</string>
     <string name="queued">Nasa pila</string>
     <string name="chapter_is_missing">Nawawala ang kabanata</string>
-    <string name="auth_not_supported_by">Hindi suportado ang pag-log in sa %s</string>
     <string name="text_clear_cookies_prompt">Mala-log out ka sa lahat ng source</string>
     <string name="genres">Mga genre</string>
     <string name="state_finished">Tapos na</string>
@@ -781,7 +779,6 @@
     <string name="upscale_open_settings">Mga setting ng upscaling</string>
     <string name="reader_optimize">Bawasan ang paggamit ng memory</string>
     <string name="reader_optimize_summary">Bawasan ang kalidad ng mga pahinang wala sa screen para mas kaunting memory ang magamit</string>
-    <string name="state">Estado</string>
     <string name="error_multiple_genres_not_supported">Hindi suportado ng manga source na ito ang pag-filter ng maramihang genre</string>
     <string name="error_multiple_states_not_supported">Hindi suportado ng manga source na ito ang pag-filter ng maramihang estado</string>
     <string name="error_search_not_supported">Hindi suportado ng manga source na ito ang paghahanap</string>
@@ -1112,17 +1109,13 @@
     <string name="popular_in_week">Sikat ngayong linggo</string>
     <string name="popular_in_month">Sikat ngayong buwan</string>
     <string name="popular_in_year">Sikat ngayong taon</string>
-    <string name="original_language">Orihinal na wika</string>
     <string name="original_cover">Orihinal na cover</string>
     <string name="copied_to_clipboard">Nakopya sa clipboard</string>
     <string name="year">Taon</string>
-    <string name="demographics">Demograpiko</string>
     <string name="demographic_shounen">Shounen</string>
     <string name="demographic_shoujo">Shoujo</string>
     <string name="demographic_seinen">Seinen</string>
     <string name="demographic_josei">Josei</string>
-    <string name="years">Mga taon</string>
-    <string name="any">Kahit ano</string>
     <string name="filter_search_warning">Hindi suportado ng source na ito ang paghahanap na may mga filter. Na-clear ang mga filter mo</string>
     <string name="demographic_kodomo">Kodomo</string>
     <string name="content_type_one_shot">One shot</string>
@@ -1303,7 +1296,6 @@
     <string name="discord_rpc_description">Kunin ang DropSauce sa GitHub</string>
     <string name="reading_s">Binabasa: %s</string>
     <string name="rpc_skip_nsfw_summary">Huwag gamitin ang RPC para sa pang-matandang nilalaman</string>
-    <string name="show_floating_control_button">Ipakita ang lumulutang na control button</string>
     <string name="unavailable">Hindi available</string>
     <string name="manga_restricted_description">Hindi available basahin ang manga na ito sa source na ito. Subukang hanapin sa ibang source o buksan sa browser para sa dagdag na impormasyon</string>
     <string name="no_chapters_in_manga">Walang laman na kabanata ang manga na ito</string>
@@ -1333,7 +1325,6 @@
     <string name="developer_status_blocked">Na-block</string>
     <string name="developer_status_error">Error</string>
     <string name="developer_status_passed">Pumasa</string>
-    <string name="developer_status_skipped">Nilaktawan</string>
     <string name="private_extensions">Mga sandbox extension</string>
     <string name="private_extensions_summary">Mag-install ng mga extension sa loob ng sandboxed storage ng app. Hindi kailangan ng pahintulot sa pag-install ng system, awtomatiko ang mga update, at hindi nakikita ng ibang app.</string>
     <string name="private_extensions_migration_title">Lumipat sa sandbox mode?</string>

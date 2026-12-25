@@ -33,10 +33,7 @@ import org.koitharu.kotatsu.parsers.ErrorMessages.FILTER_BOTH_STATES_GENRES_NOT_
 import org.koitharu.kotatsu.parsers.ErrorMessages.FILTER_MULTIPLE_GENRES_NOT_SUPPORTED
 import org.koitharu.kotatsu.parsers.ErrorMessages.FILTER_MULTIPLE_STATES_NOT_SUPPORTED
 import org.koitharu.kotatsu.parsers.ErrorMessages.SEARCH_NOT_SUPPORTED
-import org.koitharu.kotatsu.parsers.exception.AuthRequiredException
-import org.koitharu.kotatsu.parsers.exception.ContentUnavailableException
 import org.koitharu.kotatsu.parsers.exception.NotFoundException
-import org.koitharu.kotatsu.parsers.exception.ParseException
 import org.koitharu.kotatsu.parsers.exception.TooManyRequestExceptions
 import org.koitharu.kotatsu.parsers.util.ifNullOrEmpty
 import org.koitharu.kotatsu.scrobbling.common.domain.ScrobblerAuthRequiredException
@@ -82,7 +79,6 @@ private fun Throwable.getDisplayMessageOrNull(resources: Resources): String? = w
         resources.getString(scrobbler.titleResId),
     )
 
-    is AuthRequiredException -> resources.getString(R.string.auth_required)
     is InteractiveActionRequiredException -> resources.getString(R.string.additional_action_required)
     is CloudFlareProtectedException -> resources.getString(R.string.captcha_required_message)
     is CloudFlareBlockedException -> resources.getString(R.string.blocked_by_server_message)
@@ -114,9 +110,6 @@ private fun Throwable.getDisplayMessageOrNull(resources: Resources): String? = w
     is EmptyHistoryException -> resources.getString(R.string.history_is_empty)
     is EmptyMangaException -> reason?.let { resources.getString(it.msgResId) } ?: cause?.getDisplayMessage(resources)
     is ProxyConfigException -> resources.getString(R.string.invalid_proxy_configuration)
-    is ContentUnavailableException -> message
-
-    is ParseException -> shortMessage
     is ConnectException,
     is UnknownHostException,
     is NoRouteToHostException,
@@ -151,7 +144,6 @@ private fun Throwable.getDisplayMessageOrNull(resources: Resources): String? = w
 
 @DrawableRes
 fun Throwable.getDisplayIcon(): Int = when (this) {
-    is AuthRequiredException -> R.drawable.ic_auth_key_large
     is CloudFlareProtectedException -> R.drawable.ic_bot_large
     is UnknownHostException,
     is SocketTimeoutException,
@@ -166,7 +158,6 @@ fun Throwable.getDisplayIcon(): Int = when (this) {
 }
 
 fun Throwable.getCauseUrl(): String? = when (this) {
-    is ParseException -> url
     is NotFoundException -> url
     is TooManyRequestExceptions -> url
     is WrapperIOException -> cause.getCauseUrl()

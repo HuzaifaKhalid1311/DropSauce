@@ -51,7 +51,6 @@ open class CoilImageView @JvmOverloads constructor(
 	lateinit var networkState: NetworkState
 
 	var allowRgb565: Boolean = false
-	var useExistingDrawable: Boolean = false
 	var decodeRegion: Boolean = false
 	var exactImageSize: Size? = null
 	var crossfadeDurationFactor: Float = 1f
@@ -72,7 +71,6 @@ open class CoilImageView @JvmOverloads constructor(
 	init {
 		context.withStyledAttributes(attrs, R.styleable.CoilImageView, defStyleAttr) {
 			allowRgb565 = getBoolean(R.styleable.CoilImageView_allowRgb565, allowRgb565)
-			useExistingDrawable = getBoolean(R.styleable.CoilImageView_useExistingDrawable, useExistingDrawable)
 			decodeRegion = getBoolean(R.styleable.CoilImageView_decodeRegion, decodeRegion)
 			placeholderDrawable = getDrawable(R.styleable.CoilImageView_placeholderDrawable)
 			errorDrawable = getDrawable(R.styleable.CoilImageView_errorDrawable)
@@ -159,18 +157,7 @@ open class CoilImageView @JvmOverloads constructor(
 			0
 		}
 		crossfade(crossfadeDuration)
-		if (useExistingDrawable) {
-			val previousDrawable = this@CoilImageView.drawable?.asImage()
-			if (previousDrawable != null) {
-				fallback(previousDrawable)
-				placeholder(previousDrawable)
-				error(previousDrawable)
-			} else {
-				setupPlaceholders()
-			}
-		} else {
-			setupPlaceholders()
-		}
+		setupPlaceholders()
 		if (decodeRegion) {
 			decodeRegion(0)
 		}

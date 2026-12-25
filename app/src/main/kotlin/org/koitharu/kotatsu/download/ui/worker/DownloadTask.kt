@@ -1,13 +1,10 @@
 package org.koitharu.kotatsu.download.ui.worker
 
-import android.os.Parcelable
 import androidx.work.Data
-import kotlinx.parcelize.Parcelize
 import org.koitharu.kotatsu.core.prefs.DownloadFormat
 import org.koitharu.kotatsu.parsers.util.find
 import java.io.File
 
-@Parcelize
 class DownloadTask(
 	val mangaId: Long,
 	val isPaused: Boolean,
@@ -16,7 +13,7 @@ class DownloadTask(
 	val destination: File?,
 	val format: DownloadFormat?,
 	val allowMeteredNetwork: Boolean,
-) : Parcelable {
+) {
 
 	constructor(data: Data) : this(
 		mangaId = data.getLong(MANGA_ID, 0L),

@@ -13,15 +13,11 @@ import okio.source
 import org.koitharu.kotatsu.core.model.MangaSource
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaSource
-import java.time.Instant
-import java.util.Date
 import kotlin.reflect.KClass
 
 object SampleData {
 
 	private val moshi = Moshi.Builder()
-		.add(DateAdapter())
-		.add(InstantAdapter())
 		.add(MangaSourceAdapter())
 		.add(KotlinJsonAdapterFactory())
 		.build()
@@ -37,24 +33,6 @@ object SampleData {
 		} ?: throw RuntimeException("Cannot read asset from json \"$name\"")
 	}
 
-	private class DateAdapter : JsonAdapter<Date>() {
-
-		@FromJson
-		override fun fromJson(reader: JsonReader): Date? {
-			val ms = reader.nextLong()
-			return if (ms == 0L) {
-				null
-			} else {
-				Date(ms)
-			}
-		}
-
-		@ToJson
-		override fun toJson(writer: JsonWriter, value: Date?) {
-			writer.value(value?.time ?: 0L)
-		}
-	}
-
 	private class MangaSourceAdapter : JsonAdapter<MangaSource>() {
 
 		@FromJson
@@ -66,24 +44,6 @@ object SampleData {
 		@ToJson
 		override fun toJson(writer: JsonWriter, value: MangaSource?) {
 			writer.value(value?.name)
-		}
-	}
-
-	private class InstantAdapter : JsonAdapter<Instant>() {
-
-		@FromJson
-		override fun fromJson(reader: JsonReader): Instant? {
-			val ms = reader.nextLong()
-			return if (ms == 0L) {
-				null
-			} else {
-				Instant.ofEpochMilli(ms)
-			}
-		}
-
-		@ToJson
-		override fun toJson(writer: JsonWriter, value: Instant?) {
-			writer.value(value?.toEpochMilli() ?: 0L)
 		}
 	}
 }

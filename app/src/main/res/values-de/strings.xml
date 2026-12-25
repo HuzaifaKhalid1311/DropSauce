@@ -256,7 +256,6 @@
     <string name="reverse_list">Liste umkehren</string>
     <string name="chapters_grid_view">Rasteransicht</string>
     <string name="sign_in">Anmelden</string>
-    <string name="auth_required">Melde dich an, um diesen Inhalt zu sehen</string>
     <string name="next">Weiter</string>
     <string name="confirm">Bestätigen</string>
     <string name="text_clear_search_history_prompt">Alle letzten Suchanfragen dauerhaft entfernen?</string>
@@ -265,7 +264,6 @@
     <string name="tracker_warning">Auf manchen Geräten können Energiesparfunktionen des Systems Hintergrundaufgaben blockieren.</string>
     <string name="queued">In Warteschlange</string>
     <string name="chapter_is_missing">Dieses Kapitel fehlt</string>
-    <string name="auth_not_supported_by">Anmeldung bei %s wird nicht unterstützt</string>
     <string name="text_clear_cookies_prompt">Du wirst bei allen Quellen abgemeldet</string>
     <string name="genres">Genres</string>
     <string name="state_finished">Abgeschlossen</string>
@@ -781,7 +779,6 @@
     <string name="upscale_open_settings">Upscaling-Einstellungen</string>
     <string name="reader_optimize">Speicherverbrauch senken</string>
     <string name="reader_optimize_summary">Qualität nicht sichtbarer Seiten verringern, um Arbeitsspeicher zu sparen</string>
-    <string name="state">Status</string>
     <string name="error_multiple_genres_not_supported">Filtern nach mehreren Genres wird von dieser Manga-Quelle nicht unterstützt</string>
     <string name="error_multiple_states_not_supported">Filtern nach mehreren Status wird von dieser Manga-Quelle nicht unterstützt</string>
     <string name="error_search_not_supported">Suche wird von dieser Manga-Quelle nicht unterstützt</string>
@@ -1112,17 +1109,13 @@
     <string name="popular_in_week">Diese Woche beliebt</string>
     <string name="popular_in_month">Diesen Monat beliebt</string>
     <string name="popular_in_year">Dieses Jahr beliebt</string>
-    <string name="original_language">Originalsprache</string>
     <string name="original_cover">Original-Cover</string>
     <string name="copied_to_clipboard">In die Zwischenablage kopiert</string>
     <string name="year">Jahr</string>
-    <string name="demographics">Zielgruppen</string>
     <string name="demographic_shounen">Shounen</string>
     <string name="demographic_shoujo">Shoujo</string>
     <string name="demographic_seinen">Seinen</string>
     <string name="demographic_josei">Josei</string>
-    <string name="years">Jahre</string>
-    <string name="any">Beliebig</string>
     <string name="filter_search_warning">Diese Quelle unterstützt keine Suche mit Filtern. Deine Filter wurden zurückgesetzt</string>
     <string name="demographic_kodomo">Kodomo</string>
     <string name="content_type_one_shot">One-Shot</string>
@@ -1303,7 +1296,6 @@
     <string name="discord_rpc_description">DropSauce auf GitHub holen</string>
     <string name="reading_s">Liest %s</string>
     <string name="rpc_skip_nsfw_summary">RPC für Erwachseneninhalte nicht verwenden</string>
-    <string name="show_floating_control_button">Schwebende Steuertaste anzeigen</string>
     <string name="unavailable">Nicht verfügbar</string>
     <string name="manga_restricted_description">Dieser Manga kann in dieser Quelle nicht gelesen werden. Suche ihn in anderen Quellen oder öffne die Website für mehr Infos</string>
     <string name="no_chapters_in_manga">Dieser Manga enthält keine Kapitel</string>
@@ -1333,7 +1325,6 @@
     <string name="developer_status_blocked">Blockiert</string>
     <string name="developer_status_error">Fehler</string>
     <string name="developer_status_passed">Bestanden</string>
-    <string name="developer_status_skipped">Übersprungen</string>
     <string name="private_extensions">Sandbox-Erweiterungen</string>
     <string name="private_extensions_summary">Erweiterungen im abgeschotteten App-Speicher installieren. Keine System-Installationsrechte nötig, Updates laufen automatisch und andere Apps sehen die Erweiterungen nicht.</string>
     <string name="private_extensions_migration_title">Zum Sandbox-Modus wechseln?</string>

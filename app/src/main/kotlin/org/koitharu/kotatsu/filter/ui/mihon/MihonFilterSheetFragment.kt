@@ -71,9 +71,6 @@ class MihonFilterSheetFragment : BaseAdaptiveSheet<SheetFilterMihonBinding>(), A
 
 	override fun onViewBindingCreated(binding: SheetFilterMihonBinding, savedInstanceState: Bundle?) {
 		super.onViewBindingCreated(binding, savedInstanceState)
-		if (dialog == null) {
-			binding.adjustForEmbeddedLayout()
-		}
 		val filter = FilterCoordinator.require(this)
 		binding.composeView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
 		binding.composeView.setContent {
@@ -254,10 +251,6 @@ class MihonFilterSheetFragment : BaseAdaptiveSheet<SheetFilterMihonBinding>(), A
 			else -> null
 		}
 		return color ?: requireContext().getThemeColor(android.R.attr.colorBackground)
-	}
-
-	private fun SheetFilterMihonBinding.adjustForEmbeddedLayout() {
-		root.layoutParams?.height = ViewGroup.LayoutParams.MATCH_PARENT
 	}
 
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {

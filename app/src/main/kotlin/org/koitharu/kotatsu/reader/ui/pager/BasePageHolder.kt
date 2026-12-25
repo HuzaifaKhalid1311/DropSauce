@@ -165,10 +165,6 @@ abstract class BasePageHolder<B : ViewBinding>(
 		super.onDestroy()
 	}
 
-	open fun onAttachedToWindow() = Unit
-
-	open fun onDetachedFromWindow() = Unit
-
 	@CallSuper
 	open fun onRecycled() {
 		pdfLayer?.unbind()

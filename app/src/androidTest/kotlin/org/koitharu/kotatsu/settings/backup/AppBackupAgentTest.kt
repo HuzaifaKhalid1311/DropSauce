@@ -101,9 +101,6 @@ class AppBackupAgentTest {
 		)
 		val uri = writeFixture(fixture)
 
-		val analysis = backupManager.analyzeBackup(uri)
-		assertTrue(99 in analysis.missingTrackers)
-
 		val report = backupManager.restoreBackup(uri)
 		assertTrue(99 in report.missingTrackers)
 	}

@@ -20,12 +20,10 @@
 	<attr name="listItemTextViewStyle" />
 	<attr name="fastScrollerStyle" />
 	<attr name="tipViewStyle" />
-	<attr name="badgeViewStyle" />
 	<attr name="coverImageViewStyle" />
 
 	<declare-styleable name="CoilImageView">
 		<attr name="allowRgb565" format="boolean" />
-		<attr name="useExistingDrawable" format="boolean" />
 		<attr name="decodeRegion" format="boolean" />
 		<attr name="placeholderDrawable" format="reference" />
 		<attr name="errorDrawable" format="reference" />
@@ -41,10 +39,6 @@
 
 	<declare-styleable name="CoverStackView">
 		<attr name="coverSize" format="dimension" />
-	</declare-styleable>
-
-	<declare-styleable name="FaviconView">
-		<attr name="iconStyle" format="reference" />
 	</declare-styleable>
 
 	<declare-styleable name="ListItemTextView">
@@ -109,13 +103,6 @@
 
 	<declare-styleable name="IconsView">
 		<attr name="iconSpacing" format="dimension" />
-	</declare-styleable>
-
-	<declare-styleable name="BadgeView">
-		<attr name="shapeAppearance" />
-		<attr name="backgroundColor" />
-		<attr name="maxCharacterCount" />
-		<attr name="number" />
 	</declare-styleable>
 
 </resources>

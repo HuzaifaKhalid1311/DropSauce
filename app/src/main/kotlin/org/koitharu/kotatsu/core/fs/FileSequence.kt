@@ -18,13 +18,4 @@ sealed interface FileSequence : Sequence<File>, AutoCloseable {
 
 		override fun close() = stream.close()
 	}
-
-	class ListImpl(dir: File) : FileSequence {
-
-		private val list = dir.listFiles().orEmpty()
-
-		override fun iterator(): Iterator<File> = list.iterator()
-
-		override fun close() = Unit
-	}
 }

@@ -9,8 +9,6 @@ import android.view.ViewTreeObserver
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RangeSlider
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -48,12 +46,8 @@ import org.koitharu.kotatsu.databinding.SheetFilterBinding
 import org.koitharu.kotatsu.filter.ui.FilterCoordinator
 import org.koitharu.kotatsu.filter.ui.model.FilterProperty
 import org.koitharu.kotatsu.filter.ui.showSaveFilterDialog
-import org.koitharu.kotatsu.parsers.model.YEAR_UNKNOWN
 import org.koitharu.kotatsu.settings.compose.DropSauceTheme
-import kotlin.math.roundToInt
 import com.google.android.material.R as materialR
-import org.koitharu.kotatsu.core.ui.util.syncedSliderState
-import org.koitharu.kotatsu.core.ui.util.syncedRangeSliderState
 
 class FilterSheetFragment : BaseAdaptiveSheet<SheetFilterBinding>(), AdaptiveSheetCallback {
 
@@ -74,9 +68,6 @@ class FilterSheetFragment : BaseAdaptiveSheet<SheetFilterBinding>(), AdaptiveShe
 
 	override fun onViewBindingCreated(binding: SheetFilterBinding, savedInstanceState: Bundle?) {
 		super.onViewBindingCreated(binding, savedInstanceState)
-		if (dialog == null) {
-			binding.adjustForEmbeddedLayout()
-		}
 		val filter = FilterCoordinator.require(this)
 		binding.composeView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
 		binding.composeView.setContent {
@@ -178,12 +169,6 @@ class FilterSheetFragment : BaseAdaptiveSheet<SheetFilterBinding>(), AdaptiveShe
 		return color ?: requireContext().getThemeColor(android.R.attr.colorBackground)
 	}
 
-	private fun SheetFilterBinding.adjustForEmbeddedLayout() {
-		layoutBody.updatePadding(top = layoutBody.paddingBottom)
-		scrollView.scrollIndicators = 0
-		this.root.layoutParams?.height = ViewGroup.LayoutParams.MATCH_PARENT
-	}
-
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
 		val typeMask = WindowInsetsCompat.Type.systemBars()
 		val barsInsets = insets.getInsets(typeMask)
@@ -210,16 +195,9 @@ class FilterSheetFragment : BaseAdaptiveSheet<SheetFilterBinding>(), AdaptiveShe
 		val context = LocalContext.current
 		val sortOrder by filter.sortOrder.collectAsState()
 		val locale by filter.locale.collectAsState()
-		val originalLocale by filter.originalLocale.collectAsState()
 		val tags by filter.tags.collectAsState()
 		val tagsExcluded by filter.tagsExcluded.collectAsState()
-		val authors by filter.authors.collectAsState()
-		val states by filter.states.collectAsState()
-		val contentTypes by filter.contentTypes.collectAsState()
 		val contentRating by filter.contentRating.collectAsState()
-		val demographics by filter.demographics.collectAsState()
-		val year by filter.year.collectAsState()
-		val yearRange by filter.yearRange.collectAsState()
 		val isMultipleTagsSupported = remember { filter.capabilities.isMultipleTagsSupported }
 
 		Column(modifier = Modifier.padding(bottom = 8.dp)) {
@@ -239,15 +217,6 @@ class FilterSheetFragment : BaseAdaptiveSheet<SheetFilterBinding>(), AdaptiveShe
 						property = locale,
 						label = { it.getDisplayName(context) },
 						onSelect = filter::setLocale,
-					)
-				}
-			}
-			if (!originalLocale.isEmpty()) {
-				SheetSection(title = stringResource(R.string.original_language)) {
-					SingleChoiceField(
-						property = originalLocale,
-						label = { it.getDisplayName(context) },
-						onSelect = filter::setOriginalLocale,
 					)
 				}
 			}
@@ -288,94 +257,12 @@ class FilterSheetFragment : BaseAdaptiveSheet<SheetFilterBinding>(), AdaptiveShe
 					)
 				}
 			}
-			if (!authors.isEmpty()) {
-				SheetSection(title = stringResource(R.string.author)) {
-					ChipsField(
-						property = authors,
-						label = { it },
-						// One author at a time: tapping the active chip clears the filter.
-						onToggle = { author, isSelected -> filter.setAuthor(author.takeIf { isSelected }) },
-					)
-				}
-			}
-			if (!contentTypes.isEmpty()) {
-				SheetSection(title = stringResource(R.string.type)) {
-					ChipsField(
-						property = contentTypes,
-						label = { stringResource(it.titleResId) },
-						onToggle = { type, isSelected -> filter.toggleContentType(type, isSelected) },
-					)
-				}
-			}
-			if (!states.isEmpty()) {
-				SheetSection(title = stringResource(R.string.state)) {
-					ChipsField(
-						property = states,
-						label = { stringResource(it.titleResId) },
-						onToggle = { state, isSelected -> filter.toggleState(state, isSelected) },
-					)
-				}
-			}
 			if (!contentRating.isEmpty()) {
 				SheetSection(title = stringResource(R.string.content_rating)) {
 					ChipsField(
 						property = contentRating,
 						label = { stringResource(it.titleResId) },
 						onToggle = { rating, isSelected -> filter.toggleContentRating(rating, isSelected) },
-					)
-				}
-			}
-			if (!demographics.isEmpty()) {
-				SheetSection(title = stringResource(R.string.demographics)) {
-					ChipsField(
-						property = demographics,
-						label = { stringResource(it.titleResId) },
-						onToggle = { demographic, isSelected -> filter.toggleDemographic(demographic, isSelected) },
-					)
-				}
-			}
-
-			if (!year.isEmpty()) {
-				val from = year.availableItems.first().toFloat()
-				val to = year.availableItems.last().toFloat()
-				val selected = year.selectedItems.singleOrNull() ?: YEAR_UNKNOWN
-				SheetSection(
-					title = stringResource(R.string.year),
-					value = if (selected == YEAR_UNKNOWN) stringResource(R.string.any) else selected.toString(),
-				) {
-					Slider(
-						state = syncedSliderState(if (selected == YEAR_UNKNOWN) from else selected.toFloat().coerceIn(from, to), from..to),
-						onValueChange = { value ->
-							// The low end of the track means "any year", as on the slider it replaces.
-							filter.setYear(if (value <= from) YEAR_UNKNOWN else value.roundToInt())
-						},
-						modifier = Modifier.padding(horizontal = SheetContentPadding),
-					)
-				}
-			}
-			if (!yearRange.isEmpty()) {
-				val from = yearRange.availableItems.first().toFloat()
-				val to = yearRange.availableItems.last().toFloat()
-				val selectedFrom = (yearRange.selectedItems.firstOrNull()?.toFloat() ?: from).coerceIn(from, to)
-				val selectedTo = (yearRange.selectedItems.lastOrNull()?.toFloat() ?: to).coerceIn(selectedFrom, to)
-				SheetSection(
-					title = stringResource(R.string.years),
-					value = stringResource(
-						R.string.memory_usage_pattern,
-						selectedFrom.roundToInt().toString(),
-						selectedTo.roundToInt().toString(),
-					),
-				) {
-					RangeSlider(
-						state = syncedRangeSliderState(selectedFrom..selectedTo, from..to),
-						onValueChange = { range ->
-							// Either handle parked against the track edge means "unbounded" on that side.
-							filter.setYearRange(
-								valueFrom = if (range.start <= from) YEAR_UNKNOWN else range.start.roundToInt(),
-								valueTo = if (range.endInclusive >= to) YEAR_UNKNOWN else range.endInclusive.roundToInt(),
-							)
-						},
-						modifier = Modifier.padding(horizontal = SheetContentPadding, vertical = 8.dp),
 					)
 				}
 			}

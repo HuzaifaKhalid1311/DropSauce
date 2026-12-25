@@ -28,7 +28,6 @@ import org.koitharu.kotatsu.mihon.MihonExtensionManager
 import org.koitharu.kotatsu.mihon.MihonFilterHost
 import org.koitharu.kotatsu.mihon.model.MihonMangaSource
 import org.koitharu.kotatsu.mihon.resolveActiveMihonLanguage
-import org.koitharu.kotatsu.parsers.exception.AuthRequiredException
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaListFilter
 import org.koitharu.kotatsu.parsers.model.MangaPage
@@ -85,7 +84,6 @@ internal fun isBlockedTestFailure(error: Throwable): Boolean {
 	return generateSequence(error) { it.cause }.any { cause ->
 		cause is CloudFlareException ||
 			cause is InteractiveActionRequiredException ||
-			cause is AuthRequiredException ||
 			cause is UnknownHostException ||
 			cause is SocketTimeoutException ||
 			cause is ConnectException ||

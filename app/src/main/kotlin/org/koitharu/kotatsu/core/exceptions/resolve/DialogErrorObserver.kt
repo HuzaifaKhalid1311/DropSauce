@@ -9,9 +9,7 @@ import org.koitharu.kotatsu.core.ui.dialog.DialogCornerAction
 import org.koitharu.kotatsu.core.ui.dialog.ExpressiveDialogCard
 import org.koitharu.kotatsu.core.ui.dialog.ExpressivePillButton
 import org.koitharu.kotatsu.core.ui.dialog.showComposeDialog
-import org.koitharu.kotatsu.core.util.ext.copyToClipboard
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
-import org.koitharu.kotatsu.parsers.exception.ParseException
 
 class DialogErrorObserver(
 	host: View,
@@ -28,10 +26,9 @@ class DialogErrorObserver(
 	override suspend fun emit(value: Throwable) {
 		val ctx = activity ?: host.context
 		val isResolvable = canResolve(value)
-		// The footer button: resolve the error, or copy a parser stack trace.
+		// The footer button: resolve the error.
 		val actionLabel = when {
 			isResolvable -> ctx.getString(ExceptionResolver.getResolveStringId(value))
-			value is ParseException -> ctx.getString(androidx.preference.R.string.copy)
 			else -> null
 		}
 		showComposeDialog(ctx, onCancel = { onResolved?.accept(false) }) { dismiss ->
@@ -53,13 +50,7 @@ class DialogErrorObserver(
 							text = actionLabel,
 							onClick = {
 								dismiss()
-								if (isResolvable) {
-									resolve(value)
-								} else {
-									ctx.copyToClipboard(ctx.getString(R.string.error), value.stackTraceToString())
-									// Closed without a fix, like the cross: the reader leaves instead of staying blank.
-									onResolved?.accept(false)
-								}
+								resolve(value)
 							},
 						)
 					}

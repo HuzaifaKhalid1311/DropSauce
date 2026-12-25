@@ -47,13 +47,10 @@ import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.model.MangaState
 import org.koitharu.kotatsu.parsers.model.MangaTag
 import org.koitharu.kotatsu.parsers.model.SortOrder
-import org.koitharu.kotatsu.parsers.model.YEAR_MIN
-import org.koitharu.kotatsu.parsers.util.ifZero
 import org.koitharu.kotatsu.parsers.util.nullIfEmpty
 import org.koitharu.kotatsu.parsers.util.suspendlazy.suspendLazy
 import org.koitharu.kotatsu.remotelist.ui.RemoteListFragment
 import org.koitharu.kotatsu.search.domain.MangaSearchRepository
-import java.util.Calendar
 import java.util.Locale
 import javax.inject.Inject
 
@@ -135,37 +132,6 @@ class FilterCoordinator @Inject constructor(
         MutableStateFlow(FilterProperty.EMPTY)
     }
 
-    val authors: StateFlow<FilterProperty<String>> = if (capabilities.isAuthorSearchSupported) {
-        combine(
-            flow { emit(searchRepository.getAuthors(repository.source, TAGS_LIMIT)) },
-            currentListFilter.distinctUntilChangedBy { it.author },
-        ) { available, selected ->
-            FilterProperty(
-                availableItems = available,
-                selectedItems = setOfNotNull(selected.author),
-            )
-        }.stateIn(coroutineScope, SharingStarted.Lazily, FilterProperty.LOADING)
-    } else {
-        MutableStateFlow(FilterProperty.EMPTY)
-    }
-
-    val states: StateFlow<FilterProperty<MangaState>> = combine(
-        filterOptions.asFlow(),
-        currentListFilter.distinctUntilChangedBy { it.states },
-    ) { available, selected ->
-        available.fold(
-            onSuccess = {
-                FilterProperty(
-                    availableItems = it.availableStates.sortedByOrdinal(),
-                    selectedItems = selected.states,
-                )
-            },
-            onFailure = {
-                FilterProperty.error(it)
-            },
-        )
-    }.stateIn(coroutineScope, SharingStarted.Lazily, FilterProperty.LOADING)
-
     val contentRating: StateFlow<FilterProperty<ContentRating>> = combine(
         filterOptions.asFlow(),
         currentListFilter.distinctUntilChangedBy { it.contentRating },
@@ -175,40 +141,6 @@ class FilterCoordinator @Inject constructor(
                 FilterProperty(
                     availableItems = it.availableContentRating.sortedByOrdinal(),
                     selectedItems = selected.contentRating,
-                )
-            },
-            onFailure = {
-                FilterProperty.error(it)
-            },
-        )
-    }.stateIn(coroutineScope, SharingStarted.Lazily, FilterProperty.LOADING)
-
-    val contentTypes: StateFlow<FilterProperty<ContentType>> = combine(
-        filterOptions.asFlow(),
-        currentListFilter.distinctUntilChangedBy { it.types },
-    ) { available, selected ->
-        available.fold(
-            onSuccess = {
-                FilterProperty(
-                    availableItems = it.availableContentTypes.sortedByOrdinal(),
-                    selectedItems = selected.types,
-                )
-            },
-            onFailure = {
-                FilterProperty.error(it)
-            },
-        )
-    }.stateIn(coroutineScope, SharingStarted.Lazily, FilterProperty.LOADING)
-
-    val demographics: StateFlow<FilterProperty<Demographic>> = combine(
-        filterOptions.asFlow(),
-        currentListFilter.distinctUntilChangedBy { it.demographics },
-    ) { available, selected ->
-        available.fold(
-            onSuccess = {
-                FilterProperty(
-                    availableItems = it.availableDemographics.sortedByOrdinal(),
-                    selectedItems = selected.demographics,
                 )
             },
             onFailure = {
@@ -233,51 +165,6 @@ class FilterCoordinator @Inject constructor(
             },
         )
     }.stateIn(coroutineScope, SharingStarted.Lazily, FilterProperty.LOADING)
-
-    val originalLocale: StateFlow<FilterProperty<Locale?>> = if (capabilities.isOriginalLocaleSupported) {
-        combine(
-            filterOptions.asFlow(),
-            currentListFilter.distinctUntilChangedBy { it.originalLocale },
-        ) { available, selected ->
-            available.fold(
-                onSuccess = {
-                    FilterProperty(
-                        availableItems = it.availableLocales.sortedWithSafe(LocaleComparator()).addFirstDistinct(null),
-                        selectedItems = setOfNotNull(selected.originalLocale),
-                    )
-                },
-                onFailure = {
-                    FilterProperty.error(it)
-                },
-            )
-        }.stateIn(coroutineScope, SharingStarted.Lazily, FilterProperty.LOADING)
-    } else {
-        MutableStateFlow(FilterProperty.EMPTY)
-    }
-
-    val year: StateFlow<FilterProperty<Int>> = if (capabilities.isYearSupported) {
-        currentListFilter.distinctUntilChangedBy { it.year }.map { selected ->
-            FilterProperty(
-                availableItems = listOf(YEAR_MIN, MAX_YEAR),
-                selectedItems = setOf(selected.year),
-            )
-        }.stateIn(coroutineScope, SharingStarted.Lazily, FilterProperty.LOADING)
-    } else {
-        MutableStateFlow(FilterProperty.EMPTY)
-    }
-
-    val yearRange: StateFlow<FilterProperty<Int>> = if (capabilities.isYearRangeSupported) {
-        currentListFilter.distinctUntilChanged { old, new ->
-            old.yearTo == new.yearTo && old.yearFrom == new.yearFrom
-        }.map { selected ->
-            FilterProperty(
-                availableItems = listOf(YEAR_MIN, MAX_YEAR),
-                selectedItems = setOf(selected.yearFrom.ifZero { YEAR_MIN }, selected.yearTo.ifZero { MAX_YEAR }),
-            )
-        }.stateIn(coroutineScope, SharingStarted.Lazily, FilterProperty.LOADING)
-    } else {
-        MutableStateFlow(FilterProperty.EMPTY)
-    }
 
     val savedFilters: StateFlow<FilterProperty<PersistableFilter>> = combine(
         savedFiltersRepository.observeAll(repository.source),
@@ -535,34 +422,6 @@ class FilterCoordinator @Inject constructor(
         }
     }
 
-    fun setOriginalLocale(value: Locale?) {
-        currentListFilter.update { oldValue ->
-            oldValue.copy(
-                originalLocale = value,
-                query = oldValue.takeQueryIfSupported(),
-            )
-        }
-    }
-
-    fun setYear(value: Int) {
-        currentListFilter.update { oldValue ->
-            oldValue.copy(
-                year = value,
-                query = oldValue.takeQueryIfSupported(),
-            )
-        }
-    }
-
-    fun setYearRange(valueFrom: Int, valueTo: Int) {
-        currentListFilter.update { oldValue ->
-            oldValue.copy(
-                yearFrom = valueFrom,
-                yearTo = valueTo,
-                query = oldValue.takeQueryIfSupported(),
-            )
-        }
-    }
-
     fun toggleState(value: MangaState, isSelected: Boolean) {
         currentListFilter.update { oldValue ->
             oldValue.copy(
@@ -738,7 +597,6 @@ class FilterCoordinator @Inject constructor(
 
         /** The listings Mihon serves from dedicated endpoints instead of a search request, in display order. */
         private val IN_APP_SORT_ORDERS = listOf(SortOrder.POPULARITY, SortOrder.UPDATED)
-        private val MAX_YEAR = Calendar.getInstance()[Calendar.YEAR] + 1
 
         fun find(fragment: Fragment): FilterCoordinator? {
             (fragment.activity as? Owner)?.let {

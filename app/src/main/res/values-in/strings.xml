@@ -255,7 +255,6 @@
     <string name="reverse_list">Balik daftar</string>
     <string name="chapters_grid_view">Tampilan kisi</string>
     <string name="sign_in">Masuk</string>
-    <string name="auth_required">Masuk untuk melihat konten ini</string>
     <string name="next">Berikutnya</string>
     <string name="confirm">Konfirmasi</string>
     <string name="text_clear_search_history_prompt">Hapus permanen semua riwayat pencarian?</string>
@@ -264,7 +263,6 @@
     <string name="tracker_warning">Sebagian perangkat memiliki perilaku sistem berbeda yang dapat menghentikan tugas latar belakang.</string>
     <string name="queued">Dalam antrean</string>
     <string name="chapter_is_missing">Bab tidak ditemukan</string>
-    <string name="auth_not_supported_by">Masuk di %s tidak didukung</string>
     <string name="text_clear_cookies_prompt">Semua akun di setiap sumber akan keluar</string>
     <string name="genres">Genre</string>
     <string name="state_finished">Tamat</string>
@@ -778,7 +776,6 @@
     <string name="upscale_open_settings">Pengaturan upscale</string>
     <string name="reader_optimize">Kurangi penggunaan memori</string>
     <string name="reader_optimize_summary">Turunkan kualitas halaman di luar layar agar lebih hemat memori</string>
-    <string name="state">Status</string>
     <string name="error_multiple_genres_not_supported">Filter lebih dari satu genre tidak didukung oleh sumber manga ini</string>
     <string name="error_multiple_states_not_supported">Filter lebih dari satu status tidak didukung oleh sumber manga ini</string>
     <string name="error_search_not_supported">Pencarian tidak didukung oleh sumber manga ini</string>
@@ -1097,17 +1094,13 @@
     <string name="popular_in_week">Populer minggu ini</string>
     <string name="popular_in_month">Populer bulan ini</string>
     <string name="popular_in_year">Populer tahun ini</string>
-    <string name="original_language">Bahasa asli</string>
     <string name="original_cover">Sampul asli</string>
     <string name="copied_to_clipboard">Disalin ke papan klip</string>
     <string name="year">Tahun</string>
-    <string name="demographics">Demografi</string>
     <string name="demographic_shounen">Shounen</string>
     <string name="demographic_shoujo">Shoujo</string>
     <string name="demographic_seinen">Seinen</string>
     <string name="demographic_josei">Josei</string>
-    <string name="years">Tahun</string>
-    <string name="any">Apa saja</string>
     <string name="filter_search_warning">Sumber ini tidak mendukung pencarian dengan filter. Filter yang dipilih telah dihapus</string>
     <string name="demographic_kodomo">Kodomo</string>
     <string name="content_type_one_shot">One-shot</string>
@@ -1285,7 +1278,6 @@
     <string name="discord_rpc_description">Dapatkan DropSauce di GitHub</string>
     <string name="reading_s">Membaca %s</string>
     <string name="rpc_skip_nsfw_summary">Jangan tampilkan RPC untuk konten dewasa</string>
-    <string name="show_floating_control_button">Tampilkan tombol kontrol mengambang</string>
     <string name="unavailable">Tidak tersedia</string>
     <string name="manga_restricted_description">Manga ini tidak tersedia di sumber ini. Coba cari di sumber lain atau buka di browser untuk info lebih lanjut</string>
     <string name="no_chapters_in_manga">Manga ini tidak memiliki bab</string>
@@ -1315,7 +1307,6 @@
     <string name="developer_status_blocked">Diblokir</string>
     <string name="developer_status_error">Error</string>
     <string name="developer_status_passed">Lolos</string>
-    <string name="developer_status_skipped">Dilewati</string>
     <string name="private_extensions">Ekstensi sandbox</string>
     <string name="private_extensions_summary">Instal ekstensi di penyimpanan sandbox aplikasi. Tidak perlu izin instal sistem, pembaruan otomatis, dan tersembunyi dari aplikasi lain.</string>
     <string name="private_extensions_migration_title">Beralih ke mode sandbox?</string>

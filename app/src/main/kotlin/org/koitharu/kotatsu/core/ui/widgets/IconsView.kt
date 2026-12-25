@@ -18,7 +18,7 @@ import kotlin.math.roundToInt
 
 /**
  * The frosted "saved / favourite" pill shown over manga covers. Always exactly as tall as the
- * reading-progress pill (including its compact size), with the icons scaled to fit.
+ * reading-progress pill, with the icons scaled to fit.
  */
 class IconsView @JvmOverloads constructor(
 	context: Context,
@@ -26,7 +26,6 @@ class IconsView @JvmOverloads constructor(
 ) : LinearLayout(context, attrs) {
 
 	private var iconSpacing = 0
-	private var isSmall = false
 	private var iconSize = 0
 	private val savedTint = ContextCompat.getColor(context, R.color.list_badge_saved)
 	private val favouriteTint = ContextCompat.getColor(context, R.color.list_badge_favourite)
@@ -45,16 +44,8 @@ class IconsView @JvmOverloads constructor(
 		isVisible = isSaved || isFavorite
 	}
 
-	/** Mirrors [ReadingProgressView.setSmall] for compact grid cells. */
-	fun setSmall(small: Boolean) {
-		if (small != isSmall) {
-			isSmall = small
-			applySize()
-		}
-	}
-
 	private fun applySize() {
-		val pillHeight = ReadingProgressView.pillHeight(resources, isSmall)
+		val pillHeight = ReadingProgressView.pillHeight(resources, false)
 		iconSize = (pillHeight * ICON_RATIO).roundToInt()
 		val vPadding = (pillHeight - iconSize) / 2
 		setPaddingRelative(paddingStart, vPadding, paddingEnd, pillHeight - iconSize - vPadding)

@@ -1,7 +1,6 @@
 package org.koitharu.kotatsu.settings
 
 import org.koitharu.kotatsu.scrobbling.bulk.BulkTrackFragment
-import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
@@ -39,7 +38,6 @@ import org.koitharu.kotatsu.core.util.ext.textAndVisible
 import android.widget.TextView
 import org.koitharu.kotatsu.databinding.ActivitySettingsBinding
 import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
-import org.koitharu.kotatsu.settings.about.AboutSettingsFragment
 import org.koitharu.kotatsu.settings.search.SettingsItem
 import org.koitharu.kotatsu.settings.search.SettingsSearchFragment
 import org.koitharu.kotatsu.settings.search.SettingsSearchViewModel
@@ -242,13 +240,6 @@ class SettingsActivity :
 				MangaSource(intent.getStringExtra(AppRouter.KEY_SOURCE)),
 			)
 
-			Intent.ACTION_VIEW -> {
-				when (intent.data?.host) {
-					HOST_ABOUT -> AboutSettingsFragment()
-					else -> null
-				}
-			}
-
 			else -> null
 		} ?: if (isMasterDetails) AppearanceSettingsFragment() else RootSettingsFragment()
 		supportFragmentManager.commit {
@@ -287,10 +278,5 @@ class SettingsActivity :
 					}
 				}
 		}
-	}
-
-	companion object {
-
-		private const val HOST_ABOUT = "about"
 	}
 }

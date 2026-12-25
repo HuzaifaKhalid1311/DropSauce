@@ -379,7 +379,7 @@ class MangaListMapper @Inject constructor(
 		return options
 	}
 
-	@IntDef(DEFAULTS, NO_SAVED, NO_PROGRESS, NO_FAVORITE, NO_UNREAD, flag = true)
+	@IntDef(DEFAULTS, NO_SAVED, NO_FAVORITE, NO_UNREAD, flag = true)
 	@Retention(AnnotationRetention.SOURCE)
 	annotation class Flags
 
@@ -397,7 +397,6 @@ class MangaListMapper @Inject constructor(
 
 		const val DEFAULTS = NONE
 		const val NO_SAVED = SAVED
-		const val NO_PROGRESS = PROGRESS
 		const val NO_FAVORITE = FAVORITE
 
 		/** For lists of titles to discover: "0 / ?" would be on nearly every compact row. */

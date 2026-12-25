@@ -32,7 +32,6 @@ class ReadingProgressView @JvmOverloads constructor(
 	private val hPadding = dp(10f)
 	private val vPadding = dp(V_PADDING_DP)
 	private val textSizeNormal = sp(TEXT_SIZE_NORMAL_SP)
-	private val textSizeSmall = sp(TEXT_SIZE_SMALL_SP)
 
 	private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
 		color = SCRIM_COLOR
@@ -88,22 +87,8 @@ class ReadingProgressView @JvmOverloads constructor(
 		}
 	}
 
-	fun setProgress(percent: Float, @Suppress("UNUSED_PARAMETER") animate: Boolean) {
-		progress = ReadingProgress(percent, 1, PERCENT_READ)
-	}
-
 	fun setProgress(value: ReadingProgress?, @Suppress("UNUSED_PARAMETER") animate: Boolean) {
 		progress = value
-	}
-
-	/** Picks a smaller text size for compact (small) grid cells. */
-	fun setSmall(small: Boolean) {
-		val size = if (small) textSizeSmall else textSizeNormal
-		if (textPaint.textSize != size) {
-			textPaint.textSize = size
-			requestLayout()
-			invalidate()
-		}
 	}
 
 	override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {

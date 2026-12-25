@@ -32,18 +32,6 @@ public fun <T> MutableList<T>.move(sourceIndex: Int, targetIndex: Int) {
 	}
 }
 
-public inline fun <T> MutableSet(size: Int, init: (index: Int) -> T): MutableSet<T> {
-	val set = ArraySet<T>(size)
-	repeat(size) { index -> set.add(init(index)) }
-	return set
-}
-
-public inline fun <T> Set(size: Int, init: (index: Int) -> T): Set<T> = when (size) {
-	0 -> emptySet()
-	1 -> Collections.singleton(init(0))
-	else -> MutableSet(size, init)
-}
-
 @Suppress("UNCHECKED_CAST")
 public inline fun <T, reified R> Collection<T>.mapToArray(transform: (T) -> R): Array<R> {
 	val result = arrayOfNulls<R>(size)

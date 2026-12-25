@@ -256,7 +256,6 @@
     <string name="reverse_list">Đảo danh sách</string>
     <string name="chapters_grid_view">Dạng lưới</string>
     <string name="sign_in">Đăng nhập</string>
-    <string name="auth_required">Đăng nhập để xem nội dung này</string>
     <string name="next">Tiếp theo</string>
     <string name="confirm">Xác nhận</string>
     <string name="text_clear_search_history_prompt">Xóa vĩnh viễn toàn bộ lịch sử tìm kiếm gần đây?</string>
@@ -265,7 +264,6 @@
     <string name="tracker_warning">Một số thiết bị xử lý nền khác nhau, có thể làm gián đoạn tác vụ chạy ngầm.</string>
     <string name="queued">Đang chờ</string>
     <string name="chapter_is_missing">Thiếu chương này</string>
-    <string name="auth_not_supported_by">Không hỗ trợ đăng nhập trên %s</string>
     <string name="text_clear_cookies_prompt">Bạn sẽ bị đăng xuất khỏi tất cả nguồn</string>
     <string name="genres">Thể loại</string>
     <string name="state_finished">Hoàn thành</string>
@@ -780,7 +778,6 @@
     <string name="upscale_open_settings">Cài đặt nâng cấp ảnh</string>
     <string name="reader_optimize">Giảm mức dùng bộ nhớ</string>
     <string name="reader_optimize_summary">Giảm chất lượng các trang ngoài màn hình để tiết kiệm RAM</string>
-    <string name="state">Tình trạng</string>
     <string name="error_multiple_genres_not_supported">Nguồn này không hỗ trợ lọc nhiều thể loại cùng lúc</string>
     <string name="error_multiple_states_not_supported">Nguồn này không hỗ trợ lọc nhiều tình trạng cùng lúc</string>
     <string name="error_search_not_supported">Nguồn này không hỗ trợ tìm kiếm</string>
@@ -1105,17 +1102,13 @@
     <string name="popular_in_week">Nổi bật trong tuần</string>
     <string name="popular_in_month">Nổi bật trong tháng</string>
     <string name="popular_in_year">Nổi bật trong năm</string>
-    <string name="original_language">Ngôn ngữ gốc</string>
     <string name="original_cover">Ảnh bìa gốc</string>
     <string name="copied_to_clipboard">Đã sao chép vào bảng nhớ tạm</string>
     <string name="year">Năm</string>
-    <string name="demographics">Đối tượng độc giả</string>
     <string name="demographic_shounen">Shounen</string>
     <string name="demographic_shoujo">Shoujo</string>
     <string name="demographic_seinen">Seinen</string>
     <string name="demographic_josei">Josei</string>
-    <string name="years">Năm</string>
-    <string name="any">Bất kỳ</string>
     <string name="filter_search_warning">Nguồn này không hỗ trợ tìm kiếm kèm bộ lọc. Bộ lọc của bạn đã được xóa</string>
     <string name="demographic_kodomo">Kodomo</string>
     <string name="content_type_one_shot">One-shot</string>
@@ -1295,7 +1288,6 @@
     <string name="discord_rpc_description">Tải DropSauce trên GitHub</string>
     <string name="reading_s">Đang đọc %s</string>
     <string name="rpc_skip_nsfw_summary">Không dùng RPC cho nội dung 18+</string>
-    <string name="show_floating_control_button">Hiện nút điều khiển nổi</string>
     <string name="unavailable">Không khả dụng</string>
     <string name="manga_restricted_description">Truyện này không xem được trên nguồn này. Hãy thử tìm ở nguồn khác hoặc mở trong trình duyệt để xem chi tiết</string>
     <string name="no_chapters_in_manga">Truyện này chưa có chương nào</string>
@@ -1325,7 +1317,6 @@
 	<string name="developer_status_blocked">Bị chặn</string>
 	<string name="developer_status_error">Lỗi</string>
 	<string name="developer_status_passed">Đạt</string>
-    <string name="developer_status_skipped">Đã bỏ qua</string>
     <string name="private_extensions">Tiện ích hộp cát</string>
     <string name="private_extensions_summary">Cài tiện ích vào vùng lưu trữ hộp cát của ứng dụng. Không cần quyền cài đặt hệ thống, tự động cập nhật và ẩn với các ứng dụng khác.</string>
     <string name="private_extensions_migration_title">Chuyển sang chế độ hộp cát?</string>

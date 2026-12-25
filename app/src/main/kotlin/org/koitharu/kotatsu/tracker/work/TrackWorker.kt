@@ -97,19 +97,15 @@ class TrackWorker @AssistedInject constructor(
 		workManager.createCancelPendingIntent(id)
 	}
 	private val settingsActionIntent by lazy {
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-			PendingIntentCompat.getActivity(
-				applicationContext,
-				SETTINGS_ACTION_CODE,
-				Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
-					.putExtra(Settings.EXTRA_APP_PACKAGE, applicationContext.packageName)
-					.putExtra(Settings.EXTRA_CHANNEL_ID, WORKER_CHANNEL_ID),
-				0,
-				false,
-			)
-		} else {
-			null
-		}
+		PendingIntentCompat.getActivity(
+			applicationContext,
+			SETTINGS_ACTION_CODE,
+			Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+				.putExtra(Settings.EXTRA_APP_PACKAGE, applicationContext.packageName)
+				.putExtra(Settings.EXTRA_CHANNEL_ID, WORKER_CHANNEL_ID),
+			0,
+			false,
+		)
 	}
 
 	override suspend fun doWork(): Result {

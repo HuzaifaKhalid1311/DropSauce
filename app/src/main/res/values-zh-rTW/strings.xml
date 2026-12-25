@@ -256,7 +256,6 @@
     <string name="reverse_list">反轉清單</string>
     <string name="chapters_grid_view">網格檢視</string>
     <string name="sign_in">登入</string>
-    <string name="auth_required">請先登入以檢視此內容</string>
     <string name="next">下一步</string>
     <string name="confirm">確認</string>
     <string name="text_clear_search_history_prompt">確定要永久移除所有近期搜尋紀錄嗎？</string>
@@ -265,7 +264,6 @@
     <string name="tracker_warning">部分裝置的系統限制可能會中斷背景任務的執行。</string>
     <string name="queued">排隊中</string>
     <string name="chapter_is_missing">找不到此章節</string>
-    <string name="auth_not_supported_by">%s 不支援登入功能</string>
     <string name="text_clear_cookies_prompt">這將會登出所有圖源帳號</string>
     <string name="genres">類型</string>
     <string name="state_finished">已完結</string>
@@ -780,7 +778,6 @@
     <string name="upscale_open_settings">畫質提升設定</string>
     <string name="reader_optimize">減少記憶體用量</string>
     <string name="reader_optimize_summary">降低螢幕顯示範圍外頁面的畫質以節省記憶體</string>
-    <string name="state">狀態</string>
     <string name="error_multiple_genres_not_supported">此圖源不支援同時篩選多個類型</string>
     <string name="error_multiple_states_not_supported">此圖源不支援同時篩選多個狀態</string>
     <string name="error_search_not_supported">此圖源不支援搜尋功能</string>
@@ -1105,17 +1102,13 @@
     <string name="popular_in_week">本週熱門</string>
     <string name="popular_in_month">本月熱門</string>
     <string name="popular_in_year">年度熱門</string>
-    <string name="original_language">原文語言</string>
     <string name="original_cover">原始封面</string>
     <string name="copied_to_clipboard">已複製到剪貼簿</string>
     <string name="year">年份</string>
-    <string name="demographics">受眾分類</string>
     <string name="demographic_shounen">少年</string>
     <string name="demographic_shoujo">少女</string>
     <string name="demographic_seinen">青年</string>
     <string name="demographic_josei">女性</string>
-    <string name="years">年份範圍</string>
-    <string name="any">不限</string>
     <string name="filter_search_warning">此圖源不支援在搜尋時套用篩選條件，已自動清除您的篩選條件</string>
     <string name="demographic_kodomo">兒童</string>
     <string name="content_type_one_shot">單篇</string>
@@ -1295,7 +1288,6 @@
     <string name="discord_rpc_description">在 GitHub 取得 DropSauce</string>
     <string name="reading_s">正在閱讀 %s</string>
     <string name="rpc_skip_nsfw_summary">18+ 作品不顯示於 Discord 狀態</string>
-    <string name="show_floating_control_button">顯示浮動控制按鈕</string>
     <string name="unavailable">無法使用</string>
     <string name="manga_restricted_description">此作品在該圖源無法閱讀。請嘗試在其他圖源搜尋，或用瀏覽器開啟以查看詳情</string>
     <string name="no_chapters_in_manga">此作品沒有任何章節</string>
@@ -1325,7 +1317,6 @@
     <string name="developer_status_blocked">遭封鎖</string>
     <string name="developer_status_error">錯誤</string>
     <string name="developer_status_passed">通過</string>
-    <string name="developer_status_skipped">已略過</string>
     <string name="private_extensions">沙盒擴充功能</string>
     <string name="private_extensions_summary">將擴充功能安裝於應用程式的沙盒儲存空間中。無需系統安裝權限、可自動更新，且其他應用程式無法存取。</string>
     <string name="private_extensions_migration_title">切換至沙盒模式？</string>

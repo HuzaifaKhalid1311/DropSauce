@@ -186,7 +186,6 @@ class StatsWidget : AppWidgetProvider() {
 		when (intent.action) {
 			ACTION_REFRESH,
 			Intent.ACTION_BOOT_COMPLETED,
-			Intent.ACTION_CONFIGURATION_CHANGED,
 			Intent.ACTION_MY_PACKAGE_REPLACED -> {
 				val mgr = AppWidgetManager.getInstance(context)
 				val ids = mgr.getAppWidgetIds(ComponentName(context, StatsWidget::class.java))

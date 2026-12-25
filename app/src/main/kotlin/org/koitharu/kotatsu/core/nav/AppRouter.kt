@@ -102,7 +102,6 @@ import org.koitharu.kotatsu.settings.about.AppUpdateActivity
 import org.koitharu.kotatsu.settings.about.changelog.WhatsNewActivity
 import org.koitharu.kotatsu.settings.override.OverrideConfigActivity
 import org.koitharu.kotatsu.settings.reader.ReaderTapGridConfigActivity
-import org.koitharu.kotatsu.settings.sources.auth.SourceAuthActivity
 import org.koitharu.kotatsu.settings.sources.catalog.SourcesCatalogActivity
 import org.koitharu.kotatsu.settings.sources.catalog.stores.ExtensionStoresActivity
 import org.koitharu.kotatsu.settings.storage.MangaDirectorySelectDialog
@@ -867,11 +866,6 @@ class AppRouter private constructor(
             is MangaSourceInfo -> sourceSettingsIntent(context, source.mangaSource)
             else -> Intent(context, SettingsActivity::class.java)
                 .setAction(ACTION_SOURCE)
-                .putExtra(KEY_SOURCE, source.name)
-        }
-
-        fun sourceAuthIntent(context: Context, source: MangaSource): Intent {
-            return Intent(context, SourceAuthActivity::class.java)
                 .putExtra(KEY_SOURCE, source.name)
         }
 

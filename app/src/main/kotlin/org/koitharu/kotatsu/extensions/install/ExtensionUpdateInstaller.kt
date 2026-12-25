@@ -240,14 +240,10 @@ class ExtensionUpdateInstaller @AssistedInject constructor(
 					targetPackage.contains("package.installer", ignoreCase = true)
 			}?.activityInfo?.packageName
 
-	private fun canInstallPackages(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+	private fun canInstallPackages(): Boolean =
 		context.packageManager.canRequestPackageInstalls()
 
 	private fun requestInstallPackagesPermission() {
-		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-			resume(false)
-			return
-		}
 		try {
 			permissionLauncher.launch(
 				Intent(
