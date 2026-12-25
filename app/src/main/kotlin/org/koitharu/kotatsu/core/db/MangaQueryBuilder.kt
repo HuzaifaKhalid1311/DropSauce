@@ -1,7 +1,10 @@
 package org.koitharu.kotatsu.core.db
 
+import android.database.DatabaseUtils.sqlEscapeString
 import androidx.sqlite.db.SimpleSQLiteQuery
+import org.koitharu.kotatsu.core.model.LocalMangaSource
 import org.koitharu.kotatsu.list.domain.ListFilterOption
+import org.koitharu.kotatsu.mihon.MihonExtensionManager
 import java.util.LinkedList
 
 class MangaQueryBuilder(
@@ -117,4 +120,21 @@ class MangaQueryBuilder(
 
 		fun getCondition(option: ListFilterOption): String?
 	}
+}
+
+/** Matches LNReader plugins, Tsundoku novel APKs, and local EPUB books against the joined `manga` table. */
+internal fun ListFilterOption.ContentKind.toSqlCondition(): String? {
+	val kind = kind ?: return null
+	val novelIds = MihonExtensionManager.getNovelSourceIds()
+	val isNovel = buildString {
+		append("(manga.source LIKE 'LN\\_%' ESCAPE '\\'")
+		append(" OR (manga.source = ${sqlEscapeString(LocalMangaSource.name)} AND (lower(manga.url) LIKE '%.epub' OR lower(manga.url) LIKE '%.epub#%'))")
+		if (novelIds.isNotEmpty()) {
+			append(" OR manga.source IN (")
+			novelIds.joinTo(this, ",") { sqlEscapeString("MIHON_$it") }
+			append(')')
+		}
+		append(')')
+	}
+	return if (kind == ListFilterOption.ContentKind.Kind.NOVEL) isNovel else "NOT $isNovel"
 }

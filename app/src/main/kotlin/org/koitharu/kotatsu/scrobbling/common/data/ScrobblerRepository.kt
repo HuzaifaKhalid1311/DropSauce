@@ -49,6 +49,7 @@ interface ScrobblerRepository {
 	/**
 	 * @param setStartDate writes today as the reading start date. Left alone otherwise, so a date the
 	 * user set on the website is never disturbed by an unrelated rating or note edit.
+	 * @param chapter when non-null, updates chapter progress in the same request (e.g. maxing out on Completed).
 	 */
 	suspend fun updateRate(
 		rateId: Int,
@@ -57,6 +58,7 @@ interface ScrobblerRepository {
 		status: String?,
 		comment: String?,
 		setStartDate: Boolean,
+		chapter: Int? = null,
 	)
 }
 

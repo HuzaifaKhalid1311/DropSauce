@@ -218,6 +218,7 @@ class KitsuRepository(
 		status: String?,
 		comment: String?,
 		setStartDate: Boolean,
+		chapter: Int?,
 	) {
 		val payload = JSONObject()
 		payload.putJO("data") {
@@ -227,6 +228,9 @@ class KitsuRepository(
 				put("status", status)
 				put("ratingTwenty", (rating * 20).toInt().coerceIn(2, 20))
 				put("notes", comment)
+				if (chapter != null) {
+					put("progress", chapter)
+				}
 				if (setStartDate) {
 					put("startedAt", KITSU_DATE_FORMAT.format(Instant.now()))
 				}

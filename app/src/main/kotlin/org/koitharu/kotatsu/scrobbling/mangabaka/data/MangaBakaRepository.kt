@@ -199,13 +199,14 @@ class MangaBakaRepository @Inject constructor(
 		status: String?,
 		comment: String?,
 		setStartDate: Boolean,
+		chapter: Int?,
 	) {
 		val current = requireEntity(mangaId)
 		pushRate(
 			mangaId = mangaId,
 			targetId = rateId.toLong(),
 			status = status ?: current.status,
-			chapter = current.chapter,
+			chapter = chapter ?: current.chapter,
 			rating = rating / RATING_MAX,
 			comment = comment,
 			setStartDate = setStartDate,

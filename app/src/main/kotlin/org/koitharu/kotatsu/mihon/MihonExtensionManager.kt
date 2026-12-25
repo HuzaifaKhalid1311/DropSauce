@@ -51,6 +51,18 @@ class MihonExtensionManager @Inject constructor(
 			instance.getMihonMangaSourceById(sourceId)?.let { return it.isNovel }
 			return sourceId in instance.knownNovelSourceIds
 		}
+
+		fun getNovelSourceIds(): Set<Long> {
+			val instance = activeInstance ?: return emptySet()
+			val loaded = instance.facade.getWrappedSources()
+			if (loaded.isEmpty()) return instance.knownNovelSourceIds
+			return buildSet(instance.knownNovelSourceIds.size + 4) {
+				addAll(instance.knownNovelSourceIds)
+				for (src in loaded) {
+					if (src.isNovel) add(src.sourceId)
+				}
+			}
+		}
 	}
 
 	/** Snapshot of [AppSettings.novelSourceIds], refreshed after every extension scan. */

@@ -592,7 +592,7 @@ class TrackerRateLimiterTest {
 		override suspend fun createRate(mangaId: Long, scrobblerMangaId: Long): Boolean = false
 		override suspend fun refreshRate(entity: ScrobblingEntity): ScrobblingEntity = error("unused")
 		override suspend fun updateRate(rateId: Int, mangaId: Long, chapter: Int) = Unit
-		override suspend fun updateRate(rateId: Int, mangaId: Long, rating: Float, status: String?, comment: String?, setStartDate: Boolean) = Unit
+		override suspend fun updateRate(rateId: Int, mangaId: Long, rating: Float, status: String?, comment: String?, setStartDate: Boolean, chapter: Int?) = Unit
 	}
 
 	private class InMemorySharedPreferences : SharedPreferences {

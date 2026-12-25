@@ -200,11 +200,15 @@ class MALRepository @Inject constructor(
 		status: String?,
 		comment: String?,
 		setStartDate: Boolean,
+		chapter: Int?,
 	) {
 		val body = FormBody.Builder()
 			.add("status", status.toString())
 			.add("score", rating.toInt().toString())
 			.add("comments", comment.orEmpty())
+		if (chapter != null) {
+			body.add("num_chapters_read", chapter.toString())
+		}
 		if (setStartDate) {
 			body.add("start_date", LocalDate.now().toString())
 		}

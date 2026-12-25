@@ -194,6 +194,7 @@ class ShikimoriRepository @Inject constructor(
 		status: String?,
 		comment: String?,
 		setStartDate: Boolean,
+		chapter: Int?,
 	) {
 		val payload = JSONObject()
 		payload.put(
@@ -205,6 +206,9 @@ class ShikimoriRepository @Inject constructor(
 				}
 				if (status != null) {
 					put("status", status)
+				}
+				if (chapter != null) {
+					put("chapters", chapter)
 				}
 			},
 		)

@@ -21,6 +21,7 @@ import kotlinx.coroutines.isActive
 import org.intellij.lang.annotations.Language
 import org.koitharu.kotatsu.core.db.MangaQueryBuilder
 import org.koitharu.kotatsu.core.db.TABLE_FAVOURITES
+import org.koitharu.kotatsu.core.db.toSqlCondition
 import org.koitharu.kotatsu.core.db.entity.MangaEntity
 import org.koitharu.kotatsu.core.db.entity.MangaTagsEntity
 import org.koitharu.kotatsu.core.db.entity.MangaWithTags
@@ -390,6 +391,7 @@ abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
 			"manga.source NOT IN (${option.sourceNames.joinToString(",") { sqlEscapeString(it) }})"
 		}
 		is ListFilterOption.State -> option.state?.let { "manga.state = ${sqlEscapeString(it.name)}" }
+		is ListFilterOption.ContentKind -> option.toSqlCondition()
 		else -> null
 	}
 

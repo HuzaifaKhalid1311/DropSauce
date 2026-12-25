@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.isActive
 import org.koitharu.kotatsu.core.db.MangaQueryBuilder
 import org.koitharu.kotatsu.core.db.TABLE_HISTORY
+import org.koitharu.kotatsu.core.db.toSqlCondition
 import org.koitharu.kotatsu.core.db.entity.MangaEntity
 import org.koitharu.kotatsu.core.db.entity.MangaTagsEntity
 import org.koitharu.kotatsu.core.db.entity.MangaWithTags
@@ -310,6 +311,7 @@ abstract class HistoryDao : MangaQueryBuilder.ConditionCallback {
 			"manga.source NOT IN (${option.sourceNames.joinToString(",") { sqlEscapeString(it) }})"
 		}
 		is ListFilterOption.State -> option.state?.let { "manga.state = ${sqlEscapeString(it.name)}" }
+		is ListFilterOption.ContentKind -> option.toSqlCondition()
 		else -> null
 	}
 

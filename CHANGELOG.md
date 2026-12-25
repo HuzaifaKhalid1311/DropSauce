@@ -14,7 +14,7 @@
 - Option to use your device's system font (settings > appearance)
 
 ### Improved
-- Favourites and history show chapters read in compact mode, and status and last read in detailed mode
+- Favourites and history add a manga/novel filter, plus chapters read and status in list modes
 - Tablet and landscape layouts, with smoother side menu resizing and wide images filling two-page mode
 - Floating controls for autoscroll, TTS and guided reading (swipe sideways to collapse). Autoscroll stays enabled but starts paused
 - Novel reader menu remembers the last tab you opened
@@ -29,6 +29,7 @@
 - Redesigned chapters, pages and bookmarks sheet, with reversing also applying to Pages
 - Discord status without signing in, no more account token or flagged accounts (settings > services, needs an up-to-date Discord app)
 - Peeking mode shows the chapter name alongside a Peeking badge in the reader
+- Marking a title completed on a tracker sets chapters read to the total
 
 ### Fixed
 - App lock being skipped when quickly reopening the app or returning from recents

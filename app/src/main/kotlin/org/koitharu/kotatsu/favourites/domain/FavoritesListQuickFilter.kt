@@ -35,7 +35,7 @@ class FavoritesListQuickFilter @AssistedInject constructor(
 
 	override suspend fun getAdditionalChips(
 		selectedOptions: Set<ListFilterOption>,
-	): List<ChipsView.ChipModel> {
+	): List<ChipsView.ChipModel> = buildList {
 		// Not awaited: the list would stay empty until every extension had loaded. Until then the chip
 		// shows with nothing to pick yet, so it doesn't pop in late; the list is mapped again once they are.
 		mihonExtensionManager.initialize()
@@ -46,26 +46,26 @@ class FavoritesListQuickFilter @AssistedInject constructor(
 		} else {
 			emptyList()
 		}
-		if (options.isEmpty() && (isReady || sources.none { it.name.startsWith("MIHON_") })) {
-			return emptyList()
-		}
-		val selectedSourceNames = selectedOptions
-			.filterIsInstance<ListFilterOption.Source>()
-			.mapTo(HashSet()) { it.mangaSource.name }
-		val selectedSources = options
-			.filterTo(LinkedHashSet<ListFilterOption.Source>()) { it.mangaSource.name in selectedSourceNames }
-		return listOf(
-			ChipsView.ChipModel(
-				icon = R.drawable.ic_filter_funnel,
-				isChecked = selectedSources.isNotEmpty(),
-				isCheckedIconVisible = false,
-				isIconOnly = true,
-				data = ExtensionFilter(
-					options = options,
-					selectedOptions = selectedSources,
+		if (options.isNotEmpty() || (!isReady && sources.any { it.name.startsWith("MIHON_") })) {
+			val selectedSourceNames = selectedOptions
+				.filterIsInstance<ListFilterOption.Source>()
+				.mapTo(HashSet()) { it.mangaSource.name }
+			val selectedSources = options
+				.filterTo(LinkedHashSet<ListFilterOption.Source>()) { it.mangaSource.name in selectedSourceNames }
+			add(
+				ChipsView.ChipModel(
+					icon = R.drawable.ic_filter_funnel,
+					isChecked = selectedSources.isNotEmpty(),
+					isCheckedIconVisible = false,
+					isIconOnly = true,
+					data = ExtensionFilter(
+						options = options,
+						selectedOptions = selectedSources,
+					),
 				),
-			),
-		)
+			)
+		}
+		add(contentKindChip(selectedOptions))
 	}
 
 	private fun getSourceOptions(sources: List<MangaSource>): List<ListFilterOption.Source> {

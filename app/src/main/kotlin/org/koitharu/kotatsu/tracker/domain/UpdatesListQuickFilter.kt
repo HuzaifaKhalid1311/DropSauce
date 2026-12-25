@@ -42,16 +42,7 @@ class UpdatesListQuickFilter @Inject constructor(
 				),
 			)
 		}
-		val currentKind = selectedOptions.filterIsInstance<ListFilterOption.ContentKind>().firstOrNull()
-		add(
-			ChipsView.ChipModel(
-				titleResId = currentKind?.titleResId ?: R.string.type,
-				icon = currentKind?.iconResId ?: R.drawable.ic_feed_type,
-				isChecked = currentKind != null,
-				isCheckedIconVisible = false,
-				data = currentKind ?: ListFilterOption.ContentKind(null),
-			),
-		)
+		add(contentKindChip(selectedOptions))
 	}
 
 	private fun pruneStaleCategoryFilters(

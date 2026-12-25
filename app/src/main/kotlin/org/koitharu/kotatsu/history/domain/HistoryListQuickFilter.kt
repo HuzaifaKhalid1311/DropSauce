@@ -2,6 +2,7 @@ package org.koitharu.kotatsu.history.domain
 
 import org.koitharu.kotatsu.core.os.NetworkState
 import org.koitharu.kotatsu.core.prefs.AppSettings
+import org.koitharu.kotatsu.core.ui.widgets.ChipsView
 import org.koitharu.kotatsu.history.data.HistoryRepository
 import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.list.domain.MangaListQuickFilter
@@ -18,6 +19,10 @@ class HistoryListQuickFilter @Inject constructor(
 	init {
 		setFilterOption(ListFilterOption.Downloaded, !networkState.value)
 	}
+
+	override suspend fun getAdditionalChips(
+		selectedOptions: Set<ListFilterOption>,
+	): List<ChipsView.ChipModel> = listOf(contentKindChip(selectedOptions))
 
 	override suspend fun getAvailableFilterOptions(): List<ListFilterOption> = buildList {
 		add(ListFilterOption.Downloaded)

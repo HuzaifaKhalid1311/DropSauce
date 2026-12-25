@@ -245,10 +245,12 @@ class AniListRepository @Inject constructor(
 		status: String?,
 		comment: String?,
 		setStartDate: Boolean,
+		chapter: Int?,
 	) {
 		val scoreRaw = (rating * 100f).roundToInt()
 		val statusString = status?.let { ", status: $it" }.orEmpty()
 		val notesString = comment?.let { ", notes: ${JSONObject.quote(it)}" }.orEmpty()
+		val progressString = chapter?.let { ", progress: $it" }.orEmpty()
 		val startedAtString = if (setStartDate) {
 			val today = LocalDate.now()
 			", startedAt: { year: ${today.year}, month: ${today.monthValue}, day: ${today.dayOfMonth} }"
@@ -258,7 +260,7 @@ class AniListRepository @Inject constructor(
 		val response = doRequest(
 			REQUEST_MUTATION,
 			"""
-				SaveMediaListEntry(id: $rateId, scoreRaw: $scoreRaw$statusString$notesString$startedAtString) {
+				SaveMediaListEntry(id: $rateId, scoreRaw: $scoreRaw$statusString$notesString$progressString$startedAtString) {
 					id
 					mediaId
 					status

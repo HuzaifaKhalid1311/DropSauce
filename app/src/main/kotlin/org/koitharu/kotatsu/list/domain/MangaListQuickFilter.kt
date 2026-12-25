@@ -90,6 +90,17 @@ abstract class MangaListQuickFilter(
 		selectedOptions: Set<ListFilterOption>,
 	): List<ChipsView.ChipModel> = emptyList()
 
+	protected fun contentKindChip(selectedOptions: Set<ListFilterOption>): ChipsView.ChipModel {
+		val current = selectedOptions.filterIsInstance<ListFilterOption.ContentKind>().firstOrNull()
+		return ChipsView.ChipModel(
+			titleResId = current?.titleResId ?: R.string.type,
+			icon = current?.iconResId ?: R.drawable.ic_feed_type,
+			isChecked = current != null,
+			isCheckedIconVisible = false,
+			data = current ?: ListFilterOption.ContentKind(null),
+		)
+	}
+
 	/**
 	 * A single chip carrying the state that is currently applied, or a neutral "Status" chip when
 	 * none is. Tapping it goes to the next entry of [ListFilterOption.State.CYCLE].

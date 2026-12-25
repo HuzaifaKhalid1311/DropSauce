@@ -206,12 +206,16 @@ class ComickRepository @Inject constructor(
 		status: String?,
 		comment: String?,
 		setStartDate: Boolean, // Comick has no reading dates
+		chapter: Int?,
 	) {
 		val current = requireEntity(mangaId)
 		val body = JSONObject()
 			// Comick takes whole 1..10 scores, unrated is null rather than 0
 			.put("rating", rating.roundToInt().coerceIn(0, RATING_MAX).takeIf { it > 0 } ?: JSONObject.NULL)
 		STATUSES.indexOf(status).takeIf { it >= 0 }?.let { body.put("status", it + 1) }
+		if (chapter != null) {
+			body.put("progress", JSONObject().put("number", chapter.toString()))
+		}
 		saveLibraryEntry(mangaId, current.targetId, send("PATCH", current.targetId, body), comment)
 	}
 

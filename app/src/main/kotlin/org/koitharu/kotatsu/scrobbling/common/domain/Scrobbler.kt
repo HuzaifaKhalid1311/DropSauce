@@ -157,6 +157,15 @@ abstract class Scrobbler(
 		val statusString = statuses[status]
 		// The start date marks the day reading began, so it is only rewritten on the way into READING
 		val isStartingToRead = status == ScrobblingStatus.READING && entity.status != statusString
+		// Marking Completed tops up chapter progress to the tracker's known total when it is still lower
+		val completedChapter = if (status == ScrobblingStatus.COMPLETED && entity.status != statusString) {
+			val total = (infoCache[entity.targetId] ?: runCatchingCancellable {
+				getMangaInfo(entity.targetId).also { infoCache[entity.targetId] = it }
+			}.getOrNull())?.totalChapters ?: 0
+			total.takeIf { it > entity.chapter }
+		} else {
+			null
+		}
 		repository.updateRate(
 			rateId = entity.id,
 			mangaId = entity.mangaId,
@@ -164,6 +173,7 @@ abstract class Scrobbler(
 			status = statusString,
 			comment = comment,
 			setStartDate = forceStartDate || isStartingToRead,
+			chapter = completedChapter,
 		)
 	}
 
