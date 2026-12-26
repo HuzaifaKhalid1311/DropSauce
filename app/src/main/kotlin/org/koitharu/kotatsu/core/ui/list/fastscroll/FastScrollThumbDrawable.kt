@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
+import android.view.View
 import androidx.dynamicanimation.animation.FloatPropertyCompat
 import androidx.dynamicanimation.animation.SpringAnimation
 import androidx.dynamicanimation.animation.SpringForce
@@ -15,7 +16,7 @@ import kotlin.math.ceil
 
 /**
  * A fully rounded thumb that swells from a thin line into a fat, easy-to-hold handle while it is
- * grabbed, on an M3 Expressive spring so the grab lands with a small bounce.
+ * grabbed, away from the screen edge and on an M3 Expressive spring so the grab lands with a small bounce.
  */
 internal class FastScrollThumbDrawable(
 	private val thinWidth: Float,
@@ -54,8 +55,8 @@ internal class FastScrollThumbDrawable(
 
 	override fun draw(canvas: Canvas) {
 		val width = (thinWidth + (thickWidth - thinWidth) * expansion).coerceAtLeast(0f)
-		val centerX = bounds.exactCenterX()
-		rect.set(centerX - width / 2f, bounds.top.toFloat(), centerX + width / 2f, bounds.bottom.toFloat())
+		val left = if (layoutDirection == View.LAYOUT_DIRECTION_RTL) bounds.left.toFloat() else bounds.right - width
+		rect.set(left, bounds.top.toFloat(), left + width, bounds.bottom.toFloat())
 		canvas.drawRoundRect(rect, width / 2f, width / 2f, paint)
 	}
 

@@ -19,6 +19,8 @@ import org.koitharu.kotatsu.core.ui.list.BoundsScrollListener
 import org.koitharu.kotatsu.core.ui.list.OnListItemClickListener
 import org.koitharu.kotatsu.core.ui.util.PagerNestedScrollHelper
 import org.koitharu.kotatsu.core.util.ext.consumeAll
+import org.koitharu.kotatsu.core.util.ext.end
+import org.koitharu.kotatsu.core.util.ext.start
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.core.util.ext.showOrHide
@@ -57,6 +59,9 @@ class PagePickerFragment :
 		)
 		viewModel.gridScale.observe(viewLifecycleOwner, ::onGridScaleChanged) // before rv initialization
 		with(binding.recyclerView) {
+			// The pages already have some space around them.
+			scrollbarMargin = resources.getDimensionPixelOffset(R.dimen.list_margin_end) -
+				resources.getDimensionPixelOffset(R.dimen.list_spacing_normal)
 			addItemDecoration(TypedListSpacingDecoration(context, false))
 			adapter = thumbnailsAdapter
 			setHasFixedSize(true)
@@ -89,12 +94,9 @@ class PagePickerFragment :
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
 		val typeBask = WindowInsetsCompat.Type.systemBars()
 		val barsInsets = insets.getInsets(typeBask)
-		viewBinding?.recyclerView?.setPadding(
-			barsInsets.left,
-			barsInsets.top,
-			barsInsets.right,
-			barsInsets.bottom,
-		)
+		viewBinding?.recyclerView?.run {
+			setPaddingRelative(barsInsets.start(v), barsInsets.top, barsInsets.end(v) + scrollbarMargin, barsInsets.bottom)
+		}
 		return insets.consumeAll(typeBask)
 	}
 

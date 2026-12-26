@@ -2,7 +2,6 @@ package org.koitharu.kotatsu.download.ui.list
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -21,9 +20,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -89,7 +85,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -116,8 +111,6 @@ import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -138,8 +131,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.topBarIconColor
+import org.koitharu.kotatsu.core.ui.list.PinnedHeader
+import org.koitharu.kotatsu.core.ui.list.PinnedSection
+import org.koitharu.kotatsu.core.ui.list.clipBelowPinnedHeader
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ComposeFastScroller
-import org.koitharu.kotatsu.core.ui.util.RoundedTopShape
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginStart
+import org.koitharu.kotatsu.core.ui.list.rememberPinnedHeaderState
 import org.koitharu.kotatsu.core.util.ext.coverCrossfade
 import org.koitharu.kotatsu.core.util.ext.getQuantityStringSafe
 import org.koitharu.kotatsu.core.util.ext.isAnimationsEnabled
@@ -149,6 +147,8 @@ import org.koitharu.kotatsu.download.ui.list.chapters.DownloadChapter
 import org.koitharu.kotatsu.explore.ui.PagerSwitcherPill
 import org.koitharu.kotatsu.list.ui.compose.ExpressiveEmptyState
 import org.koitharu.kotatsu.list.ui.model.EmptyState
+import org.koitharu.kotatsu.list.ui.compose.SectionLabel
+import org.koitharu.kotatsu.list.ui.compose.SectionTopGap
 import org.koitharu.kotatsu.list.ui.model.ListHeader
 import org.koitharu.kotatsu.list.ui.model.ListModel
 import org.koitharu.kotatsu.parsers.util.format
@@ -168,7 +168,6 @@ interface DownloadActions {
 	fun onSkipAllClick(item: DownloadItemModel)
 }
 
-private val ScreenHorizontalMargin = 16.dp
 private val CardOuterCorner = 24.dp
 private val CardInnerCorner = 4.dp
 private val CardPressedSeamCorner = 14.dp
@@ -337,15 +336,9 @@ private fun DownloadsTabPage(
 					.padding(bottom = bottomInset + 56.dp),
 			)
 		} else {
-			val firstHeaderTitle = (items.firstOrNull() as? ListHeader)?.getText(context)?.toString()
-			val hasPersistentHeader = firstHeaderTitle != null
-			// Omit the leading header from LazyColumn so index 0 is always a real card (never a 0dp Spacer).
-			val listItems = remember(items, hasPersistentHeader) {
-				if (hasPersistentHeader) items.drop(1) else items
-			}
-			val itemKeys = remember(listItems, context) {
-				val seen = HashSet<String>(listItems.size)
-				listItems.mapIndexed { index, row ->
+			val itemKeys = remember(items, context) {
+				val seen = HashSet<String>(items.size)
+				items.mapIndexed { index, row ->
 					val base = when (row) {
 						is DownloadItemModel -> row.id.toString()
 						is ListHeader -> "header_${row.getText(context)?.toString().orEmpty()}"
@@ -372,11 +365,11 @@ private fun DownloadsTabPage(
 				}
 			}
 			// Suppress placement springs only while an existing card is expanding/collapsing its chapters.
-			val currentDownloadIds = remember(listItems) {
-				listItems.mapNotNullTo(HashSet()) { (it as? DownloadItemModel)?.id }
+			val currentDownloadIds = remember(items) {
+				items.mapNotNullTo(HashSet()) { (it as? DownloadItemModel)?.id }
 			}
-			val expandedDownloadIds = remember(listItems) {
-				listItems.mapNotNullTo(HashSet()) { (it as? DownloadItemModel)?.takeIf { d -> d.isExpanded }?.id }
+			val expandedDownloadIds = remember(items) {
+				items.mapNotNullTo(HashSet()) { (it as? DownloadItemModel)?.takeIf { d -> d.isExpanded }?.id }
 			}
 			var lastExpandedDownloadIds by remember { mutableStateOf(expandedDownloadIds) }
 			var isExpandAnimating by remember { mutableStateOf(false) }
@@ -394,163 +387,90 @@ private fun DownloadsTabPage(
 				}
 			}
 			val activePlacementSpec = if (isExpandAnimating) null else DownloadPlacementSpec
-			val sectionHeaders = remember(listItems, firstHeaderTitle, context) {
-				if (firstHeaderTitle == null) {
-					emptyList()
-				} else {
-					buildList {
-						add(-1 to firstHeaderTitle)
-						listItems.forEachIndexed { index, row ->
-							if (row is ListHeader) {
-								add(index to row.getText(context)?.toString().orEmpty())
-							}
-						}
-					}
+			val sections = remember(items) {
+				items.mapIndexedNotNull { index, row ->
+					if (row is ListHeader) PinnedSection(index, topGap = if (index == 0) 0.dp else SectionTopGap) else null
 				}
 			}
-			val activeHeaderPos by remember(listState, sectionHeaders) {
-				derivedStateOf {
-					if (sectionHeaders.isEmpty()) return@derivedStateOf -1
-					val firstIndex = listState.firstVisibleItemIndex
-					var active = 0
-					for (i in 1 until sectionHeaders.size) {
-						val headerIndex = sectionHeaders[i].first
-						if (headerIndex < firstIndex) {
-							active = i
-						} else if (headerIndex == firstIndex) {
-							if (listState.firstVisibleItemScrollOffset > 0) {
-								active = i
-							}
-							break
-						} else {
-							val info = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == headerIndex }
-							if (info != null && info.offset <= 0) {
-								active = i
-							}
-							break
-						}
-					}
-					active
-				}
-			}
+			val pinnedHeader = rememberPinnedHeaderState(listState, sections)
 
-			Column(Modifier.fillMaxSize()) {
-				if (hasPersistentHeader) {
-					val target = sectionHeaders.getOrElse(activeHeaderPos) { sectionHeaders.first() }
-					PersistentDownloadSectionHeader(
-						sectionIndex = activeHeaderPos.coerceAtLeast(0),
-						title = target.second,
-					)
-				}
-				Box(Modifier.weight(1f).fillMaxWidth()) {
-					LazyColumn(
-						state = listState,
-						contentPadding = PaddingValues(
-							top = if (hasPersistentHeader) 0.dp else 8.dp,
-							bottom = bottomInset + 84.dp,
-						),
-						modifier = Modifier
-							.fillMaxSize()
-							.clip(RoundedTopShape(radius = CardOuterCorner, inset = ScreenHorizontalMargin))
-							.nestedScroll(rememberNestedScrollInteropConnection()),
-					) {
-						itemsIndexed(
-							items = listItems,
-							key = { index, _ -> itemKeys[index] },
-							contentType = { _, row -> row::class },
-						) { index, row ->
-							when (row) {
-								is ListHeader -> DownloadSectionHeader(
-									title = row.getText(context)?.toString().orEmpty(),
-									modifier = Modifier.animateItem(
+			Box(Modifier.fillMaxSize().nestedScroll(rememberNestedScrollInteropConnection())) {
+				LazyColumn(
+					state = listState,
+					contentPadding = PaddingValues(
+						top = if (items.firstOrNull() is ListHeader) 0.dp else 8.dp,
+						bottom = bottomInset + 84.dp,
+					),
+					modifier = Modifier
+						.fillMaxSize()
+						.clipBelowPinnedHeader(pinnedHeader, radius = CardOuterCorner, ListMarginStart, ListMarginEnd),
+				) {
+					itemsIndexed(
+						items = items,
+						key = { index, _ -> itemKeys[index] },
+						contentType = { _, row -> row::class },
+					) { index, row ->
+						when (row) {
+							is ListHeader -> SectionLabel(
+								title = row.getText(context)?.toString().orEmpty(),
+								modifier = Modifier
+									.animateItem(
 										fadeInSpec = DownloadFadeInSpec,
 										placementSpec = activePlacementSpec,
 										fadeOutSpec = DownloadFadeOutSpec,
-									),
-								)
-
-								is DownloadItemModel -> {
-									val prev = listItems.getOrNull(index - 1) as? DownloadItemModel
-									val next = listItems.getOrNull(index + 1) as? DownloadItemModel
-									val hasAbove = prev != null
-									val hasBelow = next != null
-									val isSelected = row.id.mostSignificantBits in selectedIds
-									DownloadCard(
-										item = row,
-										hasAbove = hasAbove,
-										hasBelow = hasBelow,
-										isSelected = isSelected,
-										hasSelectedAbove = isSelected && prev != null && prev.id.mostSignificantBits in selectedIds,
-										hasSelectedBelow = isSelected && next != null && next.id.mostSignificantBits in selectedIds,
-										isSelecting = isSelecting,
-										imageLoader = imageLoader,
-										actions = actions,
-										modifier = Modifier
-											.animateItem(
-												fadeInSpec = DownloadFadeInSpec,
-												placementSpec = activePlacementSpec,
-												fadeOutSpec = DownloadFadeOutSpec,
-											)
-											.padding(
-												start = ScreenHorizontalMargin,
-												end = ScreenHorizontalMargin,
-												bottom = if (hasBelow) CardJoinedGap else 0.dp,
-											),
 									)
-								}
+									.padding(start = ListMarginStart, top = if (index == 0) 0.dp else SectionTopGap, end = ListMarginEnd),
+							)
+
+							is DownloadItemModel -> {
+								val prev = items.getOrNull(index - 1) as? DownloadItemModel
+								val next = items.getOrNull(index + 1) as? DownloadItemModel
+								val hasAbove = prev != null
+								val hasBelow = next != null
+								val isSelected = row.id.mostSignificantBits in selectedIds
+								DownloadCard(
+									item = row,
+									hasAbove = hasAbove,
+									hasBelow = hasBelow,
+									isSelected = isSelected,
+									hasSelectedAbove = isSelected && prev != null && prev.id.mostSignificantBits in selectedIds,
+									hasSelectedBelow = isSelected && next != null && next.id.mostSignificantBits in selectedIds,
+									isSelecting = isSelecting,
+									imageLoader = imageLoader,
+									actions = actions,
+									modifier = Modifier
+										.animateItem(
+											fadeInSpec = DownloadFadeInSpec,
+											placementSpec = activePlacementSpec,
+											fadeOutSpec = DownloadFadeOutSpec,
+										)
+										.padding(
+											start = ListMarginStart,
+											end = ListMarginEnd,
+											bottom = if (hasBelow) CardJoinedGap else 0.dp,
+										),
+								)
 							}
 						}
 					}
-					ComposeFastScroller(
-						listState = listState,
-						totalItemsCount = listItems.size,
-						sectionTitleAt = { null },
-						topContentPadding = 4.dp,
-						bottomContentPadding = bottomInset + 72.dp,
-					)
 				}
+				PinnedHeader(pinnedHeader, Modifier.padding(start = ListMarginStart, end = ListMarginEnd)) { index ->
+					(items.getOrNull(index) as? ListHeader)?.let {
+						SectionLabel(it.getText(context)?.toString().orEmpty())
+					}
+				}
+				ComposeFastScroller(
+					listState = listState,
+					totalItemsCount = items.size,
+					sectionTitleAt = { target ->
+						(target.coerceAtMost(items.lastIndex) downTo 0)
+							.firstNotNullOfOrNull { (items[it] as? ListHeader)?.getText(context)?.toString() }
+							?: (items.getOrNull(target) as? DownloadItemModel)?.manga?.title
+					},
+					pinnedHeader = pinnedHeader,
+				)
 			}
 		}
-	}
-}
-
-@Composable
-private fun PersistentDownloadSectionHeader(
-	sectionIndex: Int,
-	title: String,
-) {
-	val motion = MaterialTheme.motionScheme
-	AnimatedContent(
-		targetState = sectionIndex to title,
-		contentKey = { it.second },
-		transitionSpec = {
-			val scrollingDown = targetState.first >= initialState.first
-			val enterOffset: (Int) -> Int = { if (scrollingDown) it / 2 else -it / 2 }
-			val exitOffset: (Int) -> Int = { if (scrollingDown) -it / 2 else it / 2 }
-			(slideInVertically(motion.fastSpatialSpec(), enterOffset) + fadeIn(motion.fastEffectsSpec()))
-				.togetherWith(slideOutVertically(motion.fastSpatialSpec(), exitOffset) + fadeOut(motion.fastEffectsSpec()))
-		},
-		label = "persistentDownloadSectionHeader",
-		modifier = Modifier
-			.fillMaxWidth()
-			.padding(
-				start = ScreenHorizontalMargin + 12.dp,
-				end = ScreenHorizontalMargin + 8.dp,
-				top = 8.dp,
-				bottom = 8.dp,
-			)
-			.clipToBounds()
-			.semantics { heading() },
-	) { (_, label) ->
-		Text(
-			text = label,
-			style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 20.sp),
-			fontWeight = FontWeight.SemiBold,
-			color = MaterialTheme.colorScheme.primary,
-			maxLines = 1,
-			overflow = TextOverflow.Ellipsis,
-			modifier = Modifier.fillMaxWidth(),
-		)
 	}
 }
 
@@ -621,30 +541,6 @@ private suspend fun LazyListState.smoothScrollToTop(animated: Boolean) {
 			dragWatch.cancel()
 		}
 	}
-}
-
-@Composable
-private fun DownloadSectionHeader(
-	title: String,
-	modifier: Modifier = Modifier,
-) {
-	Text(
-		text = title,
-		style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 20.sp),
-		fontWeight = FontWeight.SemiBold,
-		color = MaterialTheme.colorScheme.primary,
-		maxLines = 1,
-		overflow = TextOverflow.Ellipsis,
-		modifier = modifier
-			.fillMaxWidth()
-			.padding(
-				start = ScreenHorizontalMargin + 12.dp,
-				end = ScreenHorizontalMargin + 8.dp,
-				top = 18.dp,
-				bottom = 8.dp,
-			)
-			.semantics { heading() },
-	)
 }
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)

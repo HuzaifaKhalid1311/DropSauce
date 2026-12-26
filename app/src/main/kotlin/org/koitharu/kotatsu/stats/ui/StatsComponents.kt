@@ -41,10 +41,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginStart
 import org.koitharu.kotatsu.stats.domain.StatsBucket
 import kotlin.math.max
 
-internal val STATS_PADDING = 20.dp
 internal val STATS_CARD_CORNER = 28.dp
 
 /** The rounded tonal surface every section of the statistics screen sits on. */
@@ -59,7 +60,7 @@ internal fun StatsCard(
 		color = color,
 		modifier = modifier
 			.fillMaxWidth()
-			.padding(horizontal = STATS_PADDING),
+			.padding(start = ListMarginStart, end = ListMarginEnd),
 	) {
 		Column(modifier = Modifier.padding(20.dp), content = content)
 	}
@@ -70,7 +71,7 @@ internal fun StatsSectionHeader(title: String) {
 	Row(
 		modifier = Modifier
 			.fillMaxWidth()
-			.padding(horizontal = STATS_PADDING + 4.dp, vertical = 4.dp),
+			.padding(start = ListMarginStart + 12.dp, end = ListMarginEnd + 4.dp, top = 4.dp, bottom = 4.dp),
 		verticalAlignment = Alignment.CenterVertically,
 	) {
 		Text(

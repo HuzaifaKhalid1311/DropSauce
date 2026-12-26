@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<org.koitharu.kotatsu.core.ui.list.fastscroll.FastScrollRecyclerView
+<androidx.recyclerview.widget.RecyclerView
 	xmlns:android="http://schemas.android.com/apk/res/android"
 	xmlns:app="http://schemas.android.com/apk/res-auto"
 	xmlns:tools="http://schemas.android.com/tools"
@@ -8,7 +8,6 @@
 	android:layout_height="match_parent"
 	android:background="?android:colorBackground"
 	android:clipToPadding="false"
-	android:fadeScrollbars="false"
 	android:orientation="vertical"
 	app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
 	tools:listitem="@layout/item_nav_config" />

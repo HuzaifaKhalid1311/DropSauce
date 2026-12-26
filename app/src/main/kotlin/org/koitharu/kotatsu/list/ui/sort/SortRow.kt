@@ -42,10 +42,11 @@ internal fun SortRow(
 	Row(
 		modifier = Modifier
 			.fillMaxWidth()
+			.padding(horizontal = SheetContentPadding)
 			.heightIn(min = 56.dp)
 			.clip(RoundedCornerShape(16.dp))
 			.clickable(onClick = onClick)
-			.padding(horizontal = SheetContentPadding),
+			.padding(horizontal = 8.dp),
 		verticalAlignment = Alignment.CenterVertically,
 	) {
 		if (icon != 0) {

@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -42,7 +41,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -59,6 +57,7 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.list.ui.compose.ExpressiveErrorState
 import org.koitharu.kotatsu.list.ui.model.ErrorState
 import org.koitharu.kotatsu.settings.about.changelog.ReleaseNotes
+import org.koitharu.kotatsu.settings.about.changelog.ReleaseNotesList
 import org.koitharu.kotatsu.settings.about.changelog.releaseSections
 import org.koitharu.kotatsu.settings.compose.asHero
 import kotlin.math.roundToInt
@@ -101,13 +100,12 @@ fun AppUpdateContent(
 
 			else -> {
 				val dockReserve = if (isDownloading) 140.dp else 112.dp
-				LazyColumn(
-					modifier = Modifier
-						.widthIn(max = 720.dp)
-						.fillMaxSize()
-						.padding(horizontal = 16.dp)
-						.clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)),
-					contentPadding = PaddingValues(top = 8.dp, bottom = bottomInset + dockReserve),
+				ReleaseNotesList(
+					bottomPadding = bottomInset + dockReserve,
+					sectionTitle = { key ->
+						key.split('/').getOrNull(1)?.toIntOrNull()?.let { release.sections.getOrNull(it)?.title }
+							?: release.version
+					},
 				) {
 					item(key = "hero", contentType = "hero") {
 						UpdateHero(

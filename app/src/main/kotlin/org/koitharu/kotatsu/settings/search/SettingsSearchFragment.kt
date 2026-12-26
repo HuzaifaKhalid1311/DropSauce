@@ -33,18 +33,15 @@ class SettingsSearchFragment : BaseFragment<FragmentSearchSuggestionBinding>(),
 		val adapter = BaseListAdapter<SettingsItem>()
 			.addDelegate(ListItemType.NAV_ITEM, settingsItemAD(this))
 		adapter.addListListener(this)
-		// Bare FastScrollRecyclerView root: its floating scroller would be added to the settings
-		// search container on the shared CoordinatorLayout, drawing a stray track line on the right.
-		binding.root.isFastScrollerEnabled = false
-		binding.root.adapter = adapter
-		binding.root.setHasFixedSize(true)
+		binding.recyclerView.adapter = adapter
+		binding.recyclerView.setHasFixedSize(true)
 		viewModel.content.observe(viewLifecycleOwner, adapter)
 	}
 
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
 		val type = WindowInsetsCompat.Type.ime() or WindowInsetsCompat.Type.systemBars()
 		val barsInsets = insets.getInsets(type)
-		v.setPadding(
+		viewBinding?.recyclerView?.setPadding(
 			barsInsets.left,
 			0,
 			barsInsets.right,
@@ -60,7 +57,7 @@ class SettingsSearchFragment : BaseFragment<FragmentSearchSuggestionBinding>(),
 		currentList: List<SettingsItem?>
 	) {
 		if (currentList.size != previousList.size) {
-			(viewBinding?.root?.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(0, 0)
+			(viewBinding?.recyclerView?.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(0, 0)
 		}
 	}
 }

@@ -25,7 +25,9 @@
 	<!-- ShapeAppearance.Kotatsu.CornerLarge, shared with the list top rounding. -->
 	<dimen name="corner_large">24dp</dimen>
 	<dimen name="tile_corner">20dp</dimen>
-	<dimen name="tile_margin_horizontal">12dp</dimen>
+	<!-- Side margins of every scrolling page (ListMarginStart/End in Compose); the resting scrollbar just fits in the end one. -->
+	<dimen name="list_margin_start">8dp</dimen>
+	<dimen name="list_margin_end">8dp</dimen>
 	<dimen name="cover_corner">12dp</dimen>
 	<dimen name="cover_corner_large">16dp</dimen>
 	<dimen name="grid_spacing_outer">2dp</dimen>
@@ -77,14 +79,16 @@
 	<dimen name="fastscroll_bubble_padding_small">16dp</dimen>
 
 	<dimen name="fastscroll_handle_height">58dp</dimen>
-	<dimen name="fastscroll_handle_width">6dp</dimen>
-	<dimen name="fastscroll_handle_width_grabbed">12dp</dimen>
+	<dimen name="fastscroll_handle_width">4dp</dimen>
+	<dimen name="fastscroll_handle_width_grabbed">16dp</dimen>
 
 	<dimen name="fastscroll_track_width">1dp</dimen>
 
 	<dimen name="fastscroll_scrollbar_margin_top">8dp</dimen>
 	<dimen name="fastscroll_scrollbar_margin_bottom">8dp</dimen>
-	<dimen name="fastscroll_scrollbar_padding_start">12dp</dimen>
+	<dimen name="fastscroll_scrollbar_padding_start">8dp</dimen>
+	<!-- Centres the resting handle in list_margin_end; it grows inwards from there. -->
+	<dimen name="fastscroll_scrollbar_margin_end">2dp</dimen>
 	<dimen name="fastscroll_scrollbar_padding_end">6dp</dimen>
 
 	<dimen name="reader_scroll_delta_min">200dp</dimen>

@@ -26,7 +26,10 @@ import kotlinx.coroutines.flow.filterNotNull
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.core.ui.BaseActivity
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ScrollbarBox
 import org.koitharu.kotatsu.core.ui.dialog.showTextInputDialog
 import org.koitharu.kotatsu.core.util.ext.end
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
@@ -87,23 +90,32 @@ class OverrideConfigActivity : BaseActivity<ActivityOverrideEditBinding>(), Acti
 				val data by viewModel.data.collectAsState()
 				val isLoading by viewModel.isLoading.collectAsState()
 				data?.let { (manga, override) ->
-					OverrideEditScreen(
-						manga = manga,
-						coverUrl = override.coverUrl,
-						title = titleText.value.orEmpty(),
-						description = descriptionText.value.orEmpty(),
-						originalDescription = remember(manga) {
-							manga.description?.parseAsHtml()?.toString()?.trim()
-						},
-						isLoading = isLoading,
-						error = errorText.value,
-						bottomInset = with(density) { bottomInset.intValue.toDp() },
-						imageLoader = coil,
-						onTitleChange = { titleText.value = it },
-						onDescriptionChange = { descriptionText.value = it },
-						onCoverPick = ::onCoverPick,
-						onCoverReset = { viewModel.updateCover(null) },
-					)
+					val scrollState = rememberScrollState()
+					ScrollbarBox(
+						state = scrollState,
+						bottomPadding = with(density) { bottomInset.intValue.toDp() } + 24.dp,
+						topTitle = manga.title,
+					) { sections ->
+						OverrideEditScreen(
+							sections = sections,
+							manga = manga,
+							coverUrl = override.coverUrl,
+							title = titleText.value.orEmpty(),
+							description = descriptionText.value.orEmpty(),
+							originalDescription = remember(manga) {
+								manga.description?.parseAsHtml()?.toString()?.trim()
+							},
+							isLoading = isLoading,
+							error = errorText.value,
+							bottomInset = with(density) { bottomInset.intValue.toDp() },
+							scrollState = scrollState,
+							imageLoader = coil,
+							onTitleChange = { titleText.value = it },
+							onDescriptionChange = { descriptionText.value = it },
+							onCoverPick = ::onCoverPick,
+							onCoverReset = { viewModel.updateCover(null) },
+						)
+					}
 					val trackers by viewModel.trackers.collectAsState()
 					if (isImportSheetShown.value) {
 						TrackerImportSheet(

@@ -106,7 +106,10 @@
 		android:layout_width="match_parent"
 		android:layout_height="match_parent"
 		android:clipToPadding="false"
-		android:padding="@dimen/list_spacing_normal"
+		android:paddingStart="@dimen/list_margin_start"
+		android:paddingTop="@dimen/list_spacing_normal"
+		android:paddingEnd="@dimen/list_margin_end"
+		android:paddingBottom="@dimen/list_spacing_normal"
 		app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
 		tools:listitem="@layout/item_manga_list" />
 

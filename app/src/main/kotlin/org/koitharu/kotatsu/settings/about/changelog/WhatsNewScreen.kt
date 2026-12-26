@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
@@ -41,6 +42,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.RoundedPolygon
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginStart
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ScrollbarBox
 import org.koitharu.kotatsu.list.ui.compose.ExpressiveErrorState
 import org.koitharu.kotatsu.list.ui.model.ErrorState
 import org.koitharu.kotatsu.settings.compose.asDisplayTitle
@@ -70,18 +74,43 @@ fun WhatsNewScreen(
 
 			releases.isEmpty() -> LoadingIndicator(Modifier.align(Alignment.Center).size(64.dp))
 
-			else -> LazyColumn(
-				modifier = Modifier
-					.widthIn(max = 720.dp)
-					.fillMaxSize()
-					.padding(horizontal = 16.dp)
-					// Rounded like the settings pages, so cards aren't cut flat under the app bar.
-					.clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)),
-				contentPadding = PaddingValues(top = 8.dp, bottom = bottomInset + 24.dp),
+			else -> ReleaseNotesList(
+				bottomPadding = bottomInset + 24.dp,
+				// Every item's key starts with its version
+				sectionTitle = { key -> key.substringBefore('/') },
 			) {
 				releases.forEachIndexed { index, release -> release(release, isLatest = index == 0) }
 			}
 		}
+	}
+}
+
+/** [sectionTitle] turns an item's key into the scrollbar's label. */
+@Composable
+internal fun ReleaseNotesList(
+	bottomPadding: Dp,
+	sectionTitle: (key: String) -> String?,
+	content: LazyListScope.() -> Unit,
+) {
+	val listState = rememberLazyListState()
+	ScrollbarBox(
+		state = listState,
+		modifier = Modifier.widthIn(max = 720.dp),
+		sectionTitleAt = { index ->
+			val item = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
+			(item?.key as? String)?.let(sectionTitle)
+		},
+	) {
+		LazyColumn(
+			state = listState,
+			modifier = Modifier
+				.fillMaxSize()
+				.padding(start = ListMarginStart, end = ListMarginEnd)
+				// Rounded like the settings pages, so cards aren't cut flat under the app bar.
+				.clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)),
+			contentPadding = PaddingValues(top = 8.dp, bottom = bottomPadding),
+			content = content,
+		)
 	}
 }
 

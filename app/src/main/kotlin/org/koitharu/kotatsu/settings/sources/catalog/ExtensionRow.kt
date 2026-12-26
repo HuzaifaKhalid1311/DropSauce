@@ -55,6 +55,8 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.exceptions.resolve.CaptchaHandler.Companion.suppressCaptchaErrors
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginStart
 import org.koitharu.kotatsu.core.model.MangaSource
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.parser.favicon.extensionPackageFaviconUri
@@ -122,7 +124,7 @@ internal fun ExtensionRow(
 	Row(
 		modifier = modifier
 			.fillMaxWidth()
-			.padding(start = 12.dp, end = 12.dp, bottom = if (hasBelow) 2.dp else 0.dp)
+			.padding(start = ListMarginStart, end = ListMarginEnd, bottom = if (hasBelow) 2.dp else 0.dp)
 			.clip(shape)
 			.background(MaterialTheme.colorScheme.surfaceContainer)
 			.then(

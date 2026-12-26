@@ -94,6 +94,9 @@ import org.koitharu.kotatsu.core.model.UnknownMangaSource
 import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.ui.compose.RollingNumber
 import org.koitharu.kotatsu.core.ui.compose.topBarIconColor
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ComposeFastScroller
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginStart
 import org.koitharu.kotatsu.core.ui.menu.MenuPopup
 import org.koitharu.kotatsu.core.ui.util.RoundedTopShape
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
@@ -815,7 +818,7 @@ private fun SearchResultsPage(
 					item(key = "genre_fallback_header") {
 						GenreFallbackBanner(
 							modifier = Modifier
-								.padding(horizontal = 16.dp)
+								.padding(start = ListMarginStart, end = ListMarginEnd)
 								.animateItem(),
 						)
 					}
@@ -846,12 +849,23 @@ private fun SearchResultsPage(
 								onSourceMoreClick(SearchResultsListModel(0, source, null, null, emptyList(), null))
 							},
 							modifier = Modifier
-								.padding(horizontal = 16.dp, vertical = 8.dp)
+								.padding(start = ListMarginStart, end = ListMarginEnd, top = 8.dp, bottom = 8.dp)
 								.animateItem(),
 						)
 					}
 				}
 			}
+			val context = LocalContext.current
+			ComposeFastScroller(
+				listState = listState,
+				sectionTitleAt = { index ->
+					// The genre banner sits between the two groups.
+					val section = state.exactSections.getOrNull(index)
+						?: state.fallbackSections.getOrNull((index - state.exactSections.size - 1).coerceAtLeast(0))
+					section?.getTitle(context)
+				},
+				topContentPadding = 4.dp,
+			)
 		}
 	}
 }
@@ -996,7 +1010,7 @@ private fun SearchSourceSection(
 						Modifier
 					},
 				)
-				.padding(horizontal = 16.dp, vertical = 2.dp),
+				.padding(start = ListMarginStart, end = ListMarginEnd, top = 2.dp, bottom = 2.dp),
 			verticalAlignment = Alignment.CenterVertically,
 		) {
 			SectionLeadingIcon(
@@ -1061,7 +1075,7 @@ private fun SearchSourceSection(
 
 		LazyRow(
 			modifier = Modifier.fillMaxWidth(),
-			contentPadding = PaddingValues(horizontal = 16.dp),
+			contentPadding = PaddingValues(start = ListMarginStart, end = ListMarginEnd),
 			horizontalArrangement = Arrangement.spacedBy(8.dp),
 		) {
 			items(

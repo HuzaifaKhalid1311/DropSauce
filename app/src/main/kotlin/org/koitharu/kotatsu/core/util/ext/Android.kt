@@ -246,11 +246,11 @@ fun Context.copyToClipboard(label: String, content: String) {
 /**
  * Rounds only the top corners of a scrolling view, so content disappearing under the toolbar is cut
  * with the same radius as the content's own cards instead of a flat line. The rounded edges are
- * pulled in to the view's own padding plus [extraInset] (an item's side margin), so the curve lands
+ * pulled in to the view's own padding plus [startInset] and [endInset] (an item's side margins), so the curve lands
  * exactly where the outer cards start; the outline is extended past the bottom edge so the bottom
  * corners stay square. A [radius] of 0 restores the default (unclipped) outline.
  */
-fun View.roundTopCorners(radius: Float, extraInset: Int = 0) {
+fun View.roundTopCorners(radius: Float, startInset: Int = 0, endInset: Int = 0) {
 	if (radius <= 0f) {
 		outlineProvider = ViewOutlineProvider.BACKGROUND
 		clipToOutline = false
@@ -258,10 +258,11 @@ fun View.roundTopCorners(radius: Float, extraInset: Int = 0) {
 	}
 	outlineProvider = object : ViewOutlineProvider() {
 		override fun getOutline(view: View, outline: Outline) {
+			val isRtl = view.layoutDirection == View.LAYOUT_DIRECTION_RTL
 			outline.setRoundRect(
-				view.paddingLeft + extraInset,
+				view.paddingLeft + if (isRtl) endInset else startInset,
 				0,
-				view.width - view.paddingRight - extraInset,
+				view.width - view.paddingRight - if (isRtl) startInset else endInset,
 				view.height + radius.toInt(),
 				radius,
 			)

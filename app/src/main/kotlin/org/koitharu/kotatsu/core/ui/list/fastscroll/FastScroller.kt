@@ -695,7 +695,7 @@ class FastScroller @JvmOverloads constructor(
 	private val BubbleSize.textSize
 		@Px get() = resources.getDimension(textSizeId)
 
-	interface SectionIndexer {
+	fun interface SectionIndexer {
 
 		fun getSectionText(context: Context, position: Int): CharSequence?
 	}

@@ -53,6 +53,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginStart
 import org.koitharu.kotatsu.core.ui.util.RoundedTopShape
 import org.koitharu.kotatsu.core.util.FileSize
 import java.io.File
@@ -67,7 +69,6 @@ internal fun MangaDirectoriesScreen(
 ) {
 	val listState = rememberLazyListState()
 	val tileCorner = dimensionResource(R.dimen.tile_corner)
-	val margin = dimensionResource(R.dimen.tile_margin_horizontal)
 
 	var fabExpanded by remember { mutableStateOf(true) }
 	LaunchedEffect(listState) {
@@ -99,7 +100,7 @@ internal fun MangaDirectoriesScreen(
 				verticalArrangement = Arrangement.spacedBy(10.dp),
 				modifier = Modifier
 					.fillMaxSize()
-					.clip(RoundedTopShape(radius = tileCorner, inset = margin))
+					.clip(RoundedTopShape(radius = tileCorner, startInset = ListMarginStart, endInset = ListMarginEnd))
 					.nestedScroll(rememberNestedScrollInteropConnection()),
 			) {
 				items(
@@ -110,7 +111,7 @@ internal fun MangaDirectoriesScreen(
 						item = item,
 						onRemoveClick = { onRemoveClick(item.path) },
 						modifier = Modifier
-							.padding(horizontal = margin)
+							.padding(start = ListMarginStart, end = ListMarginEnd)
 							.animateItem(),
 					)
 				}

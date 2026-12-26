@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.ui.sheet.SheetContentPadding
 import org.koitharu.kotatsu.stats.domain.StatsBucket
 import org.koitharu.kotatsu.stats.domain.StatsBucketUnit
 import org.koitharu.kotatsu.stats.ui.StatTile
@@ -63,7 +64,7 @@ fun MangaStatsContent(
 		modifier = Modifier
 			.fillMaxWidth()
 			.verticalScroll(rememberScrollState())
-			.padding(start = 20.dp, end = 20.dp, top = 20.dp)
+			.padding(start = SheetContentPadding, end = SheetContentPadding, top = 20.dp)
 			.padding(bottom = bottomInset + 20.dp),
 	) {
 		Row(verticalAlignment = Alignment.CenterVertically) {

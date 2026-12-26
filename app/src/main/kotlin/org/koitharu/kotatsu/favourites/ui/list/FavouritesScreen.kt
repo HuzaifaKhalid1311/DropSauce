@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.favourites.ui.list
 
+import android.content.Context
 import android.graphics.Rect as AndroidRect
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -79,8 +80,14 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.prefs.ListMode
 import org.koitharu.kotatsu.core.ui.compose.MovingContainerComposeHost
 import org.koitharu.kotatsu.core.ui.compose.rememberCoordinatorBarScrollConnection
+import org.koitharu.kotatsu.core.ui.list.PinnedHeader
+import org.koitharu.kotatsu.core.ui.list.PinnedSection
+import org.koitharu.kotatsu.core.ui.list.clipBelowPinnedHeader
+import org.koitharu.kotatsu.core.ui.list.animateSectionFold
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ComposeFastScroller
-import org.koitharu.kotatsu.core.ui.util.RoundedTopShape
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
+import org.koitharu.kotatsu.core.ui.list.rememberPinnedHeaderState
+import org.koitharu.kotatsu.core.ui.list.rememberSectionFold
 import org.koitharu.kotatsu.core.ui.widgets.ChipsView
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.coverCrossfade
@@ -106,6 +113,7 @@ import org.koitharu.kotatsu.list.ui.compose.rememberFilterChipHeightPx
 import org.koitharu.kotatsu.list.ui.compose.selectionMask
 import org.koitharu.kotatsu.list.ui.model.CategoryFilter
 import org.koitharu.kotatsu.list.ui.model.ExtensionFilter
+import org.koitharu.kotatsu.list.ui.model.ListHeader
 import org.koitharu.kotatsu.list.ui.model.MangaGridModel
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.list.ui.model.layoutModeOf
@@ -175,7 +183,7 @@ fun FavouritesPageContent(
 	val smallGridWidthPx = with(density) { dimensionResource(R.dimen.small_grid_width).toPx() }
 
 	val startPad = startInset + listSpacingNormal
-	val endPad = endInset + listSpacingNormal
+	val endPad = endInset + ListMarginEnd
 	val topPad = listSpacingNormal
 	val bottomPad = bottomInset + listSpacingNormal
 
@@ -198,11 +206,6 @@ fun FavouritesPageContent(
 	val endGridPad = if (isGridMode) endPad + coverOuterPad else endPad
 
 	val isSelecting = selectedIds.isNotEmpty()
-	val topClipShape = if (isGridMode) {
-		RoundedTopShape(radius = coverCornerLarge, startInset = horizontalGridPad, endInset = endGridPad)
-	} else {
-		RoundedTopShape(radius = cornerLarge, startInset = startPad, endInset = endPad)
-	}
 
 	var measuredWidthPx by remember { mutableIntStateOf(0) }
 	var measuredHeightPx by remember { mutableIntStateOf(0) }
@@ -279,6 +282,36 @@ fun FavouritesPageContent(
 	// Each titled group is a joined block of its own; a list without titles is one block.
 	val sectionStarts = remember(state.headers) { (state.headers.keys + 0).sorted() }
 
+	val headersByIndex = remember(regularStartIndex, state.headers) {
+		state.headers.entries.sortedBy { it.key }
+			.mapIndexed { i, (start, header) -> regularStartIndex + start + i to header }
+			.toMap()
+	}
+	val sections = remember(pinnedHeaderIndex, regularStartIndex, headersByIndex) {
+		buildList {
+			if (pinnedHeaderIndex >= 0) add(PinnedSection(pinnedHeaderIndex))
+			// "Pinned" ends with its titles; the rest of the list has no name of its own.
+			if (pinnedHeaderIndex >= 0 && regularStartIndex >= 0) add(PinnedSection(regularStartIndex - 1, hasHeader = false))
+			headersByIndex.keys.mapTo(this) { PinnedSection(it) }
+		}
+	}
+	val firstCard = when {
+		hasPinned -> if (state.isPinnedCollapsed) pinnedHeaderIndex else pinnedStartIndex
+		hasRegular && 0 in state.headers -> regularStartIndex + 1
+		else -> prefixSlotCount
+	}
+	val stickyHeader = rememberPinnedHeaderState(gridState, sections, firstCard)
+	val fold = rememberSectionFold(gridState, stickyHeader) { if (state.isPinnedCollapsed) pinnedHeaderIndex else -1 }
+	val pinnedSectionHeader = @Composable { headerModifier: Modifier, onClick: () -> Unit ->
+		PinnedSectionHeader(
+			isCollapsed = state.isPinnedCollapsed,
+			previews = remember(state.pinnedItems) { state.pinnedItems.take(4) },
+			imageLoader = imageLoader,
+			onClick = onClick,
+			modifier = headerModifier.padding(bottom = if (state.isPinnedCollapsed) 0.dp else 2.dp),
+		)
+	}
+
 	MangaWindowEffect(gridState, actions::onVisible)
 
 	// The grid holds on to its first title, so chips or a tip arriving above it would stay out of sight.
@@ -320,7 +353,13 @@ fun FavouritesPageContent(
 			verticalArrangement = Arrangement.spacedBy(cellSpacing),
 			modifier = Modifier
 				.fillMaxSize()
-				.clip(topClipShape),
+				.clipBelowPinnedHeader(
+					state = stickyHeader,
+					radius = if (isGridMode) coverCornerLarge else cornerLarge,
+					startInset = horizontalGridPad,
+					endInset = endGridPad,
+				)
+				.animateSectionFold(fold),
 		) {
 			state.tip?.let { tip ->
 				item(key = "tip", span = { GridItemSpan(maxLineSpan) }, contentType = "tip") {
@@ -338,7 +377,7 @@ fun FavouritesPageContent(
 
 			state.quickFilter?.let { filter ->
 				item(key = "quick_filter", span = { GridItemSpan(maxLineSpan) }, contentType = "quick_filter") {
-					// Stay clear of topClipShape's corner arc on both grid (16dp) and list (24dp) modes.
+					// Stay clear of the list's rounded top corners on both grid (16dp) and list (24dp) modes.
 					val chipStartPad = if (isGridMode) horizontalGridPad else horizontalGridPad + 4.dp
 					val chipEndPad = if (isGridMode) endGridPad else endGridPad + 4.dp
 					val bleedStartPx = with(density) { horizontalGridPad.roundToPx() }
@@ -421,15 +460,9 @@ fun FavouritesPageContent(
 
 			if (hasPinned) {
 				item(key = "pinned_header", span = { GridItemSpan(maxLineSpan) }, contentType = "pinned_header") {
-					val previews = remember(state.pinnedItems) { state.pinnedItems.take(4) }
-					PinnedSectionHeader(
-						isCollapsed = state.isPinnedCollapsed,
-						previews = previews,
-						imageLoader = imageLoader,
-						onClick = actions::onTogglePinnedCollapsed,
-						modifier = Modifier
-							.padding(bottom = if (state.isPinnedCollapsed) 0.dp else 2.dp)
-							.animateItem(ItemFadeInSpec, ItemPlacementSpec, ItemFadeOutSpec),
+					pinnedSectionHeader(
+						Modifier.animateItem(ItemFadeInSpec, ItemPlacementSpec, ItemFadeOutSpec),
+						actions::onTogglePinnedCollapsed,
 					)
 				}
 
@@ -550,13 +583,31 @@ fun FavouritesPageContent(
 			}
 		}
 
+		PinnedHeader(stickyHeader, Modifier.padding(start = horizontalGridPad, end = endGridPad)) { index ->
+			if (index == pinnedHeaderIndex) {
+				pinnedSectionHeader(Modifier) {
+					if (state.isPinnedCollapsed) {
+						gridState.requestScrollToItem(index, stickyHeader.scrollOffsetFor(index))
+						actions.onTogglePinnedCollapsed()
+					} else {
+						fold.start(Unit, actions::onTogglePinnedCollapsed)
+					}
+				}
+			} else {
+				headersByIndex[index]?.let { MangaSectionLabel(it.getText(context)?.toString().orEmpty()) }
+			}
+		}
+
 		val pinnedLabel = stringResource(R.string.pinned)
 		ComposeFastScroller(
 			gridState = gridState,
 			totalItemsCount = totalGridItems,
 			sectionTitleAt = { targetIndex ->
 				resolveFastScrollLabel(
+					context = context,
 					targetIndex = targetIndex,
+					headers = headersByIndex,
+					hasMore = state.footer != null,
 					pinnedHeaderIndex = pinnedHeaderIndex,
 					pinnedStartIndex = pinnedStartIndex,
 					pinnedCount = visiblePinnedCount,
@@ -566,8 +617,7 @@ fun FavouritesPageContent(
 					pinnedLabel = pinnedLabel,
 				)
 			},
-			topContentPadding = topPad,
-			bottomContentPadding = bottomPad,
+			pinnedHeader = stickyHeader,
 			endInset = endInset,
 			enabled = state.hasManga,
 		)
@@ -575,7 +625,10 @@ fun FavouritesPageContent(
 }
 
 private fun resolveFastScrollLabel(
+	context: Context,
 	targetIndex: Int,
+	headers: Map<Int, ListHeader>,
+	hasMore: Boolean,
 	pinnedHeaderIndex: Int,
 	pinnedStartIndex: Int,
 	pinnedCount: Int,
@@ -587,12 +640,16 @@ private fun resolveFastScrollLabel(
 	if (pinnedHeaderIndex >= 0 && targetIndex < pinnedStartIndex + pinnedCount) {
 		return pinnedLabel
 	}
-	if (sortOrder?.type == ListSortOrder.Type.ALPHABETICAL && regularStartIndex >= 0 && regularItems.isNotEmpty()) {
-		val idx = (targetIndex - regularStartIndex).coerceIn(0, regularItems.lastIndex)
+	if (regularStartIndex < 0 || regularItems.isEmpty()) return null
+	val header = headers.entries.lastOrNull { it.key <= targetIndex }?.value
+	if (header != null) return header.getText(context)?.toString()
+	val idx = (targetIndex - regularStartIndex).coerceIn(0, regularItems.lastIndex)
+	if (sortOrder?.type == ListSortOrder.Type.ALPHABETICAL) {
 		val firstChar = regularItems[idx].initial?.firstOrNull() ?: return null
 		return if (firstChar.isLetter()) firstChar.uppercaseChar().toString() else "#"
 	}
-	return null
+	// Other orders have nothing short to go by, so it's how far down the list this is.
+	return if (hasMore) "${idx + 1}" else "${idx + 1} / ${regularItems.size}"
 }
 
 // region Collapsible Pinned Header (matching HistorySectionHeader)

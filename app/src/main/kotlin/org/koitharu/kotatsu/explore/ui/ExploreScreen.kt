@@ -154,6 +154,10 @@ import org.koitharu.kotatsu.core.ui.compose.RowActionButton
 import org.koitharu.kotatsu.core.ui.compose.rememberCoordinatorBarScrollConnection
 import org.koitharu.kotatsu.core.ui.compose.topBarIconColor
 import org.koitharu.kotatsu.core.ui.image.FaviconDrawable
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ComposeFastScroller
+import org.koitharu.kotatsu.core.ui.list.ScrollSections
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
+import org.koitharu.kotatsu.core.ui.list.scrollSection
 import org.koitharu.kotatsu.core.ui.util.RoundedTopShape
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.getThemeColor
@@ -229,7 +233,7 @@ fun ExploreScreen(
 	val barScrollConnection = rememberCoordinatorBarScrollConnection(host)
 	val listSpacingNormal = dimensionResource(R.dimen.list_spacing_normal)
 	val startPad = startInset + listSpacingNormal
-	val endPad = endInset + listSpacingNormal
+	val endPad = endInset + ListMarginEnd
 	val topPad = listSpacingNormal
 	val topPadPx = with(density) { topPad.roundToPx() }
 	val bottomPad = bottomInset + listSpacingNormal
@@ -241,6 +245,7 @@ fun ExploreScreen(
 		(config.screenWidthDp.dp - startPad - endPad).coerceAtLeast(280.dp)
 	}
 	val isWide = containerWidthDp >= 520.dp
+	val sections = remember { ScrollSections() }
 
 	Box(
 		modifier = Modifier
@@ -252,6 +257,7 @@ fun ExploreScreen(
 				.fillMaxSize()
 				.clip(RoundedTopShape(radius = OuterCorner, startInset = startPad, endInset = endPad))
 				.verticalScroll(scrollState)
+				.then(sections.content)
 				.padding(start = startPad, end = endPad, top = topPad, bottom = bottomPad),
 		) {
 			Column(
@@ -264,7 +270,7 @@ fun ExploreScreen(
 			) {
 				QuickButtons(isWide = isWide, actions = actions)
 				if (suggestions != null) {
-					Spacer(Modifier.height(14.dp))
+					Spacer(Modifier.scrollSection(stringResource(R.string.suggestions), sections).height(14.dp))
 					SuggestionsHeader(
 						title = stringResource(R.string.suggestions),
 						action = stringResource(R.string.more),
@@ -277,9 +283,10 @@ fun ExploreScreen(
 						imageLoader = imageLoader,
 						onItemClick = actions::onMangaClick,
 						onItemLongClick = actions::onMangaLongClick,
+						horizontalPadding = 0.dp,
 					)
 				}
-				Spacer(Modifier.height(16.dp))
+				Spacer(Modifier.scrollSection(stringResource(R.string.extensions), sections).height(16.dp))
 				ExtensionsSection(
 					sources = sources,
 					layout = layout,
@@ -295,6 +302,13 @@ fun ExploreScreen(
 				)
 			}
 		}
+		ComposeFastScroller(
+			scrollState = scrollState,
+			sectionTitleAt = sections::titleAt,
+			topContentPadding = topPad,
+			bottomContentPadding = bottomPad,
+			endInset = endInset,
+		)
 	}
 }
 
@@ -542,7 +556,7 @@ internal fun MangaCarousel(
 	imageLoader: ImageLoader,
 	onItemClick: (Manga) -> Unit,
 	onItemLongClick: ((Manga, AndroidRect) -> Unit)? = null,
-	horizontalPadding: Dp = 8.dp,
+	horizontalPadding: Dp,
 ) {
 	val context = LocalContext.current
 	val density = LocalDensity.current
@@ -654,7 +668,7 @@ internal fun MangaCarousel(
 
 	val carouselCoordsHolder = remember { arrayOf<LayoutCoordinates?>(null) }
 
-	// Padding on the carousel itself (with contentPadding = 0) aligns tiles with SuggestionsHeader in
+	// Padding on the carousel itself (with contentPadding = 0) aligns tiles with the cards around it in
 	// both looping and non-looping modes, since Material3 only applies contentPadding at list ends.
 	HorizontalMultiBrowseCarousel(
 		state = carouselState,

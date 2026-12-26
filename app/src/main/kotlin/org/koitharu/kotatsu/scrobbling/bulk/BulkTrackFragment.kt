@@ -25,6 +25,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -77,6 +79,12 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.MangaSource
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
+import org.koitharu.kotatsu.core.ui.list.PinnedHeader
+import org.koitharu.kotatsu.core.ui.list.PinnedSection
+import org.koitharu.kotatsu.core.ui.list.clipBelowPinnedHeader
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ComposeFastScroller
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ScrollbarBox
+import org.koitharu.kotatsu.core.ui.list.rememberPinnedHeaderState
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.core.util.ext.observe
@@ -323,58 +331,77 @@ private fun BulkTrackScreen(
 
 @Composable
 private fun SetupPage(state: BulkTrackUiState, actions: BulkTrackActions) {
-	LazyColumn(
-		modifier = Modifier
-			.fillMaxSize()
-			.nestedScroll(rememberNestedScrollInteropConnection()),
-	) {
-		// The tracker list is short, so it goes first: a long category list can't push it out of sight
-		item { SourceSectionHeader(title = stringResource(R.string.tracking)) }
-		if (state.trackers.isEmpty()) {
-			item {
-				Text(
-					text = stringResource(R.string.bulk_track_no_trackers),
-					style = MaterialTheme.typography.bodyMedium,
-					color = MaterialTheme.colorScheme.onSurfaceVariant,
-					modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
-				)
-			}
-		}
-		items(state.trackers, key = { it.service.id }) { tracker ->
-			SetupRow(
-				title = stringResource(tracker.service.titleResId),
-				subtitle = if (tracker.toLink == 0) {
-					stringResource(R.string.bulk_track_all_linked)
-				} else {
-					pluralStringResource(R.plurals.bulk_track_to_link, tracker.toLink, tracker.toLink)
-				},
-				icon = tracker.service,
-				onClick = { actions.pickTracker(tracker.service) },
-			) {
-				RadioButton(selected = tracker.service == state.selectedService, onClick = null)
-			}
-			SourceDivider()
-		}
-		item {
+	val categoriesIndex = 1 + state.trackers.size.coerceAtLeast(1)
+	val sectionHeader = @Composable { index: Int, topPadding: Dp ->
+		if (index == categoriesIndex) {
 			SourceSectionHeader(
 				title = stringResource(R.string.categories),
 				isChecked = state.categories.isNotEmpty() &&
 					state.selectedCategories.containsAll(state.categories.map { it.id }),
 				onToggle = actions::toggleAllCategories,
-				topPadding = 16.dp,
+				topPadding = topPadding,
 			)
+		} else {
+			SourceSectionHeader(title = stringResource(R.string.tracking), topPadding = topPadding)
 		}
-		items(state.categories, key = { it.id }) { category ->
-			SetupRow(
-				title = category.title,
-				subtitle = pluralStringResource(R.plurals.bulk_track_titles, category.count, category.count),
-				onClick = { actions.toggleCategory(category.id) },
-			) {
-				Checkbox(checked = category.id in state.selectedCategories, onCheckedChange = null)
+	}
+	val listState = rememberLazyListState()
+	val pinnedHeader = rememberPinnedHeaderState(
+		listState,
+		listOf(PinnedSection(0), PinnedSection(categoriesIndex, topGap = 8.dp)),
+	)
+	Box(Modifier.fillMaxSize().nestedScroll(rememberNestedScrollInteropConnection())) {
+		LazyColumn(
+			state = listState,
+			modifier = Modifier.fillMaxSize().clipBelowPinnedHeader(pinnedHeader, radius = 0.dp),
+		) {
+			// The tracker list is short, so it goes first: a long category list can't push it out of sight
+			item { sectionHeader(0, 8.dp) }
+			if (state.trackers.isEmpty()) {
+				item {
+					Text(
+						text = stringResource(R.string.bulk_track_no_trackers),
+						style = MaterialTheme.typography.bodyMedium,
+						color = MaterialTheme.colorScheme.onSurfaceVariant,
+						modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
+					)
+				}
 			}
-			SourceDivider()
+			items(state.trackers, key = { it.service.id }) { tracker ->
+				SetupRow(
+					title = stringResource(tracker.service.titleResId),
+					subtitle = if (tracker.toLink == 0) {
+						stringResource(R.string.bulk_track_all_linked)
+					} else {
+						pluralStringResource(R.plurals.bulk_track_to_link, tracker.toLink, tracker.toLink)
+					},
+					icon = tracker.service,
+					onClick = { actions.pickTracker(tracker.service) },
+				) {
+					RadioButton(selected = tracker.service == state.selectedService, onClick = null)
+				}
+				SourceDivider()
+			}
+			item { sectionHeader(categoriesIndex, 16.dp) }
+			items(state.categories, key = { it.id }) { category ->
+				SetupRow(
+					title = category.title,
+					subtitle = pluralStringResource(R.plurals.bulk_track_titles, category.count, category.count),
+					onClick = { actions.toggleCategory(category.id) },
+				) {
+					Checkbox(checked = category.id in state.selectedCategories, onCheckedChange = null)
+				}
+				SourceDivider()
+			}
+			item { Spacer(Modifier.height(12.dp)) }
 		}
-		item { Spacer(Modifier.height(12.dp)) }
+		PinnedHeader(pinnedHeader) { index -> sectionHeader(index, 8.dp) }
+		val context = LocalContext.current
+		ComposeFastScroller(
+			listState = listState,
+			sectionTitleAt = { context.getString(if (it >= categoriesIndex) R.string.categories else R.string.tracking) },
+			pinnedHeader = pinnedHeader,
+		)
 	}
 }
 
@@ -464,27 +491,31 @@ private fun ResultsPage(state: BulkTrackUiState, imageLoader: ImageLoader, actio
 					)
 				}
 			} else {
-				LazyColumn(
-					modifier = Modifier
-						.fillMaxSize()
-						.nestedScroll(rememberNestedScrollInteropConnection()),
-				) {
-					items(items, key = { it.mangaId }) { item ->
-						ResultRow(
-							item = item,
-							imageLoader = imageLoader,
-							isLocked = state.isLinking,
-							onClick = { actions.openItem(item) },
-							onToggle = { actions.toggleItem(item) },
-							onUnlink = { actions.unlinkItem(item, service) },
-						)
-						// Full width: the rows start with a cover, not an icon to indent past
-						HorizontalDivider(
-							modifier = Modifier.padding(horizontal = 16.dp),
-							color = MaterialTheme.colorScheme.outlineVariant,
-						)
+				val listState = rememberLazyListState()
+				ScrollbarBox(listState, sectionTitleAt = { items.getOrNull(it)?.title }) {
+					LazyColumn(
+						state = listState,
+						modifier = Modifier
+							.fillMaxSize()
+							.nestedScroll(rememberNestedScrollInteropConnection()),
+					) {
+						items(items, key = { it.mangaId }) { item ->
+							ResultRow(
+								item = item,
+								imageLoader = imageLoader,
+								isLocked = state.isLinking,
+								onClick = { actions.openItem(item) },
+								onToggle = { actions.toggleItem(item) },
+								onUnlink = { actions.unlinkItem(item, service) },
+							)
+							// Full width: the rows start with a cover, not an icon to indent past
+							HorizontalDivider(
+								modifier = Modifier.padding(horizontal = 16.dp),
+								color = MaterialTheme.colorScheme.outlineVariant,
+							)
+						}
+						item { Spacer(Modifier.height(12.dp)) }
 					}
-					item { Spacer(Modifier.height(12.dp)) }
 				}
 			}
 		}

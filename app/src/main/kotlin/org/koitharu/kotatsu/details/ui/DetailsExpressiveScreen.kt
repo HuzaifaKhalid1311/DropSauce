@@ -38,6 +38,10 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.prefs.DetailsUiMode
+import androidx.compose.runtime.CompositionLocalProvider
+import org.koitharu.kotatsu.core.ui.list.LocalScrollSections
+import org.koitharu.kotatsu.core.ui.list.ScrollSections
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ComposeFastScroller
 import org.koitharu.kotatsu.core.ui.widgets.ChipsView
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.details.data.MangaDetails
@@ -125,10 +129,13 @@ fun DetailsExpressiveScreen(
 			)
 		}
 
+		val sections = remember { ScrollSections() }
+		CompositionLocalProvider(LocalScrollSections provides sections) {
 		Column(
 			modifier = Modifier
 				.fillMaxSize()
 				.verticalScroll(scrollState)
+				.then(sections.content)
 				.padding(bottom = bottomContentPadding + DETAIL_DOCK_RESERVE),
 			horizontalAlignment = Alignment.CenterHorizontally,
 		) {
@@ -214,6 +221,14 @@ fun DetailsExpressiveScreen(
 				Spacer(Modifier.height(28.dp))
 			}
 		}
+		}
+
+			ComposeFastScroller(
+				scrollState = scrollState,
+				sectionTitleAt = { sections.titleAt(it) ?: manga?.title },
+				topContentPadding = topInset + 56.dp,
+				bottomContentPadding = bottomContentPadding + DETAIL_DOCK_RESERVE,
+			)
 
 			// Floating action dock: a "N chapters" pill stacked above the read FAB. Both pin to the
 			// bottom-end and stay clear of the navigation bar; the modal chapters sheet draws its own

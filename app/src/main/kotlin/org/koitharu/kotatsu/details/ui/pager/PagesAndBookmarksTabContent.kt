@@ -71,7 +71,11 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.bookmarks.domain.Bookmark
 import org.koitharu.kotatsu.bookmarks.domain.highlightText
 import org.koitharu.kotatsu.core.ui.image.TrimTransformation
+import org.koitharu.kotatsu.core.ui.list.clipBelowPinnedHeader
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ComposeFastScroller
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginStart
+import org.koitharu.kotatsu.core.ui.list.rememberPinnedHeaderState
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.bookmarkExtra
 import org.koitharu.kotatsu.core.util.ext.coverCrossfade
@@ -186,18 +190,19 @@ internal fun PagesTabContent(
 			.nestedScroll(nestedScrollInterop),
 	) {
 		if (emptyReason == null) {
+			val pinnedHeader = rememberPinnedHeaderState(gridState, rememberSheetSections(items))
 			LazyVerticalGrid(
 				columns = GridCells.Fixed(columns),
 				state = gridState,
 				contentPadding = PaddingValues(
-					start = startInset + 16.dp,
-					end = endInset + 16.dp,
+					start = startInset + ListMarginStart,
+					end = endInset + ListMarginEnd,
 					top = 4.dp,
 					bottom = bottomPad,
 				),
 				horizontalArrangement = Arrangement.spacedBy(10.dp),
 				verticalArrangement = Arrangement.spacedBy(10.dp),
-				modifier = Modifier.fillMaxSize(),
+				modifier = Modifier.fillMaxSize().clipBelowPinnedHeader(pinnedHeader, radius = 0.dp),
 			) {
 				items(
 					count = items.size,
@@ -227,12 +232,12 @@ internal fun PagesTabContent(
 				}
 			}
 
+			PinnedSheetHeader(pinnedHeader, items, startInset + ListMarginStart + 4.dp, endInset + ListMarginEnd + 4.dp)
 			ComposeFastScroller(
 				gridState = gridState,
 				totalItemsCount = items.size,
 				sectionTitleAt = { targetIndex -> findHeaderTitle(items, targetIndex, context) },
-				topContentPadding = 4.dp,
-				bottomContentPadding = bottomPad,
+				pinnedHeader = pinnedHeader,
 				endInset = endInset,
 				enabled = items.isNotEmpty(),
 			)
@@ -442,18 +447,19 @@ internal fun BookmarksTabContent(
 			.nestedScroll(nestedScrollInterop),
 	) {
 		if (!isLoadingOnly && emptyState == null) {
+			val pinnedHeader = rememberPinnedHeaderState(gridState, rememberSheetSections(items))
 			LazyVerticalGrid(
 				columns = GridCells.Fixed(columns),
 				state = gridState,
 				contentPadding = PaddingValues(
-					start = startInset + 16.dp,
-					end = endInset + 16.dp,
+					start = startInset + ListMarginStart,
+					end = endInset + ListMarginEnd,
 					top = 4.dp,
 					bottom = bottomPad,
 				),
 				horizontalArrangement = Arrangement.spacedBy(10.dp),
 				verticalArrangement = Arrangement.spacedBy(10.dp),
-				modifier = Modifier.fillMaxSize(),
+				modifier = Modifier.fillMaxSize().clipBelowPinnedHeader(pinnedHeader, radius = 0.dp),
 			) {
 				items(
 					count = items.size,
@@ -483,12 +489,12 @@ internal fun BookmarksTabContent(
 				}
 			}
 
+			PinnedSheetHeader(pinnedHeader, items, startInset + ListMarginStart + 4.dp, endInset + ListMarginEnd + 4.dp)
 			ComposeFastScroller(
 				gridState = gridState,
 				totalItemsCount = items.size,
 				sectionTitleAt = { targetIndex -> findHeaderTitle(items, targetIndex, context) },
-				topContentPadding = 4.dp,
-				bottomContentPadding = bottomPad,
+				pinnedHeader = pinnedHeader,
 				endInset = endInset,
 				enabled = hasContent,
 			)

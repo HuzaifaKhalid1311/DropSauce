@@ -16,6 +16,8 @@ import org.koitharu.kotatsu.core.ui.BaseActivity
 import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
 import org.koitharu.kotatsu.core.ui.list.OnListItemClickListener
 import org.koitharu.kotatsu.core.util.ext.consumeAllSystemBarsInsets
+import org.koitharu.kotatsu.core.util.ext.end
+import org.koitharu.kotatsu.core.util.ext.start
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.core.util.ext.showOrHide
@@ -25,6 +27,7 @@ import org.koitharu.kotatsu.list.ui.adapter.TypedListSpacingDecoration
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerService
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerUser
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblingInfo
+import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblingStatus
 import org.koitharu.kotatsu.scrobbling.common.ui.config.adapter.ScrobblingMangaAdapter
 import androidx.appcompat.R as appcompatR
 
@@ -48,7 +51,13 @@ class ScrobblerConfigActivity : BaseActivity<ActivityScrobblerConfigBinding>(),
 		val listAdapter = ScrobblingMangaAdapter(this)
 		with(viewBinding.recyclerView) {
 			roundTopCorners(resources.getDimension(R.dimen.list_selector_corner))
+			scrollbarMargin = resources.getDimensionPixelOffset(R.dimen.list_margin_end)
 			adapter = listAdapter
+			val statuses = resources.getStringArray(R.array.scrobbling_statuses)
+			fastScroller.setSectionIndexer { _, position ->
+				(position downTo 0).firstNotNullOfOrNull { listAdapter.items.getOrNull(it) as? ScrobblingStatus }
+					?.let { statuses.getOrNull(it.ordinal) }
+			}
 			setHasFixedSize(true)
 			val decoration = TypedListSpacingDecoration(context, false)
 			addItemDecoration(decoration)
@@ -80,10 +89,10 @@ class ScrobblerConfigActivity : BaseActivity<ActivityScrobblerConfigBinding>(),
 			left = barsInsets.left,
 			right = barsInsets.right,
 		)
-		viewBinding.recyclerView.setPadding(
-			barsInsets.left + basePadding,
+		viewBinding.recyclerView.setPaddingRelative(
+			barsInsets.start(v) + basePadding,
 			basePadding,
-			barsInsets.right + basePadding,
+			barsInsets.end(v) + viewBinding.recyclerView.scrollbarMargin,
 			barsInsets.bottom + basePadding,
 		)
 		return insets.consumeAllSystemBarsInsets()

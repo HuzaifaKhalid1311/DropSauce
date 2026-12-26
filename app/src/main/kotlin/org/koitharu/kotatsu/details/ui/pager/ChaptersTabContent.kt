@@ -78,7 +78,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.ImageLoader
 import org.koitharu.kotatsu.R
+import androidx.compose.foundation.layout.BoxScope
+import org.koitharu.kotatsu.core.ui.list.PinnedHeader
+import org.koitharu.kotatsu.core.ui.list.PinnedHeaderState
+import org.koitharu.kotatsu.core.ui.list.PinnedSection
+import org.koitharu.kotatsu.core.ui.list.clipBelowPinnedHeader
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ComposeFastScroller
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginStart
+import org.koitharu.kotatsu.core.ui.list.rememberPinnedHeaderState
 import org.koitharu.kotatsu.core.ui.widgets.ChipsView
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
@@ -207,13 +215,14 @@ internal fun ChaptersTabContent(
 						onBranchSelected(option.titleText)
 					}
 				},
-				startPadding = startInset + 16.dp,
-				endPadding = endInset + 16.dp,
+				startPadding = startInset + ListMarginStart,
+				endPadding = endInset + ListMarginEnd,
 				topPadding = 2.dp,
 				bottomPadding = 8.dp,
 			)
 		}
 
+		val sections = rememberSheetSections(items)
 		Box(
 			modifier = Modifier
 				.weight(1f)
@@ -222,18 +231,19 @@ internal fun ChaptersTabContent(
 				.nestedScroll(nestedScrollInterop),
 		) {
 			if (isGridView) {
+				val pinnedHeader = rememberPinnedHeaderState(gridState, sections)
 				LazyVerticalGrid(
 					columns = GridCells.Fixed(gridColumns),
 					state = gridState,
 					contentPadding = PaddingValues(
-						start = startInset + 16.dp,
-						end = endInset + 16.dp,
+						start = startInset + ListMarginStart,
+						end = endInset + ListMarginEnd,
 						top = 4.dp,
 						bottom = bottomPad,
 					),
 					horizontalArrangement = Arrangement.spacedBy(8.dp),
 					verticalArrangement = Arrangement.spacedBy(8.dp),
-					modifier = Modifier.fillMaxSize(),
+					modifier = Modifier.fillMaxSize().clipBelowPinnedHeader(pinnedHeader, radius = 0.dp),
 				) {
 					items(
 						count = items.size,
@@ -266,16 +276,17 @@ internal fun ChaptersTabContent(
 					}
 				}
 
+				PinnedSheetHeader(pinnedHeader, items, startInset + ListMarginStart + 4.dp, endInset + ListMarginEnd + 4.dp)
 				ComposeFastScroller(
 					gridState = gridState,
 					totalItemsCount = items.size,
 					sectionTitleAt = { targetIndex -> findChapterSectionTitle(items, targetIndex, context) },
-					topContentPadding = 4.dp,
-					bottomContentPadding = bottomPad,
+					pinnedHeader = pinnedHeader,
 					endInset = endInset,
 					enabled = items.isNotEmpty(),
 				)
 			} else {
+				val pinnedHeader = rememberPinnedHeaderState(listState, sections)
 				LazyColumn(
 					state = listState,
 					contentPadding = PaddingValues(
@@ -284,7 +295,7 @@ internal fun ChaptersTabContent(
 						top = 4.dp,
 						bottom = bottomPad,
 					),
-					modifier = Modifier.fillMaxSize(),
+					modifier = Modifier.fillMaxSize().clipBelowPinnedHeader(pinnedHeader, radius = 0.dp),
 				) {
 					items(
 						count = items.size,
@@ -323,12 +334,12 @@ internal fun ChaptersTabContent(
 					}
 				}
 
+				PinnedSheetHeader(pinnedHeader, items, startInset + 20.dp, endInset + 20.dp)
 				ComposeFastScroller(
 					listState = listState,
 					totalItemsCount = items.size,
 					sectionTitleAt = { targetIndex -> findChapterSectionTitle(items, targetIndex, context) },
-					topContentPadding = 4.dp,
-					bottomContentPadding = bottomPad,
+					pinnedHeader = pinnedHeader,
 					endInset = endInset,
 					enabled = items.isNotEmpty(),
 				)
@@ -722,6 +733,29 @@ private fun ChapterGridTile(
 	}
 }
 
+/** Where the volume and chapter titles of a sheet's list are, for [PinnedSheetHeader]. */
+@Composable
+internal fun rememberSheetSections(items: List<ListModel>): List<PinnedSection> = remember(items) {
+	items.mapIndexedNotNull { index, item ->
+		if (item is ListHeader) PinnedSection(index, topGap = if (index == 0) 0.dp else 10.dp) else null
+	}
+}
+
+@Composable
+internal fun BoxScope.PinnedSheetHeader(
+	state: PinnedHeaderState,
+	items: List<ListModel>,
+	startPadding: Dp,
+	endPadding: Dp,
+) {
+	val context = LocalContext.current
+	PinnedHeader(state, Modifier.padding(start = startPadding, end = endPadding)) { index ->
+		(items.getOrNull(index) as? ListHeader)?.let {
+			SheetSectionHeader(title = it.getText(context).toString(), isFirst = true, horizontalPadding = 0.dp)
+		}
+	}
+}
+
 @Composable
 internal fun SheetSectionHeader(
 	title: String,
@@ -849,12 +883,7 @@ private fun chapterModelType(model: ListModel, isGrid: Boolean): String = when (
 }
 
 private fun findChapterSectionTitle(items: List<ListModel>, position: Int, context: Context): String? {
-	val clamped = position.coerceIn(0, items.lastIndex.coerceAtLeast(0))
-	for (i in clamped downTo 0) {
-		val item = items.getOrNull(i)
-		if (item is ListHeader) {
-			return item.getText(context)?.toString()
-		}
-	}
-	return (items.getOrNull(clamped) as? ChapterListItem)?.chapter?.numberString()?.let { "#$it" }
+	val volume = (position downTo 0).firstNotNullOfOrNull { items.getOrNull(it) as? ListHeader }?.getText(context)
+	val chapter = (items.getOrNull(position) as? ChapterListItem)?.chapter?.numberString()?.let { "#$it" }
+	return listOfNotNull(volume, chapter).joinToString(" • ")
 }

@@ -34,6 +34,13 @@ class FastScrollRecyclerView @JvmOverloads constructor(
 			fastScroller.isVisible = value && isVisible
 		}
 
+	/** Part of the end padding that is there for the scrollbar, not for the system bars. */
+	var scrollbarMargin: Int = 0
+		set(value) {
+			field = value
+			updateScrollerPadding()
+		}
+
 	init {
 		fastScroller.id = R.id.fast_scroller
 		fastScroller.layoutParams = ViewGroup.LayoutParams(
@@ -54,12 +61,16 @@ class FastScrollRecyclerView @JvmOverloads constructor(
 
 	override fun setPadding(left: Int, top: Int, right: Int, bottom: Int) {
 		super.setPadding(left, top, right, bottom)
-		fastScroller.setPadding(left, 0, right, 0)
+		updateScrollerPadding()
 	}
 
 	override fun setPaddingRelative(start: Int, top: Int, end: Int, bottom: Int) {
 		super.setPaddingRelative(start, top, end, bottom)
-		fastScroller.setPaddingRelative(start, 0, end, 0)
+		updateScrollerPadding()
+	}
+
+	private fun updateScrollerPadding() {
+		fastScroller.setPaddingRelative(paddingStart, 0, (paddingEnd - scrollbarMargin).coerceAtLeast(0), 0)
 	}
 
 	override fun onAttachedToWindow() {

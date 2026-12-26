@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
@@ -59,7 +58,10 @@ import androidx.compose.ui.unit.dp
 import androidx.fragment.app.viewModels
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
+import androidx.compose.foundation.layout.PaddingValues
 import org.koitharu.kotatsu.core.model.MangaSource
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginStart
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.main.ui.nav.DrawablePainter
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
@@ -110,7 +112,6 @@ private fun DeveloperToolsScreen(
 	val blocked = results.count { it.status == DeveloperExtensionStatus.BLOCKED }
 	val errors = results.count { it.status == DeveloperExtensionStatus.ERROR }
 	val tested = passed + blocked + errors
-	val listState = rememberLazyListState()
 
 	Surface(
 		modifier = Modifier.fillMaxSize(),
@@ -118,11 +119,10 @@ private fun DeveloperToolsScreen(
 		contentColor = MaterialTheme.colorScheme.onSurface,
 	) {
 		LazyColumn(
-			state = listState,
 			modifier = Modifier
 				.fillMaxSize()
 				.nestedScroll(rememberNestedScrollInteropConnection()),
-			contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+			contentPadding = PaddingValues(start = ListMarginStart, end = ListMarginEnd, top = 16.dp, bottom = 16.dp),
 			verticalArrangement = Arrangement.Top,
 		) {
 		item {

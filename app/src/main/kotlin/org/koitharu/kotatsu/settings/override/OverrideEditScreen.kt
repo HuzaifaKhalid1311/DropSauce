@@ -19,7 +19,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -49,6 +49,10 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.ui.list.ScrollSections
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginStart
+import org.koitharu.kotatsu.core.ui.list.scrollSection
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.core.util.ext.stableMangaCoverKey
 import org.koitharu.kotatsu.parsers.model.Manga
@@ -71,6 +75,8 @@ fun OverrideEditScreen(
 	isLoading: Boolean,
 	error: String?,
 	bottomInset: Dp,
+	scrollState: ScrollState,
+	sections: ScrollSections,
 	imageLoader: ImageLoader,
 	onTitleChange: (String) -> Unit,
 	onDescriptionChange: (String) -> Unit,
@@ -88,8 +94,9 @@ fun OverrideEditScreen(
 			.fillMaxSize()
 			.imePadding()
 			.nestedScroll(rememberNestedScrollInteropConnection())
-			.verticalScroll(rememberScrollState())
-			.padding(start = 16.dp, end = 16.dp, top = 8.dp)
+			.verticalScroll(scrollState)
+			.then(sections.content)
+			.padding(start = ListMarginStart, end = ListMarginEnd, top = 8.dp)
 			.padding(bottom = (bottomInset - imeInset).coerceAtLeast(0.dp) + 24.dp),
 	) {
 		CoverHero(
@@ -150,7 +157,7 @@ private fun SectionLabel(text: String) {
 		style = MaterialTheme.typography.labelMedium,
 		fontWeight = FontWeight.SemiBold,
 		color = MaterialTheme.colorScheme.primary,
-		modifier = Modifier.padding(start = 12.dp, bottom = 8.dp),
+		modifier = Modifier.scrollSection(text).padding(start = 12.dp, bottom = 8.dp),
 	)
 }
 

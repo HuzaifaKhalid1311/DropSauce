@@ -69,7 +69,7 @@ import org.koitharu.kotatsu.settings.compose.LocalSettingsItemColor
  */
 
 /** Horizontal inset shared by every row so labels, chips and sliders line up down the sheet. */
-val SheetContentPadding = 16.dp
+val SheetContentPadding = 8.dp
 
 /**
  * Titled section: a [title] label, an optional right-aligned [value] readout (e.g. the current

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -19,7 +18,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
@@ -27,6 +25,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import org.koitharu.kotatsu.core.ui.list.LocalScrollSections
+import org.koitharu.kotatsu.core.ui.list.PinnedHeader
+import org.koitharu.kotatsu.core.ui.list.ScrollSections
+import org.koitharu.kotatsu.core.ui.list.clipBelowPinnedHeader
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginStart
+import org.koitharu.kotatsu.core.ui.list.rememberPinnedHeaderState
 import org.koitharu.kotatsu.settings.SettingsActivity
 
 /**
@@ -35,6 +40,9 @@ import org.koitharu.kotatsu.settings.SettingsActivity
  * comfortably into view. (We do NOT use bringIntoViewRequester — it proved unreliable here.)
  */
 val LocalSettingsHighlightScroll = compositionLocalOf<(Float) -> Unit> { {} }
+
+private val ContentTop = 8.dp
+private val ContentBottom = 24.dp
 
 /**
  * Top-level container for every redesigned settings screen.
@@ -70,6 +78,9 @@ fun SettingsScaffold(
 		}
 	}
 
+	val sections = remember { ScrollSections() }
+	val pinnedHeader = rememberPinnedHeaderState(scrollState, sections, ContentTop, SettingsTitleTopGap)
+
 	Box(
 		modifier = modifier
 			.fillMaxSize()
@@ -81,21 +92,25 @@ fun SettingsScaffold(
 	) {
 		CompositionLocalProvider(
 			LocalSettingsHighlightScroll provides scrollTo,
+			LocalScrollSections provides sections,
 		) {
 			Column(
 				modifier = Modifier
 					.fillMaxSize()
-					.padding(horizontal = 16.dp)
 					// Rounded top so content scrolling under the app bar is cut with the same
 					// radius as the setting cards instead of a flat line.
-					.clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+					.clipBelowPinnedHeader(pinnedHeader, radius = 24.dp, ListMarginStart, ListMarginEnd)
 					.verticalScroll(scrollState)
-					.padding(top = 8.dp, bottom = 24.dp),
+					.then(sections.content)
+					.padding(start = ListMarginStart, end = ListMarginEnd, top = ContentTop, bottom = ContentBottom),
 			) {
 				scope.items.forEach { item ->
 					Box(Modifier.fillMaxWidth()) { item() }
 				}
 			}
+		}
+		PinnedHeader(pinnedHeader, Modifier.padding(start = ListMarginStart, end = ListMarginEnd)) { index ->
+			sections.sorted.getOrNull(index)?.let { SettingsGroupTitle(it.title, Modifier.fillMaxWidth(), topPadding = 8.dp) }
 		}
 	}
 }

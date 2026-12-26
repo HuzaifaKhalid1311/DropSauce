@@ -126,13 +126,14 @@ class MihonSortSheet : BaseAdaptiveSheet<SheetSortOrderBinding>() {
 		Row(
 			modifier = Modifier
 				.fillMaxWidth()
+				.padding(horizontal = SheetContentPadding)
 				.heightIn(min = 52.dp)
 				.clip(RoundedCornerShape(16.dp))
 				.clickable(
 					onClickLabel = stringResource(if (isExpanded) R.string.collapse else R.string.expand),
 					onClick = onClick,
 				)
-				.padding(horizontal = SheetContentPadding),
+				.padding(horizontal = 8.dp),
 			verticalAlignment = Alignment.CenterVertically,
 		) {
 			Text(

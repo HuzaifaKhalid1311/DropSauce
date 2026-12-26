@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -28,6 +28,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginStart
 import org.koitharu.kotatsu.list.domain.ListSortOrder
 import org.koitharu.kotatsu.list.ui.sort.SortRow
 import org.koitharu.kotatsu.settings.compose.SettingsGroup
@@ -55,14 +57,15 @@ fun FavouritesCategoryEditScreen(
 	error: String?,
 	enabled: Boolean,
 	bottomInset: Dp,
+	scrollState: ScrollState,
 ) {
 	var isSortSheetVisible by rememberSaveable { mutableStateOf(false) }
 
 	Column(
 		modifier = Modifier
 			.fillMaxSize()
-			.verticalScroll(rememberScrollState())
-			.padding(start = 16.dp, end = 16.dp, top = 8.dp)
+			.verticalScroll(scrollState)
+			.padding(start = ListMarginStart, end = ListMarginEnd, top = 8.dp)
 			.padding(bottom = bottomInset + 24.dp),
 	) {
 		OutlinedTextField(
@@ -167,7 +170,7 @@ private fun SortOrderSheet(
 				text = stringResource(R.string.sort_order),
 				style = MaterialTheme.typography.headlineSmall,
 				fontWeight = FontWeight.SemiBold,
-				modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
+				modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
 			)
 			ListSortOrder.FAVORITES.forEach { type ->
 				SortRow(

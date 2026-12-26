@@ -11,6 +11,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -29,6 +30,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -40,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -49,7 +52,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -62,11 +67,18 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.ancestors
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectIndexed
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.ui.list.LocalScrollSections
+import org.koitharu.kotatsu.core.ui.list.PinnedHeaderState
+import org.koitharu.kotatsu.core.ui.list.ScrollSections
+import org.koitharu.kotatsu.core.ui.list.statusBarOverlap
 import org.koitharu.kotatsu.core.ui.util.SpringPopAnimator
 import org.koitharu.kotatsu.core.util.ext.animatorDurationScale
 import org.koitharu.kotatsu.core.util.ext.findActivity
@@ -81,6 +93,10 @@ private const val SCROLLBAR_HIDE_DELAY_MS = 1000L
 private const val TRACK_SNAP_RANGE_PX = 5f
 private const val SECTION_TICK_INTERVAL_MS = 80L
 
+/** Side margins of every scrolling page (`list_margin_*`); the resting scrollbar just fits in the end one. */
+val ListMarginStart = 8.dp
+val ListMarginEnd = 8.dp
+
 /**
  * Compose twin of [FastScroller], matching History's scrollbar (`e10b724a`) in metrics, colours,
  * springs, right-pivoted label pill, nav-pill clearance, and haptic ticks. Only grabs touches on
@@ -89,11 +105,11 @@ private const val SECTION_TICK_INTERVAL_MS = 80L
 @Composable
 fun ComposeFastScroller(
 	listState: LazyListState,
-	totalItemsCount: Int,
-	sectionTitleAt: (Int) -> String?,
-	topContentPadding: Dp,
-	bottomContentPadding: Dp,
+	totalItemsCount: Int = remember(listState) { derivedStateOf { listState.layoutInfo.totalItemsCount } }.value,
+	sectionTitleAt: (Int) -> String? = { null },
+	topContentPadding: Dp = 0.dp,
 	endInset: Dp = 0.dp,
+	pinnedHeader: PinnedHeaderState? = null,
 	enabled: Boolean = true,
 	onDragStateChanged: (Boolean) -> Unit = {},
 	modifier: Modifier = Modifier,
@@ -103,6 +119,10 @@ fun ComposeFastScroller(
 			override val key: Any get() = listState
 			override val canScroll: Boolean get() = listState.canScrollForward || listState.canScrollBackward
 			override val isScrolling: Boolean get() = listState.isScrollInProgress
+			override val endPadding: Int get() = listState.layoutInfo.afterContentPadding
+			override fun indexAt(y: Float) = with(listState.layoutInfo) {
+				(visibleItemsInfo.lastOrNull { it.offset - viewportStartOffset <= y } ?: visibleItemsInfo.firstOrNull())?.index
+			}
 			override fun computeMetrics(totalCount: Int) = computeLazyScrollMetrics(listState, totalCount)
 			override suspend fun scrollToProportion(proportion: Float, totalCount: Int) =
 				scrollLazyListToProportion(listState, proportion, totalCount)
@@ -113,8 +133,8 @@ fun ComposeFastScroller(
 		totalItemsCount = totalItemsCount,
 		sectionTitleAt = sectionTitleAt,
 		topContentPadding = topContentPadding,
-		bottomContentPadding = bottomContentPadding,
 		endInset = endInset,
+		pinnedHeader = pinnedHeader,
 		enabled = enabled,
 		onDragStateChanged = onDragStateChanged,
 		modifier = modifier,
@@ -126,8 +146,7 @@ fun ComposeFastScroller(
 	gridState: LazyGridState,
 	totalItemsCount: Int,
 	sectionTitleAt: (Int) -> String?,
-	topContentPadding: Dp,
-	bottomContentPadding: Dp,
+	pinnedHeader: PinnedHeaderState,
 	endInset: Dp = 0.dp,
 	enabled: Boolean = true,
 	onDragStateChanged: (Boolean) -> Unit = {},
@@ -138,6 +157,10 @@ fun ComposeFastScroller(
 			override val key: Any get() = gridState
 			override val canScroll: Boolean get() = gridState.canScrollForward || gridState.canScrollBackward
 			override val isScrolling: Boolean get() = gridState.isScrollInProgress
+			override val endPadding: Int get() = gridState.layoutInfo.afterContentPadding
+			override fun indexAt(y: Float) = with(gridState.layoutInfo) {
+				(visibleItemsInfo.lastOrNull { it.offset.y - viewportStartOffset <= y } ?: visibleItemsInfo.firstOrNull())?.index
+			}
 			override fun computeMetrics(totalCount: Int) = computeLazyGridScrollMetrics(gridState, totalCount)
 			override suspend fun scrollToProportion(proportion: Float, totalCount: Int) =
 				scrollLazyGridToProportion(gridState, proportion, totalCount)
@@ -147,19 +170,106 @@ fun ComposeFastScroller(
 		adapter = adapter,
 		totalItemsCount = totalItemsCount,
 		sectionTitleAt = sectionTitleAt,
-		topContentPadding = topContentPadding,
-		bottomContentPadding = bottomContentPadding,
 		endInset = endInset,
+		pinnedHeader = pinnedHeader,
 		enabled = enabled,
 		onDragStateChanged = onDragStateChanged,
 		modifier = modifier,
 	)
 }
 
+/**
+ * For a plain scrolling column: [bottomContentPadding] is what the column has below its last card, and
+ * [sectionTitleAt] gets a distance from the top of the content in px.
+ */
+@Composable
+fun ComposeFastScroller(
+	scrollState: ScrollState,
+	bottomContentPadding: Dp,
+	sectionTitleAt: (Int) -> String? = { null },
+	topContentPadding: Dp = 0.dp,
+	endInset: Dp = 0.dp,
+	pinnedHeader: PinnedHeaderState? = null,
+	modifier: Modifier = Modifier,
+) {
+	val endPaddingPx by rememberUpdatedState(with(LocalDensity.current) { bottomContentPadding.roundToPx() })
+	val adapter = remember(scrollState) {
+		object : FastScrollAdapter {
+			override val key: Any get() = scrollState
+			override fun indexAt(y: Float) = scrollState.value + y.roundToInt()
+			override val canScroll: Boolean get() = scrollState.maxValue in 1..<Int.MAX_VALUE
+			override val isScrolling: Boolean get() = scrollState.isScrollInProgress
+			override val endPadding: Int get() = endPaddingPx
+			override fun computeMetrics(totalCount: Int) =
+				LazyScrollMetrics(scrollState.value.toFloat(), 0f, scrollState.maxValue.toFloat())
+
+			override suspend fun scrollToProportion(proportion: Float, totalCount: Int) {
+				scrollState.scrollTo((proportion * scrollState.maxValue).roundToInt())
+			}
+		}
+	}
+	ComposeFastScrollerImpl(
+		adapter = adapter,
+		totalItemsCount = scrollState.maxValue,
+		sectionTitleAt = sectionTitleAt,
+		topContentPadding = topContentPadding,
+		endInset = endInset,
+		pinnedHeader = pinnedHeader,
+		modifier = modifier,
+	)
+}
+
+/**
+ * Adds the scrollbar to a [content] that scrolls with [state], keeping the content's own size. The
+ * label comes from the content's [ScrollSections], and is [topTitle] above the first of them.
+ */
+@Composable
+fun ScrollbarBox(
+	state: ScrollState,
+	bottomPadding: Dp,
+	modifier: Modifier = Modifier,
+	topTitle: String? = null,
+	content: @Composable (ScrollSections) -> Unit,
+) {
+	val sections = remember { ScrollSections() }
+	Box(modifier) {
+		CompositionLocalProvider(LocalScrollSections provides sections) { content(sections) }
+		ComposeFastScroller(
+			scrollState = state,
+			bottomContentPadding = bottomPadding,
+			sectionTitleAt = { sections.titleAt(it) ?: topTitle },
+			modifier = Modifier.matchParentSize(),
+		)
+	}
+}
+
+@Composable
+fun ScrollbarBox(
+	state: LazyListState,
+	modifier: Modifier = Modifier,
+	sectionTitleAt: (Int) -> String? = { null },
+	content: @Composable () -> Unit,
+) {
+	Box(modifier) {
+		content()
+		ComposeFastScroller(
+			listState = state,
+			sectionTitleAt = sectionTitleAt,
+			modifier = Modifier.matchParentSize(),
+		)
+	}
+}
+
 private interface FastScrollAdapter {
 	val key: Any
 	val canScroll: Boolean
 	val isScrolling: Boolean
+
+	/** Empty space the page keeps below its last card, in px. */
+	val endPadding: Int
+
+	/** What is [y] px below the top of the page. */
+	fun indexAt(y: Float): Int?
 	fun computeMetrics(totalCount: Int): LazyScrollMetrics?
 	suspend fun scrollToProportion(proportion: Float, totalCount: Int)
 }
@@ -169,9 +279,9 @@ private fun ComposeFastScrollerImpl(
 	adapter: FastScrollAdapter,
 	totalItemsCount: Int,
 	sectionTitleAt: (Int) -> String?,
-	topContentPadding: Dp,
-	bottomContentPadding: Dp,
+	topContentPadding: Dp = 0.dp,
 	endInset: Dp = 0.dp,
+	pinnedHeader: PinnedHeaderState? = null,
 	enabled: Boolean = true,
 	onDragStateChanged: (Boolean) -> Unit = {},
 	modifier: Modifier = Modifier,
@@ -192,7 +302,7 @@ private fun ComposeFastScrollerImpl(
 	val thickWidth = dimensionResource(R.dimen.fastscroll_handle_width_grabbed)
 	val scrollbarPaddingStart = dimensionResource(R.dimen.fastscroll_scrollbar_padding_start)
 	val scrollbarPaddingEnd = dimensionResource(R.dimen.fastscroll_scrollbar_padding_end)
-	val scrollerOffset = dimensionResource(R.dimen.grid_spacing_outer)
+	val scrollbarMarginEnd = dimensionResource(R.dimen.fastscroll_scrollbar_margin_end)
 	val marginTop = dimensionResource(R.dimen.fastscroll_scrollbar_margin_top)
 	val marginBottom = dimensionResource(R.dimen.fastscroll_scrollbar_margin_bottom)
 	val bubbleMinSize = dimensionResource(R.dimen.fastscroll_bubble_height_small)
@@ -204,8 +314,7 @@ private fun ComposeFastScrollerImpl(
 	val thumbSlotWidthPx = ceil(thickWidthPx * 1.25f)
 	val thumbSlotWidth = with(density) { thumbSlotWidthPx.toDp() }
 	val scrollbarSlidePx = with(density) { scrollbarPaddingEnd.toPx() }
-	val topPadPx = with(density) { (topContentPadding + marginTop).toPx() }
-	val bottomPadBasePx = with(density) { bottomContentPadding.toPx() }
+	val topPadPx by rememberUpdatedState(with(density) { maxOf(topContentPadding, marginTop).toPx() })
 	val marginBottomPx = with(density) { marginBottom.toPx() }
 
 	val colors = MaterialTheme.colorScheme
@@ -215,9 +324,12 @@ private fun ComposeFastScrollerImpl(
 
 	var containerHeightPx by remember { mutableIntStateOf(0) }
 	var navOverlapInsetPx by remember { mutableIntStateOf(0) }
+	var statusBarInsetPx by remember { mutableIntStateOf(0) }
+	val containerTop = remember { intArrayOf(0) }
 
 	// Re-measure live window coordinates every pre-draw so non-touch flings and programmatic app-bar
-	// expansions keep the thumb above both floating and legacy bottom navigation bars.
+	// expansions keep the thumb below the status bar and above the system's, floating and legacy
+	// bottom navigation bars.
 	DisposableEffect(view, containerHeightPx) {
 		val locationBuf = IntArray(2)
 		val preDraw = ViewTreeObserver.OnPreDrawListener {
@@ -234,13 +346,13 @@ private fun ComposeFastScrollerImpl(
 					0
 				}
 			}
-			view.getLocationInWindow(locationBuf)
-			val windowTopPx = locationBuf[1]
+			val systemBarPx = ViewCompat.getRootWindowInsets(view)
+				?.getInsets(WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
+			statusBarInsetPx = view.statusBarOverlap(containerTop[0], locationBuf)
+			val windowTopPx = locationBuf[1] + containerTop[0]
 			val rootHeight = view.rootView.height
-			val overlap = (navBarPx - (rootHeight - windowTopPx - containerHeightPx)).coerceAtLeast(0)
-			if (overlap != navOverlapInsetPx) {
-				navOverlapInsetPx = overlap
-			}
+			navOverlapInsetPx = (maxOf(navBarPx, systemBarPx) - (rootHeight - windowTopPx - containerHeightPx))
+				.coerceAtLeast(0)
 			true
 		}
 		view.viewTreeObserver.addOnPreDrawListener(preDraw)
@@ -249,10 +361,21 @@ private fun ComposeFastScrollerImpl(
 		}
 	}
 
-	val insetTopPx = topPadPx.coerceAtMost(containerHeightPx.toFloat())
-	val insetBottomPx = (maxOf(bottomPadBasePx, navOverlapInsetPx.toFloat()) + marginBottomPx)
-		.coerceIn(0f, (containerHeightPx - insetTopPx).coerceAtLeast(0f))
-	val trackHeightPx = (containerHeightPx - insetTopPx - insetBottomPx).coerceAtLeast(0f)
+	// Follows the first card and the pinned header, so it's only read while placing and dragging the thumb.
+	val insetTopPx by remember(pinnedHeader) {
+		derivedStateOf {
+			(pinnedHeader?.scrollbarTop?.toFloat() ?: (statusBarInsetPx + topPadPx))
+				.coerceIn(0f, containerHeightPx.toFloat())
+		}
+	}
+	val trackHeightPx by remember(adapter, pinnedHeader) {
+		derivedStateOf {
+			// Ends level with the last card, wherever the page's own bottom padding leaves it.
+			(containerHeightPx - insetTopPx - maxOf(adapter.endPadding.toFloat(), navOverlapInsetPx.toFloat(), marginBottomPx))
+				.coerceAtLeast(0f)
+		}
+	}
+	val isTrackUsable by remember(adapter, pinnedHeader) { derivedStateOf { trackHeightPx >= handleHeightPx } }
 
 	val canScroll by remember(adapter) {
 		derivedStateOf { adapter.canScroll }
@@ -354,20 +477,33 @@ private fun ComposeFastScrollerImpl(
 		}
 	}
 
-	fun computeThumbTopPx(
-		insetTop: Float,
-		trackHeight: Float,
-		grabbed: Boolean,
-		dragY: Float,
-		proportion: Float,
-	): Float {
-		val maxTravel = (trackHeight - handleHeightPx).coerceAtLeast(0f)
-		val offsetInTrack = if (grabbed) {
-			dragY.coerceIn(0f, maxTravel)
-		} else {
-			(proportion * maxTravel).coerceIn(0f, maxTravel)
+	fun computeThumbTopPx(): Float {
+		val maxTravel = (trackHeightPx - handleHeightPx).coerceAtLeast(0f)
+		// Under a finger the thumb stays there, even while the track's top follows the content.
+		val thumbTop = if (isGrabbed) dragThumbY else insetTopPx + listProportionState.value * maxTravel
+		return thumbTop.coerceIn(insetTopPx, insetTopPx + maxTravel)
+	}
+
+	val currentThumbTopPx by rememberUpdatedState(::computeThumbTopPx)
+	// While held, the label names whatever is right beside the thumb, read from the page itself so it's never off.
+	LaunchedEffect(adapter, isGrabbed) {
+		if (!isGrabbed) {
+			isBubbleShown = false
+			return@LaunchedEffect
 		}
-		return insetTop + offsetInTrack
+		var lastTickAt = 0L
+		snapshotFlow {
+			adapter.indexAt(currentThumbTopPx() + handleHeightPx / 2f)?.let(currentSectionTitleAt).orEmpty()
+		}.collectIndexed { i, section ->
+			isBubbleShown = section.isNotEmpty()
+			if (section.isEmpty()) return@collectIndexed
+			bubbleText = section
+			val now = SystemClock.uptimeMillis()
+			if (i > 0 && now - lastTickAt >= SECTION_TICK_INTERVAL_MS) {
+				lastTickAt = now
+				view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+			}
+		}
 	}
 
 	val renderBubble by remember { derivedStateOf { bubbleAlpha.value > 0.005f } }
@@ -377,23 +513,17 @@ private fun ComposeFastScrollerImpl(
 		modifier = modifier
 			.fillMaxSize()
 			.padding(end = endInset)
-			.onSizeChanged { containerHeightPx = it.height },
+			.onSizeChanged { containerHeightPx = it.height }
+			.onGloballyPositioned { containerTop[0] = it.positionInRoot().y.roundToInt() },
 	) {
 		if (renderBubble && bubbleText.isNotEmpty()) {
 			Box(
 				modifier = Modifier
 					.align(Alignment.TopEnd)
-					.padding(end = scrollerOffset + thumbSlotWidth + scrollbarPaddingStart)
+					.padding(end = scrollbarMarginEnd + thumbSlotWidth + scrollbarPaddingStart)
 					.onSizeChanged { bubbleHeightPx = it.height }
 					.offset {
-						val thumbTop = computeThumbTopPx(
-							insetTop = insetTopPx,
-							trackHeight = trackHeightPx,
-							grabbed = isGrabbed,
-							dragY = dragThumbY,
-							proportion = listProportionState.value,
-						)
-						val thumbCenterY = thumbTop + handleHeightPx / 2f
+						val thumbCenterY = computeThumbTopPx() + handleHeightPx / 2f
 						val bubbleTop = if (trackHeightPx >= bubbleHeightPx) {
 							(thumbCenterY - bubbleHeightPx / 2f).coerceIn(
 								insetTopPx,
@@ -427,10 +557,7 @@ private fun ComposeFastScrollerImpl(
 			}
 		}
 
-		val touchZoneWidth = scrollbarPaddingStart + thumbSlotWidth + scrollerOffset
-		val currentTrackHeightPx by rememberUpdatedState(trackHeightPx)
-		val currentInsetTopPx by rememberUpdatedState(insetTopPx)
-		val currentListProportionState by rememberUpdatedState(listProportionState)
+		val touchZoneWidth = scrollbarPaddingStart + thumbSlotWidth + scrollbarMarginEnd
 		val currentTotalItems by rememberUpdatedState(totalItemsCount)
 
 		Box(
@@ -439,17 +566,14 @@ private fun ComposeFastScrollerImpl(
 				.fillMaxHeight()
 				.width(touchZoneWidth)
 				.pointerInput(adapter.key) {
-					var dragSection: String? = null
 					var grabOffsetInThumb = handleHeightPx / 2f
-					var lastTickAt = 0L
 					var activeScrollJob: Job? = null
 
 					fun applyTouchY(localY: Float) {
-						val usableTrack = currentTrackHeightPx
-						if (usableTrack <= 0f) return
-						val maxTravel = (usableTrack - handleHeightPx).coerceAtLeast(0f)
-						val clampedThumb = (localY - currentInsetTopPx - grabOffsetInThumb).coerceIn(0f, maxTravel)
-						dragThumbY = clampedThumb
+						if (trackHeightPx <= 0f) return
+						val maxTravel = (trackHeightPx - handleHeightPx).coerceAtLeast(0f)
+						val clampedThumb = (localY - insetTopPx - grabOffsetInThumb).coerceIn(0f, maxTravel)
+						dragThumbY = localY - grabOffsetInThumb
 
 						val proportion = when {
 							maxTravel <= 0f -> 0f
@@ -460,21 +584,6 @@ private fun ComposeFastScrollerImpl(
 
 						val count = currentTotalItems
 						if (count > 0) {
-							val targetIndex = (proportion * (count - 1)).roundToInt().coerceIn(0, count - 1)
-							val section = currentSectionTitleAt(targetIndex).orEmpty()
-							if (section.isEmpty()) {
-								isBubbleShown = false
-							} else {
-								val now = SystemClock.uptimeMillis()
-								if (dragSection != null && section != dragSection && now - lastTickAt >= SECTION_TICK_INTERVAL_MS) {
-									lastTickAt = now
-									view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-								}
-								dragSection = section
-								bubbleText = section
-								isBubbleShown = true
-							}
-
 							activeScrollJob?.cancel()
 							activeScrollJob = scope.launch {
 								adapter.scrollToProportion(proportion, count)
@@ -485,13 +594,7 @@ private fun ComposeFastScrollerImpl(
 					awaitEachGesture {
 						val down = awaitFirstDown(requireUnconsumed = false)
 						val isVisible = scrollbarProgressState.value > 0.05f
-						val thumbTop = computeThumbTopPx(
-							insetTop = currentInsetTopPx,
-							trackHeight = currentTrackHeightPx,
-							grabbed = isGrabbed,
-							dragY = dragThumbY,
-							proportion = currentListProportionState.value,
-						)
+						val thumbTop = currentThumbTopPx()
 						val thumbStart = thumbTop - touchSlopPx
 						val thumbEnd = thumbTop + handleHeightPx + touchSlopPx
 						// Only grab when pressing the thumb itself: taps on Read buttons, tip [X], or
@@ -501,28 +604,32 @@ private fun ComposeFastScrollerImpl(
 						}
 						grabOffsetInThumb = (down.position.y - thumbTop).coerceIn(0f, handleHeightPx)
 						val dragSlop = touchSlopPx * 0.5f
-						var startedDrag = false
-						var firstDragY = down.position.y
-						while (true) {
-							val event = awaitPointerEvent()
-							val change = event.changes.firstOrNull { it.id == down.id } ?: break
-							if (!change.pressed) {
-								break
+						var firstDragY: Float? = null
+						// Null means the finger is still resting on the thumb: holding it shows where the list is.
+						val isReleased = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+							var isReleased = true
+							while (true) {
+								val event = awaitPointerEvent()
+								val change = event.changes.firstOrNull { it.id == down.id } ?: break
+								if (!change.pressed) {
+									break
+								}
+								if (kotlin.math.abs(change.position.y - down.position.y) >= dragSlop) {
+									isReleased = false
+									firstDragY = change.position.y
+									change.consume()
+									break
+								}
 							}
-							if (kotlin.math.abs(change.position.y - down.position.y) >= dragSlop) {
-								startedDrag = true
-								firstDragY = change.position.y
-								change.consume()
-								break
-							}
+							isReleased
 						}
-						if (!startedDrag) {
+						if (isReleased == true) {
 							return@awaitEachGesture
 						}
+						dragThumbY = thumbTop
 						view.parent?.requestDisallowInterceptTouchEvent(true)
 						isGrabbed = true
 						currentOnDragStateChanged(true)
-						dragSection = null
 						view.performHapticFeedback(
 							if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
 								HapticFeedbackConstants.GESTURE_START
@@ -530,7 +637,7 @@ private fun ComposeFastScrollerImpl(
 								HapticFeedbackConstants.VIRTUAL_KEY
 							},
 						)
-						applyTouchY(firstDragY)
+						firstDragY?.let(::applyTouchY)
 
 						try {
 							while (true) {
@@ -546,41 +653,34 @@ private fun ComposeFastScrollerImpl(
 						} finally {
 							view.parent?.requestDisallowInterceptTouchEvent(false)
 							isGrabbed = false
-							isBubbleShown = false
 							currentOnDragStateChanged(false)
 						}
 					}
 				},
 		) {
-			if (renderThumb && trackHeightPx >= handleHeightPx) {
+			if (renderThumb && isTrackUsable) {
 				// Use placement offset + direct draw alpha instead of graphicsLayer so the thumb's
 				// scroll-driven translationY never collides with list rows on Compose's shared
 				// ReusableGraphicsLayerScope during scroll.
 				Box(
 					modifier = Modifier
 						.align(Alignment.TopEnd)
-						.padding(end = scrollerOffset)
+						.padding(end = scrollbarMarginEnd)
 						.width(thumbSlotWidth)
 						.height(handleHeight)
 						.offset {
 							val progress = scrollbarProgressState.value
-							val top = computeThumbTopPx(
-								insetTop = insetTopPx,
-								trackHeight = trackHeightPx,
-								grabbed = isGrabbed,
-								dragY = dragThumbY,
-								proportion = listProportionState.value,
-							)
 							IntOffset(
 								x = ((1f - progress) * scrollbarSlidePx).roundToInt(),
-								y = top.roundToInt(),
+								y = computeThumbTopPx().roundToInt(),
 							)
 						}
 						.drawBehind {
 							val alpha = scrollbarProgressState.value.coerceIn(0f, 1f)
 							if (alpha <= 0f) return@drawBehind
 							val w = (thinWidthPx + (thickWidthPx - thinWidthPx) * thumbExpansion.value).coerceAtLeast(0f)
-							val left = (size.width - w) / 2f
+							// Grows away from the screen edge.
+							val left = if (isRtl) 0f else size.width - w
 							val r = w / 2f
 							drawRoundRect(
 								color = thumbColor,

@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.search.ui.suggestion
 
+import android.content.Context
 import android.graphics.Rect as AndroidRect
 import androidx.activity.BackEventCompat
 import androidx.activity.compose.PredictiveBackHandler
@@ -67,6 +68,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -160,6 +162,9 @@ import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.parser.MangaLinkResolver
 import org.koitharu.kotatsu.core.ui.compose.RowActionButton
 import org.koitharu.kotatsu.core.ui.compose.topBarIconColor
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ComposeFastScroller
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginStart
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.coverCrossfade
@@ -851,7 +856,7 @@ private fun EmptySuggestionsList(
 			item(key = "manga_header") {
 				SearchSectionHeader(
 					title = stringResource(R.string.suggestions),
-					modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp),
+					modifier = Modifier.padding(start = ListMarginStart, end = ListMarginEnd, top = 2.dp, bottom = 8.dp),
 				)
 			}
 			item(key = "manga_strip") {
@@ -875,7 +880,7 @@ private fun EmptySuggestionsList(
 					},
 					modifier = Modifier
 						.animateItem()
-						.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp),
+						.padding(start = ListMarginStart, end = ListMarginEnd, top = 2.dp, bottom = 8.dp),
 				)
 			}
 			val count = uiState.recentQueries.size
@@ -901,8 +906,8 @@ private fun EmptySuggestionsList(
 					},
 					modifier = Modifier
 						.padding(
-							start = 16.dp,
-							end = 16.dp,
+							start = ListMarginStart,
+							end = ListMarginEnd,
 							top = if (index > 0) SearchGroupGap else 0.dp,
 							bottom = if (index == count - 1) 16.dp else 0.dp,
 						)
@@ -917,7 +922,7 @@ private fun EmptySuggestionsList(
 					title = stringResource(R.string.recent_sources),
 					modifier = Modifier
 						.animateItem()
-						.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp),
+						.padding(start = ListMarginStart, end = ListMarginEnd, top = 2.dp, bottom = 8.dp),
 				)
 			}
 			val count = uiState.recentSources.size
@@ -939,8 +944,8 @@ private fun EmptySuggestionsList(
 					},
 					modifier = Modifier
 						.padding(
-							start = 16.dp,
-							end = 16.dp,
+							start = ListMarginStart,
+							end = ListMarginEnd,
 							top = if (index > 0) SearchGroupGap else 0.dp,
 							bottom = if (index == count - 1) 16.dp else 0.dp,
 						)
@@ -956,11 +961,16 @@ private fun EmptySuggestionsList(
 			) { _, error ->
 				SuggestionErrorRow(
 					error = error,
-					modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+					modifier = Modifier.padding(start = ListMarginStart, end = ListMarginEnd, top = 4.dp, bottom = 4.dp),
 				)
 			}
 		}
 	}
+	val context = LocalContext.current
+	ComposeFastScroller(
+		listState = listState,
+		sectionTitleAt = { suggestionSectionTitle(context, listState, it, isTyping = false) },
+	)
 }
 
 @Composable
@@ -995,7 +1005,7 @@ private fun TypingSuggestionsList(
 						haptic(HapticEffect.CONFIRM)
 						onOpenLink(trimmedQuery)
 					},
-					modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+					modifier = Modifier.padding(start = ListMarginStart, end = ListMarginEnd, top = 6.dp, bottom = 6.dp),
 				)
 			}
 		}
@@ -1005,7 +1015,7 @@ private fun TypingSuggestionsList(
 				SearchSectionHeader(
 					title = stringResource(R.string.search_matches),
 					count = uiState.manga.size,
-					modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp),
+					modifier = Modifier.padding(start = ListMarginStart, end = ListMarginEnd, top = 2.dp, bottom = 8.dp),
 				)
 			}
 			item(key = "manga_strip") {
@@ -1023,7 +1033,7 @@ private fun TypingSuggestionsList(
 				SearchSectionHeader(
 					title = stringResource(R.string.extensions),
 					count = uiState.matchingSources.size,
-					modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp),
+					modifier = Modifier.padding(start = ListMarginStart, end = ListMarginEnd, top = 2.dp, bottom = 8.dp),
 				)
 			}
 			val count = uiState.matchingSources.size
@@ -1041,8 +1051,8 @@ private fun TypingSuggestionsList(
 					onClick = { onSourceClick(source) },
 					onActionClick = { onSourceSettingsClick(source) },
 					modifier = Modifier.padding(
-						start = 16.dp,
-						end = 16.dp,
+						start = ListMarginStart,
+						end = ListMarginEnd,
 						top = if (index > 0) SearchGroupGap else 0.dp,
 						bottom = if (index == count - 1) 16.dp else 0.dp,
 					),
@@ -1054,7 +1064,7 @@ private fun TypingSuggestionsList(
 			item(key = "authors_header") {
 				SearchSectionHeader(
 					title = stringResource(R.string.authors),
-					modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp),
+					modifier = Modifier.padding(start = ListMarginStart, end = ListMarginEnd, top = 2.dp, bottom = 8.dp),
 				)
 			}
 			val count = uiState.authors.size
@@ -1071,8 +1081,8 @@ private fun TypingSuggestionsList(
 						onAuthorClick(author)
 					},
 					modifier = Modifier.padding(
-						start = 16.dp,
-						end = 16.dp,
+						start = ListMarginStart,
+						end = ListMarginEnd,
 						top = if (index > 0) SearchGroupGap else 0.dp,
 						bottom = if (index == count - 1) 16.dp else 0.dp,
 					),
@@ -1088,7 +1098,7 @@ private fun TypingSuggestionsList(
 			item(key = "recent_queries_header") {
 				SearchSectionHeader(
 					title = stringResource(R.string.recent_queries),
-					modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp),
+					modifier = Modifier.padding(start = ListMarginStart, end = ListMarginEnd, top = 2.dp, bottom = 8.dp),
 				)
 			}
 			val count = recentQueries.size
@@ -1113,8 +1123,8 @@ private fun TypingSuggestionsList(
 						onRemoveQuery(recentQuery)
 					},
 					modifier = Modifier.padding(
-						start = 16.dp,
-						end = 16.dp,
+						start = ListMarginStart,
+						end = ListMarginEnd,
 						top = if (index > 0) SearchGroupGap else 0.dp,
 						bottom = if (index == count - 1) 16.dp else 0.dp,
 					),
@@ -1126,7 +1136,7 @@ private fun TypingSuggestionsList(
 			item(key = "hints_header") {
 				SearchSectionHeader(
 					title = stringResource(R.string.suggested_queries),
-					modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp),
+					modifier = Modifier.padding(start = ListMarginStart, end = ListMarginEnd, top = 2.dp, bottom = 8.dp),
 				)
 			}
 			val count = queryHints.size
@@ -1147,8 +1157,8 @@ private fun TypingSuggestionsList(
 						onInsertQuery(hint)
 					},
 					modifier = Modifier.padding(
-						start = 16.dp,
-						end = 16.dp,
+						start = ListMarginStart,
+						end = ListMarginEnd,
 						top = if (index > 0) SearchGroupGap else 0.dp,
 						bottom = if (index == count - 1) 16.dp else 0.dp,
 					),
@@ -1163,11 +1173,16 @@ private fun TypingSuggestionsList(
 			) { _, error ->
 				SuggestionErrorRow(
 					error = error,
-					modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+					modifier = Modifier.padding(start = ListMarginStart, end = ListMarginEnd, top = 4.dp, bottom = 4.dp),
 				)
 			}
 		}
 	}
+	val context = LocalContext.current
+	ComposeFastScroller(
+		listState = listState,
+		sectionTitleAt = { suggestionSectionTitle(context, listState, it, isTyping = true) },
+	)
 }
 
 /**
@@ -1501,11 +1516,11 @@ private fun QuickGenresSection(
 			count = selectedTags.size.takeIf { it > 0 },
 			actionLabel = if (selectedTags.isNotEmpty()) stringResource(R.string.clear) else null,
 			onActionClick = if (selectedTags.isNotEmpty()) onClearTags else null,
-			modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp),
+			modifier = Modifier.padding(start = ListMarginStart, end = ListMarginEnd, top = 2.dp, bottom = 8.dp),
 		)
 
-		val startPadPx = with(density) { 16.dp.roundToPx() }
-		val endPadPx = startPadPx
+		val startPadPx = with(density) { ListMarginStart.roundToPx() }
+		val endPadPx = with(density) { ListMarginEnd.roundToPx() }
 		val spacingPx = with(density) { GenreChipSpacing.roundToPx() }
 		val expandPx = with(density) { GenreClickExpandWidth.toPx() }
 
@@ -1861,9 +1876,16 @@ private fun ScopedResultsList(
 		}
 	}
 	val list = items.orEmpty()
+	val listState = rememberLazyListState()
 	LazyColumn(
+		state = listState,
 		modifier = Modifier.fillMaxSize(),
-		contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = bottomListPad),
+		contentPadding = PaddingValues(
+			start = ListMarginStart,
+			end = ListMarginEnd,
+			top = 6.dp,
+			bottom = bottomListPad,
+		),
 		verticalArrangement = Arrangement.spacedBy(MangaCardJoinedGap),
 	) {
 		itemsIndexed(list, key = { _, item -> item.id }) { index, item ->
@@ -1882,6 +1904,31 @@ private fun ScopedResultsList(
 			)
 		}
 	}
+	ComposeFastScroller(
+		listState = listState,
+		sectionTitleAt = { list.getOrNull(it)?.manga?.title },
+	)
+}
+
+/** Names the group the row at [index] belongs to; rows and headers of a group share the start of their keys. */
+private fun suggestionSectionTitle(
+	context: Context,
+	listState: LazyListState,
+	index: Int,
+	isTyping: Boolean,
+): String? {
+	val key = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }?.key as? String ?: return null
+	val title = when {
+		key.startsWith("genres_") -> R.string.genres
+		key.startsWith("manga_") -> if (isTyping) R.string.search_matches else R.string.suggestions
+		key == "recent_sources_header" || key.startsWith("recent_src_") -> R.string.recent_sources
+		key.startsWith("recent_") -> R.string.recent_queries
+		key == "sources_header" || key.startsWith("src_") -> R.string.extensions
+		key == "authors_header" || key.startsWith("author_") -> R.string.authors
+		key == "hints_header" || key.startsWith("hint_") -> R.string.suggested_queries
+		else -> return null
+	}
+	return context.getString(title)
 }
 
 @Composable
@@ -1911,7 +1958,7 @@ private fun SuggestionMangaRow(
 
 	LazyRow(
 		modifier = modifier.fillMaxWidth(),
-		contentPadding = PaddingValues(horizontal = 16.dp),
+		contentPadding = PaddingValues(start = ListMarginStart, end = ListMarginEnd),
 		horizontalArrangement = Arrangement.spacedBy(8.dp),
 	) {
 		items(items, key = { it.id }) { manga ->

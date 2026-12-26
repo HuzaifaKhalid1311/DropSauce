@@ -92,9 +92,14 @@ import org.koitharu.kotatsu.core.exceptions.resolve.CaptchaHandler.Companion.sup
 import org.koitharu.kotatsu.core.model.ContentWarning
 import org.koitharu.kotatsu.core.model.toChipModel
 import org.koitharu.kotatsu.core.nav.AppRouter
+import org.koitharu.kotatsu.core.ui.list.PinnedHeader
+import org.koitharu.kotatsu.core.ui.list.PinnedSection
+import org.koitharu.kotatsu.core.ui.list.clipBelowPinnedHeader
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ComposeFastScroller
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginStart
+import org.koitharu.kotatsu.core.ui.list.rememberPinnedHeaderState
 import org.koitharu.kotatsu.core.ui.menu.MenuPopup
-import org.koitharu.kotatsu.core.ui.util.RoundedTopShape
 import org.koitharu.kotatsu.core.ui.widgets.ChipsView.ChipModel
 import org.koitharu.kotatsu.core.util.LocaleComparator
 import org.koitharu.kotatsu.core.util.ext.isAnimationsEnabled
@@ -279,43 +284,56 @@ private fun CatalogPage(
 			}
 		}
 		val showTop by remember(state) { derivedStateOf { state.firstVisibleItemIndex >= 6 } }
-		LazyColumn(
-			state = state,
-			contentPadding = PaddingValues(bottom = bottomInset + 64.dp),
-			modifier = Modifier
-				.fillMaxSize()
-				.clip(RoundedTopShape(radius = 24.dp, inset = 12.dp))
-				.nestedScroll(rememberNestedScrollInteropConnection()),
-		) {
-			itemsIndexed(rows, key = { index, _ -> content.keys[index] }, contentType = { _, row -> row::class }) { index, row ->
-				val itemAnim = Modifier.animateItem(CatalogFadeInSpec, CatalogPlacementSpec, CatalogFadeOutSpec)
-				when (row) {
-					is SourceCatalogItem.Extension -> ExtensionRow(
-						item = row,
-						hasAbove = rows.getOrNull(index - 1) is SourceCatalogItem.Extension,
-						hasBelow = rows.getOrNull(index + 1) is SourceCatalogItem.Extension,
-						imageLoader = imageLoader,
-						viewModel = viewModel,
-						router = router,
-						modifier = itemAnim,
-					)
-					is ListHeader -> CatalogSectionHeader(
-						title = row.getText(context).toString(),
-						isFirst = index == 0,
-						actionTextRes = row.buttonTextRes,
-						onAction = viewModel::updateAllExtensions,
-						modifier = itemAnim,
-					)
-					is SourceCatalogItem.Hint -> CatalogHint(row, modifier = itemAnim)
+		val sections = remember(rows) {
+			rows.mapIndexedNotNull { index, row ->
+				if (row is ListHeader) PinnedSection(index, topGap = if (index == 0) 0.dp else SectionTopGap) else null
+			}
+		}
+		val pinnedHeader = rememberPinnedHeaderState(state, sections)
+		Box(Modifier.fillMaxSize().nestedScroll(rememberNestedScrollInteropConnection())) {
+			LazyColumn(
+				state = state,
+				contentPadding = PaddingValues(bottom = bottomInset + 64.dp),
+				modifier = Modifier
+					.fillMaxSize()
+					.clipBelowPinnedHeader(pinnedHeader, radius = 24.dp, ListMarginStart, ListMarginEnd),
+			) {
+				itemsIndexed(rows, key = { index, _ -> content.keys[index] }, contentType = { _, row -> row::class }) { index, row ->
+					val itemAnim = Modifier.animateItem(CatalogFadeInSpec, CatalogPlacementSpec, CatalogFadeOutSpec)
+					when (row) {
+						is SourceCatalogItem.Extension -> ExtensionRow(
+							item = row,
+							hasAbove = rows.getOrNull(index - 1) is SourceCatalogItem.Extension,
+							hasBelow = rows.getOrNull(index + 1) is SourceCatalogItem.Extension,
+							imageLoader = imageLoader,
+							viewModel = viewModel,
+							router = router,
+							modifier = itemAnim,
+						)
+						is ListHeader -> CatalogSectionHeader(
+							header = row,
+							onAction = viewModel::updateAllExtensions,
+							modifier = itemAnim.padding(top = if (index == 0) 0.dp else SectionTopGap),
+						)
+						is SourceCatalogItem.Hint -> CatalogHint(row, modifier = itemAnim)
+					}
+				}
+			}
+			PinnedHeader(pinnedHeader) { index ->
+				(rows.getOrNull(index) as? ListHeader)?.let {
+					CatalogSectionHeader(header = it, onAction = viewModel::updateAllExtensions)
 				}
 			}
 		}
 		ComposeFastScroller(
 			listState = state,
 			totalItemsCount = rows.size,
-			sectionTitleAt = { (rows.getOrNull(it) as? SourceCatalogItem.Extension)?.title?.take(1) },
-			topContentPadding = 0.dp,
-			bottomContentPadding = bottomInset + 8.dp,
+			sectionTitleAt = { index ->
+				// A section's header stands for the first extension below it.
+				listOfNotNull(rows.getOrNull(index), rows.getOrNull(index + 1))
+					.firstNotNullOfOrNull { it as? SourceCatalogItem.Extension }?.title?.take(1)?.uppercase()
+			},
+			pinnedHeader = pinnedHeader,
 		)
 		val motion = MaterialTheme.motionScheme
 		AnimatedVisibility(
@@ -335,18 +353,20 @@ private fun CatalogPage(
 	}
 }
 
+private val SectionTopGap = 8.dp
+
 @Composable
 private fun CatalogSectionHeader(
-	title: String,
-	isFirst: Boolean,
-	actionTextRes: Int,
+	header: ListHeader,
 	onAction: () -> Unit,
 	modifier: Modifier = Modifier,
 ) {
+	val title = header.getText(LocalContext.current).toString()
+	val actionTextRes = header.buttonTextRes
 	Row(
 		modifier = modifier
 			.fillMaxWidth()
-			.padding(start = 20.dp, end = 12.dp, top = if (isFirst) 8.dp else 16.dp, bottom = 4.dp)
+			.padding(start = ListMarginStart + 8.dp, end = ListMarginEnd, top = 8.dp, bottom = 4.dp)
 			.heightIn(min = 32.dp),
 		verticalAlignment = Alignment.CenterVertically,
 	) {
@@ -387,7 +407,7 @@ private fun CatalogHint(hint: SourceCatalogItem.Hint, modifier: Modifier = Modif
 	Row(
 		modifier = modifier
 			.fillMaxWidth()
-			.padding(start = 12.dp, end = 12.dp, top = 12.dp)
+			.padding(start = ListMarginStart, end = ListMarginEnd, top = 12.dp)
 			.clip(RoundedCornerShape(24.dp))
 			.background(MaterialTheme.colorScheme.surfaceContainer)
 			.padding(horizontal = 16.dp, vertical = 14.dp),

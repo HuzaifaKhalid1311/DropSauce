@@ -58,7 +58,7 @@ import org.koitharu.kotatsu.list.domain.ReadingProgress
 import org.koitharu.kotatsu.parsers.model.Manga
 import kotlin.math.roundToInt
 
-private val ContentPadding = 16.dp
+private val ContentPadding = 8.dp
 private val CardGap = 12.dp
 private val CoverRatio = 13f / 18f
 
@@ -138,7 +138,7 @@ private fun Header(
 	Row(
 		modifier = Modifier
 			.fillMaxWidth()
-			.padding(horizontal = 12.dp),
+			.padding(horizontal = ContentPadding),
 		verticalAlignment = Alignment.CenterVertically,
 	) {
 		FilledTonalIconButton(

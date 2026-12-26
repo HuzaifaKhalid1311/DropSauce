@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.ui.list.scrollSection
 
 internal val SCREEN_PADDING = 20.dp
 internal val CARD_CORNER = 26.dp
@@ -72,6 +73,7 @@ internal fun SectionHeader(title: String, action: String, accent: Color, onActio
 	Spacer(Modifier.height(8.dp))
 	Row(
 		modifier = Modifier
+			.scrollSection(title)
 			.fillMaxWidth()
 			.padding(horizontal = SCREEN_PADDING),
 		verticalAlignment = Alignment.CenterVertically,

@@ -14,7 +14,10 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
+import org.koitharu.kotatsu.core.ui.list.ScrollSections
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ScrollbarBox
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -79,13 +82,17 @@ class PreviewFragment : Fragment() {
 		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
 		setContent {
 			DropSauceTheme {
-				Content()
+				val scrollState = rememberScrollState()
+				val manga by viewModel.manga.collectAsStateWithLifecycle()
+				ScrollbarBox(scrollState, bottomPadding = SCREEN_PADDING, topTitle = manga.title) { sections ->
+					Content(scrollState, sections)
+				}
 			}
 		}
 	}
 
 	@Composable
-	private fun Content() {
+	private fun Content(scrollState: ScrollState, sections: ScrollSections) {
 		val manga by viewModel.manga.collectAsStateWithLifecycle()
 		val footer by viewModel.footer.collectAsStateWithLifecycle()
 		val tags by viewModel.tagsChips.collectAsStateWithLifecycle()
@@ -97,7 +104,8 @@ class PreviewFragment : Fragment() {
 		Column(
 			modifier = Modifier
 				.fillMaxSize()
-				.verticalScroll(rememberScrollState())
+				.verticalScroll(scrollState)
+				.then(sections.content)
 				.padding(bottom = SCREEN_PADDING),
 		) {
 			Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {

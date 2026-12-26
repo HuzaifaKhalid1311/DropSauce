@@ -75,6 +75,7 @@ import org.koitharu.kotatsu.explore.ui.MangaCarousel
 import coil3.compose.AsyncImage
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.prefs.AppSettings
+import org.koitharu.kotatsu.core.ui.list.scrollSection
 import org.koitharu.kotatsu.core.ui.widgets.ChipsView
 import org.koitharu.kotatsu.settings.compose.rememberBooleanPref
 import org.koitharu.kotatsu.core.util.FileSize
@@ -152,7 +153,7 @@ internal fun DescriptionCard(
 	) {
 		val locale = details?.getLocale()
 		Row(
-			modifier = Modifier.fillMaxWidth(),
+			modifier = Modifier.scrollSection(stringResource(R.string.description)).fillMaxWidth(),
 			verticalAlignment = Alignment.CenterVertically,
 		) {
 			Text(
@@ -544,8 +545,7 @@ internal fun RelatedSection(
 	onItemClick: (Manga) -> Unit,
 ) {
 	SectionHeader(title = stringResource(R.string.related_manga), action = stringResource(R.string.show_all), accent = accent, onAction = onMore)
-	// Explore's suggestions carousel itself, at Explore's exact edges: its column is padded 8dp and the
-	// carousel another 8dp inside it. Tile sizes come from the carousel's width, so these must match.
+	// Explore's suggestions carousel itself.
 	BoxWithConstraints(Modifier.fillMaxWidth()) {
 		MangaCarousel(
 			items = items,

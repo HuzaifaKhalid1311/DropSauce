@@ -296,7 +296,7 @@
 		<item name="bubbleTextColor">?colorOnPrimary</item>
 		<item name="trackColor">?colorOutline</item>
 		<item name="bubbleSize">small</item>
-		<item name="scrollerOffset">@dimen/grid_spacing_outer</item>
+		<item name="scrollerOffset">@dimen/fastscroll_scrollbar_margin_end</item>
 	</style>
 
 	<style name="Widget.Kotatsu.ListItemTextView" parent="">

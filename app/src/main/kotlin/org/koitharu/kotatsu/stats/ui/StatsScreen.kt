@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -54,7 +55,12 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.ui.util.RoundedTopShape
+import org.koitharu.kotatsu.core.ui.list.clipBelowPinnedHeader
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ComposeFastScroller
+import org.koitharu.kotatsu.core.ui.list.rememberPinnedHeaderState
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginStart
+import org.koitharu.kotatsu.core.ui.sheet.SheetContentPadding
 import org.koitharu.kotatsu.core.model.FavouriteCategory
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.core.util.ext.stableMangaCoverKey
@@ -111,18 +117,22 @@ fun StatsScreen(
 					.align(Alignment.TopCenter),
 			)
 		}
+		val listState = rememberLazyListState()
+		// No headers here, but the chips above the first card run to the screen edges like on other lists
+		val pinnedHeader = rememberPinnedHeaderState(listState, sections = emptyList(), firstCard = 1)
 		LazyColumn(
+			state = listState,
 			modifier = Modifier
 				.fillMaxSize()
 				// cut cards under the toolbar with a card's own radius, at a card's own edges
-				.clip(RoundedTopShape(radius = STATS_CARD_CORNER, inset = STATS_PADDING)),
+				.clipBelowPinnedHeader(pinnedHeader, STATS_CARD_CORNER, ListMarginStart, ListMarginEnd),
 			contentPadding = PaddingValues(top = 8.dp, bottom = bottomInset + 32.dp),
 			verticalArrangement = Arrangement.spacedBy(10.dp),
 		) {
 			item("filters") {
 				LazyRow(
 					modifier = Modifier.fillMaxWidth(),
-					contentPadding = PaddingValues(horizontal = STATS_PADDING),
+					contentPadding = PaddingValues(start = ListMarginStart, end = ListMarginEnd),
 					horizontalArrangement = Arrangement.spacedBy(8.dp),
 					verticalAlignment = Alignment.CenterVertically,
 				) {
@@ -224,7 +234,7 @@ fun StatsScreen(
 
 			item("tiles") {
 				Column(
-					modifier = Modifier.padding(horizontal = STATS_PADDING),
+					modifier = Modifier.padding(start = ListMarginStart, end = ListMarginEnd),
 					verticalArrangement = Arrangement.spacedBy(10.dp),
 				) {
 					Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -280,6 +290,19 @@ fun StatsScreen(
 				}
 			}
 		}
+		ComposeFastScroller(
+			listState = listState,
+			sectionTitleAt = {
+				context.getString(
+					when (it) {
+						0, 1 -> R.string.total_read_time
+						2 -> R.string.reading_stats
+						else -> R.string.stats_top_manga
+					},
+				)
+			},
+			pinnedHeader = pinnedHeader,
+		)
 	}
 }
 
@@ -372,7 +395,7 @@ private fun OtherMangaSheet(
 		containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
 	) {
 		LazyColumn(
-			contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp),
+			contentPadding = PaddingValues(start = SheetContentPadding, end = SheetContentPadding, bottom = 32.dp),
 		) {
 			item("header") {
 				Column {
@@ -531,7 +554,7 @@ private fun StatsEmptyState() {
 	Column(
 		modifier = Modifier
 			.fillMaxWidth()
-			.padding(horizontal = STATS_PADDING, vertical = 40.dp),
+			.padding(horizontal = 20.dp, vertical = 40.dp),
 		horizontalAlignment = Alignment.CenterHorizontally,
 	) {
 		Icon(

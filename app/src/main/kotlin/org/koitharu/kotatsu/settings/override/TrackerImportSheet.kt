@@ -47,6 +47,7 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.ui.sheet.SheetContentPadding
 import org.koitharu.kotatsu.list.ui.compose.dropSauceChipBorder
 import org.koitharu.kotatsu.list.ui.compose.dropSauceFilterChipShapes
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
@@ -91,7 +92,7 @@ fun TrackerImportSheet(
 		shape = RoundedCornerShape(topStart = SHEET_CORNER, topEnd = SHEET_CORNER),
 		containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
 	) {
-		Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
+		Column(Modifier.padding(start = SheetContentPadding, end = SheetContentPadding, bottom = 24.dp)) {
 			Text(
 				text = stringResource(R.string.import_from_tracker),
 				style = MaterialTheme.typography.headlineSmall,

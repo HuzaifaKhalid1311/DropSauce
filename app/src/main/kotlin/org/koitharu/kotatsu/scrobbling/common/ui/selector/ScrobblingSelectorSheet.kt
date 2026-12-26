@@ -84,7 +84,11 @@ class ScrobblingSelectorSheet :
 		listAdapter.addListListener(this)
 		val decoration = ScrobblerMangaSelectionDecoration(binding.root.context)
 		with(binding.recyclerView) {
+			scrollbarMargin = resources.getDimensionPixelOffset(R.dimen.list_margin_end)
 			adapter = listAdapter
+			fastScroller.setSectionIndexer { _, position ->
+				(listAdapter.items.getOrNull(position) as? ScrobblerManga)?.name
+			}
 			addItemDecoration(decoration)
 			addItemDecoration(TypedListSpacingDecoration(context, false))
 			addOnScrollListener(

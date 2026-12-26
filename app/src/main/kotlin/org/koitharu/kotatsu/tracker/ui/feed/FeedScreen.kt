@@ -129,8 +129,12 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.MovingContainerComposeHost
 import org.koitharu.kotatsu.core.ui.compose.RollingNumber
 import org.koitharu.kotatsu.core.ui.compose.rememberCoordinatorBarScrollConnection
+import org.koitharu.kotatsu.core.ui.list.PinnedHeader
+import org.koitharu.kotatsu.core.ui.list.PinnedSection
+import org.koitharu.kotatsu.core.ui.list.clipBelowPinnedHeader
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ComposeFastScroller
-import org.koitharu.kotatsu.core.ui.util.RoundedTopShape
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
+import org.koitharu.kotatsu.core.ui.list.rememberPinnedHeaderState
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.getQuantityStringSafe
@@ -142,6 +146,8 @@ import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
 import org.koitharu.kotatsu.core.util.ext.stableMangaCoverKey
 import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.list.ui.compose.ExpressiveQuickFilterRow
+import org.koitharu.kotatsu.list.ui.compose.SectionLabel
+import org.koitharu.kotatsu.list.ui.compose.SectionTopGap
 import org.koitharu.kotatsu.list.ui.compose.rememberFilterChipHeightPx
 import org.koitharu.kotatsu.list.ui.model.CategoryFilter
 import org.koitharu.kotatsu.list.ui.model.EmptyState
@@ -176,7 +182,6 @@ interface FeedActions {
 private val OuterCorner = 24.dp
 private val InnerCorner = 4.dp
 private val JoinedGap = 2.dp
-private val GroupBottomGap = 12.dp
 private val PullActivationThreshold = 48.dp
 private val PullIndicatorRestingBottom = 134.dp
 
@@ -287,7 +292,7 @@ fun FeedScreen(
 	}
 
 	val startPad = startInset + listSpacingNormal
-	val endPad = endInset + listSpacingNormal
+	val endPad = endInset + ListMarginEnd
 	val topPad = listSpacingNormal
 	val bottomPad = bottomInset + listSpacingNormal
 	val stateMinHeight = if (viewportHeightPx > 0) {
@@ -321,6 +326,16 @@ fun FeedScreen(
 	}
 	val activePlacementSpec = if (isExpandAnimating) null else FeedPlacementSpec
 
+	fun isAfterUpdatedBar(index: Int) = items.getOrNull(index - 1) is FeedUpdatedBar
+	val sections = remember(items) {
+		items.mapIndexedNotNull { index, item ->
+			if (item !is FeedSection) return@mapIndexedNotNull null
+			PinnedSection(index, topGap = if (isAfterUpdatedBar(index)) FirstDateHeaderTopPadding - DateHeaderPadding else 0.dp)
+		}
+	}
+	val firstCard = remember(items) { items.indexOfFirst { it is FeedItem || it is FeedSlot }.coerceAtLeast(0) }
+	val pinnedHeader = rememberPinnedHeaderState(listState, sections, firstCard)
+
 	PullToRefreshBox(
 		isRefreshing = isTrackerRunning,
 		onRefresh = {
@@ -351,7 +366,7 @@ fun FeedScreen(
 				contentPadding = PaddingValues(top = topPad, bottom = bottomPad),
 				modifier = Modifier
 					.fillMaxSize()
-					.clip(RoundedTopShape(radius = cornerLarge, startInset = startPad, endInset = endPad)),
+					.clipBelowPinnedHeader(pinnedHeader, radius = cornerLarge, startInset = startPad, endInset = endPad),
 			) {
 				items(
 					count = items.size,
@@ -393,17 +408,13 @@ fun FeedScreen(
 							)
 						}
 
-						is FeedSection -> {
-							val isAfterUpdatedBar = items.getOrNull(index - 1) is FeedUpdatedBar
-							FeedDateHeader(
-								title = remember(context, model.key, model.date) { model.getTitle(context) },
-								topPadding = if (isAfterUpdatedBar) 2.dp else 8.dp,
-								bottomPadding = if (isAfterUpdatedBar) 6.dp else 8.dp,
-								modifier = Modifier
-									.animateItem(FeedFadeInSpec, activePlacementSpec, FeedFadeOutSpec)
-									.padding(start = startPad, end = endPad),
-							)
-						}
+						is FeedSection -> FeedDateHeader(
+							section = model,
+							topPadding = if (isAfterUpdatedBar(index)) FirstDateHeaderTopPadding else DateHeaderPadding,
+							modifier = Modifier
+								.animateItem(FeedFadeInSpec, activePlacementSpec, FeedFadeOutSpec)
+								.padding(start = startPad, end = endPad),
+						)
 
 						is FeedSlot -> Spacer(
 							Modifier
@@ -420,9 +431,10 @@ fun FeedScreen(
 							val isSelected = isSelecting && model.id in selectedIds
 							val hasSelectedAbove = isSelected && prevItem != null && prevItem.id in selectedIds
 							val hasSelectedBelow = isSelected && nextItem != null && nextItem.id in selectedIds
-							val bottomGap = when (model.groupPosition) {
-								FeedItem.GroupPosition.FIRST, FeedItem.GroupPosition.MIDDLE -> JoinedGap
-								FeedItem.GroupPosition.SINGLE, FeedItem.GroupPosition.LAST -> GroupBottomGap
+							val bottomGap = when {
+								index == items.lastIndex -> 0.dp
+								model.groupPosition == FeedItem.GroupPosition.FIRST || model.groupPosition == FeedItem.GroupPosition.MIDDLE -> JoinedGap
+								else -> SectionTopGap
 							}
 							FeedEntryRow(
 								item = model,
@@ -482,14 +494,17 @@ fun FeedScreen(
 				}
 			}
 
+			PinnedHeader(pinnedHeader, Modifier.padding(start = startPad, end = endPad)) { index ->
+				(items.getOrNull(index) as? FeedSection)?.let { FeedDateHeader(it) }
+			}
+
 			ComposeFastScroller(
 				listState = listState,
 				totalItemsCount = items.size,
 				sectionTitleAt = { targetIndex ->
 					findSectionTitleAt(items, targetIndex, context)
 				},
-				topContentPadding = topPad,
-				bottomContentPadding = bottomPad,
+				pinnedHeader = pinnedHeader,
 				endInset = endInset,
 				enabled = hasFeedEntries,
 				onDragStateChanged = { isFastScrolling = it },
@@ -662,24 +677,21 @@ private fun FeedUpdatedPill(
 	}
 }
 
-/** Simple, plain date section label matching `item_header.xml`. */
+private val DateHeaderPadding = 8.dp
+/** Right below the "Updated N ago" pill. */
+private val FirstDateHeaderTopPadding = 2.dp
+
 @Composable
 private fun FeedDateHeader(
-	title: String,
+	section: FeedSection,
 	modifier: Modifier = Modifier,
-	topPadding: Dp = 8.dp,
-	bottomPadding: Dp = 8.dp,
+	topPadding: Dp = DateHeaderPadding,
 ) {
-	Text(
-		text = title,
-		style = MaterialTheme.typography.titleSmall,
-		fontWeight = FontWeight.SemiBold,
-		color = MaterialTheme.colorScheme.onSurfaceVariant,
-		maxLines = 1,
-		overflow = TextOverflow.Ellipsis,
-		modifier = modifier
-			.fillMaxWidth()
-			.padding(start = 8.dp, end = 8.dp, top = topPadding, bottom = bottomPadding),
+	val context = LocalContext.current
+	SectionLabel(
+		title = remember(context, section.key, section.date) { section.getTitle(context) },
+		modifier = modifier,
+		topPadding = topPadding,
 	)
 }
 

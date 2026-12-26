@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -59,6 +60,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginStart
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ScrollbarBox
 import org.koitharu.kotatsu.core.ui.util.applySelectionActionLimit
 import org.koitharu.kotatsu.core.ui.util.RoundedTopShape
 import org.koitharu.kotatsu.core.nav.router
@@ -226,25 +230,32 @@ private fun SourceMangaListScreen(
 		}
 		return
 	}
-	LazyColumn(
-		modifier = Modifier
-			.fillMaxSize()
-			.navigationBarsPadding()
-			// cut rows under the toolbar with a row's own radius, at a row's own edges
-			.clip(RoundedTopShape(radius = 12.dp, inset = 8.dp)),
+	val listState = rememberLazyListState()
+	ScrollbarBox(
+		state = listState,
+		modifier = Modifier.navigationBarsPadding(),
+		sectionTitleAt = { state.manga.getOrNull(it)?.title },
 	) {
-		items(state.manga, key = Manga::id) { manga ->
-			SourceMangaRow(
-				manga = manga,
-				imageLoader = imageLoader,
-				isSelected = manga.id in state.selectedIds,
-				onClick = { onMangaClick(manga) },
-				onLongClick = { onMangaLongClick(manga) },
-			)
-			HorizontalDivider(
-				modifier = Modifier.padding(start = 92.dp, end = 16.dp),
-				color = MaterialTheme.colorScheme.outlineVariant,
-			)
+		LazyColumn(
+			state = listState,
+			modifier = Modifier
+				.fillMaxSize()
+				// cut rows under the toolbar with a row's own radius, at a row's own edges
+				.clip(RoundedTopShape(radius = 12.dp, startInset = ListMarginStart, endInset = ListMarginEnd)),
+		) {
+			items(state.manga, key = Manga::id) { manga ->
+				SourceMangaRow(
+					manga = manga,
+					imageLoader = imageLoader,
+					isSelected = manga.id in state.selectedIds,
+					onClick = { onMangaClick(manga) },
+					onLongClick = { onMangaLongClick(manga) },
+				)
+				HorizontalDivider(
+					modifier = Modifier.padding(start = 92.dp, end = ListMarginEnd),
+					color = MaterialTheme.colorScheme.outlineVariant,
+				)
+			}
 		}
 	}
 }
@@ -270,7 +281,7 @@ private fun SourceMangaRow(
 	Row(
 		modifier = Modifier
 			.fillMaxWidth()
-			.padding(horizontal = 8.dp, vertical = 2.dp)
+			.padding(start = ListMarginStart, end = ListMarginEnd, top = 2.dp, bottom = 2.dp)
 			.clip(RoundedCornerShape(12.dp))
 			.heightIn(min = 84.dp)
 			.background(

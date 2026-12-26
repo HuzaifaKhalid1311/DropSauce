@@ -90,6 +90,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.RollingNumber
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginStart
 import org.koitharu.kotatsu.core.ui.util.syncedSliderState
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.getThemeColor
@@ -172,8 +174,8 @@ internal fun ChaptersPagesHeaderBar(
 			.fillMaxWidth()
 			.background(surfaceColor)
 			.padding(
-				start = startInset + 16.dp,
-				end = endInset + 16.dp,
+				start = startInset + ListMarginStart,
+				end = endInset + ListMarginEnd,
 				top = if (isEmbedded) 10.dp else 6.dp,
 				bottom = 6.dp,
 			)

@@ -1,6 +1,5 @@
 package org.koitharu.kotatsu.settings.nav
 
-import android.graphics.Rect
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -68,23 +67,11 @@ class NavConfigFragment : BaseFragment<FragmentSettingsSourcesBinding>(),
 			.addDelegate(ListItemType.FOOTER_LOADING, navAddAD(this))
 			.addDelegate(ListItemType.TIP, tipAD(NoopTipButtonListener))
 		with(binding.recyclerView) {
-			// This list is a bare FastScrollRecyclerView fragment-root; its floating scroller would be
-			// hoisted onto SettingsActivity's shared CoordinatorLayout and blank the right edge of every
-			// settings screen. The list never exceeds a handful of items, so it needs no fast scroller.
-			isFastScrollerEnabled = false
 			roundTopCorners(
 				radius = resources.getDimension(R.dimen.tile_corner),
-				extraInset = resources.getDimensionPixelOffset(R.dimen.tile_margin_horizontal),
+				startInset = resources.getDimensionPixelOffset(R.dimen.list_margin_start),
+				endInset = resources.getDimensionPixelOffset(R.dimen.list_margin_end),
 			)
-			// The shared tip card has a narrower margin than the rows, so the clip above cut its sides off.
-			addItemDecoration(object : RecyclerView.ItemDecoration() {
-				override fun getItemOffsets(outRect: Rect, view: View, parent: RecyclerView, state: RecyclerView.State) {
-					if (view !is TipView) return
-					val inset = resources.getDimensionPixelOffset(R.dimen.tile_margin_horizontal) -
-						(view.layoutParams as ViewGroup.MarginLayoutParams).marginStart
-					outRect.set(inset, 0, inset, 0)
-				}
-			})
 			setHasFixedSize(true)
 			adapter = navConfigAdapter
 			reorderHelper = ItemTouchHelper(ReorderCallback()).also {
@@ -97,7 +84,7 @@ class NavConfigFragment : BaseFragment<FragmentSettingsSourcesBinding>(),
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
 		val barsInsets = insets.systemBarsInsets
 		val isDetail = activity?.findViewById<View>(R.id.container_master) != null
-		v.setPaddingRelative(
+		viewBinding?.recyclerView?.setPaddingRelative(
 			if (isDetail) 0 else barsInsets.start(v),
 			0,
 			barsInsets.end(v),

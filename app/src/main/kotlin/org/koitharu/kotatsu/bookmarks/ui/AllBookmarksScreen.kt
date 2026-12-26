@@ -60,7 +60,11 @@ import org.koitharu.kotatsu.bookmarks.domain.Bookmark
 import org.koitharu.kotatsu.core.ui.compose.MovingContainerComposeHost
 import org.koitharu.kotatsu.core.ui.compose.rememberCoordinatorBarScrollConnection
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ComposeFastScroller
-import org.koitharu.kotatsu.core.ui.util.RoundedTopShape
+import org.koitharu.kotatsu.core.ui.list.PinnedHeader
+import org.koitharu.kotatsu.core.ui.list.PinnedSection
+import org.koitharu.kotatsu.core.ui.list.clipBelowPinnedHeader
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
+import org.koitharu.kotatsu.core.ui.list.rememberPinnedHeaderState
 import org.koitharu.kotatsu.details.ui.pager.BookmarkCard
 import org.koitharu.kotatsu.history.ui.SectionSelectMark
 import org.koitharu.kotatsu.list.ui.GridColumns
@@ -105,9 +109,26 @@ internal fun AllBookmarksScreen(
 	val listPad = dimensionResource(R.dimen.list_spacing_normal)
 	val cellSpacing = coverPad * 2
 	val startPad = startInset + listPad + coverPad
-	val endPad = endInset + listPad + coverPad
+	val endPad = endInset + ListMarginEnd + coverPad
 	val bottomPad = bottomInset + listPad
 	val isSelecting = selectedIds.isNotEmpty()
+	val sections = remember(items) {
+		items.mapIndexedNotNull { index, item ->
+			if (item is BookmarkSection) PinnedSection(index, topGap = if (index == 0) 0.dp else 14.dp) else null
+		}
+	}
+	val pinnedHeader = rememberPinnedHeaderState(gridState, sections)
+	val titleHeader = @Composable { item: BookmarkSection, headerModifier: Modifier ->
+		TitleHeader(
+			title = item.manga.title,
+			count = item.ids.size,
+			selectedCount = if (isSelecting) item.ids.count { it in selectedIds } else 0,
+			isSelecting = isSelecting,
+			onClick = { actions.onSectionClick(item) },
+			onLongClick = { actions.onSectionLongClick(item) },
+			modifier = headerModifier,
+		)
+	}
 
 	var size by remember { mutableStateOf(IntSize.Zero) }
 	val columns = remember(size.width, gridScale, resources) {
@@ -133,7 +154,7 @@ internal fun AllBookmarksScreen(
 			verticalArrangement = Arrangement.spacedBy(cellSpacing),
 			modifier = Modifier
 				.fillMaxSize()
-				.clip(RoundedTopShape(dimensionResource(R.dimen.cover_corner_large), startPad, endPad)),
+				.clipBelowPinnedHeader(pinnedHeader, dimensionResource(R.dimen.cover_corner_large), startPad, endPad),
 		) {
 			items(
 				count = items.size,
@@ -149,14 +170,9 @@ internal fun AllBookmarksScreen(
 			) { index ->
 				val itemModifier = Modifier.animateItem(ItemFadeInSpec, ItemPlacementSpec, ItemFadeOutSpec)
 				when (val item = items[index]) {
-					is BookmarkSection -> TitleHeader(
-						title = item.manga.title,
-						count = item.ids.size,
-						selectedCount = if (isSelecting) item.ids.count { it in selectedIds } else 0,
-						isSelecting = isSelecting,
-						onClick = { actions.onSectionClick(item) },
-						onLongClick = { actions.onSectionLongClick(item) },
-						modifier = Modifier
+					is BookmarkSection -> titleHeader(
+						item,
+						Modifier
 							.padding(top = if (index == 0) 0.dp else 14.dp, bottom = 2.dp)
 							.then(itemModifier),
 					)
@@ -188,6 +204,10 @@ internal fun AllBookmarksScreen(
 			}
 		}
 
+		PinnedHeader(pinnedHeader, Modifier.padding(start = startPad, end = endPad, bottom = 2.dp)) { index ->
+			(items.getOrNull(index) as? BookmarkSection)?.let { titleHeader(it, Modifier) }
+		}
+
 		ComposeFastScroller(
 			gridState = gridState,
 			totalItemsCount = items.size,
@@ -195,8 +215,7 @@ internal fun AllBookmarksScreen(
 				(target.coerceAtMost(items.lastIndex) downTo 0)
 					.firstNotNullOfOrNull { (items[it] as? BookmarkSection)?.manga?.title }
 			},
-			topContentPadding = listPad,
-			bottomContentPadding = bottomPad,
+			pinnedHeader = pinnedHeader,
 			endInset = endInset,
 			enabled = items.firstOrNull() is BookmarkSection,
 		)

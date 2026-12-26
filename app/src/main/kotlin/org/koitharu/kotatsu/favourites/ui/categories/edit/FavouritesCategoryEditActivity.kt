@@ -13,7 +13,10 @@ import androidx.core.view.WindowInsetsCompat
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.FavouriteCategory
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.core.ui.BaseActivity
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ScrollbarBox
 import org.koitharu.kotatsu.core.util.ext.consumeAllSystemBarsInsets
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.getSerializableCompat
@@ -69,37 +72,41 @@ class FavouritesCategoryEditActivity :
 				val isLoading by viewModel.isLoading.collectAsState()
 				val isTrackerSectionVisible by viewModel.isTrackerEnabled.collectAsState()
 
-				FavouritesCategoryEditScreen(
-					name = name.value,
-					onNameChange = {
-						name.value = it
-						updateDoneButton()
-					},
-					sortOrder = sortOrder.value,
-					onSortOrderChange = {
-						sortOrder.value = it
-						updateDoneButton()
-					},
-					isTrackerSectionVisible = isTrackerSectionVisible,
-					isTrackerEnabled = isTrackerEnabled.value,
-					onTrackerChange = {
-						isTrackerEnabled.value = it
-						updateDoneButton()
-					},
-					isDownloadEnabled = isDownloadEnabled.value,
-					onDownloadChange = {
-						isDownloadEnabled.value = it
-						updateDoneButton()
-					},
-					isShelfEnabled = isShelfEnabled.value,
-					onShelfChange = {
-						isShelfEnabled.value = it
-						updateDoneButton()
-					},
-					error = error.value,
-					enabled = !isLoading,
-					bottomInset = with(density) { bottomInset.intValue.toDp() },
-				)
+				val scrollState = rememberScrollState()
+				ScrollbarBox(scrollState, bottomPadding = with(density) { bottomInset.intValue.toDp() } + 24.dp) {
+					FavouritesCategoryEditScreen(
+						name = name.value,
+						onNameChange = {
+							name.value = it
+							updateDoneButton()
+						},
+						sortOrder = sortOrder.value,
+						onSortOrderChange = {
+							sortOrder.value = it
+							updateDoneButton()
+						},
+						isTrackerSectionVisible = isTrackerSectionVisible,
+						isTrackerEnabled = isTrackerEnabled.value,
+						onTrackerChange = {
+							isTrackerEnabled.value = it
+							updateDoneButton()
+						},
+						isDownloadEnabled = isDownloadEnabled.value,
+						onDownloadChange = {
+							isDownloadEnabled.value = it
+							updateDoneButton()
+						},
+						isShelfEnabled = isShelfEnabled.value,
+						onShelfChange = {
+							isShelfEnabled.value = it
+							updateDoneButton()
+						},
+						error = error.value,
+						enabled = !isLoading,
+						bottomInset = with(density) { bottomInset.intValue.toDp() },
+						scrollState = scrollState,
+					)
+				}
 			}
 		}
 

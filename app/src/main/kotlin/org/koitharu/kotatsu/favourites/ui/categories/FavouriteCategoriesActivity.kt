@@ -23,6 +23,7 @@ import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.ui.BaseActivity
 import org.koitharu.kotatsu.core.ui.list.ListSelectionController
 import org.koitharu.kotatsu.core.util.ext.consumeAllSystemBarsInsets
+import org.koitharu.kotatsu.favourites.ui.categories.adapter.CategoryListModel
 import org.koitharu.kotatsu.core.util.ext.end
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
@@ -59,10 +60,14 @@ class FavouriteCategoriesActivity :
 		selectionController.attachToRecyclerView(viewBinding.recyclerView)
 		viewBinding.recyclerView.roundTopCorners(
 			radius = resources.getDimension(R.dimen.tile_corner),
-			extraInset = resources.getDimensionPixelOffset(R.dimen.tile_margin_horizontal),
+			startInset = resources.getDimensionPixelOffset(R.dimen.list_margin_start),
+			endInset = resources.getDimensionPixelOffset(R.dimen.list_margin_end),
 		)
 		viewBinding.recyclerView.setHasFixedSize(true)
 		viewBinding.recyclerView.adapter = adapter
+		viewBinding.recyclerView.fastScroller.setSectionIndexer { _, position ->
+			(adapter.items?.getOrNull(position) as? CategoryListModel)?.category?.title
+		}
 		viewBinding.recyclerView.addItemDecoration(TypedListSpacingDecoration(this, false))
 		viewBinding.fabAdd.setOnClickListener(this)
 

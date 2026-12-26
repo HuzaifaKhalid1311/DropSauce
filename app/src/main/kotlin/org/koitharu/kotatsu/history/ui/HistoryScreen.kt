@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animateFloatAsState
@@ -31,10 +30,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -45,7 +42,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.material3.toPath
 import androidx.compose.runtime.Composable
@@ -53,6 +49,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -81,11 +78,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.graphics.shapes.Morph
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
@@ -95,10 +89,15 @@ import kotlinx.coroutines.flow.drop
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.prefs.ListMode
 import org.koitharu.kotatsu.core.ui.compose.MovingContainerComposeHost
-import org.koitharu.kotatsu.core.ui.compose.RollingNumber
 import org.koitharu.kotatsu.core.ui.compose.rememberCoordinatorBarScrollConnection
+import org.koitharu.kotatsu.core.ui.list.PinnedHeader
+import org.koitharu.kotatsu.core.ui.list.PinnedSection
+import org.koitharu.kotatsu.core.ui.list.clipBelowPinnedHeader
+import org.koitharu.kotatsu.core.ui.list.animateSectionFold
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ComposeFastScroller
-import org.koitharu.kotatsu.core.ui.util.RoundedTopShape
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
+import org.koitharu.kotatsu.core.ui.list.rememberPinnedHeaderState
+import org.koitharu.kotatsu.core.ui.list.rememberSectionFold
 import org.koitharu.kotatsu.core.util.ext.coverCrossfade
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.core.util.ext.stableMangaCoverKey
@@ -112,6 +111,8 @@ import org.koitharu.kotatsu.list.ui.compose.MangaItemActions
 import org.koitharu.kotatsu.list.ui.compose.MangaListCell
 import org.koitharu.kotatsu.list.ui.compose.MangaPlaceholder
 import org.koitharu.kotatsu.list.ui.compose.MangaWindowEffect
+import org.koitharu.kotatsu.list.ui.compose.SectionLabel
+import org.koitharu.kotatsu.list.ui.compose.SectionTopGap
 import org.koitharu.kotatsu.list.ui.model.MangaSlot
 import org.koitharu.kotatsu.list.ui.model.rowId
 import org.koitharu.kotatsu.list.ui.compose.rememberFilterChipHeightPx
@@ -193,7 +194,7 @@ fun HistoryScreen(
 	val smallGridWidthPx = with(density) { dimensionResource(R.dimen.small_grid_width).toPx() }
 
 	val startPad = startInset + listSpacingNormal
-	val endPad = endInset + listSpacingNormal
+	val endPad = endInset + ListMarginEnd
 	val topPad = listSpacingNormal
 	val bottomPad = bottomInset + listSpacingNormal
 
@@ -214,11 +215,6 @@ fun HistoryScreen(
 	val endGridPad = if (isGridMode) endPad + coverOuterPad else endPad
 
 	val isSelecting = selectedIds.isNotEmpty()
-	val topClipShape = if (isGridMode) {
-		RoundedTopShape(radius = coverCornerLarge, startInset = horizontalGridPad, endInset = endGridPad)
-	} else {
-		RoundedTopShape(radius = cornerLarge, startInset = startPad, endInset = endPad)
-	}
 
 	var measuredWidthPx by remember { mutableIntStateOf(0) }
 	var measuredHeightPx by remember { mutableIntStateOf(0) }
@@ -278,6 +274,46 @@ fun HistoryScreen(
 			for (j in range) if (items[j] is MangaListModel) groups[j] = range
 		}
 		HistorySectionLayout(groups, firstSection)
+	}
+
+	val sections = remember(items, cellSpacing) {
+		items.mapIndexedNotNull { index, item ->
+			if (item !is HistorySection) return@mapIndexedNotNull null
+			// Without the grid's own spacing, so the gap is the same in every list mode.
+			val targetTopGap = when {
+				index == sectionLayout.firstSectionIndex -> 0.dp
+				(items.getOrNull(index - 1) as? HistorySection)?.isCollapsed == true -> 4.dp
+				else -> SectionTopGap
+			}
+			PinnedSection(index, topGap = (targetTopGap - cellSpacing).coerceAtLeast(0.dp), isFolded = item.isCollapsed)
+		}
+	}
+	val firstCard = remember(items) {
+		items.indexOfFirst { it.rowId != null || (it as? HistorySection)?.isCollapsed == true }.coerceAtLeast(0)
+	}
+	val pinnedHeader = rememberPinnedHeaderState(gridState, sections, firstCard)
+	val fold = rememberSectionFold(gridState, pinnedHeader) { key ->
+		items.indexOfFirst { it is HistorySection && it.isCollapsed && it.key == key }
+	}
+	fun selectedCountOf(section: HistorySection) = if (isSelecting) section.itemIds.count { it in selectedIds } else 0
+	val sectionHeader = @Composable { section: HistorySection, index: Int, isPinned: Boolean, headerModifier: Modifier ->
+		HistorySectionHeader(
+			section = section,
+			isPinned = isPinned,
+			isTakingOver = isPinned || fold.isLanding(index),
+			isSelecting = isSelecting,
+			selectedCount = selectedCountOf(section),
+			imageLoader = imageLoader,
+			onClick = {
+				if (isPinned && !isSelecting) {
+					fold.start(section.key) { actions.onSectionClick(section) }
+				} else {
+					actions.onSectionClick(section)
+				}
+			},
+			onLongClick = { actions.onSectionLongClick(section) },
+			modifier = headerModifier,
+		)
 	}
 
 	MangaWindowEffect(gridState, actions::onVisible)
@@ -355,7 +391,13 @@ fun HistoryScreen(
 			verticalArrangement = Arrangement.spacedBy(cellSpacing),
 			modifier = Modifier
 				.fillMaxSize()
-				.clip(topClipShape),
+				.clipBelowPinnedHeader(
+					state = pinnedHeader,
+					radius = if (isGridMode) coverCornerLarge else cornerLarge,
+					startInset = horizontalGridPad,
+					endInset = endGridPad,
+				)
+				.animateSectionFold(fold),
 		) {
 			items(
 				count = items.size,
@@ -424,36 +466,14 @@ fun HistoryScreen(
 						)
 					}
 
-					is HistorySection -> {
-						// Compensate for grid vertical spacing so section rhythm stays consistent across list,
-						// normal grid, and increased-spacing grid modes (matching FavouritesScreen).
-						val prevIsCollapsedSection = (items.getOrNull(index - 1) as? HistorySection)?.isCollapsed == true
-						val targetTopGap = when {
-							index == sectionLayout.firstSectionIndex -> 0.dp
-							prevIsCollapsedSection -> 4.dp
-							!isGridMode -> 16.dp
-							isIncreasedSpacing -> 22.dp
-							else -> 18.dp
-						}
-						val topGap = (targetTopGap - cellSpacing).coerceAtLeast(0.dp)
-						val bottomGap = if (model.isCollapsed) {
-							0.dp
-						} else {
-							((if (isGridMode) 6.dp else 4.dp) - cellSpacing).coerceAtLeast(0.dp)
-						}
-						val selectedCount = if (isSelecting) model.itemIds.count { it in selectedIds } else 0
-						HistorySectionHeader(
-							section = model,
-							isSelecting = isSelecting,
-							selectedCount = selectedCount,
-							imageLoader = imageLoader,
-							onClick = { actions.onSectionClick(model) },
-							onLongClick = { actions.onSectionLongClick(model) },
-							modifier = Modifier
-								.padding(top = topGap, bottom = bottomGap)
-								.animateItem(ItemFadeInSpec, ItemPlacementSpec, ItemFadeOutSpec),
-						)
-					}
+					is HistorySection -> sectionHeader(
+						model,
+						index,
+						false,
+						Modifier
+							.padding(top = sections.firstOrNull { it.index == index }?.topGap ?: 0.dp)
+							.animateItem(ItemFadeInSpec, ItemPlacementSpec, ItemFadeOutSpec),
+					)
 
 					is MangaListModel -> {
 						val group = sectionLayout.mangaGroups.getValue(index)
@@ -491,12 +511,23 @@ fun HistoryScreen(
 			}
 		}
 
+		PinnedHeader(
+			state = pinnedHeader,
+			modifier = Modifier.padding(start = horizontalGridPad, end = endGridPad),
+			trailing = { index ->
+				(items.getOrNull(index) as? HistorySection)?.let {
+					HistoryHeaderTrailing(it, isCollapsed = false, isSelecting, selectedCountOf(it), Modifier.padding(end = HeaderEndPadding))
+				}
+			},
+		) { index ->
+			(items.getOrNull(index) as? HistorySection)?.let { sectionHeader(it, index, true, Modifier) }
+		}
+
 		ComposeFastScroller(
 			gridState = gridState,
 			totalItemsCount = items.size,
 			sectionTitleAt = { targetIndex -> findHistorySectionTitle(items, targetIndex, context) },
-			topContentPadding = topPad,
-			bottomContentPadding = bottomPad,
+			pinnedHeader = pinnedHeader,
 			endInset = endInset,
 			enabled = hasScrollableContent,
 			onDragStateChanged = { dragging ->
@@ -539,6 +570,8 @@ private fun findHistorySectionTitle(items: List<ListModel>, position: Int, conte
 @Composable
 private fun HistorySectionHeader(
 	section: HistorySection,
+	isPinned: Boolean,
+	isTakingOver: Boolean,
 	isSelecting: Boolean,
 	selectedCount: Int,
 	imageLoader: ImageLoader,
@@ -550,9 +583,10 @@ private fun HistorySectionHeader(
 	val config = LocalConfiguration.current
 	val colors = MaterialTheme.colorScheme
 	val motion = MaterialTheme.motionScheme
-	val selected = selectedCount
-	val isAllSelected = section.isFullyLoaded && section.count > 0 && selected >= section.count
-	val isCollapsed = section.isCollapsed
+	val isAllSelected = section.isAllSelected(selectedCount)
+	// One that takes over from the pinned header starts out open like it, and then folds in sight.
+	var isCollapsed by remember { mutableStateOf(section.isCollapsed && !isTakingOver) }
+	LaunchedEffect(section.isCollapsed) { isCollapsed = section.isCollapsed && !isPinned }
 	val interactionSource = remember { MutableInteractionSource() }
 	val isPressed by interactionSource.collectIsPressedAsState()
 	val scaleState = animateFloatAsState(
@@ -594,26 +628,14 @@ private fun HistorySectionHeader(
 				onLongClickLabel = if (isSelecting) null else stringResource(android.R.string.selectAll),
 				onLongClick = onLongClick,
 			)
-			.heightIn(min = 40.dp)
-			.padding(start = 10.dp, end = 6.dp, top = 2.dp, bottom = 2.dp),
+			.padding(end = HeaderEndPadding),
 		verticalAlignment = Alignment.CenterVertically,
 	) {
-		Row(
+		SectionLabel(
+			title = remember(section.key, config) { section.getTitle(context) },
+			color = colors.primary,
 			modifier = Modifier.weight(1f),
-			verticalAlignment = Alignment.CenterVertically,
-		) {
-			Text(
-				text = remember(section.key, config) { section.getTitle(context) },
-				style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 20.sp),
-				fontWeight = FontWeight.SemiBold,
-				color = colors.primary,
-				maxLines = 1,
-				overflow = TextOverflow.Ellipsis,
-				modifier = Modifier.weight(1f, fill = false),
-			)
-			Spacer(Modifier.width(8.dp))
-			HistoryCountBadge(section, selected)
-		}
+		)
 		AnimatedVisibility(
 			visible = isCollapsed && section.previews.isNotEmpty(),
 			enter = fadeIn() + expandHorizontally(spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow)) +
@@ -622,57 +644,42 @@ private fun HistorySectionHeader(
 		) {
 			HistoryCoverStack(section.previews, container, imageLoader)
 		}
-		Box(Modifier.size(34.dp), contentAlignment = Alignment.Center) {
-			AnimatedContent(
-				targetState = isSelecting,
-				transitionSpec = {
-					(scaleIn(SectionBouncySpring, initialScale = 0.4f) + fadeIn()) togetherWith
-						(scaleOut(targetScale = 0.4f) + fadeOut())
-				},
-				label = "trailing",
-			) { selecting ->
-				if (selecting) {
-					SectionSelectMark(selected = selected, total = section.count, isAll = isAllSelected)
-				} else {
-					HistoryChevron(isCollapsed)
-				}
-			}
+		if (isPinned) {
+			Spacer(Modifier.size(HeaderTrailingSize))
+		} else {
+			HistoryHeaderTrailing(section, isCollapsed, isSelecting, selectedCount)
 		}
 	}
 }
 
+private val HeaderTrailingSize = 34.dp
+private val HeaderEndPadding = 6.dp
+
+private fun HistorySection.isAllSelected(selected: Int) = isFullyLoaded && count > 0 && selected >= count
+
+/** The arrow at the end of a header, or how much of the section is selected. */
 @Composable
-private fun HistoryCountBadge(section: HistorySection, selected: Int) {
-	val colors = MaterialTheme.colorScheme
-	val isActive = selected > 0
-	val container by animateColorAsState(if (isActive) colors.primary else colors.secondaryContainer, label = "badge")
-	val content by animateColorAsState(if (isActive) colors.onPrimary else colors.onSecondaryContainer, label = "badgeText")
-	val total = section.count.toString()
-	val style = MaterialTheme.typography.labelMedium
-	// Only the selected number rolls; the total after the slash stays put.
-	Row(
-		modifier = Modifier
-			.clip(CircleShape)
-			.background(container)
-			.animateContentSize(spring(Spring.DampingRatioNoBouncy, Spring.StiffnessMedium))
-			.padding(horizontal = 8.dp, vertical = 2.dp),
-		verticalAlignment = Alignment.CenterVertically,
-	) {
-		RollingNumber(
-			value = selected,
-			text = if (selected > 0) selected.toString() else total,
-			style = style,
-			fontWeight = FontWeight.SemiBold,
-			color = content,
-		)
-		if (selected > 0) {
-			Text(
-				text = "/$total",
-				style = style,
-				fontWeight = FontWeight.SemiBold,
-				color = content,
-				maxLines = 1,
-			)
+private fun HistoryHeaderTrailing(
+	section: HistorySection,
+	isCollapsed: Boolean,
+	isSelecting: Boolean,
+	selectedCount: Int,
+	modifier: Modifier = Modifier,
+) {
+	Box(modifier.size(HeaderTrailingSize), contentAlignment = Alignment.Center) {
+		AnimatedContent(
+			targetState = isSelecting,
+			transitionSpec = {
+				(scaleIn(SectionBouncySpring, initialScale = 0.4f) + fadeIn()) togetherWith
+					(scaleOut(targetScale = 0.4f) + fadeOut())
+			},
+			label = "trailing",
+		) { selecting ->
+			if (selecting) {
+				SectionSelectMark(selected = selectedCount, total = section.count, isAll = section.isAllSelected(selectedCount))
+			} else {
+				HistoryChevron(isCollapsed)
+			}
 		}
 	}
 }
@@ -720,7 +727,7 @@ private fun HistoryChevron(isCollapsed: Boolean) {
 	)
 	Box(
 		modifier = Modifier
-			.size(28.dp)
+			.size(24.dp)
 			.clip(CircleShape)
 			.background(MaterialTheme.colorScheme.surfaceContainerHigh),
 		contentAlignment = Alignment.Center,
@@ -730,7 +737,7 @@ private fun HistoryChevron(isCollapsed: Boolean) {
 			contentDescription = null,
 			tint = MaterialTheme.colorScheme.onSurfaceVariant,
 			modifier = Modifier
-				.size(20.dp)
+				.size(18.dp)
 				.drawWithContent { rotate(rotation) { this@drawWithContent.drawContent() } },
 		)
 	}
