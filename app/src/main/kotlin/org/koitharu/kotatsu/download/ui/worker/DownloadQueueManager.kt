@@ -79,6 +79,8 @@ class DownloadQueueManager @Inject constructor(
 	)
 
 	private val queueFile = File(context.filesDir, QUEUE_FILE_NAME)
+	// Chapter lists too long for WorkManager, one file per work id
+	private val chaptersDir = File(context.filesDir, "download_chapters")
 	private val mutex = Mutex()
 	private val queue = ArrayList<QueuedDownload>()
 	// Workers call dispatch() from finally before WorkManager flips their DB row to finished;
@@ -423,6 +425,7 @@ class DownloadQueueManager @Inject constructor(
 		val allWorks = workManager.awaitWorkInfosByTag(DownloadWorker.TAG)
 		val knownWorkIds = allWorks.mapTo(HashSet(allWorks.size)) { it.id }
 		var queueDirty = queue.removeAll { it.id in knownWorkIds }
+		chaptersDir.listFiles()?.forEach { if (UUID.fromString(it.name) !in knownWorkIds) it.delete() }
 		val snapshot = computeActiveSnapshotLocked(allWorks)
 
 		// Wake paused workers waiting to resume before starting brand-new queued titles.
@@ -542,7 +545,7 @@ class DownloadQueueManager @Inject constructor(
 			.addTag(TIME_TAG_PREFIX + entry.timestamp)
 			.keepResultsForAtLeast(30, TimeUnit.DAYS)
 			.setBackoffCriteria(BackoffPolicy.LINEAR, 10, TimeUnit.SECONDS)
-			.setInputData(entry.task.toData())
+			.setInputData(entry.task.toData(File(chaptersDir, entry.id.toString())))
 			.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
 			.build()
 

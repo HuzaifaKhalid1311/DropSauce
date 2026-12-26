@@ -38,7 +38,7 @@
 - Cloudflare checks being slow, failing for no reason or closing the app
 - One failed title or chapter stopping the whole bulk download
 - Downloads getting stuck on captchas or showing wrong progress (new solve button)
-- Novel reader crashing when selecting text
+- Novel reader crashing when selecting text, or opening files with # or % in the name
 - Crashes from broken extensions and novel plugins, or switching languages while browsing them
 - Swiping in the feed triggering pull to refresh, or cards overlapping and breaking the list
 - Covers showing the on-device badge when no chapters are actually downloaded

@@ -27,6 +27,8 @@ fun Uri.isNetworkUri() = scheme.let {
 	it == URI_SCHEME_HTTP || it == URI_SCHEME_HTTPS
 }
 
-fun File.toZipUri(entryPath: String): Uri = "$URI_SCHEME_ZIP://$absolutePath#$entryPath".toUri()
+/** Only `%` and `#` are encoded: chapter ids are hashes of this uri, so it must not change for other names. */
+fun File.toZipUri(entryPath: String): Uri =
+	"$URI_SCHEME_ZIP://${absolutePath.replace("%", "%25").replace("#", "%23")}#$entryPath".toUri()
 
 fun String.toUriOrNull() = if (isEmpty()) null else this.toUri()

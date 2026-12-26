@@ -69,6 +69,7 @@ import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.core.util.ext.toFileOrNull
 import org.koitharu.kotatsu.core.util.ext.toMimeType
 import org.koitharu.kotatsu.core.util.ext.toMimeTypeOrNull
+import org.koitharu.kotatsu.core.util.ext.trySetForeground
 import org.koitharu.kotatsu.core.util.ext.withTicker
 import org.koitharu.kotatsu.core.util.ext.writeAllCancellable
 import org.koitharu.kotatsu.core.util.progress.RealtimeEtaEstimator
@@ -138,7 +139,7 @@ class DownloadWorker @AssistedInject constructor(
 		var pausingReceiver: PausingReceiver? = null
 		return try {
 			if (queueManager.requeueIfYielded(id)) return Result.failure()
-			setForeground(getForegroundInfo())
+			trySetForeground() // Android 12+ refuses this in the background; the download still runs without it
 			val manga = mangaDataRepository.findMangaById(task.mangaId, withChapters = true) ?: return Result.failure()
 			pausingReceiver = PausingReceiver(id, pausingHandle).also { receiver ->
 				ContextCompat.registerReceiver(
