@@ -44,7 +44,7 @@ class OpenLinkActivity : AppCompatActivity() {
 			finish()
 			return
 		}
-		val link = LINK_REGEX.find(text)?.value
+		val link = MangaLinkResolver.findLink(text)
 		val pkgName = intent.getStringExtra(EXTRA_FILTER)
 		if (link == null && pkgName == null) {
 			router.openSearch(text)
@@ -98,6 +98,5 @@ class OpenLinkActivity : AppCompatActivity() {
 
 	private companion object {
 		const val EXTRA_FILTER = "filter"
-		val LINK_REGEX = Regex("https?://\\S+", RegexOption.IGNORE_CASE)
 	}
 }

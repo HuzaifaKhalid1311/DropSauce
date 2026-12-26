@@ -14,6 +14,7 @@
 	-->
 	<attr name="colorTopBarIcon" format="color" />
 	<attr name="textAppearanceCollapsedTitle" format="reference" />
+	<attr name="textAppearanceReaderTitle" format="reference" />
 	<attr name="textAppearanceExpandedTitle" format="reference" />
 	<attr name="textAppearanceExpandedTitleLarge" format="reference" />
 

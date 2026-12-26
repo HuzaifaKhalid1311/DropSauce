@@ -6,6 +6,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.plus
+import org.koitharu.kotatsu.core.parser.MangaLinkResolver
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.ListMode
 import org.koitharu.kotatsu.core.prefs.NavItem
@@ -29,6 +31,7 @@ import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.favourites.domain.FavouritesRepository
 import org.koitharu.kotatsu.history.data.HistoryRepository
 import org.koitharu.kotatsu.list.domain.MangaListMapper
+import org.koitharu.kotatsu.list.ui.model.MangaDetailedListModel
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaSource
@@ -61,6 +64,9 @@ data class SearchOverlayUiState(
 	val errors: List<Throwable> = emptyList(),
 )
 
+/** [manga] is null if [link] couldn't be opened. */
+data class SearchLinkResult(val link: String, val manga: MangaDetailedListModel?)
+
 @HiltViewModel
 class SearchSuggestionViewModel @Inject constructor(
 	private val savedStateHandle: SavedStateHandle,
@@ -69,6 +75,7 @@ class SearchSuggestionViewModel @Inject constructor(
 	private val favouritesRepository: FavouritesRepository,
 	private val historyRepository: HistoryRepository,
 	private val mangaListMapper: MangaListMapper,
+	private val linkResolver: MangaLinkResolver,
 ) : BaseViewModel() {
 
 	private val _query = MutableStateFlow(savedStateHandle.get<String>(KEY_SUGGESTION_QUERY).orEmpty())
@@ -153,6 +160,21 @@ class SearchSuggestionViewModel @Inject constructor(
 		}
 		.flowOn(Dispatchers.Default)
 		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.WhileSubscribed(5000), null)
+
+	/** What the link in the query leads to; null while that is loading or without a link. Kept while the screen is away. */
+	val linkResult: StateFlow<SearchLinkResult?> = combine(_query, scope) { q, s ->
+		if (s == null) MangaLinkResolver.findLink(q) else null
+	}.distinctUntilChanged()
+		.mapLatest { link ->
+			if (link == null) return@mapLatest null
+			delay(DEBOUNCE_TIMEOUT)
+			val manga = runCatchingCancellable {
+				mangaListMapper.toListModel(linkResolver.resolve(link, null), ListMode.DETAILED_LIST)
+			}.onFailure { it.printStackTraceDebug() }.getOrNull()
+			SearchLinkResult(link, manga as? MangaDetailedListModel)
+		}
+		.flowOn(Dispatchers.Default)
+		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Lazily, null)
 
 	fun onQueryChanged(newQuery: String) {
 		_query.value = newQuery

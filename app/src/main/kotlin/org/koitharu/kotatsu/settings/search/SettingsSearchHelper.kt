@@ -107,6 +107,7 @@ class SettingsSearchHelper @Inject constructor(
 				addItem(AppSettings.KEY_NAV_LABELS, R.string.show_labels_in_navbar, breadcrumbs = crumbs, fragmentClass = AppearanceSettingsFragment::class.java)
 				addItem(AppSettings.KEY_NAV_LEGACY, R.string.use_legacy_navigation_bar, R.string.use_legacy_navigation_bar_summary, crumbs, AppearanceSettingsFragment::class.java)
 				addItem(AppSettings.KEY_BAR_BLUR, R.string.bar_blur, R.string.bar_blur_summary, crumbs, AppearanceSettingsFragment::class.java)
+				addItem(AppSettings.KEY_USE_SYSTEM_FONT, R.string.use_system_font, R.string.use_system_font_summary, crumbs, AppearanceSettingsFragment::class.java, keywordText = listOf("font", "typeface", "google sans"))
 				addItem(AppSettings.KEY_NAV_PINNED, R.string.pin_navigation_ui, R.string.pin_navigation_ui_summary, crumbs, AppearanceSettingsFragment::class.java)
 				addItem(AppSettings.KEY_EXIT_CONFIRM, R.string.exit_confirmation, R.string.exit_confirmation_summary, crumbs, AppearanceSettingsFragment::class.java)
 				addItem(AppSettings.KEY_SHORTCUTS, R.string.history_shortcuts, R.string.history_shortcuts_summary, crumbs, AppearanceSettingsFragment::class.java)
@@ -115,9 +116,6 @@ class SettingsSearchHelper @Inject constructor(
 				addItem(AppSettings.KEY_PROTECT_APP, R.string.require_unlock, R.string.require_unlock_summary, crumbs, AppearanceSettingsFragment::class.java)
 				addItem(AppSettings.KEY_PROTECT_APP_TIMEOUT, R.string.require_unlock_after, breadcrumbs = crumbs, fragmentClass = AppearanceSettingsFragment::class.java)
 				addItem(AppSettings.KEY_SCREENSHOTS_POLICY, R.string.screenshots_policy, breadcrumbs = crumbs, fragmentClass = AppearanceSettingsFragment::class.java, keywordArrayRes = intArrayOf(R.array.screenshots_policy))
-			}
-			group(sectionCrumbs, ctx.getString(R.string.advanced)) { crumbs ->
-				addItem(AppSettings.KEY_USE_SYSTEM_FONT, R.string.use_system_font, R.string.use_system_font_summary, crumbs, AppearanceSettingsFragment::class.java, keywordText = listOf("font", "typeface", "google sans"))
 			}
 		}
 

@@ -127,15 +127,9 @@ DropSauce exists because of the work already done by the open-source Android man
 
 Special thanks to the original [Kotatsu](https://github.com/KotatsuApp/Kotatsu) developers, [LNReader](https://github.com/LNReader/lnreader) developers, and the [Mihon](https://github.com/mihonapp/mihon) developers/community for the ideas, code, source ecosystem, and long-running maintenance work that helped shape projects like this.
 
-## Certificate fingerprints
+## Certificate fingerprint
 
 <div align="left">
-
-SHA1:
-
-```plaintext
-9A:11:C9:FC:90:C6:E4:3F:7B:D4:2B:44:A3:37:D0:85:E6:E3:27:27
-```
 
 SHA256:
 

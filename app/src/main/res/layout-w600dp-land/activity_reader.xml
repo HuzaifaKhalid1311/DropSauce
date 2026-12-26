@@ -65,6 +65,7 @@
 			android:elevation="4dp"
 			app:contentInsetEndWithActions="@dimen/reader_toolbar_actions_end_inset"
 			app:elevation="4dp"
+			app:titleTextAppearance="?attr/textAppearanceReaderTitle"
 			tools:menu="@menu/opt_reader">
 
 			<org.koitharu.kotatsu.reader.ui.ReaderActionsView

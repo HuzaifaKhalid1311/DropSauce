@@ -267,6 +267,11 @@
 		<item name="android:textFontWeight" tools:targetApi="p">900</item>
 	</style>
 
+	<!-- The heading font runs about a quarter wider than the body one, so it's set smaller to look the same size. -->
+	<style name="TextAppearance.Kotatsu.CollapsedTitle.Reader">
+		<item name="android:textSize">17sp</item>
+	</style>
+
 	<style name="Widget.Kotatsu.Button.More" parent="Widget.Material3Expressive.Button.TextButton">
 		<item name="android:minWidth">48dp</item>
 	</style>

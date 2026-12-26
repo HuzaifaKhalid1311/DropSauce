@@ -243,7 +243,9 @@ internal fun ChaptersTabContent(
 					),
 					horizontalArrangement = Arrangement.spacedBy(8.dp),
 					verticalArrangement = Arrangement.spacedBy(8.dp),
-					modifier = Modifier.fillMaxSize().clipBelowPinnedHeader(pinnedHeader, radius = 0.dp),
+					modifier = Modifier
+						.fillMaxSize()
+						.clipBelowPinnedHeader(pinnedHeader, ChapterGridTileCorner, startInset + ListMarginStart, endInset + ListMarginEnd),
 				) {
 					items(
 						count = items.size,
@@ -295,7 +297,9 @@ internal fun ChaptersTabContent(
 						top = 4.dp,
 						bottom = bottomPad,
 					),
-					modifier = Modifier.fillMaxSize().clipBelowPinnedHeader(pinnedHeader, radius = 0.dp),
+					modifier = Modifier
+						.fillMaxSize()
+						.clipBelowPinnedHeader(pinnedHeader, ChapterSelectionCorner, startInset + ListMarginStart, endInset + ListMarginEnd),
 				) {
 					items(
 						count = items.size,

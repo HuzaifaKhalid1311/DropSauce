@@ -202,7 +202,9 @@ internal fun PagesTabContent(
 				),
 				horizontalArrangement = Arrangement.spacedBy(10.dp),
 				verticalArrangement = Arrangement.spacedBy(10.dp),
-				modifier = Modifier.fillMaxSize().clipBelowPinnedHeader(pinnedHeader, radius = 0.dp),
+				modifier = Modifier
+					.fillMaxSize()
+					.clipBelowPinnedHeader(pinnedHeader, ThumbnailCardCorner, startInset + ListMarginStart, endInset + ListMarginEnd),
 			) {
 				items(
 					count = items.size,
@@ -459,7 +461,9 @@ internal fun BookmarksTabContent(
 				),
 				horizontalArrangement = Arrangement.spacedBy(10.dp),
 				verticalArrangement = Arrangement.spacedBy(10.dp),
-				modifier = Modifier.fillMaxSize().clipBelowPinnedHeader(pinnedHeader, radius = 0.dp),
+				modifier = Modifier
+					.fillMaxSize()
+					.clipBelowPinnedHeader(pinnedHeader, ThumbnailCardCorner, startInset + ListMarginStart, endInset + ListMarginEnd),
 			) {
 				items(
 					count = items.size,

@@ -8,7 +8,7 @@
 - What's new page after every update
 - Guided reading through speech bubbles and narration boxes (reader menu, hold a bubble to zoom)
 - Random button in favourites, picking an unfinished title from your current tab (3-dot menu)
-- Open manga and novel links straight in the app (paste one in search, share it, or tap it)
+- Open manga and novel links straight in the app (paste text with a link in search, share it, or tap it)
 - Novel TTS can start reading from any sentence (reader menu)
 - Blank page between chapters, page swipe friction and a clearer chapter popup in the reader (settings > reader)
 - Option to use your device's system font (settings > appearance)

@@ -912,7 +912,7 @@ fun MangaCompactCard(
 
 @Composable
 fun MangaDetailedCard(
-	host: MovingContainerComposeHost,
+	host: MovingContainerComposeHost?,
 	item: MangaDetailedListModel,
 	index: Int,
 	count: Int,

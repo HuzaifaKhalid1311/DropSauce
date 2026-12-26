@@ -75,6 +75,7 @@
 		<item name="textAppearanceLabelMedium">@style/TextAppearance.Kotatsu.LabelMedium</item>
 		<item name="textAppearanceLabelSmall">@style/TextAppearance.Kotatsu.LabelSmall</item>
 		<item name="textAppearanceCollapsedTitle">@style/TextAppearance.Kotatsu.CollapsedTitle</item>
+		<item name="textAppearanceReaderTitle">@style/TextAppearance.Kotatsu.CollapsedTitle.Reader</item>
 		<item name="textAppearanceExpandedTitle">@style/TextAppearance.Kotatsu.ExpandedTitle</item>
 		<item name="textAppearanceExpandedTitleLarge">@style/TextAppearance.Kotatsu.ExpandedTitle.Large</item>
 
@@ -246,6 +247,7 @@
 		<item name="textAppearanceLabelMedium">@style/TextAppearance.Kotatsu.SystemFont.LabelMedium</item>
 		<item name="textAppearanceLabelSmall">@style/TextAppearance.Kotatsu.SystemFont.LabelSmall</item>
 		<item name="textAppearanceCollapsedTitle">@style/TextAppearance.Kotatsu.SystemFont.CollapsedTitle</item>
+		<item name="textAppearanceReaderTitle">@style/TextAppearance.Kotatsu.SystemFont.TitleLarge</item>
 		<item name="textAppearanceExpandedTitle">@style/TextAppearance.Kotatsu.SystemFont.ExpandedTitle</item>
 		<item name="textAppearanceExpandedTitleLarge">@style/TextAppearance.Kotatsu.SystemFont.ExpandedTitle.Large</item>
 	</style>

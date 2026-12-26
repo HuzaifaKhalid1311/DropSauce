@@ -66,6 +66,7 @@
 			app:contentInsetEndWithActions="@dimen/reader_toolbar_actions_end_inset"
 			app:elevation="4dp"
 			app:popupTheme="@style/ThemeOverlay.Kotatsu"
+			app:titleTextAppearance="?attr/textAppearanceReaderTitle"
 			tools:menu="@menu/opt_reader" />
 
 	</com.google.android.material.appbar.AppBarLayout>

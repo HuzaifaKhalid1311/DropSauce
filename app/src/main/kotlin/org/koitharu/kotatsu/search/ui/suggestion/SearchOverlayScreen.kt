@@ -81,6 +81,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -174,6 +175,7 @@ import org.koitharu.kotatsu.core.util.ext.stableMangaCoverKey
 import org.koitharu.kotatsu.core.prefs.NavItem
 import org.koitharu.kotatsu.list.ui.compose.MangaCardJoinedGap
 import org.koitharu.kotatsu.list.ui.compose.MangaCompactCard
+import org.koitharu.kotatsu.list.ui.compose.MangaDetailedCard
 import org.koitharu.kotatsu.list.ui.compose.MangaItemActions
 import org.koitharu.kotatsu.list.ui.compose.rememberFilterChipHeightPx
 import org.koitharu.kotatsu.list.ui.model.MangaCompactListModel
@@ -264,6 +266,7 @@ fun SearchOverlayScreen(
 	scopeTab: NavItem?,
 	searchScope: NavItem?,
 	scopedResults: List<MangaListModel>?,
+	linkResult: SearchLinkResult?,
 	isIncognito: Boolean,
 	anchorBoundsInWindow: AndroidRect,
 	startInset: Dp,
@@ -411,8 +414,10 @@ fun SearchOverlayScreen(
 	val typingListState = rememberLazyListState()
 	val trimmedQuery = query.trim()
 	val isTyping = trimmedQuery.isNotEmpty()
-	val isDirectLink = remember(trimmedQuery) {
-		trimmedQuery.isNotEmpty() && MangaLinkResolver.isValidLink(trimmedQuery)
+	val link = remember(trimmedQuery) { MangaLinkResolver.findLink(trimmedQuery) }
+	val currentLinkResult = linkResult?.takeIf { it.link == link }
+	val onSubmitQuery = { q: String ->
+		MangaLinkResolver.findLink(q)?.let(actions::onOpenLink) ?: actions.onSubmitQuery(q, SearchKind.SIMPLE)
 	}
 
 	// Keep each mode cleanly scrolled to top whenever the user toggles between empty and typing.
@@ -643,12 +648,13 @@ fun SearchOverlayScreen(
 						val q = textFieldValue.text.trim()
 						if (q.isNotEmpty()) {
 							haptic(HapticEffect.CONFIRM)
-							if (MangaLinkResolver.isValidLink(q)) {
-								actions.onOpenLink(q)
-							} else if (searchScope != null) {
+							val linkManga = currentLinkResult?.manga
+							if (linkManga != null) {
+								actions.onMangaClick(linkManga.manga)
+							} else if (link == null && searchScope != null) {
 								keyboardController?.hide() // matches are already listed below
 							} else {
-								actions.onSubmitQuery(q, SearchKind.SIMPLE)
+								onSubmitQuery(q)
 							}
 						}
 					},
@@ -710,13 +716,7 @@ fun SearchOverlayScreen(
 								onClearTags = actions::onClearTags,
 								onMangaClick = actions::onMangaClick,
 								onClearHistoryClick = actions::onClearHistoryClick,
-								onSubmitQuery = { q ->
-									if (MangaLinkResolver.isValidLink(q)) {
-										actions.onOpenLink(q)
-									} else {
-										actions.onSubmitQuery(q, SearchKind.SIMPLE)
-									}
-								},
+								onSubmitQuery = onSubmitQuery,
 								onInsertQuery = { q ->
 									textFieldValue = TextFieldValue(q, TextRange(q.length))
 									actions.onQueryChanged(q)
@@ -731,8 +731,8 @@ fun SearchOverlayScreen(
 							TypingSuggestionsList(
 								listState = typingListState,
 								uiState = typingUiState,
-								trimmedQuery = trimmedQuery,
-								isDirectLink = isDirectLink,
+								link = link,
+								linkResult = currentLinkResult,
 								bottomListPad = bottomInsetDp + 20.dp,
 								imageLoader = imageLoader,
 								onOpenLink = actions::onOpenLink,
@@ -742,13 +742,7 @@ fun SearchOverlayScreen(
 								onAuthorClick = { author ->
 									actions.onSubmitQuery(author, SearchKind.AUTHOR)
 								},
-								onSubmitQuery = { q ->
-									if (MangaLinkResolver.isValidLink(q)) {
-										actions.onOpenLink(q)
-									} else {
-										actions.onSubmitQuery(q, SearchKind.SIMPLE)
-									}
-								},
+								onSubmitQuery = onSubmitQuery,
 								onInsertQuery = { q ->
 									textFieldValue = TextFieldValue(q, TextRange(q.length))
 									actions.onQueryChanged(q)
@@ -977,8 +971,8 @@ private fun EmptySuggestionsList(
 private fun TypingSuggestionsList(
 	listState: androidx.compose.foundation.lazy.LazyListState,
 	uiState: SearchOverlayUiState,
-	trimmedQuery: String,
-	isDirectLink: Boolean,
+	link: String?,
+	linkResult: SearchLinkResult?,
 	bottomListPad: Dp,
 	imageLoader: ImageLoader,
 	onOpenLink: (String) -> Unit,
@@ -997,16 +991,38 @@ private fun TypingSuggestionsList(
 		modifier = Modifier.fillMaxSize(),
 		contentPadding = PaddingValues(top = 6.dp, bottom = bottomListPad),
 	) {
-		if (isDirectLink) {
+		if (link != null) {
 			item(key = "direct_link") {
-				DirectLinkBanner(
-					url = trimmedQuery,
-					onClick = {
-						haptic(HapticEffect.CONFIRM)
-						onOpenLink(trimmedQuery)
-					},
+				AnimatedContent(
+					targetState = linkResult,
 					modifier = Modifier.padding(start = ListMarginStart, end = ListMarginEnd, top = 6.dp, bottom = 6.dp),
-				)
+					transitionSpec = { fadeIn(tween(durationMillis = 180)) togetherWith fadeOut(tween(durationMillis = 100)) },
+					label = "directLink",
+				) { result ->
+					if (result?.manga != null) {
+						MangaDetailedCard(
+							host = null,
+							item = result.manga,
+							index = 0,
+							count = 1,
+							selection = 0,
+							isSelecting = false,
+							canDrag = false,
+							isTitleTapToReadEnabled = false,
+							imageLoader = imageLoader,
+							actions = rememberMangaItemActions(onMangaClick),
+						)
+					} else {
+						DirectLinkBanner(
+							url = link,
+							isLoading = result == null,
+							onClick = {
+								haptic(HapticEffect.CONFIRM)
+								onOpenLink(link)
+							},
+						)
+					}
+				}
 			}
 		}
 
@@ -1277,7 +1293,8 @@ private fun ActiveSearchInputBar(
 		modifier = modifier
 			.height(ActiveSearchBarHeight)
 			.clip(CircleShape)
-			.padding(start = 4.dp, end = 6.dp),
+			// The round search button is as far from the end of the pill as from its top and bottom.
+			.padding(start = 4.dp, end = 12.dp),
 		verticalAlignment = Alignment.CenterVertically,
 	) {
 		IconButton(
@@ -1408,7 +1425,7 @@ private fun ActiveSearchInputBar(
 					scaleOut(tween(durationMillis = 100), targetScale = 0.8f),
 				modifier = Modifier
 					.align(Alignment.CenterEnd)
-					.padding(end = 6.dp),
+					.padding(end = 3.dp),
 			) {
 				Box(
 					modifier = Modifier
@@ -1431,8 +1448,8 @@ private fun ActiveSearchInputBar(
 @Composable
 private fun DirectLinkBanner(
 	url: String,
+	isLoading: Boolean,
 	onClick: () -> Unit,
-	modifier: Modifier = Modifier,
 ) {
 	val colors = MaterialTheme.colorScheme
 	Surface(
@@ -1440,7 +1457,7 @@ private fun DirectLinkBanner(
 		shape = RoundedCornerShape(22.dp),
 		color = colors.primaryContainer,
 		contentColor = colors.onPrimaryContainer,
-		modifier = modifier.fillMaxWidth(),
+		modifier = Modifier.fillMaxWidth(),
 	) {
 		Row(
 			modifier = Modifier
@@ -1455,16 +1472,20 @@ private fun DirectLinkBanner(
 					.background(colors.primary, CircleShape),
 				contentAlignment = Alignment.Center,
 			) {
-				Icon(
-					painter = painterResource(R.drawable.ic_link),
-					contentDescription = null,
-					tint = colors.onPrimary,
-					modifier = Modifier.size(20.dp),
-				)
+				if (isLoading) {
+					LoadingIndicator(color = colors.onPrimary, modifier = Modifier.size(28.dp))
+				} else {
+					Icon(
+						painter = painterResource(R.drawable.ic_link),
+						contentDescription = null,
+						tint = colors.onPrimary,
+						modifier = Modifier.size(20.dp),
+					)
+				}
 			}
 			Column(modifier = Modifier.weight(1f)) {
 				Text(
-					text = stringResource(R.string.open_link),
+					text = stringResource(if (isLoading) R.string.loading_ else R.string.open_link),
 					style = MaterialTheme.typography.titleSmall,
 					fontWeight = FontWeight.SemiBold,
 					color = colors.onPrimaryContainer,
@@ -1848,6 +1869,15 @@ private fun ScopeTag(
 	}
 }
 
+@Composable
+private fun rememberMangaItemActions(onMangaClick: (Manga) -> Unit): MangaItemActions = remember(onMangaClick) {
+	object : MangaItemActions {
+		override fun onItemClick(item: MangaListModel) = onMangaClick(item.manga)
+		override fun onItemLongClick(item: MangaListModel) = Unit
+		override fun onReadClick(manga: Manga) = onMangaClick(manga)
+	}
+}
+
 /** Library matches while the search is limited to Favourites or History, as the pages' own list cards. */
 @Composable
 private fun ScopedResultsList(
@@ -1868,13 +1898,7 @@ private fun ScopedResultsList(
 		)
 		return
 	}
-	val actions = remember(onMangaClick) {
-		object : MangaItemActions {
-			override fun onItemClick(item: MangaListModel) = onMangaClick(item.manga)
-			override fun onItemLongClick(item: MangaListModel) = Unit
-			override fun onReadClick(manga: Manga) = onMangaClick(manga)
-		}
-	}
+	val actions = rememberMangaItemActions(onMangaClick)
 	val list = items.orEmpty()
 	val listState = rememberLazyListState()
 	LazyColumn(

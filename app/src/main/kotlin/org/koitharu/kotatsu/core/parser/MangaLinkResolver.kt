@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.core.parser
 
+import android.net.Uri
 import androidx.core.net.toUri
 import dagger.Reusable
 import eu.kanade.tachiyomi.source.online.HttpSource
@@ -42,7 +43,7 @@ class MangaLinkResolver @Inject constructor(
 		for (source in findSources(link, pkgName)) {
 			val repository = repositoryFactory.create(source)
 			runCatchingCancellable {
-				if (repository is LnMangaRepository) findNovel(repository, link) else search(repository, link)
+				if (repository is LnMangaRepository) findNovel(repository, link) else search(repository, source.ownLink(link))
 			}.onSuccess { manga ->
 				if (manga != null) return manga
 			}.onFailure { e ->
@@ -98,16 +99,33 @@ class MangaLinkResolver @Inject constructor(
 		return (extensions + plugins).filterNot { settings.isHiddenByContentFilter(it) }
 	}
 
-	private fun MihonMangaSource.host(): String? = runCatching {
-		(catalogueSource as? HttpSource)?.baseUrl?.toUri()?.siteHost()
-	}.getOrNull()
+	private fun MihonMangaSource.site(): Uri? = runCatching { (catalogueSource as? HttpSource)?.baseUrl?.toUri() }.getOrNull()
 
-	private fun android.net.Uri.siteHost(): String? = host?.lowercase()?.removePrefix("www.")
+	private fun MihonMangaSource.host(): String? = site()?.siteHost()
+
+	/** [link] with https:// and www. the way the site itself has them: extensions may take no other. */
+	private fun MangaSource.ownLink(link: String): String {
+		val site = (this as? MihonMangaSource)?.site()
+		val uri = link.toUri()
+		if (site == null || site.siteHost() != uri.siteHost()) return link
+		return uri.buildUpon().scheme(site.scheme).encodedAuthority(site.encodedAuthority).build().toString()
+	}
+
+	private fun Uri.siteHost(): String? = host?.lowercase()?.removePrefix("www.")
 
 	companion object {
 
-		fun isValidLink(str: String): Boolean {
-			return str.isHttpUrl()
+		/** Without https:// or www. it takes a path ("site.org/title") to tell a link from a name like "Dr.Stone". */
+		private val LINK_REGEX = Regex(
+			"(?:https?://|(?<![a-z0-9@/.-])(?:www\\.(?=[a-z0-9])|(?:[a-z0-9-]+\\.)+[a-z]{2,}/))\\S+",
+			RegexOption.IGNORE_CASE,
+		)
+
+		/** The first link in [text], without the punctuation or closing bracket of the sentence around it. */
+		fun findLink(text: String): String? {
+			val match = LINK_REGEX.find(text)?.value?.trimEnd { it in ".,;:!?\"'>]}*»”’。，！？」" } ?: return null
+			val link = if ('(' in match) match else match.substringBefore(')')
+			return if (link.isHttpUrl()) link else "https://$link"
 		}
 	}
 }

@@ -681,6 +681,16 @@ private fun AppearanceScreen(
 				}
 				item { pos ->
 					SwitchSettingsItem(
+						title = stringResource(R.string.use_system_font),
+						subtitle = stringResource(R.string.use_system_font_summary),
+						checked = useSystemFont,
+						onCheckedChange = { useSystemFont = it },
+						icon = R.drawable.ic_system_font,
+						shape = pos.shape,
+					)
+				}
+				item { pos ->
+					SwitchSettingsItem(
 						title = stringResource(R.string.pin_navigation_ui),
 						subtitle = stringResource(R.string.pin_navigation_ui_summary),
 						checked = navPinned,
@@ -767,21 +777,6 @@ private fun AppearanceScreen(
 						onValueChange = { screenshotsPolicy = it },
 						icon = R.drawable.ic_eye,
 						
-						shape = pos.shape,
-					)
-				}
-			}
-		}
-		item { Spacer(Modifier.height(8.dp).fillMaxWidth()) }
-		item {
-			SettingsGroup(title = stringResource(R.string.advanced)) {
-				item { pos ->
-					SwitchSettingsItem(
-						title = stringResource(R.string.use_system_font),
-						subtitle = stringResource(R.string.use_system_font_summary),
-						checked = useSystemFont,
-						onCheckedChange = { useSystemFont = it },
-						icon = R.drawable.ic_system_font,
 						shape = pos.shape,
 					)
 				}

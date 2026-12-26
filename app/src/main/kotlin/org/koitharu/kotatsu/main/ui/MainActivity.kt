@@ -521,6 +521,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 			val typingUiState by searchSuggestionViewModel.typingOverlayState.collectAsStateWithLifecycle()
 			val scope by searchSuggestionViewModel.scope.collectAsStateWithLifecycle()
 			val scopedResults by searchSuggestionViewModel.scopedResults.collectAsStateWithLifecycle()
+			val linkResult by searchSuggestionViewModel.linkResult.collectAsStateWithLifecycle()
 			val isIncognito by viewModel.isIncognitoModeEnabled.collectAsStateWithLifecycle()
 			val anchorBounds = openSearchAnchorBounds.value
 			val rememberedActions = remember { overlayActions }
@@ -534,6 +535,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 					scopeTab = searchScopeTab.value,
 					searchScope = scope,
 					scopedResults = scopedResults,
+					linkResult = linkResult,
 					isIncognito = isIncognito,
 					anchorBoundsInWindow = anchorBounds,
 					startInset = startDp,
