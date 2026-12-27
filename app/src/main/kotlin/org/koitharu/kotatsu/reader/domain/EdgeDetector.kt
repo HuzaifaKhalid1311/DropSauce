@@ -2,7 +2,6 @@ package org.koitharu.kotatsu.reader.domain
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.Color
 import android.graphics.Point
 import android.graphics.Rect
 import androidx.annotation.ColorInt
@@ -74,55 +73,112 @@ class EdgeDetector(private val context: Context) {
 		}
 	}
 
-	/** Margins of the whole page, in source pixels: left, top, right, bottom. A negative value means "don't crop". */
+	/**
+	 * Margins of the page in source pixels (left, top, right, bottom). A direct port of the border detection Mihon
+	 * uses (borders.cpp in its subsampling-scale-image-view fork), so pages crop the way they do there.
+	 */
 	private fun detectEdges(bitmap: Bitmap, size: Point, sampleSize: Int): IntArray {
 		val w = bitmap.width
 		val h = bitmap.height
-		val pixels = IntArray(w * h)
-		bitmap.getPixels(pixels, 0, w, 0, 0, w, h)
-		// Like Mihon, top and bottom first, then left and right only between them: a page number or a stray mark
-		// outside the artwork shouldn't hold the side margins back.
-		val top = findMargin(pixels, w, h, 0, h, isHorizontal = true, fromStart = true)
-		val bottom = findMargin(pixels, w, h, 0, h, isHorizontal = true, fromStart = false)
-		val from = top.coerceAtLeast(0).coerceAtMost(h)
-		val to = (h - bottom.coerceAtLeast(0)).coerceAtLeast(from)
-		val left = findMargin(pixels, w, h, from, to, isHorizontal = false, fromStart = true)
-		val right = findMargin(pixels, w, h, from, to, isHorizontal = false, fromStart = false)
-		return intArrayOf(left, top, right, bottom).map { if (it < 0) it else it * sampleSize }.toIntArray()
+		val argb = IntArray(w * h)
+		bitmap.getPixels(argb, 0, w, 0, 0, w, h)
+		val gray = IntArray(w * h) { i ->
+			val p = argb[i]
+			(p.red * 299 + p.green * 587 + p.blue * 114) / 1000
+		}
+		val top = findTop(gray, w, h)
+		val bottom = findBottom(gray, w, h)
+		val left = findLeft(gray, w, h, top, bottom)
+		val right = findRight(gray, w, h, top, bottom)
+		return intArrayOf(left, top, w - right, h - bottom).map { it * sampleSize }.toIntArray()
 	}
 
+	private fun isBlack(v: Int) = v < THRESHOLD_BLACK
+
+	private fun isWhite(v: Int) = v > THRESHOLD_WHITE
+
 	/**
-	 * Distance from the page edge to the first line that holds real content, in bitmap pixels; -1 if that is deeper
-	 * than a third of the page. A line only counts as content when more than [FILLED_RATIO] of it is not white,
-	 * so single specks and dust in the margin are ignored.
-	 *
-	 * @param isHorizontal scan rows (top/bottom margins) instead of columns (left/right margins)
-	 * @param rangeFrom,rangeTo the part of the other axis to look at (rows, for the side margins)
+	 * Picks what counts as content on a page: dark marks on a light page, or light marks on a dark page.
+	 * Returns null when the first line is a mix of both, in which case nothing is cropped.
 	 */
-	private fun findMargin(
-		pixels: IntArray, w: Int, h: Int, rangeFrom: Int, rangeTo: Int, isHorizontal: Boolean, fromStart: Boolean,
-	): Int {
-		val depth = if (isHorizontal) h else w
-		val lineLength = if (isHorizontal) w else rangeTo - rangeFrom
-		if (lineLength <= 0) return 0
-		val limit = max(2, (lineLength * FILLED_RATIO).roundToInt())
-		val maxDepth = depth / 3
-		for (i in 0 until depth) {
-			if (i > maxDepth) return -1
-			val line = if (fromStart) i else depth - 1 - i
-			var count = 0
-			if (isHorizontal) {
-				val base = line * w
-				for (x in 0 until w) {
-					if (pixels[base + x].isNotWhite() && ++count > limit) return i
-				}
-			} else {
-				for (y in rangeFrom until rangeTo) {
-					if (pixels[y * w + line].isNotWhite() && ++count > limit) return i
-				}
-			}
+	private inline fun contentTest(
+		from: Int, to: Int, filledLimit: Int, pixelAt: (Int) -> Int,
+	): ((Int) -> Boolean)? {
+		var white = 0
+		var black = 0
+		var i = from
+		while (i < to) {
+			val v = pixelAt(i)
+			if (isBlack(v)) black++ else if (isWhite(v)) white++
+			i += 2
 		}
-		return depth
+		return when {
+			white > filledLimit && black > filledLimit -> null
+			black > filledLimit -> ::isWhite
+			else -> ::isBlack
+		}
+	}
+
+	private fun limitFor(length: Int) = (length * FILLED_RATIO / 2f).roundToInt()
+
+	private fun findTop(g: IntArray, w: Int, h: Int): Int {
+		val limit = limitFor(w)
+		val test = contentTest(0, w, limit) { g[it] } ?: return 0
+		for (y in 1 until h) {
+			var count = 0
+			var x = 0
+			while (x < w) {
+				if (test(g[y * w + x])) count++
+				x += 2
+			}
+			if (count > limit) return y
+		}
+		return 0
+	}
+
+	private fun findBottom(g: IntArray, w: Int, h: Int): Int {
+		val limit = limitFor(w)
+		val test = contentTest(0, w, limit) { g[(h - 1) * w + it] } ?: return h
+		for (y in h - 2 downTo 1) {
+			var count = 0
+			var x = 0
+			while (x < w) {
+				if (test(g[y * w + x])) count++
+				x += 2
+			}
+			if (count > limit) return y + 1
+		}
+		return h
+	}
+
+	private fun findLeft(g: IntArray, w: Int, h: Int, top: Int, bottom: Int): Int {
+		val limit = limitFor(h)
+		val test = contentTest(top, bottom, limit) { g[it * w] } ?: return 0
+		for (x in 1 until w) {
+			var count = 0
+			var y = top
+			while (y < bottom) {
+				if (test(g[y * w + x])) count++
+				y += 2
+			}
+			if (count > limit) return x
+		}
+		return 0
+	}
+
+	private fun findRight(g: IntArray, w: Int, h: Int, top: Int, bottom: Int): Int {
+		val limit = limitFor(h)
+		val test = contentTest(top, bottom, limit) { g[it * w + w - 1] } ?: return w
+		for (x in w - 2 downTo 1) {
+			var count = 0
+			var y = top
+			while (y < bottom) {
+				if (test(g[y * w + x])) count++
+				y += 2
+			}
+			if (count > limit) return x + 1
+		}
+		return w
 	}
 
 	/**
@@ -142,10 +198,13 @@ class EdgeDetector(private val context: Context) {
 	companion object {
 
 		private const val BLOCK_SIZE = 100
-		private const val COLOR_TOLERANCE = 16
 
-		/** Share of a line that must be non-white to count as content. Same value Mihon uses. */
+		/** Share of a line that must be filled to count as content; Mihon's value. */
 		private const val FILLED_RATIO = 0.0025f
+
+		/** Mihon's threshold of 0.75: a pixel below 255 * 0.75 is "black", above 255 - 255 * 0.75 is "white". */
+		private const val THRESHOLD_BLACK = 191
+		private const val THRESHOLD_WHITE = 63
 		private const val CACHE_SIZE = 24
 		private val EMPTY_RECT = Rect(0, 0, 0, 0)
 
@@ -155,7 +214,5 @@ class EdgeDetector(private val context: Context) {
 				abs(a.blue - b.blue) <= tolerance &&
 				abs(a.alpha - b.alpha) <= tolerance
 		}
-
-		private fun Int.isNotWhite() = !isColorTheSame(this, Color.WHITE, COLOR_TOLERANCE)
 	}
 }
