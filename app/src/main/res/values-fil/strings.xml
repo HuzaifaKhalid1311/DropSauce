@@ -1031,6 +1031,10 @@
     <string name="all_languages">Lahat ng wika</string>
     <string name="screenshots_block_incognito">I-block kapag naka-incognito</string>
     <string name="crop_pages">I-crop ang mga pahina</string>
+    <string name="reader_bar_many_title">Mahigit 6 na button</string>
+    <string name="reader_bar_many_text">Depende sa laki ng screen mo, baka magmukhang masikip ang reader dock at maging napakaikli ng slider ng pahina</string>
+    <string name="reader_control_browser_summary">Para lang sa mga online na pamagat</string>
+    <string name="reader_control_crop_summary">Ino-on o ino-off ang pag-crop para sa kasalukuyang mode sa pagbabasa</string>
     <string name="double_tap_zoom">Double-tap zoom</string>
     <string name="double_tap_zoom_summary">Gaano kalapit mag-zoom ang double-tap sa pa-pahinang mode</string>
     <string name="double_tap_zoom_standard">Standard</string>

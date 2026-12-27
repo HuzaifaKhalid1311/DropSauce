@@ -1031,6 +1031,10 @@
     <string name="all_languages">Todos los idiomas</string>
     <string name="screenshots_block_incognito">Bloquear en incógnito</string>
     <string name="crop_pages">Recortar páginas</string>
+    <string name="reader_bar_many_title">Más de 6 botones</string>
+    <string name="reader_bar_many_text">Según el tamaño de tu pantalla, la barra del lector puede verse apretada y el deslizador de páginas quedar muy corto</string>
+    <string name="reader_control_browser_summary">Solo títulos en línea</string>
+    <string name="reader_control_crop_summary">Activa o desactiva el recorte en el modo de lectura actual</string>
     <string name="double_tap_zoom">Zoom con doble toque</string>
     <string name="double_tap_zoom_summary">Nivel de acercamiento al tocar dos veces en modo paginado</string>
     <string name="double_tap_zoom_standard">Estándar</string>

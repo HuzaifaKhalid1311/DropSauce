@@ -1031,6 +1031,10 @@
     <string name="all_languages">அனைத்து மொழிகளும்</string>
     <string name="screenshots_block_incognito">மறைநிலை முறையில் தடு</string>
     <string name="crop_pages">பக்கங்களை வெட்டு</string>
+    <string name="reader_bar_many_title">6-க்கு மேற்பட்ட பொத்தான்கள்</string>
+    <string name="reader_bar_many_text">திரை அளவைப் பொறுத்து, வாசிப்பான் பட்டை நெருக்கமாகத் தெரியலாம், பக்க ஸ்லைடர் மிகவும் குறுகலாம்</string>
+    <string name="reader_control_browser_summary">ஆன்லைன் தலைப்புகளுக்கு மட்டும்</string>
+    <string name="reader_control_crop_summary">தற்போதைய வாசிப்பு முறைக்கு வெட்டுதலை இயக்கும் அல்லது முடக்கும்</string>
     <string name="double_tap_zoom">இருதட்டல் பெரிதாக்கம்</string>
     <string name="double_tap_zoom_summary">பக்க முறையில் இருமுறை தட்டும்போது எவ்வளவு பெரிதாக வேண்டும்</string>
     <string name="double_tap_zoom_standard">இயல்பு</string>

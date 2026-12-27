@@ -10,7 +10,7 @@
 - Random button in favourites, picking an unfinished title from your current tab (3-dot menu)
 - Open manga and novel links straight in the app (paste text with a link in search, share it, or tap it)
 - Novel TTS can start reading from any sentence (reader menu)
-- Blank page between chapters, page swipe friction and a clearer chapter popup in the reader (settings > reader)
+- Blank page between chapters, page swipe friction, clearer chapter popup and new dock buttons in the reader (settings > reader)
 - Option to use your device's system font (settings > appearance)
 
 ### Improved

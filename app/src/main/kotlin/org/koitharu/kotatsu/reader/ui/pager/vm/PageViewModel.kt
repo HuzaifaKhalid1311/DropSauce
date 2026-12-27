@@ -45,6 +45,9 @@ class PageViewModel(
 	private var cachedBounds: Rect? = null
 	private var shownPageId: Long? = null
 
+	/** Whether the page on screen was prepared with cropping, or null while nothing has been prepared yet. */
+	private var appliedCrop: Boolean? = null
+
 	/** Size check for "rotate wide pages", done before the image is shown so it can be rotated up front. */
 	var isWidePage = false
 		private set
@@ -59,6 +62,12 @@ class PageViewModel(
 	val state = MutableStateFlow<PageState>(PageState.Empty)
 
 	fun isLoading() = job?.isActive == true
+
+	/** Cropping was switched after this page was prepared, so what is on screen no longer matches the setting. */
+	fun isCropOutdated(): Boolean {
+		val applied = appliedCrop ?: return false
+		return applied != settingsProducer.value.isPagesCropEnabled(isWebtoon)
+	}
 
 	fun onBind(page: MangaPage) {
 		if (page.id != shownPageId) {
@@ -97,6 +106,7 @@ class PageViewModel(
 	fun onRecycle() {
 		state.value = PageState.Empty
 		cachedBounds = null
+		appliedCrop = null
 		job?.cancel()
 		shownPageId?.let { loader.setPageShown(it, false) }
 		shownPageId = null
@@ -187,7 +197,9 @@ class PageViewModel(
 	 * Wideness is checked even while the wide-page options are off, so switching them on applies to loaded pages.
 	 */
 	private suspend fun prepareSource(uri: Uri): ImageSource {
-		cachedBounds = if (settingsProducer.value.isPagesCropEnabled(isWebtoon)) {
+		val isCropEnabled = settingsProducer.value.isPagesCropEnabled(isWebtoon)
+		appliedCrop = isCropEnabled
+		cachedBounds = if (isCropEnabled) {
 			loader.getTrimmedBounds(uri)
 		} else {
 			null

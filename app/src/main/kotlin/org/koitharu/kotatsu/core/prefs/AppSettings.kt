@@ -1399,6 +1399,13 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		return needle.toString() in rawValue
 	}
 
+	/** Turns page cropping on or off for [mode], leaving the other mode's choice as it is. */
+	fun setPagesCropEnabled(mode: ReaderMode, isEnabled: Boolean) {
+		val needle = (if (mode == ReaderMode.WEBTOON) READER_CROP_WEBTOON else READER_CROP_PAGED).toString()
+		val current = prefs.getStringSet(KEY_READER_CROP, null).orEmpty()
+		prefs.edit { putStringSet(KEY_READER_CROP, if (isEnabled) current + needle else current - needle) }
+	}
+
 	fun isTipEnabled(tip: String): Boolean {
 		return prefs.getStringSet(KEY_TIPS_CLOSED, emptySet())?.contains(tip) != true
 	}

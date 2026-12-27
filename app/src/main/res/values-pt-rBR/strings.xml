@@ -1031,6 +1031,10 @@
     <string name="all_languages">Todos os idiomas</string>
     <string name="screenshots_block_incognito">Bloquear no modo anônimo</string>
     <string name="crop_pages">Cortar bordas das páginas</string>
+    <string name="reader_bar_many_title">Mais de 6 botões</string>
+    <string name="reader_bar_many_text">Dependendo do tamanho da sua tela, a barra do leitor pode ficar apertada e o controle deslizante de páginas, muito curto</string>
+    <string name="reader_control_browser_summary">Somente títulos online</string>
+    <string name="reader_control_crop_summary">Ativa ou desativa o corte no modo de leitura atual</string>
     <string name="double_tap_zoom">Zoom com toque duplo</string>
     <string name="double_tap_zoom_summary">Quanto o toque duplo aproxima no modo paginado</string>
     <string name="double_tap_zoom_standard">Padrão</string>

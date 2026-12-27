@@ -1031,6 +1031,10 @@
     <string name="all_languages">Tutte le lingue</string>
     <string name="screenshots_block_incognito">Blocca in modalità incognito</string>
     <string name="crop_pages">Ritaglia pagine</string>
+    <string name="reader_bar_many_title">Più di 6 pulsanti</string>
+    <string name="reader_bar_many_text">A seconda delle dimensioni dello schermo, la barra del lettore potrebbe risultare stretta e il cursore delle pagine molto corto</string>
+    <string name="reader_control_browser_summary">Solo per i titoli online</string>
+    <string name="reader_control_crop_summary">Attiva o disattiva il ritaglio per la modalità di lettura attuale</string>
     <string name="double_tap_zoom">Zoom con doppio tocco</string>
     <string name="double_tap_zoom_summary">Livello di ingrandimento del doppio tocco nella modalità a pagine</string>
     <string name="double_tap_zoom_standard">Standard</string>

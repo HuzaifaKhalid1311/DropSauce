@@ -1031,6 +1031,10 @@
     <string name="all_languages">Alle Sprachen</string>
     <string name="screenshots_block_incognito">Im Inkognito-Modus blockieren</string>
     <string name="crop_pages">Ränder zuschneiden</string>
+    <string name="reader_bar_many_title">Mehr als 6 Schaltflächen</string>
+    <string name="reader_bar_many_text">Je nach Bildschirmgröße wirkt die Reader-Leiste womöglich gedrängt und der Seiten-Schieberegler wird sehr kurz</string>
+    <string name="reader_control_browser_summary">Nur für Online-Titel</string>
+    <string name="reader_control_crop_summary">Schaltet das Zuschneiden für den aktuellen Lesemodus ein oder aus</string>
     <string name="double_tap_zoom">Doppeltipp-Zoom</string>
     <string name="double_tap_zoom_summary">Wie stark ein Doppeltipp im Seitenmodus heranzoomt</string>
     <string name="double_tap_zoom_standard">Standard</string>

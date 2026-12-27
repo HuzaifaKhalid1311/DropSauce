@@ -43,6 +43,7 @@ import androidx.core.view.updatePadding
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import androidx.lifecycle.lifecycleScope
@@ -300,6 +301,10 @@ class ReaderActivity :
             ),
         )
         viewModel.readerMode.observe(this, Lifecycle.State.STARTED, this::onInitReader)
+        settings.observeChanges().filter { it == AppSettings.KEY_READER_CROP }.observe(this) { updatePageTools() }
+        // A downloaded title only finds its online copy once the details finish loading.
+        viewModel.mangaDetails.map { it?.sourceManga?.isLocal == false }.distinctUntilChanged()
+            .observe(this) { viewBinding.actionsView.isBrowserEnabled = it }
         settings.observeAsFlow(AppSettings.KEY_EPUB_RTL) { isEpubRtl }.observe(this) {
             if (readerManager.isEpub) viewBinding.actionsView.setSliderReversed(it)
         }
@@ -583,6 +588,8 @@ class ReaderActivity :
             readerManager.replace(mode)
         }
         syncGuidedReading(resetMode = true)
+        // The reader fragment is still being swapped in, so currentMode may not reflect [mode] yet.
+        updatePageTools(mode)
         invalidateOptionsMenu()
         if (viewBinding.appbarTop.isVisible) {
             lifecycle.postDelayed(TimeUnit.SECONDS.toMillis(1), hideUiRunnable)
@@ -1248,6 +1255,21 @@ class ReaderActivity :
         val chapterId = viewModel.getCurrentState()?.chapterId ?: return null
         return ReaderPage(page, index, chapterId)
     }
+
+    override fun onOpenInBrowserClick() {
+        val chapterId = viewModel.getCurrentState()?.chapterId ?: return
+        viewModel.openChapterInBrowser(chapterId)
+    }
+
+    override fun onToggleCropClick() {
+        val mode = readerMode ?: return
+        settings.setPagesCropEnabled(mode, !settings.isPagesCropEnabled(mode))
+    }
+
+    private fun updatePageTools(mode: ReaderMode? = readerMode) = viewBinding.actionsView.setPageTools(
+        isEnabled = !readerManager.isEpub,
+        isCropActive = mode != null && settings.isPagesCropEnabled(mode),
+    )
 
     private fun onToolbarLongClick(view: View): Boolean {
         val chapterId = viewModel.getCurrentState()?.chapterId ?: return false

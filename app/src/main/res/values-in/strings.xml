@@ -1016,6 +1016,10 @@
     <string name="all_languages">Semua bahasa</string>
     <string name="screenshots_block_incognito">Blokir saat mode samaran</string>
     <string name="crop_pages">Potong tepi halaman</string>
+    <string name="reader_bar_many_title">Lebih dari 6 tombol</string>
+    <string name="reader_bar_many_text">Tergantung ukuran layar, dock pembaca bisa terlihat sempit dan penggeser halaman menjadi sangat pendek</string>
+    <string name="reader_control_browser_summary">Hanya untuk judul online</string>
+    <string name="reader_control_crop_summary">Menyalakan atau mematikan pemotongan tepi untuk mode baca saat ini</string>
     <string name="double_tap_zoom">Zoom ketuk dua kali</string>
     <string name="double_tap_zoom_summary">Seberapa jauh zoom saat ketuk dua kali di mode berhalaman</string>
     <string name="double_tap_zoom_standard">Standar</string>

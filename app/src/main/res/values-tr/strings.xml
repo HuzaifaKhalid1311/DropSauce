@@ -1031,6 +1031,10 @@
     <string name="all_languages">Tüm diller</string>
     <string name="screenshots_block_incognito">Gizli moddayken engelle</string>
     <string name="crop_pages">Sayfaları kırp</string>
+    <string name="reader_bar_many_title">6\'dan fazla düğme</string>
+    <string name="reader_bar_many_text">Ekran boyutunuza bağlı olarak okuyucu çubuğu sıkışık görünebilir ve sayfa kaydırıcısı çok kısalabilir</string>
+    <string name="reader_control_browser_summary">Yalnızca çevrimiçi içerikler</string>
+    <string name="reader_control_crop_summary">Geçerli okuma modu için kırpmayı açar veya kapatır</string>
     <string name="double_tap_zoom">Çift dokunuş yakınlaştırması</string>
     <string name="double_tap_zoom_summary">Sayfalı modda çift dokunuşun ne kadar yakınlaştıracağı</string>
     <string name="double_tap_zoom_standard">Standart</string>

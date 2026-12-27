@@ -1024,6 +1024,10 @@
     <string name="all_languages">Tất cả ngôn ngữ</string>
     <string name="screenshots_block_incognito">Chặn khi ở chế độ ẩn danh</string>
     <string name="crop_pages">Cắt viền trang</string>
+    <string name="reader_bar_many_title">Hơn 6 nút</string>
+    <string name="reader_bar_many_text">Tùy kích thước màn hình, thanh công cụ trình đọc có thể bị chật và thanh trượt trang có thể rất ngắn</string>
+    <string name="reader_control_browser_summary">Chỉ dành cho truyện trực tuyến</string>
+    <string name="reader_control_crop_summary">Bật hoặc tắt cắt viền cho chế độ đọc hiện tại</string>
     <string name="double_tap_zoom">Thu phóng khi chạm đúp</string>
     <string name="double_tap_zoom_summary">Mức phóng to khi chạm đúp trong chế độ lật trang</string>
     <string name="double_tap_zoom_standard">Tiêu chuẩn</string>

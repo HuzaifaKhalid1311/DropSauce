@@ -1031,6 +1031,10 @@
     <string name="all_languages">सभी भाषाएं</string>
     <string name="screenshots_block_incognito">इंकॉग्निटो मोड में ब्लॉक करें</string>
     <string name="crop_pages">पेज क्रॉप करें</string>
+    <string name="reader_bar_many_title">6 से अधिक बटन</string>
+    <string name="reader_bar_many_text">आपकी स्क्रीन के आकार के अनुसार, रीडर डॉक तंग लग सकता है और पेज स्लाइडर बहुत छोटा हो सकता है</string>
+    <string name="reader_control_browser_summary">केवल ऑनलाइन टाइटल के लिए</string>
+    <string name="reader_control_crop_summary">मौजूदा रीड मोड के लिए क्रॉप चालू या बंद करता है</string>
     <string name="double_tap_zoom">डबल-टैप ज़ूम</string>
     <string name="double_tap_zoom_summary">पेज-दर-पेज मोड में डबल टैप से कितना ज़ूम हो</string>
     <string name="double_tap_zoom_standard">स्टैंडर्ड</string>
