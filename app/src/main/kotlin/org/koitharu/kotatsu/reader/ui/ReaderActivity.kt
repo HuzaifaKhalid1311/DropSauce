@@ -43,6 +43,7 @@ import androidx.core.view.updatePadding
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import androidx.lifecycle.lifecycleScope
@@ -300,8 +301,10 @@ class ReaderActivity :
             ),
         )
         viewModel.readerMode.observe(this, Lifecycle.State.STARTED, this::onInitReader)
-        settings.observeAsFlow(AppSettings.KEY_READER_CROP) { this@ReaderActivity.readerMode?.let(::isPagesCropEnabled) == true }
-            .observe(this) { viewBinding.actionsView.setCropActive(it) }
+        // Every crop change must refresh the button: the value for the mode on screen can equal the last
+        // one seen (paged and webtoon are stored separately), and a de-duplicating flow would skip it.
+        settings.observeChanges().filter { it == AppSettings.KEY_READER_CROP }
+            .observe(this) { updateDockButtons() }
         settings.observeAsFlow(AppSettings.KEY_EPUB_RTL) { isEpubRtl }.observe(this) {
             if (readerManager.isEpub) viewBinding.actionsView.setSliderReversed(it)
         }
@@ -585,7 +588,8 @@ class ReaderActivity :
             readerManager.replace(mode)
         }
         syncGuidedReading(resetMode = true)
-        updateDockButtons()
+        // The reader fragment is still being swapped in, so currentMode may not reflect [mode] yet.
+        updateDockButtons(mode)
         invalidateOptionsMenu()
         if (viewBinding.appbarTop.isVisible) {
             lifecycle.postDelayed(TimeUnit.SECONDS.toMillis(1), hideUiRunnable)
@@ -1266,11 +1270,11 @@ class ReaderActivity :
     private fun hasOnlineCopy() = viewModel.getSourceMangaOrNull()?.isLocal == false
 
     /** Dims the dock buttons that don't apply to what is open: no online copy, or a book instead of pages. */
-    private fun updateDockButtons() {
+    private fun updateDockButtons(mode: ReaderMode? = readerMode) {
         val actions = viewBinding.actionsView
         actions.isBrowserEnabled = hasOnlineCopy()
         actions.setPageToolsEnabled(!readerManager.isEpub)
-        actions.setCropActive(readerMode?.let(settings::isPagesCropEnabled) == true)
+        actions.setCropActive(mode?.let(settings::isPagesCropEnabled) == true)
     }
 
     private fun onToolbarLongClick(view: View): Boolean {
