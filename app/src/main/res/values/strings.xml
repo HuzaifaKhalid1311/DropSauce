@@ -1050,7 +1050,7 @@
     <string name="inline_preference_pattern" translatable="false">%1$s: %2$s</string>
     <string name="crop_pages">Crop pages</string>
     <string name="reader_bar_many_title">More than 6 buttons</string>
-    <string name="reader_bar_many_text">Depending on your screen size, the bottom bar may look cramped and the page slider may get very short</string>
+    <string name="reader_bar_many_text">Depending on your screen size, the reader dock may look cramped and the page slider may get very short</string>
     <string name="reader_control_browser_summary">Online titles only</string>
     <string name="reader_control_crop_summary">Switches cropping on or off for the current reading mode</string>
     <string name="double_tap_zoom">Double-tap zoom</string>

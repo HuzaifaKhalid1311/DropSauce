@@ -1024,6 +1024,10 @@
     <string name="all_languages">Semua bahasa</string>
     <string name="screenshots_block_incognito">Sekat semasa mod inkognito</string>
     <string name="crop_pages">Pangkas halaman</string>
+    <string name="reader_bar_many_title">Lebih daripada 6 butang</string>
+    <string name="reader_bar_many_text">Bergantung pada saiz skrin anda, dok pembaca mungkin kelihatan sempit dan pelungsur halaman menjadi sangat pendek</string>
+    <string name="reader_control_browser_summary">Untuk judul dalam talian sahaja</string>
+    <string name="reader_control_crop_summary">Menghidupkan atau mematikan pemangkasan untuk mod bacaan semasa</string>
     <string name="double_tap_zoom">Zum ketik dua kali</string>
     <string name="double_tap_zoom_summary">Tahap zum apabila mengetik dua kali dalam mod berhalaman</string>
     <string name="double_tap_zoom_standard">Standard</string>

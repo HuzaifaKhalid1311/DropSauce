@@ -1028,6 +1028,10 @@
     <string name="all_languages">همهٔ زبان‌ها</string>
     <string name="screenshots_block_incognito">مسدود در حالت ناشناس</string>
     <string name="crop_pages">برش حاشیهٔ صفحه‌ها</string>
+    <string name="reader_bar_many_title">بیش از ۶ دکمه</string>
+    <string name="reader_bar_many_text">بسته به اندازهٔ صفحه، نوار ابزار کتاب‌خوان ممکن است فشرده و نوار جابه‌جایی صفحه خیلی کوتاه شود</string>
+    <string name="reader_control_browser_summary">فقط برای عنوان‌های آنلاین</string>
+    <string name="reader_control_crop_summary">روشن یا خاموش کردن برش برای حالت مطالعهٔ فعلی</string>
     <string name="double_tap_zoom">بزرگ‌نمایی دو ضربه</string>
     <string name="double_tap_zoom_summary">میزان بزرگ‌نمایی با دو بار ضربه در حالت صفحه‌ای</string>
     <string name="double_tap_zoom_standard">استاندارد</string>

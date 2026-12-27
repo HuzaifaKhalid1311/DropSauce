@@ -1031,6 +1031,10 @@
     <string name="all_languages">Toutes les langues</string>
     <string name="screenshots_block_incognito">Bloquer en mode incognito</string>
     <string name="crop_pages">Rogner les pages</string>
+    <string name="reader_bar_many_title">Plus de 6 boutons</string>
+    <string name="reader_bar_many_text">Selon la taille de votre écran, la barre du lecteur peut paraître chargée et le curseur de pages devenir très court</string>
+    <string name="reader_control_browser_summary">Titres en ligne uniquement</string>
+    <string name="reader_control_crop_summary">Active ou désactive le rognage pour le mode de lecture actuel</string>
     <string name="double_tap_zoom">Zoom au double appui</string>
     <string name="double_tap_zoom_summary">Niveau de zoom du double appui en mode paginé</string>
     <string name="double_tap_zoom_standard">Standard</string>

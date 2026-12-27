@@ -1051,6 +1051,10 @@
     <string name="all_languages">كل اللغات</string>
     <string name="screenshots_block_incognito">حظر في التصفح الخفي</string>
     <string name="crop_pages">قص حواف الصفحات</string>
+    <string name="reader_bar_many_title">أكثر من 6 أزرار</string>
+    <string name="reader_bar_many_text">حسب حجم شاشتك، قد يبدو شريط أدوات القارئ مزدحمًا ويصبح شريط تمرير الصفحات قصيرًا جدًا</string>
+    <string name="reader_control_browser_summary">للعناوين المتوفرة على الإنترنت فقط</string>
+    <string name="reader_control_crop_summary">تشغيل القص أو إيقافه لوضع القراءة الحالي</string>
     <string name="double_tap_zoom">التكبير بالنقر المزدوج</string>
     <string name="double_tap_zoom_summary">مقدار التكبير عند النقر المزدوج في وضع الصفحات</string>
     <string name="double_tap_zoom_standard">قياسي</string>

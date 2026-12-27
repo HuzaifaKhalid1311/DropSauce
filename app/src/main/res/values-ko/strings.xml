@@ -1024,6 +1024,10 @@
     <string name="all_languages">모든 언어</string>
     <string name="screenshots_block_incognito">시크릿 모드에서 차단</string>
     <string name="crop_pages">여백 자르기</string>
+    <string name="reader_bar_many_title">버튼 6개 초과</string>
+    <string name="reader_bar_many_text">화면 크기에 따라 뷰어 도구 모음이 좁아지고 페이지 슬라이더가 매우 짧아질 수 있어요</string>
+    <string name="reader_control_browser_summary">온라인 작품만 가능해요</string>
+    <string name="reader_control_crop_summary">현재 읽기 모드의 여백 자르기를 켜거나 꺼요</string>
     <string name="double_tap_zoom">두 번 탭 확대</string>
     <string name="double_tap_zoom_summary">페이지 모드에서 두 번 탭했을 때 확대할 정도를 설정해요</string>
     <string name="double_tap_zoom_standard">기본</string>

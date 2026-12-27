@@ -1016,6 +1016,10 @@
     <string name="all_languages">全部语言</string>
     <string name="screenshots_block_incognito">无痕模式时禁止</string>
     <string name="crop_pages">裁剪页面白边</string>
+    <string name="reader_bar_many_title">超过 6 个按钮</string>
+    <string name="reader_bar_many_text">根据你的屏幕尺寸，阅读器底栏可能会显得拥挤，翻页滑块也可能变得很短</string>
+    <string name="reader_control_browser_summary">仅限在线作品</string>
+    <string name="reader_control_crop_summary">为当前阅读模式开启或关闭裁剪</string>
     <string name="double_tap_zoom">双击放大</string>
     <string name="double_tap_zoom_summary">设置分页模式下双击放大的幅度</string>
     <string name="double_tap_zoom_standard">标准</string>

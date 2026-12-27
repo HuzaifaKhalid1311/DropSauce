@@ -1402,10 +1402,8 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 	/** Turns page cropping on or off for [mode], leaving the other mode's choice as it is. */
 	fun setPagesCropEnabled(mode: ReaderMode, isEnabled: Boolean) {
 		val needle = (if (mode == ReaderMode.WEBTOON) READER_CROP_WEBTOON else READER_CROP_PAGED).toString()
-		val current = prefs.getStringSet(KEY_READER_CROP, emptySet()).orEmpty()
-		val updated = if (isEnabled) current + needle else current - needle
-		// The preference stores a new set instance each time, otherwise Android may skip the write.
-		prefs.edit { putStringSet(KEY_READER_CROP, updated.toSet()) }
+		val current = prefs.getStringSet(KEY_READER_CROP, null).orEmpty()
+		prefs.edit { putStringSet(KEY_READER_CROP, if (isEnabled) current + needle else current - needle) }
 	}
 
 	fun isTipEnabled(tip: String): Boolean {

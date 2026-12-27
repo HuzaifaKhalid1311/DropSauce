@@ -1045,6 +1045,10 @@
     <string name="all_languages">Усі мови</string>
     <string name="screenshots_block_incognito">Блокувати в режимі інкогніто</string>
     <string name="crop_pages">Обрізати поля сторінок</string>
+    <string name="reader_bar_many_title">Більше 6 кнопок</string>
+    <string name="reader_bar_many_text">Залежно від розміру екрана панель читалки може виглядати тісною, а повзунок сторінок — стати дуже коротким</string>
+    <string name="reader_control_browser_summary">Лише для онлайн-тайтлів</string>
+    <string name="reader_control_crop_summary">Вмикає або вимикає обрізання для поточного режиму читання</string>
     <string name="double_tap_zoom">Масштаб подвійним дотиком</string>
     <string name="double_tap_zoom_summary">Наскільки збільшувати сторінку подвійним дотиком у посторінковому режимі</string>
     <string name="double_tap_zoom_standard">Стандартно</string>

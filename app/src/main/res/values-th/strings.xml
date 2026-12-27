@@ -1024,6 +1024,10 @@
     <string name="all_languages">ทุกภาษา</string>
     <string name="screenshots_block_incognito">บล็อกในโหมดไม่ระบุตัวตน</string>
     <string name="crop_pages">ตัดขอบหน้า</string>
+    <string name="reader_bar_many_title">มีมากกว่า 6 ปุ่ม</string>
+    <string name="reader_bar_many_text">แถบเครื่องมือตัวอ่านอาจดูแน่นและแถบเลื่อนหน้าอาจสั้นมาก ขึ้นอยู่กับขนาดหน้าจอของคุณ</string>
+    <string name="reader_control_browser_summary">เฉพาะเรื่องออนไลน์เท่านั้น</string>
+    <string name="reader_control_crop_summary">เปิดหรือปิดการตัดขอบสำหรับโหมดการอ่านปัจจุบัน</string>
     <string name="double_tap_zoom">แตะสองครั้งเพื่อซูม</string>
     <string name="double_tap_zoom_summary">ระดับการซูมเมื่อแตะสองครั้งในโหมดอ่านทีละหน้า</string>
     <string name="double_tap_zoom_standard">มาตรฐาน</string>

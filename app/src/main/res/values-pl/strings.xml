@@ -1045,6 +1045,10 @@
     <string name="all_languages">Wszystkie języki</string>
     <string name="screenshots_block_incognito">Blokuj w trybie incognito</string>
     <string name="crop_pages">Kadrowanie stron</string>
+    <string name="reader_bar_many_title">Więcej niż 6 przycisków</string>
+    <string name="reader_bar_many_text">W zależności od rozmiaru ekranu pasek czytnika może być ciasny, a suwak stron bardzo krótki</string>
+    <string name="reader_control_browser_summary">Tylko dla tytułów online</string>
+    <string name="reader_control_crop_summary">Włącza lub wyłącza kadrowanie w bieżącym trybie czytania</string>
     <string name="double_tap_zoom">Zoom podwójnym dotknięciem</string>
     <string name="double_tap_zoom_summary">Poziom przybliżenia dwukrotnym dotknięciem w trybie stron</string>
     <string name="double_tap_zoom_standard">Standardowe</string>

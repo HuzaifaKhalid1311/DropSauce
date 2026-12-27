@@ -311,17 +311,15 @@ class ReaderActionsView @JvmOverloads constructor(
 		}
 
 	/** Sharing and cropping work on page images, so they are dimmed for books. */
-	fun setPageToolsEnabled(isEnabled: Boolean) {
+	fun setPageTools(isEnabled: Boolean, isCropActive: Boolean) {
 		binding.buttonShare.isEnabled = isEnabled
 		binding.buttonCrop.isEnabled = isEnabled
-	}
-
-	fun setCropActive(isActive: Boolean) {
-		binding.buttonCrop.iconTint = ColorStateList.valueOf(
-			context.getThemeColor(
-				if (isActive) appcompatR.attr.colorPrimary else materialR.attr.colorOnSurfaceVariant,
-			),
-		)
+		// The default tint is the one that dims with the button, a plain colour doesn't.
+		binding.buttonCrop.iconTint = if (isCropActive || !isEnabled) {
+			context.getColorStateList(R.color.reader_toolbar_icon)
+		} else {
+			ColorStateList.valueOf(context.getThemeColor(materialR.attr.colorOnSurfaceVariant))
+		}
 	}
 
 	fun setTimerActive(isActive: Boolean) {
@@ -420,7 +418,7 @@ class ReaderActionsView @JvmOverloads constructor(
 		val width = resolveSize(desired, widthMeasureSpec)
 		if (slider && slots.isNotEmpty()) {
 			val available = width - paddingLeft - paddingRight - margins - (88 * density).roundToInt()
-			val size = (available / slots.size).coerceIn((32 * density).roundToInt(), maxSlot)
+			val size = (available / slots.size).coerceIn((24 * density).roundToInt(), maxSlot)
 			for (slot in slots) (slot.layoutParams as LayoutParams).width = size
 		}
 		super.onMeasure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), heightMeasureSpec)

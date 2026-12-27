@@ -1016,6 +1016,10 @@
     <string name="all_languages">すべての言語</string>
     <string name="screenshots_block_incognito">シークレットモード中はブロック</string>
     <string name="crop_pages">余白をトリミング</string>
+    <string name="reader_bar_many_title">ボタンが6個を超えています</string>
+    <string name="reader_bar_many_text">画面サイズによってはリーダードックが窮屈になり、ページスライダーがとても短くなる場合があります</string>
+    <string name="reader_control_browser_summary">オンライン作品のみ</string>
+    <string name="reader_control_crop_summary">現在の閲覧モードのトリミングをオン・オフします</string>
     <string name="double_tap_zoom">ダブルタップ拡大</string>
     <string name="double_tap_zoom_summary">ページモードでダブルタップしたときの拡大率</string>
     <string name="double_tap_zoom_standard">標準</string>

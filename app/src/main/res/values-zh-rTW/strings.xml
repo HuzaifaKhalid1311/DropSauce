@@ -1024,6 +1024,10 @@
     <string name="all_languages">所有語言</string>
     <string name="screenshots_block_incognito">無痕模式時封鎖</string>
     <string name="crop_pages">裁切頁面留白</string>
+    <string name="reader_bar_many_title">超過 6 個按鈕</string>
+    <string name="reader_bar_many_text">視螢幕大小而定，閱讀器工具列可能會顯得擁擠，頁面滑桿也可能變得很短</string>
+    <string name="reader_control_browser_summary">僅限線上作品</string>
+    <string name="reader_control_crop_summary">為目前的閱讀模式開啟或關閉裁切</string>
     <string name="double_tap_zoom">連點兩下縮放</string>
     <string name="double_tap_zoom_summary">設定在分頁模式下連點兩下的放大倍率</string>
     <string name="double_tap_zoom_standard">標準</string>
