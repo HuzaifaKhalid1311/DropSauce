@@ -2,12 +2,10 @@ package org.koitharu.kotatsu.settings.sources.catalog
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,7 +30,6 @@ import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,14 +62,13 @@ import org.koitharu.kotatsu.core.ui.compose.RowActionButton
 import org.koitharu.kotatsu.core.ui.compose.topBarIconColor
 import org.koitharu.kotatsu.core.ui.image.FaviconDrawable
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
+import org.koitharu.kotatsu.list.ui.compose.CardJoinedGap
+import org.koitharu.kotatsu.list.ui.compose.joinedRowShape
 import org.koitharu.kotatsu.main.ui.nav.DrawablePainter
 import org.koitharu.kotatsu.search.ui.TonalActionItem
 import org.koitharu.kotatsu.settings.sources.catalog.SourceCatalogItem.Extension
 import org.koitharu.kotatsu.settings.sources.catalog.SourceCatalogItem.Extension.Action
 
-private val CardOuterCorner = 24.dp
-private val CardInnerCorner = 4.dp
-private val CardPressedSeamCorner = 14.dp
 private val ActionButtonSize = 40.dp
 private val ActionButtonGap = 2.dp
 private val ThreeActionsWidth = ActionButtonSize * 3 + ActionButtonGap * 2
@@ -107,25 +103,11 @@ internal fun ExtensionRow(
 		}
 	}
 	val interactionSource = remember { MutableInteractionSource() }
-	val isPressed by interactionSource.collectIsPressedAsState()
-	val seamCorner by animateDpAsState(
-		targetValue = if (isPressed && source != null) CardPressedSeamCorner else CardInnerCorner,
-		animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-		label = "extensionRowCorner",
-	)
-	val topCorner = if (hasAbove) seamCorner else CardOuterCorner
-	val bottomCorner = if (hasBelow) seamCorner else CardOuterCorner
-	val shape = RoundedCornerShape(
-		topStart = topCorner,
-		topEnd = topCorner,
-		bottomEnd = bottomCorner,
-		bottomStart = bottomCorner,
-	)
 	Row(
 		modifier = modifier
 			.fillMaxWidth()
-			.padding(start = ListMarginStart, end = ListMarginEnd, bottom = if (hasBelow) 2.dp else 0.dp)
-			.clip(shape)
+			.padding(start = ListMarginStart, end = ListMarginEnd, bottom = if (hasBelow) CardJoinedGap else 0.dp)
+			.clip(joinedRowShape(hasAbove, hasBelow, interactionSource))
 			.background(MaterialTheme.colorScheme.surfaceContainer)
 			.then(
 				if (source == null) Modifier

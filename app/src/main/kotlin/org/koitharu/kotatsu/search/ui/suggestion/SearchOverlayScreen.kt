@@ -44,6 +44,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -173,10 +174,11 @@ import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
 import org.koitharu.kotatsu.core.util.ext.stableMangaCoverKey
 import org.koitharu.kotatsu.core.prefs.NavItem
-import org.koitharu.kotatsu.list.ui.compose.MangaCardJoinedGap
+import org.koitharu.kotatsu.list.ui.compose.CardJoinedGap
 import org.koitharu.kotatsu.list.ui.compose.MangaCompactCard
 import org.koitharu.kotatsu.list.ui.compose.MangaDetailedCard
 import org.koitharu.kotatsu.list.ui.compose.MangaItemActions
+import org.koitharu.kotatsu.list.ui.compose.joinedRowShape
 import org.koitharu.kotatsu.list.ui.compose.rememberFilterChipHeightPx
 import org.koitharu.kotatsu.list.ui.model.MangaCompactListModel
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
@@ -185,10 +187,8 @@ import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.search.domain.SearchKind
 import org.koitharu.kotatsu.search.ui.IncognitoTextInput
 import org.koitharu.kotatsu.search.ui.ActiveSearchBarHeight
-import org.koitharu.kotatsu.search.ui.SearchGroupGap
 import org.koitharu.kotatsu.search.ui.SearchSectionHeader
 import org.koitharu.kotatsu.search.ui.SourceFavicon
-import org.koitharu.kotatsu.search.ui.joinedListRowShape
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -886,25 +886,11 @@ private fun EmptySuggestionsList(
 					query = recentQuery,
 					index = index,
 					count = count,
-					onSubmit = {
-						haptic(HapticEffect.LIGHT_CLICK)
-						onSubmitQuery(recentQuery)
-					},
-					onInsert = {
-						haptic(HapticEffect.LIGHT_CLICK)
-						onInsertQuery(recentQuery)
-					},
-					onDelete = {
-						haptic(HapticEffect.LIGHT_CLICK)
-						onRemoveQuery(recentQuery)
-					},
+					onSubmitQuery = onSubmitQuery,
+					onInsertQuery = onInsertQuery,
+					onRemoveQuery = onRemoveQuery,
 					modifier = Modifier
-						.padding(
-							start = ListMarginStart,
-							end = ListMarginEnd,
-							top = if (index > 0) SearchGroupGap else 0.dp,
-							bottom = if (index == count - 1) 16.dp else 0.dp,
-						)
+						.suggestionPadding(index, count)
 						.animateItem(),
 				)
 			}
@@ -937,12 +923,7 @@ private fun EmptySuggestionsList(
 						onSourceHideClick(source)
 					},
 					modifier = Modifier
-						.padding(
-							start = ListMarginStart,
-							end = ListMarginEnd,
-							top = if (index > 0) SearchGroupGap else 0.dp,
-							bottom = if (index == count - 1) 16.dp else 0.dp,
-						)
+						.suggestionPadding(index, count)
 						.animateItem(),
 				)
 			}
@@ -1066,12 +1047,7 @@ private fun TypingSuggestionsList(
 					actionDescription = R.string.extension_settings,
 					onClick = { onSourceClick(source) },
 					onActionClick = { onSourceSettingsClick(source) },
-					modifier = Modifier.padding(
-						start = ListMarginStart,
-						end = ListMarginEnd,
-						top = if (index > 0) SearchGroupGap else 0.dp,
-						bottom = if (index == count - 1) 16.dp else 0.dp,
-					),
+					modifier = Modifier.suggestionPadding(index, count),
 				)
 			}
 		}
@@ -1096,12 +1072,7 @@ private fun TypingSuggestionsList(
 						haptic(HapticEffect.LIGHT_CLICK)
 						onAuthorClick(author)
 					},
-					modifier = Modifier.padding(
-						start = ListMarginStart,
-						end = ListMarginEnd,
-						top = if (index > 0) SearchGroupGap else 0.dp,
-						bottom = if (index == count - 1) 16.dp else 0.dp,
-					),
+					modifier = Modifier.suggestionPadding(index, count),
 				)
 			}
 		}
@@ -1126,24 +1097,10 @@ private fun TypingSuggestionsList(
 					query = recentQuery,
 					index = index,
 					count = count,
-					onSubmit = {
-						haptic(HapticEffect.LIGHT_CLICK)
-						onSubmitQuery(recentQuery)
-					},
-					onInsert = {
-						haptic(HapticEffect.LIGHT_CLICK)
-						onInsertQuery(recentQuery)
-					},
-					onDelete = {
-						haptic(HapticEffect.LIGHT_CLICK)
-						onRemoveQuery(recentQuery)
-					},
-					modifier = Modifier.padding(
-						start = ListMarginStart,
-						end = ListMarginEnd,
-						top = if (index > 0) SearchGroupGap else 0.dp,
-						bottom = if (index == count - 1) 16.dp else 0.dp,
-					),
+					onSubmitQuery = onSubmitQuery,
+					onInsertQuery = onInsertQuery,
+					onRemoveQuery = onRemoveQuery,
+					modifier = Modifier.suggestionPadding(index, count),
 				)
 			}
 		}
@@ -1172,12 +1129,7 @@ private fun TypingSuggestionsList(
 						haptic(HapticEffect.LIGHT_CLICK)
 						onInsertQuery(hint)
 					},
-					modifier = Modifier.padding(
-						start = ListMarginStart,
-						end = ListMarginEnd,
-						top = if (index > 0) SearchGroupGap else 0.dp,
-						bottom = if (index == count - 1) 16.dp else 0.dp,
-					),
+					modifier = Modifier.suggestionPadding(index, count),
 				)
 			}
 		}
@@ -1910,7 +1862,7 @@ private fun ScopedResultsList(
 			top = 6.dp,
 			bottom = bottomListPad,
 		),
-		verticalArrangement = Arrangement.spacedBy(MangaCardJoinedGap),
+		verticalArrangement = Arrangement.spacedBy(CardJoinedGap),
 	) {
 		itemsIndexed(list, key = { _, item -> item.id }) { index, item ->
 			MangaCompactCard(
@@ -2078,49 +2030,83 @@ private fun SuggestionMangaCard(
 	}
 }
 
+/** The joined card every search suggestion sits in. */
+@Composable
+private fun SuggestionRow(
+	index: Int,
+	count: Int,
+	onClick: () -> Unit,
+	modifier: Modifier,
+	startPadding: Dp = 16.dp,
+	endPadding: Dp = 8.dp,
+	content: @Composable RowScope.() -> Unit,
+) {
+	val interactionSource = remember { MutableInteractionSource() }
+	Row(
+		modifier = modifier
+			.fillMaxWidth()
+			.heightIn(min = JoinedListRowMinHeight)
+			.clip(joinedRowShape(index > 0, index < count - 1, interactionSource))
+			.background(MaterialTheme.colorScheme.surfaceContainer)
+			.clickable(
+				interactionSource = interactionSource,
+				indication = LocalIndication.current,
+				onClick = onClick,
+			)
+			.padding(start = startPadding, end = endPadding, top = 8.dp, bottom = 8.dp),
+		verticalAlignment = Alignment.CenterVertically,
+		content = content,
+	)
+}
+
+@Composable
+private fun RowScope.SuggestionText(text: String) {
+	Text(
+		text = text,
+		style = MaterialTheme.typography.bodyLarge,
+		color = MaterialTheme.colorScheme.onSurface,
+		maxLines = 1,
+		overflow = TextOverflow.Ellipsis,
+		modifier = Modifier.weight(1f),
+	)
+}
+
+/** Where a row sits on the page, inside its group of [count]. */
+private fun Modifier.suggestionPadding(index: Int, count: Int) = padding(
+	start = ListMarginStart,
+	end = ListMarginEnd,
+	top = if (index > 0) CardJoinedGap else 0.dp,
+	bottom = if (index == count - 1) 16.dp else 0.dp,
+)
+
 @Composable
 private fun RecentQueryRow(
 	query: String,
 	index: Int,
 	count: Int,
-	onSubmit: () -> Unit,
-	onInsert: () -> Unit,
-	onDelete: () -> Unit,
+	onSubmitQuery: (String) -> Unit,
+	onInsertQuery: (String) -> Unit,
+	onRemoveQuery: (String) -> Unit,
 	modifier: Modifier = Modifier,
 ) {
-	val colors = MaterialTheme.colorScheme
-	val interactionSource = remember { MutableInteractionSource() }
-	val shape = joinedListRowShape(index, count, interactionSource)
-
-	Row(
-		modifier = modifier
-			.fillMaxWidth()
-			.heightIn(min = JoinedListRowMinHeight)
-			.clip(shape)
-			.background(colors.surfaceContainer)
-			.clickable(
-				interactionSource = interactionSource,
-				indication = LocalIndication.current,
-				onClick = onSubmit,
-			)
-			.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-		verticalAlignment = Alignment.CenterVertically,
+	val haptic = rememberHapticEffect()
+	SuggestionRow(
+		index = index,
+		count = count,
+		onClick = {
+			haptic(HapticEffect.LIGHT_CLICK)
+			onSubmitQuery(query)
+		},
+		modifier = modifier,
 	) {
 		Icon(
 			painter = painterResource(R.drawable.ic_history),
 			contentDescription = null,
-			tint = colors.onSurfaceVariant,
+			tint = MaterialTheme.colorScheme.onSurfaceVariant,
 			modifier = Modifier.size(20.dp),
 		)
 		Spacer(Modifier.width(14.dp))
-		Text(
-			text = query,
-			style = MaterialTheme.typography.bodyLarge,
-			color = colors.onSurface,
-			maxLines = 1,
-			overflow = TextOverflow.Ellipsis,
-			modifier = Modifier.weight(1f),
-		)
+		SuggestionText(query)
 		Spacer(Modifier.width(10.dp))
 		// Exact grouped RowActionButton pair matching Explore's extension list rows.
 		Row(
@@ -2131,13 +2117,19 @@ private fun RecentQueryRow(
 				icon = R.drawable.ic_search_insert,
 				description = R.string.insert_search_query,
 				shape = RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp, topEnd = 6.dp, bottomEnd = 6.dp),
-				onClick = onInsert,
+				onClick = {
+					haptic(HapticEffect.LIGHT_CLICK)
+					onInsertQuery(query)
+				},
 			)
 			RowActionButton(
 				icon = R.drawable.ic_close,
 				description = R.string.delete,
 				shape = RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 20.dp, bottomEnd = 20.dp),
-				onClick = onDelete,
+				onClick = {
+					haptic(HapticEffect.LIGHT_CLICK)
+					onRemoveQuery(query)
+				},
 			)
 		}
 	}
@@ -2152,39 +2144,15 @@ private fun QueryHintRow(
 	onInsert: () -> Unit,
 	modifier: Modifier = Modifier,
 ) {
-	val colors = MaterialTheme.colorScheme
-	val interactionSource = remember { MutableInteractionSource() }
-	val shape = joinedListRowShape(index, count, interactionSource)
-
-	Row(
-		modifier = modifier
-			.fillMaxWidth()
-			.heightIn(min = JoinedListRowMinHeight)
-			.clip(shape)
-			.background(colors.surfaceContainer)
-			.clickable(
-				interactionSource = interactionSource,
-				indication = LocalIndication.current,
-				onClick = onSubmit,
-			)
-			.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-		verticalAlignment = Alignment.CenterVertically,
-	) {
+	SuggestionRow(index, count, onSubmit, modifier) {
 		Icon(
 			painter = painterResource(R.drawable.ic_suggestion),
 			contentDescription = null,
-			tint = colors.primary,
+			tint = MaterialTheme.colorScheme.primary,
 			modifier = Modifier.size(20.dp),
 		)
 		Spacer(Modifier.width(14.dp))
-		Text(
-			text = query,
-			style = MaterialTheme.typography.bodyLarge,
-			color = colors.onSurface,
-			maxLines = 1,
-			overflow = TextOverflow.Ellipsis,
-			modifier = Modifier.weight(1f),
-		)
+		SuggestionText(query)
 		Spacer(Modifier.width(10.dp))
 		RowActionButton(
 			icon = R.drawable.ic_search_insert,
@@ -2203,23 +2171,7 @@ private fun AuthorSuggestionRow(
 	modifier: Modifier = Modifier,
 ) {
 	val colors = MaterialTheme.colorScheme
-	val interactionSource = remember { MutableInteractionSource() }
-	val shape = joinedListRowShape(index, count, interactionSource)
-
-	Row(
-		modifier = modifier
-			.fillMaxWidth()
-			.heightIn(min = JoinedListRowMinHeight)
-			.clip(shape)
-			.background(colors.surfaceContainer)
-			.clickable(
-				interactionSource = interactionSource,
-				indication = LocalIndication.current,
-				onClick = onClick,
-			)
-			.padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
-		verticalAlignment = Alignment.CenterVertically,
-	) {
+	SuggestionRow(index, count, onClick, modifier, endPadding = 12.dp) {
 		Box(
 			modifier = Modifier
 				.size(34.dp)
@@ -2234,14 +2186,7 @@ private fun AuthorSuggestionRow(
 			)
 		}
 		Spacer(Modifier.width(14.dp))
-		Text(
-			text = author,
-			style = MaterialTheme.typography.bodyLarge,
-			color = colors.onSurface,
-			maxLines = 1,
-			overflow = TextOverflow.Ellipsis,
-			modifier = Modifier.weight(1f),
-		)
+		SuggestionText(author)
 		Icon(
 			painter = painterResource(R.drawable.ic_chevron_right),
 			contentDescription = null,
@@ -2265,25 +2210,10 @@ private fun SearchSourceSuggestionRow(
 ) {
 	val context = LocalContext.current
 	val colors = MaterialTheme.colorScheme
-	val interactionSource = remember { MutableInteractionSource() }
-	val shape = joinedListRowShape(index, count, interactionSource)
 	val title = remember(context, source) { source.getTitle(context) }
 	val summary = remember(context, source) { source.getSummary(context).orEmpty() }
 
-	Row(
-		modifier = modifier
-			.fillMaxWidth()
-			.heightIn(min = JoinedListRowMinHeight)
-			.clip(shape)
-			.background(colors.surfaceContainer)
-			.clickable(
-				interactionSource = interactionSource,
-				indication = LocalIndication.current,
-				onClick = onClick,
-			)
-			.padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-		verticalAlignment = Alignment.CenterVertically,
-	) {
+	SuggestionRow(index, count, onClick, modifier, startPadding = 12.dp) {
 		SourceFavicon(
 			source = source,
 			imageLoader = imageLoader,

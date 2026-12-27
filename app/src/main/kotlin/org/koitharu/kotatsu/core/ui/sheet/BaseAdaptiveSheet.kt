@@ -130,14 +130,16 @@ abstract class BaseAdaptiveSheet<B : ViewBinding> : AppCompatDialogFragment(),
 	// Reads the colour the sheet is actually drawn with (its MaterialShapeDrawable fill / solid colour)
 	// so the contextual action bar can paint the exact same surface. Falls back to the window background
 	// when the sheet view or its background can't be resolved (e.g. side sheets).
-	private fun resolveSheetSurfaceColor(window: Window): Int {
-		val sheetView = window.findViewById<View>(materialR.id.design_bottom_sheet)
-		val color = when (val background = sheetView?.background) {
+	private fun resolveSheetSurfaceColor(window: Window): Int =
+		sheetSurfaceColor(window.findViewById(materialR.id.design_bottom_sheet), window.context)
+
+	protected fun sheetSurfaceColor(sheet: View?, context: Context = requireContext()): Int {
+		val color = when (val background = sheet?.background) {
 			is MaterialShapeDrawable -> background.fillColor?.defaultColor
 			is ColorDrawable -> background.color
 			else -> null
 		}
-		return color ?: window.context.getThemeColor(android.R.attr.colorBackground)
+		return color ?: context.getThemeColor(android.R.attr.colorBackground)
 	}
 
 	@CallSuper

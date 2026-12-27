@@ -45,6 +45,7 @@ import org.koitharu.kotatsu.core.util.ext.adjustPopupMenuIcons
 import org.koitharu.kotatsu.core.util.ext.getThemeDrawable
 import org.koitharu.kotatsu.core.util.ext.isWebViewUnavailable
 import org.koitharu.kotatsu.core.util.ext.setOptionalIconsVisibleCompat
+import org.koitharu.kotatsu.core.util.ext.withHiddenStatusBar
 import org.koitharu.kotatsu.main.ui.protect.ScreenshotPolicyHelper
 import org.koitharu.kotatsu.settings.compose.DropSauceFonts
 
@@ -173,22 +174,7 @@ abstract class BaseActivity<B : ViewBinding> :
 		this.viewBinding = binding
 		super.setContentView(binding.root)
 		ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, insets ->
-			val modifiedInsets = if (entryPoint.settings.isStatusBarHidden) {
-				val statusBarInsets = insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.statusBars())
-				val systemBarsInsets = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-				val newSystemBars = androidx.core.graphics.Insets.of(
-					systemBarsInsets.left,
-					maxOf(systemBarsInsets.top, statusBarInsets.top),
-					systemBarsInsets.right,
-					systemBarsInsets.bottom
-				)
-				WindowInsetsCompat.Builder(insets)
-					.setInsets(WindowInsetsCompat.Type.systemBars(), newSystemBars)
-					.build()
-			} else {
-				insets
-			}
-			onApplyWindowInsets(v, modifiedInsets)
+			onApplyWindowInsets(v, if (entryPoint.settings.isStatusBarHidden) insets.withHiddenStatusBar() else insets)
 		}
 		applyNavPinnedToAppBar(binding.root)
 		val toolbar = (binding.root.findViewById<View>(R.id.toolbar) as? Toolbar)

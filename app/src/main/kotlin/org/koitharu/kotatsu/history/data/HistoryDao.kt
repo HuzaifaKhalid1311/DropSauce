@@ -1,6 +1,5 @@
 package org.koitharu.kotatsu.history.data
 
-import android.database.DatabaseUtils.sqlEscapeString
 import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Insert
@@ -19,6 +18,7 @@ import kotlinx.coroutines.isActive
 import org.koitharu.kotatsu.core.db.MangaQueryBuilder
 import org.koitharu.kotatsu.core.db.TABLE_HISTORY
 import org.koitharu.kotatsu.core.db.toSqlCondition
+import org.koitharu.kotatsu.core.db.toTitleCondition
 import org.koitharu.kotatsu.core.db.entity.MangaEntity
 import org.koitharu.kotatsu.core.db.entity.MangaTagsEntity
 import org.koitharu.kotatsu.core.db.entity.MangaWithTags
@@ -301,18 +301,9 @@ abstract class HistoryDao : MangaQueryBuilder.ConditionCallback {
 		ListFilterOption.Macro.COMPLETED -> "percent >= $PROGRESS_COMPLETED"
 		ListFilterOption.Macro.NEW_CHAPTERS -> "(SELECT chapters_new FROM tracks WHERE tracks.manga_id = history.manga_id) > 0"
 		ListFilterOption.Macro.FAVORITE -> "EXISTS(SELECT * FROM favourites WHERE history.manga_id = favourites.manga_id AND favourites.deleted_at = 0 AND EXISTS(SELECT 1 FROM favourite_categories WHERE favourite_categories.category_id = favourites.category_id AND favourite_categories.deleted_at = 0))"
-		ListFilterOption.Macro.NSFW -> "manga.nsfw = 1"
-		is ListFilterOption.Tag -> "EXISTS(SELECT * FROM manga_tags WHERE history.manga_id = manga_tags.manga_id AND tag_id = ${option.tagId})"
 		ListFilterOption.Downloaded -> "EXISTS(SELECT * FROM local_index WHERE local_index.manga_id = history.manga_id)"
-		is ListFilterOption.Source -> "manga.source = ${sqlEscapeString(option.mangaSource.name)}"
-		is ListFilterOption.ExcludeSources -> if (option.sourceNames.isEmpty()) {
-			"1"
-		} else {
-			"manga.source NOT IN (${option.sourceNames.joinToString(",") { sqlEscapeString(it) }})"
-		}
-		is ListFilterOption.State -> option.state?.let { "manga.state = ${sqlEscapeString(it.name)}" }
 		is ListFilterOption.ContentKind -> option.toSqlCondition()
-		else -> null
+		else -> option.toTitleCondition("history", isMangaJoined = true)
 	}
 
 	private companion object {

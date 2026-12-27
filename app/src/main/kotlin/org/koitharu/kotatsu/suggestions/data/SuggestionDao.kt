@@ -1,6 +1,5 @@
 package org.koitharu.kotatsu.suggestions.data
 
-import android.database.DatabaseUtils.sqlEscapeString
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
@@ -13,6 +12,7 @@ import kotlinx.coroutines.flow.Flow
 import org.koitharu.kotatsu.core.db.MangaQueryBuilder
 import org.koitharu.kotatsu.core.db.entity.MangaWithTags
 import org.koitharu.kotatsu.core.db.entity.TagEntity
+import org.koitharu.kotatsu.core.db.toTitleCondition
 import org.koitharu.kotatsu.list.domain.ListFilterOption
 
 @Dao
@@ -72,25 +72,6 @@ abstract class SuggestionDao : MangaQueryBuilder.ConditionCallback {
 	@RawQuery(observedEntities = [SuggestionEntity::class])
 	protected abstract fun observeAllImpl(query: SupportSQLiteQuery): Flow<List<SuggestionWithManga>>
 
-	override fun getCondition(option: ListFilterOption): String? = when (option) {
-		ListFilterOption.Macro.NSFW -> "(SELECT nsfw FROM manga WHERE manga.manga_id = suggestions.manga_id) = 1"
-		is ListFilterOption.Tag -> "EXISTS(SELECT * FROM manga_tags WHERE manga_tags.manga_id = suggestions.manga_id AND tag_id = ${option.tagId})"
-		is ListFilterOption.Source -> "(SELECT source FROM manga WHERE manga.manga_id = suggestions.manga_id) = ${
-			sqlEscapeString(
-				option.mangaSource.name,
-			)
-		}"
-
-		is ListFilterOption.ExcludeSources -> if (option.sourceNames.isEmpty()) {
-			"1"
-		} else {
-			"(SELECT source FROM manga WHERE manga.manga_id = suggestions.manga_id) NOT IN (${option.sourceNames.joinToString(",") { sqlEscapeString(it) }})"
-		}
-
-		is ListFilterOption.State -> option.state?.let {
-			"(SELECT state FROM manga WHERE manga.manga_id = suggestions.manga_id) = ${sqlEscapeString(it.name)}"
-		}
-
-		else -> null
-	}
+	override fun getCondition(option: ListFilterOption): String? =
+		option.toTitleCondition("suggestions", isMangaJoined = false)
 }

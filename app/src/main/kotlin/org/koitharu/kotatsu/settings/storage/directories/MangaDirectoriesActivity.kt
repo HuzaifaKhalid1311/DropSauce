@@ -2,10 +2,8 @@ package org.koitharu.kotatsu.settings.storage.directories
 
 import android.Manifest
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
 import android.view.View
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -28,7 +26,7 @@ import org.koitharu.kotatsu.core.util.ext.tryLaunch
 import org.koitharu.kotatsu.databinding.ActivityStatsBinding
 import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
 import org.koitharu.kotatsu.settings.compose.DropSauceTheme
-import org.koitharu.kotatsu.settings.storage.RequestStorageManagerPermissionContract
+import org.koitharu.kotatsu.settings.storage.registerForStorageAccess
 
 @AndroidEntryPoint
 class MangaDirectoriesActivity : BaseActivity<ActivityStatsBinding>(), AppBarOwner {
@@ -47,13 +45,7 @@ class MangaDirectoriesActivity : BaseActivity<ActivityStatsBinding>(), AppBarOwn
 	) {
 		if (it != null) viewModel.onCustomDirectoryPicked(it)
 	}
-	private val permissionRequestLauncher = registerForActivityResult(
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-			RequestStorageManagerPermissionContract()
-		} else {
-			ActivityResultContracts.RequestPermission()
-		},
-	) {
+	private val permissionRequestLauncher = registerForStorageAccess {
 		if (it) {
 			viewModel.updateList()
 			if (!pickFileTreeLauncher.tryLaunch(null)) {

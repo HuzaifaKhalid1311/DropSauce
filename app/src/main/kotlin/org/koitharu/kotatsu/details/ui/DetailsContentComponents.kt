@@ -86,8 +86,8 @@ import org.koitharu.kotatsu.details.data.MangaDetails
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaTag
-import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerService
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblingInfo
+import org.koitharu.kotatsu.details.ui.scrobbling.ScrobblerLabel
 import org.koitharu.kotatsu.details.ui.scrobbling.labelResId
 import java.util.Locale
 
@@ -447,28 +447,7 @@ internal fun ScrobblingSection(
 								horizontalArrangement = Arrangement.SpaceBetween,
 								verticalAlignment = Alignment.CenterVertically,
 							) {
-								Row(
-									verticalAlignment = Alignment.CenterVertically,
-									horizontalArrangement = Arrangement.spacedBy(6.dp),
-								) {
-									Icon(
-										painter = painterResource(
-											if (info.scrobbler == ScrobblerService.SHIKIMORI) {
-												R.drawable.ic_shikimori_raw
-											} else {
-												info.scrobbler.iconResId
-											},
-										),
-										contentDescription = null,
-										tint = Color.Unspecified,
-										modifier = Modifier.size(16.dp),
-									)
-									Text(
-										text = stringResource(info.scrobbler.titleResId),
-										style = MaterialTheme.typography.labelMedium,
-										color = MaterialTheme.colorScheme.onSurfaceVariant,
-									)
-								}
+								ScrobblerLabel(info.scrobbler)
 								info.status?.let { status ->
 									Text(
 										text = stringResource(status.labelResId),

@@ -1,100 +1,62 @@
 package org.koitharu.kotatsu.history.ui
 
 import android.os.Bundle
-import android.view.LayoutInflater
 import android.view.Menu
-import android.view.MenuInflater
 import android.view.MenuItem
-import android.view.View
-import android.view.ViewGroup
 import androidx.appcompat.view.ActionMode
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.recyclerview.widget.RecyclerView
-import androidx.viewbinding.ViewBinding
-import coil3.ImageLoader
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.alternatives.ui.AutoFixService
 import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
 import org.koitharu.kotatsu.core.model.isLocal
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.prefs.AppSettings
-import org.koitharu.kotatsu.core.ui.BaseFragment
-import org.koitharu.kotatsu.core.ui.compose.MovingContainerComposeHost
+import org.koitharu.kotatsu.core.ui.compose.ComposeHostBinding
+import org.koitharu.kotatsu.core.ui.compose.ComposePageFragment
+import org.koitharu.kotatsu.core.ui.compose.scrollToTop
 import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
 import org.koitharu.kotatsu.core.ui.list.ListCheckpoint
 import org.koitharu.kotatsu.core.ui.list.ListSelectionController
-import org.koitharu.kotatsu.core.ui.list.decor.AbstractSelectionItemDecoration
 import org.koitharu.kotatsu.core.ui.util.MenuInvalidator
 import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
-import org.koitharu.kotatsu.core.util.ShareHelper
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.addMenuProvider
-import org.koitharu.kotatsu.core.util.ext.consumeAll
-import org.koitharu.kotatsu.core.util.ext.findAppCompatDelegate
 import org.koitharu.kotatsu.core.util.ext.hapticFeedback
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
-import org.koitharu.kotatsu.core.util.ext.systemBarsInsets
-import org.koitharu.kotatsu.core.util.ext.toSet
 import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.list.ui.model.ListModel
-import org.koitharu.kotatsu.list.ui.model.rowId
 import org.koitharu.kotatsu.list.ui.model.LoadingState
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
+import org.koitharu.kotatsu.list.ui.model.rowId
+import org.koitharu.kotatsu.list.ui.onMangaActionClicked
 import org.koitharu.kotatsu.main.ui.BottomBlurFactorProvider
 import org.koitharu.kotatsu.main.ui.bottomBlurFactor
 import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
 import org.koitharu.kotatsu.main.ui.owners.ListCheckpointOwner
 import org.koitharu.kotatsu.parsers.model.Manga
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import javax.inject.Inject
-
-class HistoryHostBinding(
-	val host: MovingContainerComposeHost,
-) : ViewBinding {
-	override fun getRoot(): View = host
-}
 
 @AndroidEntryPoint
 class HistoryListFragment :
-	BaseFragment<HistoryHostBinding>(),
+	ComposePageFragment(),
 	HistoryPageActions,
-	ListSelectionController.Callback,
 	BottomBlurFactorProvider {
-
-	@Inject
-	lateinit var coil: ImageLoader
 
 	@Inject
 	lateinit var settings: AppSettings
 
 	private val viewModel by viewModels<HistoryListViewModel>()
+	override val selectionMenu = R.menu.mode_history
 
-	private var selectionController: ListSelectionController? = null
 	private var checkpoint: ListCheckpoint? = null
 	private var lazyGridState: LazyGridState? = null
-	private var composeScope: CoroutineScope? = null
-
-	private val selectedIds = mutableStateOf(emptySet<Long>())
-	private val leftInsetPx = mutableIntStateOf(0)
-	private val rightInsetPx = mutableIntStateOf(0)
-	private val bottomInsetPx = mutableIntStateOf(0)
 
 	/** A section picked before all of it was loaded; the rest gets picked as it arrives. */
 	private var pendingSection: String? = null
@@ -105,16 +67,8 @@ class HistoryListFragment :
 	/** Suppresses hiding the checkpoint pill on the automatic scroll-to-top when opening the tab. */
 	private var ignoreResetToTopScroll: Boolean = false
 
-	private val selectedItemsIds: Set<Long>
-		get() = selectionController?.snapshot().orEmpty()
-
 	private val selectedItems: Set<Manga>
 		get() = collectSelectedItems()
-
-	override fun onCreateViewBinding(
-		inflater: LayoutInflater,
-		container: ViewGroup?,
-	): HistoryHostBinding = HistoryHostBinding(MovingContainerComposeHost(inflater.context))
 
 	override fun getBottomBlurFactor(screenBottomInContainer: Float, barOverlap: Float): Float {
 		val items = viewModel.content.value
@@ -122,17 +76,8 @@ class HistoryListFragment :
 		return lazyGridState?.bottomBlurFactor(screenBottomInContainer, barOverlap) ?: 0f
 	}
 
-	override fun onViewBindingCreated(binding: HistoryHostBinding, savedInstanceState: Bundle?) {
+	override fun onViewBindingCreated(binding: ComposeHostBinding, savedInstanceState: Bundle?) {
 		super.onViewBindingCreated(binding, savedInstanceState)
-		selectionController = ListSelectionController(
-			appCompatDelegate = checkNotNull(findAppCompatDelegate()),
-			decoration = object : AbstractSelectionItemDecoration() {
-				override fun getItemId(parent: RecyclerView, child: View) = RecyclerView.NO_ID
-			},
-			registryOwner = this,
-			callback = this,
-		)
-
 		checkpoint = ListCheckpoint(CHECKPOINT_SCOPE, settings).also {
 			it.attach(
 				gridState = { lazyGridState },
@@ -144,41 +89,26 @@ class HistoryListFragment :
 			)
 		}
 
-		binding.host.composeView.setContent {
+		setPageContent {
 			val items by viewModel.content.collectAsStateWithLifecycle()
 			val listMode by viewModel.listMode.collectAsStateWithLifecycle()
 			val gridScale by viewModel.gridScale.collectAsStateWithLifecycle()
 			val titleTapToRead by viewModel.isTitleTapToReadEnabled.collectAsStateWithLifecycle()
-			val gridState = rememberLazyGridState().also { lazyGridState = it }
-			val scope = rememberCoroutineScope().also { composeScope = it }
-			DisposableEffect(scope) {
-				onDispose {
-					if (composeScope === scope) composeScope = null
-				}
-			}
-
-			val density = LocalDensity.current
-			val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-			val leftDp = with(density) { leftInsetPx.intValue.toDp() }
-			val rightDp = with(density) { rightInsetPx.intValue.toDp() }
-			val bottomDp = with(density) { bottomInsetPx.intValue.toDp() }
-
-			DropSauceTheme {
-				HistoryScreen(
-					host = binding.host,
-					gridState = gridState,
-					items = items,
-					settingsListMode = listMode,
-					gridScale = gridScale,
-					isTitleTapToReadEnabled = titleTapToRead,
-					selectedIds = selectedIds.value,
-					startInset = if (isRtl) rightDp else leftDp,
-					endInset = if (isRtl) leftDp else rightDp,
-					bottomInset = bottomDp,
-					imageLoader = coil,
-					actions = this,
-				)
-			}
+			val insets = pageInsets()
+			HistoryScreen(
+				host = binding.host,
+				gridState = rememberLazyGridState().also { lazyGridState = it },
+				items = items,
+				settingsListMode = listMode,
+				gridScale = gridScale,
+				isTitleTapToReadEnabled = titleTapToRead,
+				selectedIds = selectedIds.value,
+				startInset = insets.start,
+				endInset = insets.end,
+				bottomInset = insets.bottom,
+				imageLoader = coil,
+				actions = this,
+			)
 		}
 
 		addMenuProvider(HistoryListMenuProvider(binding.root.context, router, settings, viewModel))
@@ -210,21 +140,8 @@ class HistoryListFragment :
 	override fun onDestroyView() {
 		checkpoint?.detach()
 		checkpoint = null
-		selectionController = null
 		lazyGridState = null
-		composeScope = null
 		super.onDestroyView()
-	}
-
-	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
-		val bars = insets.systemBarsInsets
-		val cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
-		leftInsetPx.intValue = maxOf(bars.left, cutout.left)
-		rightInsetPx.intValue = maxOf(bars.right, cutout.right)
-		bottomInsetPx.intValue = bars.bottom
-		return insets.consumeAll(
-			WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
-		)
 	}
 
 	/** Back to the top of History (and re-expands a hidden top bar), for tab switches and reselecting its nav item. */
@@ -235,16 +152,7 @@ class HistoryListFragment :
 		if (!smooth) {
 			ignoreResetToTopScroll = state.firstVisibleItemIndex != 0 || state.firstVisibleItemScrollOffset != 0
 		}
-		scope.launch {
-			if (smooth) {
-				if (state.firstVisibleItemIndex > 24) {
-					state.scrollToItem(24)
-				}
-				state.animateScrollToItem(0)
-			} else {
-				state.scrollToItem(0)
-			}
-		}
+		scope.launch { state.scrollToTop(smooth) }
 	}
 
 	/** Every title in the list, including unloaded and folded ones. */
@@ -337,29 +245,13 @@ class HistoryListFragment :
 	// region HistoryPageActions
 
 	override fun onItemClick(item: MangaListModel) {
-		val controller = selectionController ?: return
-		if (controller.onItemClick(null, item.id)) {
-			val isChecked = item.id in controller.peekCheckedIds()
-			view?.hapticFeedback(if (isChecked) HapticEffect.LIGHT_CLICK else HapticEffect.DESELECT)
-		} else {
-			router.openDetails(item.toMangaWithOverride())
-		}
+		if (!toggleSelection(item.id)) router.openDetails(item.toMangaWithOverride())
 	}
 
-	override fun onItemLongClick(item: MangaListModel) {
-		if (selectionController?.onItemLongClick(null, item.id) == true) {
-			view?.hapticFeedback(HapticEffect.LONG_PRESS)
-		}
-	}
+	override fun onItemLongClick(item: MangaListModel) = startSelection(item.id)
 
 	override fun onReadClick(manga: Manga) {
-		val controller = selectionController ?: return
-		if (controller.onItemClick(null, manga.id)) {
-			val isChecked = manga.id in controller.peekCheckedIds()
-			view?.hapticFeedback(if (isChecked) HapticEffect.LIGHT_CLICK else HapticEffect.DESELECT)
-		} else {
-			router.openReader(manga)
-		}
+		if (!toggleSelection(manga.id)) router.openReader(manga)
 	}
 
 	/** Folds the section, or while selecting, picks (or drops) every entry in it. */
@@ -412,21 +304,12 @@ class HistoryListFragment :
 		if (count > 0) {
 			checkpoint?.hide()
 		}
-		selectedIds.value = if (count == 0) emptySet() else controller.peekCheckedIds().toSet()
+		super.onSelectionChanged(controller, count)
 		if (pendingSection == null || count == 0) viewModel.retainSelection(selectedIds.value)
 		if (count == 0) {
 			pendingSection = null
 			pendingSectionIds = emptySet()
 		}
-	}
-
-	override fun onCreateActionMode(
-		controller: ListSelectionController,
-		menuInflater: MenuInflater,
-		menu: Menu,
-	): Boolean {
-		menuInflater.inflate(R.menu.mode_history, menu)
-		return menu.hasVisibleItems()
 	}
 
 	override fun onPrepareActionMode(controller: ListSelectionController, mode: ActionMode?, menu: Menu): Boolean {
@@ -439,71 +322,12 @@ class HistoryListFragment :
 	}
 
 	override fun onActionItemClicked(controller: ListSelectionController, mode: ActionMode?, item: MenuItem): Boolean {
-		return when (item.itemId) {
-			R.id.action_remove -> {
-				viewModel.removeFromHistory(selectedItemsIds)
-				mode?.finish()
-				true
-			}
-
-			R.id.action_share -> {
-				ShareHelper(requireContext()).shareMangaLinks(selectedItems)
-				mode?.finish()
-				true
-			}
-
-			R.id.action_favourite -> {
-				router.showFavoriteDialog(selectedItems)
-				mode?.finish()
-				true
-			}
-
-			R.id.action_save -> {
-				router.showDownloadDialog(selectedItems, viewBinding?.host)
-				mode?.finish()
-				true
-			}
-
-			R.id.action_edit_override -> {
-				router.openMangaOverrideConfig(selectedItems.singleOrNull() ?: return false)
-				mode?.finish()
-				true
-			}
-
-			R.id.action_fix -> {
-				val itemsSnapshot = selectedItemsIds
-				val ctx = context ?: return false
-				showConfirmDialog(
-					context = ctx,
-					icon = R.drawable.ic_auto_fix,
-					title = item.title?.toString().orEmpty(),
-					message = ctx.getString(R.string.manga_fix_prompt),
-					confirmLabel = ctx.getString(R.string.fix),
-				) {
-					AutoFixService.start(ctx, itemsSnapshot)
-					mode?.finish()
-				}
-				true
-			}
-
-			R.id.action_mark_read, R.id.action_mark_unread -> {
-				val isRead = item.itemId == R.id.action_mark_read
-				val itemsSnapshot = selectedItems
-				val ctx = context ?: return false
-				showConfirmDialog(
-					context = ctx,
-					icon = if (isRead) R.drawable.ic_eye_check else R.drawable.ic_mark_unread,
-					title = ctx.getString(if (isRead) R.string.mark_as_read else R.string.mark_as_unread),
-					message = ctx.getString(if (isRead) R.string.mark_as_completed_prompt else R.string.mark_as_unread_prompt),
-				) {
-					viewModel.markAsRead(itemsSnapshot, isRead)
-					mode?.finish()
-				}
-				true
-			}
-
-			else -> false
+		if (item.itemId != R.id.action_remove) {
+			return onMangaActionClicked(mode, item, selectedItemsIds, selectedItems, viewModel::markAsRead)
 		}
+		viewModel.removeFromHistory(selectedItemsIds)
+		mode?.finish()
+		return true
 	}
 
 	// endregion

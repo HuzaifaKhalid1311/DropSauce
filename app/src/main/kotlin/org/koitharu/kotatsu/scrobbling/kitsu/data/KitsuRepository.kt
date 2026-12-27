@@ -19,7 +19,7 @@ import org.koitharu.kotatsu.parsers.util.json.toStringSet
 import org.koitharu.kotatsu.parsers.util.json.mapJSON
 import org.koitharu.kotatsu.parsers.util.parseJson
 import org.koitharu.kotatsu.parsers.util.urlEncoded
-import org.koitharu.kotatsu.scrobbling.common.data.ScrobblerRepository
+import org.koitharu.kotatsu.scrobbling.common.data.BaseScrobblerRepository
 import org.koitharu.kotatsu.scrobbling.common.data.ScrobblerStorage
 import org.koitharu.kotatsu.scrobbling.common.data.ScrobblingEntity
 import org.koitharu.kotatsu.scrobbling.common.domain.isTitleMatch
@@ -41,21 +41,13 @@ private val KITSU_DATE_FORMAT: DateTimeFormatter = DateTimeFormatter
 	.withZone(ZoneOffset.UTC)
 
 class KitsuRepository(
-	private val okHttp: OkHttpClient,
-	private val storage: ScrobblerStorage,
-	private val db: MangaDatabase,
+	okHttp: OkHttpClient,
+	storage: ScrobblerStorage,
+	db: MangaDatabase,
 	private val settings: AppSettings,
-) : ScrobblerRepository {
+) : BaseScrobblerRepository(ScrobblerService.KITSU, okHttp, storage, db) {
 
 	override val oauthUrl: String = "kotatsu+kitsu://auth"
-
-	override val isAuthorized: Boolean
-		get() = storage.accessToken != null
-
-	override val cachedUser: ScrobblerUser?
-		get() {
-			return storage.user
-		}
 
 	override suspend fun authorize(code: String?) {
 		val body = FormBody.Builder()
@@ -90,16 +82,8 @@ class KitsuRepository(
 		).also { storage.user = it }
 	}
 
-	override fun logout() {
-		storage.clear()
-	}
-
 	override suspend fun deleteRate(entity: ScrobblingEntity) {
 		okHttp.deleteRemote("$BASE_WEB_URL/api/edge/library-entries/${entity.id}")
-	}
-
-	override suspend fun unregister(mangaId: Long) {
-		return db.getScrobblingDao().delete(ScrobblerService.KITSU.id, mangaId)
 	}
 
 	override suspend fun findManga(query: String, offset: Int, type: ScrobblerMangaType): List<ScrobblerManga> {

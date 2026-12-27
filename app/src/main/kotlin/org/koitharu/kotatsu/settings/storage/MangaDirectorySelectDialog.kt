@@ -2,11 +2,9 @@ package org.koitharu.kotatsu.settings.storage
 
 import android.Manifest
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
@@ -47,18 +45,12 @@ class MangaDirectorySelectDialog : ComposeAlertDialogFragment() {
 	) {
 		if (it != null) viewModel.onCustomDirectoryPicked(it)
 	}
-	private val permissionRequestLauncher = registerForActivityResult(
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-			RequestStorageManagerPermissionContract()
-		} else {
-			ActivityResultContracts.RequestPermission()
-		},
-	) {
+	private val permissionRequestLauncher = registerForStorageAccess {
 		if (it) {
 			viewModel.refresh()
 			if (!pickFileTreeLauncher.tryLaunch(null)) {
 				Toast.makeText(
-					context ?: return@registerForActivityResult,
+					context ?: return@registerForStorageAccess,
 					R.string.operation_not_supported,
 					Toast.LENGTH_SHORT,
 				).show()

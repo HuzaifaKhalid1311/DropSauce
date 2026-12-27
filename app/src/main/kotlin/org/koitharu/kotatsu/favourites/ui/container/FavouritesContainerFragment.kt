@@ -3,10 +3,6 @@ package org.koitharu.kotatsu.favourites.ui.container
 import android.graphics.Rect
 import android.os.Bundle
 import android.view.HapticFeedbackConstants
-import android.view.LayoutInflater
-import android.view.Menu
-import android.view.MenuInflater
-import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.AnimationUtils
@@ -27,7 +23,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -35,87 +30,62 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isGone
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.recyclerview.widget.RecyclerView
-import coil3.ImageLoader
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.alternatives.ui.AutoFixService
 import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
-import org.koitharu.kotatsu.core.model.isLocal
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.prefs.AppSettings
-import org.koitharu.kotatsu.core.ui.BaseFragment
-import org.koitharu.kotatsu.core.ui.compose.MovingContainerComposeHost
+import org.koitharu.kotatsu.core.ui.compose.ComposeHostBinding
 import org.koitharu.kotatsu.core.ui.compose.rememberCoordinatorBarScrollConnection
-import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
+import org.koitharu.kotatsu.core.ui.compose.scrollToTop
 import org.koitharu.kotatsu.core.ui.list.ListSelectionController
-import org.koitharu.kotatsu.core.ui.list.decor.AbstractSelectionItemDecoration
 import org.koitharu.kotatsu.core.ui.util.ActionModeListener
 import org.koitharu.kotatsu.core.ui.util.PopupMenuMediator
 import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
-import org.koitharu.kotatsu.core.util.ShareHelper
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.addMenuProvider
-import org.koitharu.kotatsu.core.util.ext.consumeAll
-import org.koitharu.kotatsu.core.util.ext.findAppCompatDelegate
 import org.koitharu.kotatsu.core.util.ext.hapticFeedback
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
-import org.koitharu.kotatsu.core.util.ext.systemBarsInsets
-import org.koitharu.kotatsu.core.util.ext.toSet
 import org.koitharu.kotatsu.core.util.ext.viewLifecycleScope
-import kotlin.math.roundToInt
-import org.koitharu.kotatsu.favourites.ui.list.FavouritesHostBinding
+import org.koitharu.kotatsu.favourites.ui.list.BaseFavouritesFragment
 import org.koitharu.kotatsu.favourites.ui.list.FavouritesListFragment.Companion.NO_ID
 import org.koitharu.kotatsu.favourites.ui.list.FavouritesListMenuProvider
-import org.koitharu.kotatsu.favourites.ui.list.FavouritesPageActions
 import org.koitharu.kotatsu.favourites.ui.list.FavouritesPageContent
 import org.koitharu.kotatsu.favourites.ui.list.FavouritesPageController
-import org.koitharu.kotatsu.favourites.ui.list.showFavouritesExtensionFilterPopup
-import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.list.ui.compose.ExpressiveEmptyState
 import org.koitharu.kotatsu.list.ui.compose.rememberFilterChipHeightPx
 import org.koitharu.kotatsu.list.ui.model.EmptyState
-import org.koitharu.kotatsu.list.ui.model.ExtensionFilter
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.main.ui.BottomBlurFactorProvider
 import org.koitharu.kotatsu.main.ui.MainNavigationDelegate.TabTransition
 import org.koitharu.kotatsu.main.ui.bottomBlurFactor
 import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
 import org.koitharu.kotatsu.main.ui.owners.BottomNavOwner
-import kotlin.math.abs
-import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import javax.inject.Inject
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 private const val KEY_SELECTED_CATEGORY_ID = "selected_category_id"
 private const val KEY_SELECTION_CATEGORY_ID = "selection_category_id"
 
 @AndroidEntryPoint
 class FavouritesContainerFragment :
-	BaseFragment<FavouritesHostBinding>(),
+	BaseFavouritesFragment(),
 	ActionModeListener,
-	ListSelectionController.Callback,
 	BottomBlurFactorProvider {
-
-	@Inject
-	lateinit var coil: ImageLoader
 
 	@Inject
 	lateinit var settings: AppSettings
@@ -129,37 +99,21 @@ class FavouritesContainerFragment :
 
 	private var tabsComposeView: ComposeView? = null
 	private var dragOverlayHost: FavouritesDragOverlayHost? = null
-	private var selectionController: ListSelectionController? = null
-	private var composeScope: CoroutineScope? = null
 
 	private val dragController = FavouritesDragController()
 	private val gridStates = HashMap<Long, LazyGridState>()
 	private val tabsState = mutableStateOf<List<FavouriteTabModel>>(emptyList())
-	private val selectedIds = mutableStateOf(emptySet<Long>())
-	private val leftInsetPx = mutableIntStateOf(0)
-	private val rightInsetPx = mutableIntStateOf(0)
-	private val bottomInsetPx = mutableIntStateOf(0)
 
 	private var pagerState: PagerState? = null
 	private var restoredCategoryId: Long? = null
 	private var isReconcilingTabs: Boolean = false
-	private var pendingSelectAll: Boolean = false
-	private var pendingSelectAllSeen: Set<Long> = emptySet()
 	private var selectionCategoryId: Long = NO_ID
 
 	private val activeCategoryId: Long
 		get() = viewModel.activeCategoryId.value ?: NO_ID
 
-	private val selectedItemsIds: Set<Long>
-		get() = selectionController?.snapshot().orEmpty()
-
-	private val selectedItems: Set<Manga>
-		get() = viewModel.pageControllerOrNull(selectionCategoryId)?.getLoadedManga(selectedItemsIds).orEmpty()
-
-	override fun onCreateViewBinding(
-		inflater: LayoutInflater,
-		container: ViewGroup?,
-	): FavouritesHostBinding = FavouritesHostBinding(MovingContainerComposeHost(inflater.context))
+	override val selectionPage: FavouritesPageController?
+		get() = viewModel.pageControllerOrNull(selectionCategoryId)
 
 	override fun onSaveInstanceState(outState: Bundle) {
 		super.onSaveInstanceState(outState)
@@ -167,7 +121,7 @@ class FavouritesContainerFragment :
 		outState.putLong(KEY_SELECTION_CATEGORY_ID, selectionCategoryId)
 	}
 
-	override fun onViewBindingCreated(binding: FavouritesHostBinding, savedInstanceState: Bundle?) {
+	override fun onViewBindingCreated(binding: ComposeHostBinding, savedInstanceState: Bundle?) {
 		super.onViewBindingCreated(binding, savedInstanceState)
 		restoredCategoryId = if (savedInstanceState?.containsKey(KEY_SELECTED_CATEGORY_ID) == true) {
 			savedInstanceState.getLong(KEY_SELECTED_CATEGORY_ID)
@@ -199,15 +153,6 @@ class FavouritesContainerFragment :
 			dragController.updateTabs(tabs)
 		}
 
-		selectionController = ListSelectionController(
-			appCompatDelegate = checkNotNull(findAppCompatDelegate()),
-			decoration = object : AbstractSelectionItemDecoration() {
-				override fun getItemId(parent: RecyclerView, child: View) = RecyclerView.NO_ID
-			},
-			registryOwner = this,
-			callback = this,
-		)
-
 		val context = binding.host.context
 		val tabsView = ComposeView(context).apply {
 			clipChildren = false
@@ -216,10 +161,7 @@ class FavouritesContainerFragment :
 			setContent {
 				val tabs = tabsState.value
 				val isSelecting = selectedIds.value.isNotEmpty()
-				val density = LocalDensity.current
-				val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-				val leftDp = with(density) { leftInsetPx.intValue.toDp() }
-				val rightDp = with(density) { rightInsetPx.intValue.toDp() }
+				val insets = pageInsets()
 
 				DropSauceTheme {
 					FavouritesCategoryTabStrip(
@@ -227,8 +169,8 @@ class FavouritesContainerFragment :
 						pagerState = sharedPagerState,
 						isSelecting = isSelecting,
 						dragController = dragController,
-						startInset = if (isRtl) rightDp else leftDp,
-						endInset = if (isRtl) leftDp else rightDp,
+						startInset = insets.start,
+						endInset = insets.end,
 						onTabSelected = { _, reselected ->
 							if (reselected) {
 								scrollToTop(smooth = true)
@@ -241,7 +183,7 @@ class FavouritesContainerFragment :
 		}
 		tabsComposeView = tabsView
 
-		binding.host.composeView.setContent {
+		setPageContent {
 			val tabs = tabsState.value
 			val isEmpty by viewModel.isEmpty.collectAsStateWithLifecycle()
 			val listMode by viewModel.listMode.collectAsStateWithLifecycle()
@@ -256,13 +198,6 @@ class FavouritesContainerFragment :
 			val chipHeightPx = rememberFilterChipHeightPx()
 			var pagerWidthPx by remember { mutableIntStateOf(0) }
 			var pagerHeightPx by remember { mutableIntStateOf(0) }
-
-			val scope = rememberCoroutineScope().also { composeScope = it }
-			DisposableEffect(scope) {
-				onDispose {
-					if (composeScope === scope) composeScope = null
-				}
-			}
 
 			// Reconcile pager index ONLY when the list/order of category IDs actually changes
 			// (never on background count updates, which would yank an in-flight swipe backward).
@@ -322,142 +257,109 @@ class FavouritesContainerFragment :
 					}
 			}
 
-			val density = LocalDensity.current
-			val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-			val leftDp = with(density) { leftInsetPx.intValue.toDp() }
-			val rightDp = with(density) { rightInsetPx.intValue.toDp() }
-			val bottomDp = with(density) { bottomInsetPx.intValue.toDp() }
-			val startDp = if (isRtl) rightDp else leftDp
-			val endDp = if (isRtl) leftDp else rightDp
-
-			DropSauceTheme {
-				when {
-					isEmpty -> {
-						Box(
-							modifier = Modifier
-								.fillMaxSize()
-								.padding(start = startDp, end = endDp, bottom = bottomDp),
-							contentAlignment = Alignment.Center,
-						) {
-							ExpressiveEmptyState(
-								state = EmptyState(
-									icon = R.drawable.ic_empty_favourites,
-									textPrimary = R.string.text_empty_holder_primary,
-									textSecondary = R.string.empty_favourite_categories,
-									actionStringRes = R.string.manage,
-								),
-								onActionClick = { router.openFavoriteCategories() },
-								modifier = Modifier.fillMaxSize(),
-							)
-						}
+			val insets = pageInsets()
+			when {
+				isEmpty -> {
+					Box(
+						modifier = Modifier
+							.fillMaxSize()
+							.padding(start = insets.start, end = insets.end, bottom = insets.bottom),
+						contentAlignment = Alignment.Center,
+					) {
+						ExpressiveEmptyState(
+							state = EmptyState(
+								icon = R.drawable.ic_empty_favourites,
+								textPrimary = R.string.text_empty_holder_primary,
+								textSecondary = R.string.empty_favourite_categories,
+								actionStringRes = R.string.manage,
+							),
+							onActionClick = { router.openFavoriteCategories() },
+							modifier = Modifier.fillMaxSize(),
+						)
 					}
+				}
 
-					tabs.isNotEmpty() -> {
-						Box(
-							modifier = Modifier
-								.fillMaxSize()
-								.onSizeChanged {
-									pagerWidthPx = it.width
-									pagerHeightPx = it.height
-								},
-						) {
-							HorizontalPager(
+				tabs.isNotEmpty() -> {
+					Box(
+						modifier = Modifier
+							.fillMaxSize()
+							.onSizeChanged {
+								pagerWidthPx = it.width
+								pagerHeightPx = it.height
+							},
+					) {
+						HorizontalPager(
+							state = sharedPagerState,
+							key = { page -> tabs.getOrNull(page)?.id ?: page.toLong() },
+							beyondViewportPageCount = 1,
+							flingBehavior = PagerDefaults.flingBehavior(
 								state = sharedPagerState,
-								key = { page -> tabs.getOrNull(page)?.id ?: page.toLong() },
-								beyondViewportPageCount = 1,
-								flingBehavior = PagerDefaults.flingBehavior(
-									state = sharedPagerState,
-									snapPositionalThreshold = 0.35f,
-								),
-								userScrollEnabled = tabs.size > 1 && !isSelecting,
-								modifier = Modifier.fillMaxSize(),
-							) { page ->
-								val tab = tabs.getOrNull(page) ?: return@HorizontalPager
-								// The page two steps away is rebuilt the moment a swipe starts, which stalled that first
-								// frame. Off-screen pages stay empty until the pager rests (or they scroll into view),
-								// before creating a page controller or subscribing to Room queries.
-								var isBuilt by remember(tab.id) { mutableStateOf(false) }
-								val canBuild by remember(page) {
-									derivedStateOf {
-										!sharedPagerState.isScrollInProgress ||
-											sharedPagerState.layoutInfo.visiblePagesInfo.any { it.index == page }
-									}
+								snapPositionalThreshold = 0.35f,
+							),
+							userScrollEnabled = tabs.size > 1 && !isSelecting,
+							modifier = Modifier.fillMaxSize(),
+						) { page ->
+							val tab = tabs.getOrNull(page) ?: return@HorizontalPager
+							// The page two steps away is rebuilt the moment a swipe starts, which stalled that first
+							// frame. Off-screen pages stay empty until the pager rests (or they scroll into view),
+							// before creating a page controller or subscribing to Room queries.
+							var isBuilt by remember(tab.id) { mutableStateOf(false) }
+							val canBuild by remember(page) {
+								derivedStateOf {
+									!sharedPagerState.isScrollInProgress ||
+										sharedPagerState.layoutInfo.visiblePagesInfo.any { it.index == page }
 								}
-								if (!isBuilt && !canBuild) return@HorizontalPager
-								SideEffect { isBuilt = true }
-
-								val pageController = remember(tab.id) { viewModel.pageController(tab.id) }
-								val pageState by pageController.state.collectAsStateWithLifecycle()
-								val pageSortOrder by pageController.sortOrder.collectAsStateWithLifecycle()
-								val savedScroll = remember(tab.id) { viewModel.getSavedScrollPosition(tab.id) }
-								val gridState = rememberLazyGridState(
-									initialFirstVisibleItemIndex = savedScroll.first,
-									initialFirstVisibleItemScrollOffset = savedScroll.second,
-								)
-								DisposableEffect(tab.id, gridState) {
-									gridStates[tab.id] = gridState
-									onDispose {
-										viewModel.saveScrollPosition(
-											tab.id,
-											gridState.firstVisibleItemIndex,
-											gridState.firstVisibleItemScrollOffset,
-										)
-										if (gridStates[tab.id] === gridState) {
-											gridStates.remove(tab.id)
-										}
-									}
-								}
-								val isSelectionOwner = !isSelecting || selectionCategoryId == tab.id
-								val pageSelectedIds = if (isSelectionOwner) currentSelectedIds else emptySet()
-								val canDrag = isSelectionOwner && tabs.any { it.id != NO_ID && it.id != tab.id }
-
-								LaunchedEffect(pageState, isSelectionOwner) {
-									if (!isSelectionOwner || pageState.isLoading || pageState.error != null) return@LaunchedEffect
-									val controller = selectionController ?: return@LaunchedEffect
-									if (controller.count > 0) {
-										controller.retainAll(pageState.validIds())
-										if (pendingSelectAll && selectedIds.value.isNotEmpty()) {
-											val validIds = pageState.allMangaModels().mapTo(HashSet()) { it.id }
-											val newlyLoaded = validIds - pendingSelectAllSeen
-											if (newlyLoaded.isNotEmpty()) {
-												controller.addAll(newlyLoaded)
-											}
-											pendingSelectAllSeen = pendingSelectAllSeen + validIds
-											if (!pageState.canLoadMore) {
-												pendingSelectAll = false
-												pageController.retainSelection(selectedIds.value)
-												pendingSelectAllSeen = emptySet()
-											}
-										}
-										controller.invalidate()
-									}
-								}
-
-								val pageActions = remember(tab.id, pageController) {
-									createPageActions(tab.id, pageController)
-								}
-
-								FavouritesPageContent(
-									host = binding.host,
-									gridState = gridState,
-									state = pageState,
-									settingsListMode = listMode,
-									sortOrder = pageSortOrder,
-									gridScale = gridScale,
-									isTitleTapToReadEnabled = titleTapToRead,
-									selectedIds = pageSelectedIds,
-									canDragSelected = canDrag,
-									startInset = startDp,
-									endInset = endDp,
-									bottomInset = bottomDp,
-									imageLoader = coil,
-									actions = pageActions,
-									barScrollConnection = barScrollConnection,
-									hostWidthPx = pagerWidthPx,
-									hostHeightPx = pagerHeightPx,
-									chipHeightPx = chipHeightPx,
-								)
 							}
+							if (!isBuilt && !canBuild) return@HorizontalPager
+							SideEffect { isBuilt = true }
+
+							val pageController = remember(tab.id) { viewModel.pageController(tab.id) }
+							val pageState by pageController.state.collectAsStateWithLifecycle()
+							val pageSortOrder by pageController.sortOrder.collectAsStateWithLifecycle()
+							val savedScroll = remember(tab.id) { viewModel.getSavedScrollPosition(tab.id) }
+							val gridState = rememberLazyGridState(
+								initialFirstVisibleItemIndex = savedScroll.first,
+								initialFirstVisibleItemScrollOffset = savedScroll.second,
+							)
+							DisposableEffect(tab.id, gridState) {
+								gridStates[tab.id] = gridState
+								onDispose {
+									viewModel.saveScrollPosition(
+										tab.id,
+										gridState.firstVisibleItemIndex,
+										gridState.firstVisibleItemScrollOffset,
+									)
+									if (gridStates[tab.id] === gridState) {
+										gridStates.remove(tab.id)
+									}
+								}
+							}
+							val isSelectionOwner = !isSelecting || selectionCategoryId == tab.id
+
+							LaunchedEffect(pageState, isSelectionOwner) {
+								if (isSelectionOwner) onPageChanged(pageController, pageState)
+							}
+
+							FavouritesPageContent(
+								host = binding.host,
+								gridState = gridState,
+								state = pageState,
+								settingsListMode = listMode,
+								sortOrder = pageSortOrder,
+								gridScale = gridScale,
+								isTitleTapToReadEnabled = titleTapToRead,
+								selectedIds = if (isSelectionOwner) currentSelectedIds else emptySet(),
+								canDragSelected = isSelectionOwner && tabs.any { it.id != NO_ID && it.id != tab.id },
+								startInset = insets.start,
+								endInset = insets.end,
+								bottomInset = insets.bottom,
+								imageLoader = coil,
+								actions = remember(tab.id, pageController) { DraggablePageActions(tab.id, pageController) },
+								barScrollConnection = barScrollConnection,
+								hostWidthPx = pagerWidthPx,
+								hostHeightPx = pagerHeightPx,
+								chipHeightPx = chipHeightPx,
+							)
 						}
 					}
 				}
@@ -535,22 +437,9 @@ class FavouritesContainerFragment :
 		tabsComposeView?.disposeComposition()
 		tabsComposeView = null
 		actionModeDelegate.removeListener(this)
-		selectionController = null
 		pagerState = null
-		composeScope = null
 		gridStates.clear()
 		super.onDestroyView()
-	}
-
-	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
-		val bars = insets.systemBarsInsets
-		val cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
-		leftInsetPx.intValue = maxOf(bars.left, cutout.left)
-		rightInsetPx.intValue = maxOf(bars.right, cutout.right)
-		bottomInsetPx.intValue = bars.bottom
-		return insets.consumeAll(
-			WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
-		)
 	}
 
 	override fun onHiddenChanged(hidden: Boolean) {
@@ -600,12 +489,7 @@ class FavouritesContainerFragment :
 		val scope = composeScope ?: return
 		if (smooth) {
 			val state = gridStates[activeCategoryId] ?: return
-			scope.launch {
-				if (state.firstVisibleItemIndex > 24) {
-					state.scrollToItem(24)
-				}
-				state.animateScrollToItem(0)
-			}
+			scope.launch { state.scrollToTop(smooth = true) }
 		} else {
 			viewModel.clearSavedScrollPositions()
 			// Not scrollToItem: an off-screen page that isn't built yet would suspend it until it is.
@@ -625,67 +509,16 @@ class FavouritesContainerFragment :
 		tabsComposeView?.isGone = isEmpty
 	}
 
-	private fun createPageActions(
-		categoryId: Long,
-		pageController: FavouritesPageController,
-	): FavouritesPageActions = object : FavouritesPageActions {
-
-		override fun onItemClick(item: MangaListModel) {
-			val controller = selectionController ?: return
-			if (controller.onItemClick(null, item.id)) {
-				val isChecked = item.id in controller.peekCheckedIds()
-				view?.hapticFeedback(if (isChecked) HapticEffect.LIGHT_CLICK else HapticEffect.DESELECT)
-			} else {
-				router.openDetails(item.toMangaWithOverride())
-			}
-		}
+	/** Picked titles can also be dragged onto another category's tab. */
+	private inner class DraggablePageActions(
+		private val categoryId: Long,
+		page: FavouritesPageController,
+	) : PageActions(page) {
 
 		override fun onItemLongClick(item: MangaListModel) {
 			selectionCategoryId = categoryId
-			if (selectionController?.onItemLongClick(null, item.id) == true) {
-				view?.hapticFeedback(HapticEffect.LONG_PRESS)
-			}
+			super.onItemLongClick(item)
 		}
-
-		override fun onReadClick(manga: Manga) {
-			val controller = selectionController ?: return
-			if (controller.onItemClick(null, manga.id)) {
-				val isChecked = manga.id in controller.peekCheckedIds()
-				view?.hapticFeedback(if (isChecked) HapticEffect.LIGHT_CLICK else HapticEffect.DESELECT)
-			} else {
-				router.openReader(manga)
-			}
-		}
-
-		override fun onFilterOptionClick(option: ListFilterOption) {
-			selectionController?.clear()
-			pageController.toggleFilterOption(option)
-		}
-
-		override fun onExtensionFilterClick(filter: ExtensionFilter, anchorBounds: Rect) {
-			val hostView = viewBinding?.host?.composeView ?: return
-			showFavouritesExtensionFilterPopup(
-				anchorView = hostView,
-				anchorBounds = anchorBounds,
-				initialFilter = filter,
-				pageStateFlow = pageController.state,
-				imageLoader = coil,
-				onOptionChanged = { option, isApplied ->
-					selectionController?.clear()
-					pageController.setFilterOption(option, isApplied)
-				},
-				onReset = { options ->
-					selectionController?.clear()
-					pageController.clearFilterOptions(options)
-				},
-			)
-		}
-
-		override fun onClearFiltersClick() = pageController.clearFilter()
-
-		override fun onTogglePinnedCollapsed() = pageController.togglePinnedCollapsed()
-
-		override fun onVisible(first: Int, last: Int) = pageController.onVisible(first, last)
 
 		override fun onDragStart(lead: MangaListModel, windowPosition: Offset, alreadySelected: Boolean): Boolean {
 			selectionCategoryId = categoryId
@@ -764,137 +597,10 @@ class FavouritesContainerFragment :
 		PopupMenuMediator(provider).show(tabsView, boundsInWindow)
 	}
 
-	// region Selection
-
 	override fun onSelectionChanged(controller: ListSelectionController, count: Int) {
-		selectedIds.value = if (count == 0) emptySet() else controller.peekCheckedIds().toSet()
-		if (!pendingSelectAll || count == 0) viewModel.pageControllerOrNull(selectionCategoryId)?.retainSelection(selectedIds.value)
-		if (count == 0) {
-			pendingSelectAll = false
-			pendingSelectAllSeen = emptySet()
-			cancelActiveDrag()
-		}
+		super.onSelectionChanged(controller, count)
+		if (count == 0) cancelActiveDrag()
 	}
-
-	override fun onCreateActionMode(
-		controller: ListSelectionController,
-		menuInflater: MenuInflater,
-		menu: Menu,
-	): Boolean {
-		menuInflater.inflate(R.menu.mode_favourites, menu)
-		return true
-	}
-
-	override fun onPrepareActionMode(controller: ListSelectionController, mode: ActionMode?, menu: Menu): Boolean {
-		val page = viewModel.pageControllerOrNull(selectionCategoryId)
-		val pinned = page?.pinnedIds?.value.orEmpty()
-		val ids = selectedItemsIds
-		val items = selectedItems
-		val hasNoLocal = items.none { it.isLocal }
-		val isSingleSelection = controller.count == 1
-		menu.findItem(R.id.action_pin)?.isVisible = ids.isNotEmpty() && ids.none { it in pinned }
-		menu.findItem(R.id.action_unpin)?.isVisible = ids.isNotEmpty() && ids.all { it in pinned }
-		menu.findItem(R.id.action_save)?.isVisible = hasNoLocal
-		menu.findItem(R.id.action_fix)?.isVisible = hasNoLocal
-		menu.findItem(R.id.action_edit_override)?.isVisible = isSingleSelection
-		menu.findItem(R.id.action_select_all)?.isVisible = !pendingSelectAll && page != null &&
-			(page.state.value.canLoadMore || controller.count < page.allLoadedMangaIds().size)
-		return super.onPrepareActionMode(controller, mode, menu)
-	}
-
-	override fun onActionItemClicked(controller: ListSelectionController, mode: ActionMode?, item: MenuItem): Boolean {
-		val page = viewModel.pageControllerOrNull(selectionCategoryId) ?: return false
-		return when (item.itemId) {
-			R.id.action_pin -> {
-				page.setPinned(selectedItemsIds, true)
-				mode?.finish()
-				true
-			}
-
-			R.id.action_unpin -> {
-				page.setPinned(selectedItemsIds, false)
-				mode?.finish()
-				true
-			}
-
-			R.id.action_remove -> {
-				page.removeFromFavourites(selectedItemsIds)
-				mode?.finish()
-				true
-			}
-
-			R.id.action_share -> {
-				ShareHelper(requireContext()).shareMangaLinks(selectedItems)
-				mode?.finish()
-				true
-			}
-
-			R.id.action_favourite -> {
-				router.showFavoriteDialog(selectedItems)
-				mode?.finish()
-				true
-			}
-
-			R.id.action_save -> {
-				router.showDownloadDialog(selectedItems, viewBinding?.host)
-				mode?.finish()
-				true
-			}
-
-			R.id.action_edit_override -> {
-				router.openMangaOverrideConfig(selectedItems.singleOrNull() ?: return false)
-				mode?.finish()
-				true
-			}
-
-			R.id.action_fix -> {
-				val itemsSnapshot = selectedItemsIds
-				val ctx = context ?: return false
-				showConfirmDialog(
-					context = ctx,
-					icon = R.drawable.ic_auto_fix,
-					title = item.title?.toString().orEmpty(),
-					message = ctx.getString(R.string.manga_fix_prompt),
-					confirmLabel = ctx.getString(R.string.fix),
-				) {
-					AutoFixService.start(ctx, itemsSnapshot)
-					mode?.finish()
-				}
-				true
-			}
-
-			R.id.action_mark_read, R.id.action_mark_unread -> {
-				val isRead = item.itemId == R.id.action_mark_read
-				val itemsSnapshot = selectedItems
-				val ctx = context ?: return false
-				showConfirmDialog(
-					context = ctx,
-					icon = if (isRead) R.drawable.ic_eye_check else R.drawable.ic_mark_unread,
-					title = ctx.getString(if (isRead) R.string.mark_as_read else R.string.mark_as_unread),
-					message = ctx.getString(if (isRead) R.string.mark_as_completed_prompt else R.string.mark_as_unread_prompt),
-				) {
-					page.markAsRead(itemsSnapshot, isRead)
-					mode?.finish()
-				}
-				true
-			}
-
-			R.id.action_select_all -> {
-				val loaded = page.allLoadedMangaIds()
-				pendingSelectAll = page.state.value.canLoadMore
-				controller.addAll(loaded)
-				if (pendingSelectAll) {
-					pendingSelectAllSeen = loaded.toSet()
-					page.requestAllItems()
-				}
-				true
-			}
-
-			else -> false
-		}
-	}
-
-	// endregion
 
 	// region AppBar Tab Strip Attachment
 

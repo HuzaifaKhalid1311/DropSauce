@@ -7,12 +7,12 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.OnApplyWindowInsetsListener
 import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
 import androidx.viewbinding.ViewBinding
 import dagger.hilt.android.EntryPointAccessors
 import org.koitharu.kotatsu.core.exceptions.resolve.ExceptionResolver
 import org.koitharu.kotatsu.core.ui.util.ActionModeDelegate
+import org.koitharu.kotatsu.core.util.ext.withHiddenStatusBar
 
 abstract class BaseFragment<B : ViewBinding> :
 	OnApplyWindowInsetsListener,
@@ -48,22 +48,7 @@ abstract class BaseFragment<B : ViewBinding> :
 	final override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
 		super.onViewCreated(view, savedInstanceState)
 		ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
-			val modifiedInsets = if (entryPoint.settings.isStatusBarHidden) {
-				val statusBarInsets = insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.statusBars())
-				val systemBarsInsets = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-				val newSystemBars = androidx.core.graphics.Insets.of(
-					systemBarsInsets.left,
-					maxOf(systemBarsInsets.top, statusBarInsets.top),
-					systemBarsInsets.right,
-					systemBarsInsets.bottom
-				)
-				WindowInsetsCompat.Builder(insets)
-					.setInsets(WindowInsetsCompat.Type.systemBars(), newSystemBars)
-					.build()
-			} else {
-				insets
-			}
-			onApplyWindowInsets(v, modifiedInsets)
+			onApplyWindowInsets(v, if (entryPoint.settings.isStatusBarHidden) insets.withHiddenStatusBar() else insets)
 		}
 		onViewBindingCreated(requireViewBinding(), savedInstanceState)
 	}

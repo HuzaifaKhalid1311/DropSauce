@@ -461,6 +461,21 @@ internal class EpubHtmlCompiler(
 		ensureBlockBreak(paragraphGap = true)
 	}
 
+	/** The caption as the table's first row, with a divider below it. */
+	private fun emitTableCaption(caption: Element, dividerPadPx: Int) {
+		val start = out.length
+		recordAnchor(caption, start)
+		walkChildren(caption)
+		val end = trimTrailingBlankLines(start)
+		if (end > start) {
+			out.setSpan(StyleSpan(Typeface.BOLD), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+			applyAlignmentSpan(start, end, "center", semantic = true)
+			out.setSpan(RowDividerSpan(isHeader = true), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+			out.setSpan(BoxBottomPadSpan(dividerPadPx), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+		}
+		ensureBlockBreak(paragraphGap = false)
+	}
+
 	private fun emitTable(table: Element) {
 		val caption = table.children().firstOrNull { it.normalName() == "caption" }
 			?.takeUnless { stylesheet.resolve(it).displayNone == true }
@@ -478,17 +493,7 @@ internal class EpubHtmlCompiler(
 			boxDepth++
 			try {
 				if (caption != null && caption.text().isNotBlank()) {
-					val capStart = out.length
-					recordAnchor(caption, capStart)
-					walkChildren(caption)
-					val capEnd = trimTrailingBlankLines(capStart)
-					if (capEnd > capStart) {
-						out.setSpan(StyleSpan(Typeface.BOLD), capStart, capEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-						applyAlignmentSpan(capStart, capEnd, "center", semantic = true)
-						out.setSpan(RowDividerSpan(isHeader = true), capStart, capEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-						out.setSpan(BoxBottomPadSpan(rowDividerPadPx), capStart, capEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-					}
-					ensureBlockBreak(paragraphGap = false)
+					emitTableCaption(caption, rowDividerPadPx)
 					suppressNextParagraphGap = true
 				}
 				rows.forEachIndexed { idx, row ->
@@ -528,17 +533,7 @@ internal class EpubHtmlCompiler(
 		boxDepth++
 		try {
 			if (caption != null && caption.text().isNotBlank()) {
-				val capStart = out.length
-				recordAnchor(caption, capStart)
-				walkChildren(caption)
-				val capEnd = trimTrailingBlankLines(capStart)
-				if (capEnd > capStart) {
-					out.setSpan(StyleSpan(Typeface.BOLD), capStart, capEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-					applyAlignmentSpan(capStart, capEnd, "center", semantic = true)
-					out.setSpan(RowDividerSpan(isHeader = true), capStart, capEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-					out.setSpan(BoxBottomPadSpan(rowDividerPadPx), capStart, capEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-				}
-				ensureBlockBreak(paragraphGap = false)
+				emitTableCaption(caption, rowDividerPadPx)
 			}
 
 			val headerLabels = rows.firstOrNull { it.isHeader }?.cells?.map { it.text().trim() }.orEmpty()

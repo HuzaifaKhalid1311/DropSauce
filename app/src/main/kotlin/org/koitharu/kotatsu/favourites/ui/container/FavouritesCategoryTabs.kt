@@ -48,9 +48,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.isSecondaryPressed
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
@@ -81,6 +78,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.ui.compose.onSecondaryClick
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
 import org.koitharu.kotatsu.settings.compose.DropSauceFonts
@@ -498,18 +496,13 @@ fun FavouritesCategoryTabStrip(
 								role = Role.Tab
 								selected = isSelected
 							}
-							.pointerInput(tab.id, tabEnabled) {
-								if (!tabEnabled || onTabLongClick == null) return@pointerInput
-								awaitPointerEventScope {
-									while (true) {
-										val event = awaitPointerEvent()
-										if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
-											event.changes.forEach { it.consume() }
-											openTabMenu()
-										}
-									}
-								}
-							}
+							.then(
+								if (tabEnabled && onTabLongClick != null) {
+									Modifier.onSecondaryClick(tab.id) { openTabMenu() }
+								} else {
+									Modifier
+								},
+							)
 							.clip(RoundedCornerShape(12.dp))
 							.combinedClickable(
 								enabled = tabEnabled,

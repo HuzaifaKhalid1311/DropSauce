@@ -76,7 +76,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -94,6 +93,7 @@ import org.koitharu.kotatsu.core.model.UnknownMangaSource
 import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.ui.compose.RollingNumber
 import org.koitharu.kotatsu.core.ui.compose.topBarIconColor
+import org.koitharu.kotatsu.core.ui.compose.windowBounds
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ComposeFastScroller
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginStart
@@ -117,7 +117,6 @@ import org.koitharu.kotatsu.search.ui.TonalActionItem
 import org.koitharu.kotatsu.search.ui.TonalCircleIconButton
 import org.koitharu.kotatsu.search.ui.TonalConnectedActionGroup
 import org.koitharu.kotatsu.settings.compose.asHero
-import kotlin.math.roundToInt
 
 private val LongSetSaver = Saver<Set<Long>, LongArray>(
 	save = { it.toLongArray() },
@@ -420,21 +419,7 @@ private fun SearchResultsTopBar(
 				icon = R.drawable.ic_more_vert,
 				contentDescription = R.string.more_options,
 				contentColor = if (hasActiveFilters) colors.primary else topBarIconColor(),
-				onClick = {
-					val coords = menuCoordsHolder[0]
-					val bounds = if (coords != null && coords.isAttached) {
-						val pos = coords.positionInWindow()
-						AndroidRect(
-							pos.x.roundToInt(),
-							pos.y.roundToInt(),
-							(pos.x + coords.size.width).roundToInt(),
-							(pos.y + coords.size.height).roundToInt(),
-						)
-					} else {
-						AndroidRect()
-					}
-					onMenuClick(bounds)
-				},
+				onClick = { onMenuClick(menuCoordsHolder[0].windowBounds()) },
 			)
 			androidx.compose.animation.AnimatedVisibility(
 				visible = hasActiveFilters,
@@ -790,6 +775,20 @@ private fun SearchResultsPage(
 		}
 
 		else -> {
+			val sourceSection = @Composable { section: SearchResultsListModel, sectionModifier: Modifier ->
+				SearchSourceSection(
+					section = section,
+					cardWidth = cardWidth,
+					isCompactCover = isCompactCover,
+					selectedIds = selectedIds,
+					isSelecting = isSelecting,
+					isTitleTapToReadEnabled = isTitleTapToReadEnabled,
+					imageLoader = imageLoader,
+					itemActions = itemActions,
+					onMoreClick = { onSourceMoreClick(section) },
+					modifier = sectionModifier,
+				)
+			}
 			LazyColumn(
 				state = listState,
 				modifier = Modifier.fillMaxSize(),
@@ -800,18 +799,7 @@ private fun SearchResultsPage(
 					items = state.exactSections,
 					key = { section -> "exact_${section.source.name}_${section.titleResId}" },
 				) { section ->
-					SearchSourceSection(
-						section = section,
-						cardWidth = cardWidth,
-						isCompactCover = isCompactCover,
-						selectedIds = selectedIds,
-						isSelecting = isSelecting,
-						isTitleTapToReadEnabled = isTitleTapToReadEnabled,
-						imageLoader = imageLoader,
-						itemActions = itemActions,
-						onMoreClick = { onSourceMoreClick(section) },
-						modifier = Modifier.animateItem(),
-					)
+					sourceSection(section, Modifier.animateItem())
 				}
 
 				if (state.fallbackSections.isNotEmpty()) {
@@ -826,18 +814,7 @@ private fun SearchResultsPage(
 						items = state.fallbackSections,
 						key = { section -> "fallback_${section.source.name}_${section.titleResId}" },
 					) { section ->
-						SearchSourceSection(
-							section = section,
-							cardWidth = cardWidth,
-							isCompactCover = isCompactCover,
-							selectedIds = selectedIds,
-							isSelecting = isSelecting,
-							isTitleTapToReadEnabled = isTitleTapToReadEnabled,
-							imageLoader = imageLoader,
-							itemActions = itemActions,
-							onMoreClick = { onSourceMoreClick(section) },
-							modifier = Modifier.animateItem(),
-						)
+						sourceSection(section, Modifier.animateItem())
 					}
 				}
 

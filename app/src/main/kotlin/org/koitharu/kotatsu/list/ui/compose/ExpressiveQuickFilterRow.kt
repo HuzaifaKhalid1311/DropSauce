@@ -64,7 +64,6 @@ import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
@@ -100,6 +99,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.toChipModel
+import org.koitharu.kotatsu.core.ui.compose.windowBounds
 import org.koitharu.kotatsu.core.ui.widgets.ChipsView
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
@@ -557,19 +557,7 @@ private fun QuickFilterChip(
 						else -> HapticEffect.TOGGLE_ON
 					}
 					haptic(effect)
-					val coords = coordsHolder[0]
-					val bounds = if (coords != null && coords.isAttached) {
-						val pos = coords.positionInWindow()
-						AndroidRect(
-							pos.x.roundToInt(),
-							pos.y.roundToInt(),
-							(pos.x + coords.size.width).roundToInt(),
-							(pos.y + coords.size.height).roundToInt(),
-						)
-					} else {
-						AndroidRect()
-					}
-					onClick(bounds)
+					onClick(coordsHolder[0].windowBounds())
 				},
 			)
 			.then(

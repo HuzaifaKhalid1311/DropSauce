@@ -216,85 +216,14 @@ private val BumpedTypography: Typography = buildTypography(GoogleSansRounded)
  * so enabling "Use system font" matches both the device's typeface and its standard font sizing
  * (and scales natively with Android's system font size setting via sp).
  */
-private val SystemTypography: Typography = run {
-	val family = FontFamily.Default
-	val noPadding = PlatformTextStyle(includeFontPadding = false)
-	Typography(
-		displayLarge = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.Bold,
-			fontSize = 48.sp, lineHeight = 56.sp, letterSpacing = 0.sp,
-			platformStyle = noPadding,
-		),
-		displayMedium = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.Bold,
-			fontSize = 36.sp, lineHeight = 44.sp, letterSpacing = 0.sp,
-			platformStyle = noPadding,
-		),
-		displaySmall = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.Normal,
-			fontSize = 30.sp, lineHeight = 38.sp, letterSpacing = 0.sp,
-			platformStyle = noPadding,
-		),
-		headlineLarge = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.Normal,
-			fontSize = 32.sp, lineHeight = 40.sp, letterSpacing = 0.sp,
-			platformStyle = noPadding,
-		),
-		headlineMedium = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.Normal,
-			fontSize = 28.sp, lineHeight = 36.sp, letterSpacing = 0.sp,
-			platformStyle = noPadding,
-		),
-		headlineSmall = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.Normal,
-			fontSize = 24.sp, lineHeight = 32.sp, letterSpacing = 0.sp,
-			platformStyle = noPadding,
-		),
-		titleLarge = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.Normal,
-			fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = 0.sp,
-			platformStyle = noPadding,
-		),
-		titleMedium = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.Medium,
-			fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.15.sp,
-			platformStyle = noPadding,
-		),
-		titleSmall = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.Medium,
-			fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.1.sp,
-			platformStyle = noPadding,
-		),
-		bodyLarge = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.Normal,
-			fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.5.sp,
-			platformStyle = noPadding,
-		),
-		bodyMedium = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.Normal,
-			fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.25.sp,
-			platformStyle = noPadding,
-		),
-		bodySmall = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.Normal,
-			fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.4.sp,
-			platformStyle = noPadding,
-		),
-		labelLarge = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.Medium,
-			fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.1.sp,
-			platformStyle = noPadding,
-		),
-		labelMedium = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.Medium,
-			fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.5.sp,
-			platformStyle = noPadding,
-		),
-		labelSmall = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.Medium,
-			fontSize = 11.sp, lineHeight = 16.sp, letterSpacing = 0.5.sp,
-			platformStyle = noPadding,
-		),
+private val SystemTypography: Typography = buildTypography(FontFamily.Default).run {
+	copy(
+		headlineLarge = headlineLarge.copy(fontWeight = FontWeight.Normal),
+		headlineMedium = headlineMedium.copy(fontWeight = FontWeight.Normal),
+		headlineSmall = headlineSmall.copy(fontWeight = FontWeight.Normal),
+		titleMedium = titleMedium.copy(fontSize = 16.sp),
+		labelLarge = labelLarge.copy(fontSize = 14.sp),
+		labelMedium = labelMedium.copy(fontSize = 12.sp),
 	)
 }
 

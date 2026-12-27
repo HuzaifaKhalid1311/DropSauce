@@ -16,6 +16,7 @@ import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.nav.router
+import org.koitharu.kotatsu.core.ui.compose.ComposeHostBinding
 import org.koitharu.kotatsu.core.util.ext.addMenuProvider
 import org.koitharu.kotatsu.core.util.ext.getCauseUrl
 import org.koitharu.kotatsu.core.util.ext.isHttpUrl
@@ -25,7 +26,6 @@ import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.core.util.ext.withArgs
 import org.koitharu.kotatsu.explore.ui.openRandomManga
 import org.koitharu.kotatsu.extensions.install.ExtensionUpdateInstaller
-import org.koitharu.kotatsu.favourites.ui.list.FavouritesHostBinding
 import org.koitharu.kotatsu.filter.ui.FilterCoordinator
 import org.koitharu.kotatsu.list.ui.MangaListFragment
 import org.koitharu.kotatsu.parsers.model.MangaSource
@@ -53,7 +53,7 @@ class RemoteListFragment : MangaListFragment(), FilterCoordinator.Owner {
         extensionUpdateInstaller = extensionUpdateInstallerFactory.create(this)
     }
 
-    override fun onViewBindingCreated(binding: FavouritesHostBinding, savedInstanceState: Bundle?) {
+    override fun onViewBindingCreated(binding: ComposeHostBinding, savedInstanceState: Bundle?) {
         super.onViewBindingCreated(binding, savedInstanceState)
         addMenuProvider(RemoteListMenuProvider())
         addMenuProvider(MangaSearchMenuProvider(filterCoordinator, viewModel, activity))

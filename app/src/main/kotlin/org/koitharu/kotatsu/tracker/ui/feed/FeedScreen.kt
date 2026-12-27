@@ -2,7 +2,6 @@ package org.koitharu.kotatsu.tracker.ui.feed
 
 import android.graphics.Rect as AndroidRect
 import android.content.Context
-import android.content.res.Configuration
 import android.text.format.DateUtils
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -22,7 +21,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -44,17 +42,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
@@ -81,7 +75,6 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -108,7 +101,6 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -136,7 +128,6 @@ import org.koitharu.kotatsu.core.ui.list.fastscroll.ComposeFastScroller
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
 import org.koitharu.kotatsu.core.ui.list.rememberPinnedHeaderState
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
-import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.getQuantityStringSafe
 import org.koitharu.kotatsu.core.util.ext.getThemeColor
 import org.koitharu.kotatsu.core.util.ext.hapticFeedback
@@ -145,9 +136,16 @@ import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
 import org.koitharu.kotatsu.core.util.ext.stableMangaCoverKey
 import org.koitharu.kotatsu.list.domain.ListFilterOption
+import org.koitharu.kotatsu.list.ui.compose.CardJoinedGap
+import org.koitharu.kotatsu.list.ui.compose.CardOuterCorner
+import org.koitharu.kotatsu.list.ui.compose.ExpressiveEmptyState
+import org.koitharu.kotatsu.list.ui.compose.ExpressiveErrorState
 import org.koitharu.kotatsu.list.ui.compose.ExpressiveQuickFilterRow
+import org.koitharu.kotatsu.list.ui.compose.ExpressiveTipCard
 import org.koitharu.kotatsu.list.ui.compose.SectionLabel
 import org.koitharu.kotatsu.list.ui.compose.SectionTopGap
+import org.koitharu.kotatsu.list.ui.compose.addMergedRowStroke
+import org.koitharu.kotatsu.list.ui.compose.pressedSeam
 import org.koitharu.kotatsu.list.ui.compose.rememberFilterChipHeightPx
 import org.koitharu.kotatsu.list.ui.model.CategoryFilter
 import org.koitharu.kotatsu.list.ui.model.EmptyState
@@ -179,9 +177,6 @@ interface FeedActions {
 	fun onVisible(first: Int, last: Int)
 }
 
-private val OuterCorner = 24.dp
-private val InnerCorner = 4.dp
-private val JoinedGap = 2.dp
 private val PullActivationThreshold = 48.dp
 private val PullIndicatorRestingBottom = 134.dp
 
@@ -374,7 +369,7 @@ fun FeedScreen(
 					contentType = { index -> feedContentType(items[index]) },
 				) { index ->
 					when (val model = items[index]) {
-						is TipModel -> FeedTipCard(
+						is TipModel -> ExpressiveTipCard(
 							tip = model,
 							onDismiss = actions::onTipDismiss,
 							modifier = Modifier
@@ -420,9 +415,9 @@ fun FeedScreen(
 							Modifier
 								.animateItem(FeedFadeInSpec, activePlacementSpec, FeedFadeOutSpec)
 								.fillMaxWidth()
-								.padding(start = startPad, end = endPad, bottom = JoinedGap)
+								.padding(start = startPad, end = endPad, bottom = CardJoinedGap)
 								.height(80.dp)
-								.background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(OuterCorner)),
+								.background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(CardOuterCorner)),
 						)
 
 						is FeedItem -> {
@@ -433,7 +428,7 @@ fun FeedScreen(
 							val hasSelectedBelow = isSelected && nextItem != null && nextItem.id in selectedIds
 							val bottomGap = when {
 								index == items.lastIndex -> 0.dp
-								model.groupPosition == FeedItem.GroupPosition.FIRST || model.groupPosition == FeedItem.GroupPosition.MIDDLE -> JoinedGap
+								model.groupPosition == FeedItem.GroupPosition.FIRST || model.groupPosition == FeedItem.GroupPosition.MIDDLE -> CardJoinedGap
 								else -> SectionTopGap
 							}
 							FeedEntryRow(
@@ -467,9 +462,13 @@ fun FeedScreen(
 							LoadingIndicator()
 						}
 
-						is EmptyState -> FeedEmptyState(
-							state = model,
-							isTrackerRunning = isTrackerRunning,
+						is EmptyState -> ExpressiveEmptyState(
+							// No "Update" button while an update is already running.
+							state = if (isTrackerRunning && model.actionStringRes == R.string.update) {
+								model.copy(actionStringRes = 0)
+							} else {
+								model
+							},
 							onActionClick = {
 								if (model.actionStringRes == R.string.show_all) {
 									actions.onClearFiltersClick()
@@ -483,7 +482,7 @@ fun FeedScreen(
 								.padding(start = startPad, end = endPad),
 						)
 
-						is ErrorState -> FeedErrorState(
+						is ErrorState -> ExpressiveErrorState(
 							state = model,
 							modifier = Modifier
 								.fillMaxWidth()
@@ -840,23 +839,19 @@ private fun FeedEntryRow(
 		animationSpec = motion.fastSpatialSpec(),
 		label = "rowPressScale",
 	)
-	val pressedSeamCorner by animateDpAsState(
-		targetValue = if (isRowPressed) 14.dp else InnerCorner,
-		animationSpec = motion.fastSpatialSpec(),
-		label = "rowSeam",
-	)
+	val seamCorner = pressedSeam(rowInteraction)
 	val detachedSeam = with(density) {
-		lerpFloat(pressedSeamCorner.coerceAtLeast(0.dp).toPx(), OuterCorner.toPx(), detachFraction).toDp()
+		lerpFloat(seamCorner.coerceAtLeast(0.dp).toPx(), CardOuterCorner.toPx(), detachFraction).toDp()
 	}.coerceAtLeast(0.dp)
 
 	val targetTopCorner = when {
 		hasSelectedAbove -> 0.dp
-		item.groupPosition == FeedItem.GroupPosition.SINGLE || item.groupPosition == FeedItem.GroupPosition.FIRST -> OuterCorner
+		item.groupPosition == FeedItem.GroupPosition.SINGLE || item.groupPosition == FeedItem.GroupPosition.FIRST -> CardOuterCorner
 		else -> detachedSeam
 	}
 	val targetBottomCorner = when {
 		hasSelectedBelow -> 0.dp
-		item.groupPosition == FeedItem.GroupPosition.SINGLE || item.groupPosition == FeedItem.GroupPosition.LAST -> OuterCorner
+		item.groupPosition == FeedItem.GroupPosition.SINGLE || item.groupPosition == FeedItem.GroupPosition.LAST -> CardOuterCorner
 		else -> detachedSeam
 	}
 	val topCorner by animateDpAsState(targetTopCorner, motion.fastSpatialSpec(), label = "topRowCorner")
@@ -1100,12 +1095,12 @@ private fun FeedEntryRow(
 						val halfStroke = strokePx / 2f
 						val topR = when {
 							hasSelectedAbove -> 0f
-							safeTopCorner >= OuterCorner -> (safeTopCorner.toPx() - halfStroke).coerceAtLeast(0f)
+							safeTopCorner >= CardOuterCorner -> (safeTopCorner.toPx() - halfStroke).coerceAtLeast(0f)
 							else -> (selectorCorner.toPx() - halfStroke).coerceAtLeast(0f)
 						}
 						val bottomR = when {
 							hasSelectedBelow -> 0f
-							safeBottomCorner >= OuterCorner -> (safeBottomCorner.toPx() - halfStroke).coerceAtLeast(0f)
+							safeBottomCorner >= CardOuterCorner -> (safeBottomCorner.toPx() - halfStroke).coerceAtLeast(0f)
 							else -> (selectorCorner.toPx() - halfStroke).coerceAtLeast(0f)
 						}
 						val boxTop = if (hasSelectedAbove) 0f else halfStroke
@@ -1119,7 +1114,7 @@ private fun FeedEntryRow(
 
 						selectionStrokePath.rewind()
 						val bounds = Rect(halfStroke, boxTop, (size.width - halfStroke).coerceAtLeast(halfStroke), boxBottom)
-						buildMergedSelectionStroke(selectionStrokePath, bounds, topR, bottomR, hasSelectedAbove, hasSelectedBelow)
+						selectionStrokePath.addMergedRowStroke(bounds, topR, bottomR, hasSelectedAbove, hasSelectedBelow)
 						drawPath(
 							path = selectionStrokePath,
 							color = selectionStrokeColor,
@@ -1186,64 +1181,6 @@ private fun FeedEntryRow(
 				)
 			}
 
-		}
-	}
-}
-
-private fun buildMergedSelectionStroke(
-	path: Path,
-	bounds: Rect,
-	topRadius: Float,
-	bottomRadius: Float,
-	hasSelectedAbove: Boolean,
-	hasSelectedBelow: Boolean,
-) {
-	when {
-		!hasSelectedAbove && !hasSelectedBelow -> {
-			path.addRoundRect(
-				RoundRect(
-					rect = bounds,
-					topLeft = CornerRadius(topRadius, topRadius),
-					topRight = CornerRadius(topRadius, topRadius),
-					bottomRight = CornerRadius(bottomRadius, bottomRadius),
-					bottomLeft = CornerRadius(bottomRadius, bottomRadius),
-				),
-			)
-		}
-
-		!hasSelectedAbove -> {
-			val r = topRadius
-			path.moveTo(bounds.left, bounds.bottom)
-			path.lineTo(bounds.left, bounds.top + r)
-			if (r > 0f) {
-				path.arcTo(Rect(bounds.left, bounds.top, bounds.left + 2 * r, bounds.top + 2 * r), 180f, 90f, false)
-			}
-			path.lineTo(bounds.right - r, bounds.top)
-			if (r > 0f) {
-				path.arcTo(Rect(bounds.right - 2 * r, bounds.top, bounds.right, bounds.top + 2 * r), 270f, 90f, false)
-			}
-			path.lineTo(bounds.right, bounds.bottom)
-		}
-
-		!hasSelectedBelow -> {
-			val r = bottomRadius
-			path.moveTo(bounds.left, bounds.top)
-			path.lineTo(bounds.left, bounds.bottom - r)
-			if (r > 0f) {
-				path.arcTo(Rect(bounds.left, bounds.bottom - 2 * r, bounds.left + 2 * r, bounds.bottom), 180f, -90f, false)
-			}
-			path.lineTo(bounds.right - r, bounds.bottom)
-			if (r > 0f) {
-				path.arcTo(Rect(bounds.right - 2 * r, bounds.bottom - 2 * r, bounds.right, bounds.bottom), 90f, -90f, false)
-			}
-			path.lineTo(bounds.right, bounds.top)
-		}
-
-		else -> {
-			path.moveTo(bounds.left, bounds.top)
-			path.lineTo(bounds.left, bounds.bottom)
-			path.moveTo(bounds.right, bounds.top)
-			path.lineTo(bounds.right, bounds.bottom)
 		}
 	}
 }
@@ -1530,189 +1467,6 @@ private fun AnimatedUnreadDotSlot(visible: Boolean, color: Color) {
 }
 
 // endregion
-
-// region Tip, Empty & Error States
-
-@Composable
-private fun FeedTipCard(
-	tip: TipModel,
-	onDismiss: () -> Unit,
-	modifier: Modifier = Modifier,
-) {
-	val colors = MaterialTheme.colorScheme
-	Surface(
-		shape = MaterialTheme.shapes.extraLarge,
-		color = colors.surfaceContainerHigh,
-		modifier = modifier.fillMaxWidth(),
-	) {
-		Column(
-			modifier = Modifier.padding(
-				start = 16.dp,
-				end = if (tip.isClosable) 8.dp else 16.dp,
-				top = if (tip.isClosable) 8.dp else 16.dp,
-				bottom = 16.dp,
-			),
-		) {
-			Row(
-				modifier = Modifier.fillMaxWidth(),
-				verticalAlignment = Alignment.CenterVertically,
-			) {
-				if (tip.icon != 0) {
-					Icon(
-						painter = painterResource(tip.icon),
-						contentDescription = null,
-						tint = colors.onSurface,
-						modifier = Modifier.size(24.dp),
-					)
-					Spacer(Modifier.width(12.dp))
-				}
-				Text(
-					text = stringResource(tip.title),
-					style = MaterialTheme.typography.titleMedium,
-					fontWeight = FontWeight.SemiBold,
-					color = colors.onSurface,
-					modifier = Modifier.weight(1f),
-				)
-				if (tip.isClosable) {
-					IconButton(
-						onClick = onDismiss,
-						modifier = Modifier.size(40.dp),
-					) {
-						Icon(
-							painter = painterResource(R.drawable.ic_close),
-							contentDescription = stringResource(R.string.close),
-							tint = colors.onSurfaceVariant,
-							modifier = Modifier.size(20.dp),
-						)
-					}
-				}
-			}
-			Spacer(Modifier.height(if (tip.isClosable) 2.dp else 6.dp))
-			Text(
-				text = stringResource(tip.text),
-				style = MaterialTheme.typography.bodyMedium,
-				color = colors.onSurfaceVariant,
-				modifier = Modifier.padding(end = if (tip.isClosable) 8.dp else 0.dp),
-			)
-		}
-	}
-}
-
-@Composable
-private fun FeedEmptyState(
-	state: EmptyState,
-	isTrackerRunning: Boolean,
-	onActionClick: () -> Unit,
-	modifier: Modifier = Modifier,
-) {
-	val colors = MaterialTheme.colorScheme
-	val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-	val showButton = state.actionStringRes != 0 && !(state.actionStringRes == R.string.update && isTrackerRunning)
-
-	if (isLandscape) {
-		Row(
-			modifier = modifier.padding(horizontal = 24.dp, vertical = 16.dp),
-			horizontalArrangement = Arrangement.Center,
-			verticalAlignment = Alignment.CenterVertically,
-		) {
-			if (state.icon != 0) {
-				Image(
-					painter = painterResource(state.icon),
-					contentDescription = null,
-					modifier = Modifier.size(168.dp),
-				)
-				Spacer(Modifier.width(24.dp))
-			}
-			Column(modifier = Modifier.widthIn(max = 320.dp)) {
-				Text(
-					text = stringResource(state.textPrimary),
-					style = MaterialTheme.typography.titleLarge,
-					color = colors.onSurface,
-				)
-				if (state.textSecondary != 0) {
-					Spacer(Modifier.height(12.dp))
-					Text(
-						text = stringResource(state.textSecondary),
-						style = MaterialTheme.typography.bodyMedium,
-						color = colors.onSurfaceVariant,
-					)
-				}
-				if (showButton) {
-					Spacer(Modifier.height(16.dp))
-					FilledTonalButton(onClick = onActionClick) {
-						Text(text = stringResource(state.actionStringRes))
-					}
-				}
-			}
-		}
-	} else {
-		Column(
-			modifier = modifier.padding(horizontal = 32.dp, vertical = 24.dp),
-			horizontalAlignment = Alignment.CenterHorizontally,
-			verticalArrangement = Arrangement.Center,
-		) {
-			if (state.icon != 0) {
-				Image(
-					painter = painterResource(state.icon),
-					contentDescription = null,
-					modifier = Modifier.size(192.dp),
-				)
-				Spacer(Modifier.height(16.dp))
-			}
-			Text(
-				text = stringResource(state.textPrimary),
-				style = MaterialTheme.typography.titleLarge,
-				color = colors.onSurface,
-				textAlign = TextAlign.Center,
-			)
-			if (state.textSecondary != 0) {
-				Spacer(Modifier.height(16.dp))
-				Text(
-					text = stringResource(state.textSecondary),
-					style = MaterialTheme.typography.bodyMedium,
-					color = colors.onSurfaceVariant,
-					textAlign = TextAlign.Center,
-				)
-			}
-			if (showButton) {
-				Spacer(Modifier.height(20.dp))
-				FilledTonalButton(onClick = onActionClick) {
-					Text(text = stringResource(state.actionStringRes))
-				}
-			}
-		}
-	}
-}
-
-@Composable
-private fun FeedErrorState(
-	state: ErrorState,
-	modifier: Modifier = Modifier,
-) {
-	val context = LocalContext.current
-	val colors = MaterialTheme.colorScheme
-	Column(
-		modifier = modifier.padding(horizontal = 32.dp, vertical = 24.dp),
-		horizontalAlignment = Alignment.CenterHorizontally,
-		verticalArrangement = Arrangement.Center,
-	) {
-		if (state.icon != 0) {
-			Icon(
-				painter = painterResource(state.icon),
-				contentDescription = null,
-				tint = colors.onSurfaceVariant,
-				modifier = Modifier.size(64.dp),
-			)
-			Spacer(Modifier.height(16.dp))
-		}
-		Text(
-			text = state.exception.getDisplayMessage(context.resources),
-			style = MaterialTheme.typography.bodyLarge,
-			color = colors.onSurface,
-			textAlign = TextAlign.Center,
-		)
-	}
-}
 
 private fun computeEffectiveDx(
 	dx: Float,

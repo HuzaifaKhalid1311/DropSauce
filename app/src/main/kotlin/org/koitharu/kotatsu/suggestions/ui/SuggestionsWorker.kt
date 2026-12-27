@@ -3,10 +3,6 @@ package org.koitharu.kotatsu.suggestions.ui
 import android.Manifest
 import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
-import android.content.pm.ServiceInfo
-import android.os.Build
-import android.provider.Settings
 import androidx.annotation.FloatRange
 import androidx.annotation.RequiresPermission
 import androidx.core.app.NotificationChannelCompat
@@ -70,6 +66,7 @@ import org.koitharu.kotatsu.core.util.ext.saveCover
 import org.koitharu.kotatsu.core.util.ext.takeMostFrequent
 import org.koitharu.kotatsu.core.util.ext.toBitmapOrNull
 import org.koitharu.kotatsu.core.util.ext.trySetForeground
+import org.koitharu.kotatsu.core.work.workerForegroundInfo
 import org.koitharu.kotatsu.explore.data.MangaSourcesRepository
 import org.koitharu.kotatsu.favourites.domain.FavouritesRepository
 import org.koitharu.kotatsu.history.data.HistoryRepository
@@ -120,64 +117,20 @@ class SuggestionsWorker @AssistedInject constructor(
 		return Result.success(outputData)
 	}
 
-	override suspend fun getForegroundInfo(): ForegroundInfo {
-		val title = applicationContext.getString(R.string.suggestions_updating)
-		val channel = NotificationChannelCompat.Builder(WORKER_CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_LOW)
-			.setName(title)
-			.setShowBadge(true)
-			.setVibrationEnabled(false)
-			.setSound(null, null)
-			.setLightsEnabled(true)
-			.build()
-		notificationManager.createNotificationChannel(channel)
-
-		val notification = NotificationCompat.Builder(applicationContext, WORKER_CHANNEL_ID)
-			.setContentTitle(title)
-			.setContentIntent(
-				PendingIntentCompat.getActivity(
-					applicationContext,
-					0,
-					AppRouter.suggestionsSettingsIntent(applicationContext),
-					0,
-					false,
-				),
-			).addAction(
-				appcompatR.drawable.abc_ic_clear_material,
-				applicationContext.getString(android.R.string.cancel),
-				workManager.createCancelPendingIntent(id),
-			)
-			.setPriority(NotificationCompat.PRIORITY_MIN)
-			.setCategory(NotificationCompat.CATEGORY_SERVICE)
-			.setDefaults(0)
-			.setOngoing(false)
-			.setSilent(true)
-			.setProgress(0, 0, true)
-			.setSmallIcon(R.drawable.general_notification)
-			.setForegroundServiceBehavior(
-				if (TAG_ONESHOT in tags) {
-					NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE
-				} else {
-					NotificationCompat.FOREGROUND_SERVICE_DEFERRED
-				},
-			)
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-			val actionIntent = PendingIntentCompat.getActivity(
-				applicationContext, SETTINGS_ACTION_CODE,
-				Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
-					.putExtra(Settings.EXTRA_APP_PACKAGE, applicationContext.packageName)
-					.putExtra(Settings.EXTRA_CHANNEL_ID, WORKER_CHANNEL_ID),
-				0, false,
-			)
-			notification.addAction(
-				R.drawable.ic_settings,
-				applicationContext.getString(R.string.notifications_settings),
-				actionIntent,
-			)
-		}
-		return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-			ForegroundInfo(WORKER_NOTIFICATION_ID, notification.build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-		} else {
-			ForegroundInfo(WORKER_NOTIFICATION_ID, notification.build())
+	override suspend fun getForegroundInfo(): ForegroundInfo = applicationContext.workerForegroundInfo(
+		channelId = WORKER_CHANNEL_ID,
+		notificationId = WORKER_NOTIFICATION_ID,
+		title = applicationContext.getString(R.string.suggestions_updating),
+		contentIntent = AppRouter.suggestionsSettingsIntent(applicationContext),
+		settingsRequestCode = SETTINGS_ACTION_CODE,
+	) {
+		addAction(
+			appcompatR.drawable.abc_ic_clear_material,
+			applicationContext.getString(android.R.string.cancel),
+			workManager.createCancelPendingIntent(id),
+		)
+		if (TAG_ONESHOT in tags) {
+			setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
 		}
 	}
 

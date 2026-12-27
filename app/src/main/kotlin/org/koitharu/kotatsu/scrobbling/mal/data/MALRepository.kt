@@ -1,8 +1,6 @@
 package org.koitharu.kotatsu.scrobbling.mal.data
 
-import org.koitharu.kotatsu.scrobbling.common.data.deleteRemote
 import android.content.Context
-import android.util.Base64
 import dagger.hilt.android.qualifiers.ApplicationContext
 import okhttp3.FormBody
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -17,9 +15,11 @@ import org.koitharu.kotatsu.parsers.util.json.getStringOrNull
 import org.koitharu.kotatsu.parsers.util.json.toStringSet
 import org.koitharu.kotatsu.parsers.util.json.mapJSONNotNull
 import org.koitharu.kotatsu.parsers.util.parseJson
-import org.koitharu.kotatsu.scrobbling.common.data.ScrobblerRepository
+import org.koitharu.kotatsu.scrobbling.common.data.BaseScrobblerRepository
 import org.koitharu.kotatsu.scrobbling.common.data.ScrobblerStorage
 import org.koitharu.kotatsu.scrobbling.common.data.ScrobblingEntity
+import org.koitharu.kotatsu.scrobbling.common.data.deleteRemote
+import org.koitharu.kotatsu.scrobbling.common.data.randomBase64Url
 import org.koitharu.kotatsu.scrobbling.common.domain.isTitleMatch
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerManga
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerMangaInfo
@@ -27,7 +27,6 @@ import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerMangaType
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerService
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerType
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerUser
-import java.security.SecureRandom
 import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -41,14 +40,14 @@ private val NOVEL_MEDIA_TYPES = setOf("novel", "light_novel")
 @Singleton
 class MALRepository @Inject constructor(
 	@ApplicationContext context: Context,
-	@ScrobblerType(ScrobblerService.MAL) private val okHttp: OkHttpClient,
-	@ScrobblerType(ScrobblerService.MAL) private val storage: ScrobblerStorage,
-	private val db: MangaDatabase,
+	@ScrobblerType(ScrobblerService.MAL) okHttp: OkHttpClient,
+	@ScrobblerType(ScrobblerService.MAL) storage: ScrobblerStorage,
+	db: MangaDatabase,
 	private val settings: AppSettings,
-) : ScrobblerRepository {
+) : BaseScrobblerRepository(ScrobblerService.MAL, okHttp, storage, db) {
 
 	private val clientId = context.getString(R.string.mal_clientId)
-	private val codeVerifier: String by lazy(::generateCodeVerifier)
+	private val codeVerifier: String by lazy { randomBase64Url(50) }
 
 	override val oauthUrl: String
 		get() = "$BASE_WEB_URL/v1/oauth2/authorize?" +
@@ -57,14 +56,6 @@ class MALRepository @Inject constructor(
 			"&redirect_uri=$REDIRECT_URI" +
 			"&code_challenge=$codeVerifier" +
 			"&code_challenge_method=plain"
-
-	override val isAuthorized: Boolean
-		get() = storage.accessToken != null
-
-	override val cachedUser: ScrobblerUser?
-		get() {
-			return storage.user
-		}
 
 	override suspend fun authorize(code: String?) {
 		val body = FormBody.Builder()
@@ -98,10 +89,6 @@ class MALRepository @Inject constructor(
 
 	override suspend fun deleteRate(entity: ScrobblingEntity) {
 		okHttp.deleteRemote("$BASE_API_URL/manga/${entity.targetId}/my_list_status")
-	}
-
-	override suspend fun unregister(mangaId: Long) {
-		return db.getScrobblingDao().delete(ScrobblerService.MAL.id, mangaId)
 	}
 
 	/**
@@ -256,10 +243,6 @@ class MALRepository @Inject constructor(
 		return entity
 	}
 
-	override fun logout() {
-		storage.clear()
-	}
-
 	private fun jsonToManga(json: JSONObject, sourceTitle: String): ScrobblerManga {
 		val node = json.getJSONObject("node")
 		val title = node.getString("title")
@@ -309,10 +292,4 @@ class MALRepository @Inject constructor(
 		avatar = json.getStringOrNull("picture"),
 		service = ScrobblerService.MAL,
 	)
-
-	private fun generateCodeVerifier(): String {
-		val codeVerifier = ByteArray(50)
-		SecureRandom().nextBytes(codeVerifier)
-		return Base64.encodeToString(codeVerifier, Base64.NO_WRAP or Base64.NO_PADDING or Base64.URL_SAFE)
-	}
 }

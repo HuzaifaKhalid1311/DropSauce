@@ -95,7 +95,7 @@ class FilterCoordinator @Inject constructor(
     }.stateIn(coroutineScope, SharingStarted.Lazily, FilterProperty.LOADING)
 
     val tags: StateFlow<FilterProperty<MangaTag>> = combine(
-        getTopTags(TAGS_LIMIT),
+        getSuggestedTags(TAGS_LIMIT) { searchRepository.getTopTags(repository.source, TAGS_LIMIT) },
         currentListFilter.distinctUntilChangedBy { it.tags },
     ) { available, selected ->
         available.fold(
@@ -113,7 +113,7 @@ class FilterCoordinator @Inject constructor(
 
     val tagsExcluded: StateFlow<FilterProperty<MangaTag>> = if (capabilities.isTagsExclusionSupported) {
         combine(
-            getBottomTags(TAGS_LIMIT),
+            getSuggestedTags(TAGS_LIMIT) { searchRepository.getRareTags(repository.source, TAGS_LIMIT) },
             currentListFilter.distinctUntilChangedBy { it.tagsExclude },
         ) { available, selected ->
             available.fold(
@@ -499,27 +499,12 @@ class FilterCoordinator @Inject constructor(
         else -> query
     }
 
-    private fun getTopTags(limit: Int): Flow<Result<List<MangaTag>>> = combine(
-        flow { emit(searchRepository.getTopTags(repository.source, limit)) },
-        filterOptions.asFlow(),
-    ) { suggested, options ->
-        val all = options.getOrNull()?.availableTags.orEmpty()
-        val result = ArrayList<MangaTag>(limit)
-        result.addAll(suggested.take(limit))
-        if (result.size < limit) {
-            result.addAll(all.shuffled().take(limit - result.size))
-        }
-        if (result.isNotEmpty()) {
-            Result.success(result)
-        } else {
-            options.map { result }
-        }
-    }.catch {
-        emit(Result.failure(it))
-    }
-
-    private fun getBottomTags(limit: Int): Flow<Result<List<MangaTag>>> = combine(
-        flow { emit(searchRepository.getRareTags(repository.source, limit)) },
+    /** The genres from [load], topped up with random ones of the source when there are too few. */
+    private fun getSuggestedTags(
+        limit: Int,
+        load: suspend () -> List<MangaTag>,
+    ): Flow<Result<List<MangaTag>>> = combine(
+        flow { emit(load()) },
         filterOptions.asFlow(),
     ) { suggested, options ->
         val all = options.getOrNull()?.availableTags.orEmpty()

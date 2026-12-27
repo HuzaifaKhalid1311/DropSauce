@@ -50,7 +50,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -62,11 +61,11 @@ import androidx.compose.ui.unit.sp
 import org.koitharu.kotatsu.BuildConfig
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.topBarIconColor
+import org.koitharu.kotatsu.core.ui.compose.windowBounds
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
 import org.koitharu.kotatsu.search.ui.SearchBarPillHeight
 import org.koitharu.kotatsu.settings.compose.asHero
-import kotlin.math.roundToInt
 
 /**
  * Main screen inactive top bar rebuilt in Compose:
@@ -163,13 +162,7 @@ fun MainTopBar(
 						alpha = if (hideSearchPill) 0f else 1f
 					}.onGloballyPositioned { coords ->
 						if (coords.isAttached) {
-							val pos = coords.positionInWindow()
-							val rect = AndroidRect(
-								pos.x.roundToInt(),
-								pos.y.roundToInt(),
-								(pos.x + coords.size.width).roundToInt(),
-								(pos.y + coords.size.height).roundToInt(),
-							)
+							val rect = coords.windowBounds()
 							if (rect != pillBoundsHolder[0]) {
 								pillBoundsHolder[0] = rect
 								onSearchPillBoundsChanged(rect)
@@ -187,19 +180,7 @@ fun MainTopBar(
 				showBadge = false,
 				onClick = {
 					haptic(HapticEffect.LIGHT_CLICK)
-					val coords = overflowCoordsHolder[0]
-					val bounds = if (coords != null && coords.isAttached) {
-						val pos = coords.positionInWindow()
-						AndroidRect(
-							pos.x.roundToInt(),
-							pos.y.roundToInt(),
-							(pos.x + coords.size.width).roundToInt(),
-							(pos.y + coords.size.height).roundToInt(),
-						)
-					} else {
-						AndroidRect()
-					}
-					onOverflowClick(bounds)
+					onOverflowClick(overflowCoordsHolder[0].windowBounds())
 				},
 				modifier = Modifier.onGloballyPositioned { coords ->
 					overflowCoordsHolder[0] = coords

@@ -198,32 +198,7 @@ private fun HeroRow(
 				modifier = Modifier.fillMaxWidth(),
 				verticalAlignment = Alignment.CenterVertically,
 			) {
-				Row(
-					modifier = Modifier.weight(1f),
-					verticalAlignment = Alignment.CenterVertically,
-					horizontalArrangement = Arrangement.spacedBy(6.dp),
-				) {
-					Icon(
-						painter = painterResource(
-							// The raster Shikimori logo has its own colours; tinting it flattens them.
-							if (info.scrobbler == ScrobblerService.SHIKIMORI) {
-								R.drawable.ic_shikimori_raw
-							} else {
-								info.scrobbler.iconResId
-							},
-						),
-						contentDescription = null,
-						tint = Color.Unspecified,
-						modifier = Modifier.size(16.dp),
-					)
-					Text(
-						text = stringResource(info.scrobbler.titleResId),
-						style = MaterialTheme.typography.labelMedium,
-						color = MaterialTheme.colorScheme.onSurfaceVariant,
-						maxLines = 1,
-						overflow = TextOverflow.Ellipsis,
-					)
-				}
+				ScrobblerLabel(info.scrobbler, Modifier.weight(1f))
 				OverflowMenu(
 					onOpenInBrowser = onOpenInBrowser,
 					onEdit = onEdit,
@@ -267,6 +242,33 @@ private fun HeroRow(
 				)
 			}
 		}
+	}
+}
+
+/** A tracker's logo and name. */
+@Composable
+internal fun ScrobblerLabel(scrobbler: ScrobblerService, modifier: Modifier = Modifier) {
+	Row(
+		modifier = modifier,
+		verticalAlignment = Alignment.CenterVertically,
+		horizontalArrangement = Arrangement.spacedBy(6.dp),
+	) {
+		Icon(
+			painter = painterResource(
+				// The raster Shikimori logo has its own colours; tinting it flattens them.
+				if (scrobbler == ScrobblerService.SHIKIMORI) R.drawable.ic_shikimori_raw else scrobbler.iconResId,
+			),
+			contentDescription = null,
+			tint = Color.Unspecified,
+			modifier = Modifier.size(16.dp),
+		)
+		Text(
+			text = stringResource(scrobbler.titleResId),
+			style = MaterialTheme.typography.labelMedium,
+			color = MaterialTheme.colorScheme.onSurfaceVariant,
+			maxLines = 1,
+			overflow = TextOverflow.Ellipsis,
+		)
 	}
 }
 

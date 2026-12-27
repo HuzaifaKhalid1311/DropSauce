@@ -1,12 +1,8 @@
 package org.koitharu.kotatsu.settings
 
-import android.annotation.SuppressLint
-import android.content.ActivityNotFoundException
-import android.content.Intent
 import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Bundle
-import android.provider.Settings as SystemSettings
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -26,7 +22,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.snackbar.Snackbar
@@ -40,11 +35,12 @@ import kotlinx.coroutines.withContext
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.os.OpenDocumentTreeHelper
+import org.koitharu.kotatsu.core.os.isDozeIgnoreAvailable
+import org.koitharu.kotatsu.core.os.requestIgnoreDoze
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.DownloadFormat
 import org.koitharu.kotatsu.core.prefs.TriStateOption
 import org.koitharu.kotatsu.core.util.ext.getQuantityStringSafe
-import org.koitharu.kotatsu.core.util.ext.powerManager
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.core.util.ext.resolveFile
 import org.koitharu.kotatsu.core.util.ext.tryLaunch
@@ -127,7 +123,7 @@ class DownloadsSettingsFragment :
 	private val startForDozeResult = registerForActivityResult(
 		ActivityResultContracts.StartActivityForResult(),
 	) {
-		dozeAvailable.value = isDozeIgnoreAvailable()
+		dozeAvailable.value = context?.isDozeIgnoreAvailable() == true
 	}
 
 	override fun onCreateView(
@@ -147,7 +143,7 @@ class DownloadsSettingsFragment :
 					onPickLocalStorage = { router.showDirectorySelectDialog() },
 					onMeteredChanged = { updateDownloadsConstraints() },
 					onPickPagesDir = ::launchPagesDirPicker,
-					onIgnoreDoze = ::startIgnoreDoseActivity,
+					onIgnoreDoze = ::startIgnoreDozeActivity,
 					onRebuildDownloadsIndex = ::rebuildDownloadsIndex,
 				)
 			}
@@ -158,7 +154,7 @@ class DownloadsSettingsFragment :
 		super.onViewCreated(view, savedInstanceState)
 		settings.subscribe(this)
 		refreshAsync()
-		dozeAvailable.value = isDozeIgnoreAvailable()
+		dozeAvailable.value = view.context.isDozeIgnoreAvailable()
 	}
 
 	override fun onDestroyView() {
@@ -223,24 +219,8 @@ class DownloadsSettingsFragment :
 		}
 	}
 
-	private fun isDozeIgnoreAvailable(): Boolean {
-		val ctx = context ?: return false
-		val pm = ctx.powerManager ?: return false
-		return !pm.isIgnoringBatteryOptimizations(ctx.packageName)
-	}
-
-	@SuppressLint("BatteryLife")
-	private fun startIgnoreDoseActivity() {
-		val ctx = context ?: return
-		val pm = ctx.powerManager ?: return
-		if (pm.isIgnoringBatteryOptimizations(ctx.packageName)) return
-		try {
-			val intent = Intent(
-				SystemSettings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-				"package:${ctx.packageName}".toUri(),
-			)
-			startForDozeResult.launch(intent)
-		} catch (e: ActivityNotFoundException) {
+	private fun startIgnoreDozeActivity() {
+		if (!requireContext().requestIgnoreDoze(startForDozeResult)) {
 			Snackbar.make(
 				requireView(),
 				R.string.operation_not_supported,

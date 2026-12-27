@@ -9,15 +9,15 @@ import androidx.fragment.app.viewModels
 import com.google.android.material.snackbar.Snackbar
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.nav.router
+import org.koitharu.kotatsu.core.ui.compose.ComposeHostBinding
 import org.koitharu.kotatsu.core.util.ext.addMenuProvider
-import org.koitharu.kotatsu.favourites.ui.list.FavouritesHostBinding
 import org.koitharu.kotatsu.list.ui.MangaListFragment
 
 class SuggestionsFragment : MangaListFragment() {
 
 	override val viewModel by viewModels<SuggestionsViewModel>()
 
-	override fun onViewBindingCreated(binding: FavouritesHostBinding, savedInstanceState: Bundle?) {
+	override fun onViewBindingCreated(binding: ComposeHostBinding, savedInstanceState: Bundle?) {
 		super.onViewBindingCreated(binding, savedInstanceState)
 		addMenuProvider(SuggestionMenuProvider())
 	}

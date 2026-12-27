@@ -1,6 +1,5 @@
 package org.koitharu.kotatsu.core.db.dao
 
-import android.database.DatabaseUtils
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
@@ -11,6 +10,7 @@ import androidx.sqlite.db.SupportSQLiteQuery
 import kotlinx.coroutines.flow.Flow
 import org.koitharu.kotatsu.core.db.MangaQueryBuilder
 import org.koitharu.kotatsu.core.db.entity.MangaEntity
+import org.koitharu.kotatsu.core.db.toTitleCondition
 import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.local.data.index.LocalMangaIndexEntity
 import org.koitharu.kotatsu.tracker.data.TrackLogEntity
@@ -122,22 +122,6 @@ abstract class TrackLogsDao : MangaQueryBuilder.ConditionCallback {
 		ListFilterOption.Unread -> "track_logs.unread = 1"
 		ListFilterOption.Macro.FAVORITE -> "EXISTS(SELECT * FROM favourites WHERE favourites.manga_id = track_logs.manga_id AND favourites.deleted_at = 0 AND EXISTS(SELECT 1 FROM favourite_categories WHERE favourite_categories.category_id = favourites.category_id AND favourite_categories.deleted_at = 0))"
 		is ListFilterOption.Favorite -> "EXISTS(SELECT * FROM favourites WHERE favourites.manga_id = track_logs.manga_id AND favourites.category_id = ${option.category.id} AND favourites.deleted_at = 0)"
-		is ListFilterOption.Tag -> "EXISTS(SELECT * FROM manga_tags WHERE manga_tags.manga_id = track_logs.manga_id AND tag_id = ${option.tagId})"
-		ListFilterOption.Macro.NSFW -> "(SELECT nsfw FROM manga WHERE manga.manga_id = track_logs.manga_id) = 1"
-		is ListFilterOption.State -> option.state?.let {
-			"(SELECT state FROM manga WHERE manga.manga_id = track_logs.manga_id) = ${DatabaseUtils.sqlEscapeString(it.name)}"
-		}
-
-		is ListFilterOption.Source -> {
-			"(SELECT source FROM manga WHERE manga.manga_id = track_logs.manga_id) = ${DatabaseUtils.sqlEscapeString(option.mangaSource.name)}"
-		}
-
-		is ListFilterOption.ExcludeSources -> if (option.sourceNames.isEmpty()) {
-			"1"
-		} else {
-			"(SELECT source FROM manga WHERE manga.manga_id = track_logs.manga_id) NOT IN (${option.sourceNames.joinToString(",") { DatabaseUtils.sqlEscapeString(it) }})"
-		}
-
-		else -> null
+		else -> option.toTitleCondition("track_logs", isMangaJoined = false)
 	}
 }

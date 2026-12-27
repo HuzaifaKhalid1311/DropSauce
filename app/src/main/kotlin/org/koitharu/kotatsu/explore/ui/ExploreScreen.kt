@@ -81,30 +81,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.addOutline
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.isSecondaryPressed
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -130,7 +120,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp as lerpValue
 import androidx.core.content.ContextCompat
@@ -143,17 +132,14 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.exceptions.resolve.CaptchaHandler.Companion.suppressCaptchaErrors
 import org.koitharu.kotatsu.core.model.getSummary
 import org.koitharu.kotatsu.core.model.getTitle
-import org.koitharu.kotatsu.core.model.isExternalSource
-import org.koitharu.kotatsu.core.model.isNovelSource
-import org.koitharu.kotatsu.core.parser.favicon.faviconUri
 import org.koitharu.kotatsu.core.ui.compose.MovingContainerComposeHost
 import org.koitharu.kotatsu.core.ui.compose.RowActionButton
+import org.koitharu.kotatsu.core.ui.compose.drawGlidingPill
+import org.koitharu.kotatsu.core.ui.compose.onSecondaryClick
 import org.koitharu.kotatsu.core.ui.compose.rememberCoordinatorBarScrollConnection
 import org.koitharu.kotatsu.core.ui.compose.topBarIconColor
-import org.koitharu.kotatsu.core.ui.image.FaviconDrawable
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ComposeFastScroller
 import org.koitharu.kotatsu.core.ui.list.ScrollSections
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
@@ -168,20 +154,24 @@ import org.koitharu.kotatsu.core.util.ext.stableMangaCoverKey
 import org.koitharu.kotatsu.explore.data.ExtensionLayout
 import org.koitharu.kotatsu.explore.ui.model.ExploreSources
 import org.koitharu.kotatsu.explore.ui.model.MangaSourceItem
+import org.koitharu.kotatsu.list.ui.compose.CardJoinedGap
+import org.koitharu.kotatsu.list.ui.compose.CardOuterCorner
 import org.koitharu.kotatsu.list.ui.compose.ExpressiveTipCard
+import org.koitharu.kotatsu.list.ui.compose.joinedGridShape
+import org.koitharu.kotatsu.list.ui.compose.mergedSelection
+import org.koitharu.kotatsu.list.ui.compose.pressedSeam
+import org.koitharu.kotatsu.list.ui.compose.selectionMask
 import org.koitharu.kotatsu.list.ui.model.EmptyState
 import org.koitharu.kotatsu.list.ui.model.ListModel
 import org.koitharu.kotatsu.list.ui.model.LoadingState
 import org.koitharu.kotatsu.list.ui.model.MangaCompactListModel
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.list.ui.model.TipModel
-import org.koitharu.kotatsu.main.ui.nav.DrawablePainter
 import org.koitharu.kotatsu.mihon.model.MihonMangaSource
 import org.koitharu.kotatsu.parsers.model.Manga
-import kotlin.math.PI
+import org.koitharu.kotatsu.search.ui.SourceFavicon
 import kotlin.math.ceil
 import kotlin.math.roundToInt
-import kotlin.math.sin
 import androidx.appcompat.R as appcompatR
 
 /** Height of the suggestions carousel, shared with the details page's related titles. */
@@ -255,7 +245,7 @@ fun ExploreScreen(
 		Column(
 			modifier = Modifier
 				.fillMaxSize()
-				.clip(RoundedTopShape(radius = OuterCorner, startInset = startPad, endInset = endPad))
+				.clip(RoundedTopShape(radius = CardOuterCorner, startInset = startPad, endInset = endPad))
 				.verticalScroll(scrollState)
 				.then(sections.content)
 				.padding(start = startPad, end = endPad, top = topPad, bottom = bottomPad),
@@ -328,10 +318,7 @@ private fun UpdateDot(modifier: Modifier = Modifier) {
 
 // region Quick buttons
 
-private val OuterCorner = 24.dp
-private val InnerCorner = 4.dp
 private val QuickInnerCorner = 6.dp
-private val JoinedGap = 2.dp
 
 /**
  * Local storage, bookmarks and downloads: three joined expressive cards, each with its own
@@ -343,7 +330,7 @@ private fun QuickButtons(isWide: Boolean, actions: ExploreActions) {
 	val colors = MaterialTheme.colorScheme
 	Row(
 		modifier = Modifier.fillMaxWidth(),
-		horizontalArrangement = Arrangement.spacedBy(JoinedGap),
+		horizontalArrangement = Arrangement.spacedBy(CardJoinedGap),
 	) {
 		QuickButton(
 			title = R.string.local_storage,
@@ -351,7 +338,7 @@ private fun QuickButtons(isWide: Boolean, actions: ExploreActions) {
 			shape = MaterialShapes.Cookie9Sided,
 			badgeContainer = colors.primaryContainer,
 			badgeContent = colors.onPrimaryContainer,
-			startCorner = OuterCorner,
+			startCorner = CardOuterCorner,
 			endCorner = QuickInnerCorner,
 			onClick = actions::onLocalClick,
 			isWide = isWide,
@@ -375,7 +362,7 @@ private fun QuickButtons(isWide: Boolean, actions: ExploreActions) {
 			badgeContainer = lerp(colors.primaryContainer, colors.secondaryContainer, 0.5f),
 			badgeContent = lerp(colors.onPrimaryContainer, colors.onSecondaryContainer, 0.5f),
 			startCorner = QuickInnerCorner,
-			endCorner = OuterCorner,
+			endCorner = CardOuterCorner,
 			onClick = actions::onDownloadsClick,
 			isWide = isWide,
 		)
@@ -750,18 +737,11 @@ internal fun MangaCarousel(
 				.then(trackPosition)
 				.clip(edgeClipShape)
 				.background(colors.surfaceContainer)
-				.pointerInput(entry.id) {
-					awaitPointerEventScope {
-						while (true) {
-							val event = awaitPointerEvent()
-							val onLongClick = currentOnItemLongClick ?: continue
-							if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
-								event.changes.forEach { it.consume() }
-								onLongClick(currentEntry.toMangaWithOverride(), anchorBounds())
-							}
-						}
-					}
-				}
+				.then(
+					currentOnItemLongClick?.let { onLongClick ->
+						Modifier.onSecondaryClick(entry.id) { onLongClick(currentEntry.toMangaWithOverride(), anchorBounds()) }
+					} ?: Modifier,
+				)
 				.combinedClickable(
 					interactionSource = remember { MutableInteractionSource() },
 					indication = ripple(color = Color.White),
@@ -1113,21 +1093,7 @@ internal fun PagerSwitcherPill(
 					val f = (pagerState.currentPage + pagerState.currentPageOffsetFraction).coerceIn(0f, 1f)
 					val baseLeft = lerpValue(0f, w0, f)
 					val baseWidth = lerpValue(w0, w1, f)
-					val stretch = sin(f * PI).toFloat() * stretchMaxPx
-					val rawLeft = (baseLeft - stretch * 0.5f).coerceAtLeast(0f)
-					val drawWidth = (baseWidth + stretch).coerceAtMost(size.width - rawLeft)
-					val drawLeft = if (layoutDirection == LayoutDirection.Rtl) {
-						size.width - rawLeft - drawWidth
-					} else {
-						rawLeft
-					}
-					val r = size.height * 0.5f
-					drawRoundRect(
-						color = colors.primary,
-						topLeft = Offset(drawLeft, 0f),
-						size = Size(drawWidth, size.height),
-						cornerRadius = CornerRadius(r, r),
-					)
+					drawGlidingPill(baseLeft, baseWidth, f, stretchMaxPx, colors.primary)
 				},
 			content = {
 				titles.forEachIndexed { index, title ->
@@ -1414,13 +1380,13 @@ private fun SourcesGroupBlock(
 	when (layout) {
 		ExtensionLayout.CHIPS -> {
 			val columns = (maxWidth / 170.dp).toInt().coerceAtLeast(2)
-			SimpleGrid(sourceItems, columns, JoinedGap, MangaSourceItem::id) { index, item ->
+			SimpleGrid(sourceItems, columns, CardJoinedGap, MangaSourceItem::id) { index, item ->
 				SourceChip(
 					item = item,
 					index = index,
 					count = sourceItems.size,
 					columns = columns,
-					selection = selectionMask(sourceItems, index, columns, selectedIds),
+					selection = selectionMask(sourceItems.size, index, columns, selectedIds) { sourceItems[it].id },
 					imageLoader = imageLoader,
 					actions = actions,
 				)
@@ -1435,13 +1401,13 @@ private fun SourcesGroupBlock(
 				else -> 108.dp
 			}
 			val columns = ceil(maxWidth / cellWidth).toInt().coerceAtLeast(minColumns)
-			SimpleGrid(sourceItems, columns, JoinedGap, MangaSourceItem::id) { index, item ->
+			SimpleGrid(sourceItems, columns, CardJoinedGap, MangaSourceItem::id) { index, item ->
 				SourceTile(
 					item = item,
 					index = index,
 					count = sourceItems.size,
 					columns = columns,
-					selection = selectionMask(sourceItems, index, columns, selectedIds),
+					selection = selectionMask(sourceItems.size, index, columns, selectedIds) { sourceItems[it].id },
 					isDense = gridColumns >= 5,
 					imageLoader = imageLoader,
 					actions = actions,
@@ -1449,14 +1415,14 @@ private fun SourcesGroupBlock(
 			}
 		}
 
-		ExtensionLayout.LIST -> Column(verticalArrangement = Arrangement.spacedBy(JoinedGap)) {
+		ExtensionLayout.LIST -> Column(verticalArrangement = Arrangement.spacedBy(CardJoinedGap)) {
 			sourceItems.forEachIndexed { index, item ->
 				key(item.id) {
 					SourceRow(
 						item = item,
 						index = index,
 						count = sourceItems.size,
-						selection = selectionMask(sourceItems, index, 1, selectedIds),
+						selection = selectionMask(sourceItems.size, index, 1, selectedIds) { sourceItems[it].id },
 						isSelecting = isSelecting,
 						imageLoader = imageLoader,
 						actions = actions,
@@ -1531,61 +1497,6 @@ private fun Modifier.sourceItem(
 		)
 }
 
-/**
- * Selected items that touch share one outline. Each item draws the part of it over itself and over the
- * gaps after and below it, so a group is drawn once and still follows each item's own dip.
- */
-private fun Modifier.mergedSelection(selection: Int, shape: Shape, fill: Color, stroke: Color) = drawWithCache {
-	val gap = JoinedGap.roundToPx().toFloat()
-	val strokeWidth = 2.dp.toPx()
-	val isRtl = layoutDirection == LayoutDirection.Rtl
-	fun isSelected(dx: Int, dy: Int) = selection.isSelectedAt(if (isRtl) -dx else dx, dy)
-	// Neighbours are taken to be this item's size; only their edges next to it matter here.
-	fun cell(dx: Int, dy: Int) = Rect(
-		left = dx * (size.width + gap),
-		top = dy * (size.height + gap),
-		right = dx * (size.width + gap) + size.width,
-		bottom = dy * (size.height + gap) + size.height,
-	)
-	val pieces = ArrayList<Rect>()
-	val bridges = ArrayList<Rect>(3)
-	for (dy in -1..1) {
-		for (dx in -1..1) {
-			if (!isSelected(dx, dy)) continue
-			val c = cell(dx, dy)
-			if (dx != 0 || dy != 0) pieces += c
-			val hasRight = dx < 1 && isSelected(dx + 1, dy)
-			val hasBelow = dy < 1 && isSelected(dx, dy + 1)
-			val gaps = listOfNotNull(
-				if (hasRight) Rect(c.right, c.top, c.right + gap, c.bottom) else null,
-				if (hasBelow) Rect(c.left, c.bottom, c.right, c.bottom + gap) else null,
-				if (hasRight && hasBelow && isSelected(dx + 1, dy + 1)) Rect(c.right, c.bottom, c.right + gap, c.bottom + gap) else null,
-			)
-			pieces += gaps
-			if (dx == 0 && dy == 0) bridges += gaps
-		}
-	}
-	val outline = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache)) }
-	for (piece in pieces) {
-		outline.op(outline, Path().apply { addRect(piece) }, PathOperation.Union)
-	}
-	val owned = Rect(
-		left = 0f,
-		top = 0f,
-		right = size.width + if (isSelected(1, 0)) gap else 0f,
-		bottom = size.height + if (isSelected(0, 1)) gap else 0f,
-	)
-	onDrawWithContent {
-		drawContent()
-		bridges.forEach { drawRect(fill, it.topLeft, it.size) }
-		clipRect(owned.left, owned.top, owned.right, owned.bottom) {
-			clipPath(outline) {
-				drawPath(outline, stroke, style = Stroke(strokeWidth * 2f))
-			}
-		}
-	}
-}
-
 @Composable
 private fun SourceChip(
 	item: MangaSourceItem,
@@ -1616,69 +1527,6 @@ private fun SourceChip(
 		)
 	}
 }
-
-/** A joined item's inner (seam) corner: it rounds off a little while pressed. */
-@Composable
-private fun pressedSeam(interactionSource: MutableInteractionSource): Dp {
-	val isPressed by interactionSource.collectIsPressedAsState()
-	return animateDpAsState(
-		if (isPressed) 14.dp else InnerCorner,
-		MaterialTheme.motionScheme.fastSpatialSpec(),
-		label = "corner",
-	).value
-}
-
-/**
- * One joined group across the grid: a corner is round only where it is on the group's outer edge,
- * and square where the selection merges into a selected neighbour.
- */
-private fun joinedGridShape(index: Int, count: Int, columns: Int, inner: Dp, selection: Int): Shape {
-	val column = index % columns
-	val hasAbove = index >= columns
-	val hasBelow = index + columns < count
-	val hasLeft = column > 0
-	val hasRight = column < columns - 1 && index + 1 < count
-	val above = selection.isSelectedAt(0, -1)
-	val below = selection.isSelectedAt(0, 1)
-	val before = selection.isSelectedAt(-1, 0)
-	val after = selection.isSelectedAt(1, 0)
-	fun corner(isOuter: Boolean, isMerged: Boolean) = when {
-		isMerged -> 0.dp
-		isOuter -> OuterCorner
-		else -> inner
-	}
-	return RoundedCornerShape(
-		topStart = corner(!hasAbove && !hasLeft, above || before),
-		topEnd = corner(!hasAbove && !hasRight, above || after),
-		bottomEnd = corner(!hasBelow && !hasRight, below || after),
-		bottomStart = corner(!hasBelow && !hasLeft, below || before),
-	)
-}
-
-/**
- * Which cells of the 3x3 block around [index] are selected, in grid order (column -1 is the start side).
- * 0 when the item itself is not selected.
- */
-private fun selectionMask(items: List<MangaSourceItem>, index: Int, columns: Int, selectedIds: Set<Long>): Int {
-	if (items[index].id !in selectedIds) return 0
-	val row = index / columns
-	val column = index % columns
-	var mask = 0
-	for (dy in -1..1) {
-		for (dx in -1..1) {
-			val c = column + dx
-			val i = (row + dy) * columns + c
-			if (c in 0 until columns && i in items.indices && items[i].id in selectedIds) {
-				mask = mask or selectionBit(dx, dy)
-			}
-		}
-	}
-	return mask
-}
-
-private fun selectionBit(dx: Int, dy: Int) = 1 shl ((dy + 1) * 3 + dx + 1)
-
-private fun Int.isSelectedAt(dx: Int, dy: Int) = (this and selectionBit(dx, dy)) != 0
 
 @Composable
 private fun SourceTile(
@@ -1783,7 +1631,7 @@ private fun SourceRow(
 		}
 		Row(
 			modifier = Modifier.graphicsLayer { alpha = actionsAlphaState.value },
-			horizontalArrangement = Arrangement.spacedBy(JoinedGap),
+			horizontalArrangement = Arrangement.spacedBy(CardJoinedGap),
 		) {
 			RowActionButton(
 				icon = R.drawable.ic_website,
@@ -1825,49 +1673,8 @@ private fun SourceIcon(
 	shape: Shape,
 	modifier: Modifier = Modifier,
 ) {
-	val context = LocalContext.current
-	val uiMode = LocalConfiguration.current.uiMode
-	val source = item.source
-	val title = source.getTitle(context)
-	val fallback = remember(context, uiMode, title) {
-		DrawablePainter(FaviconDrawable(context, R.style.FaviconDrawable_Small, title))
-	}
-	val request = remember(context, source) {
-		ImageRequest.Builder(context)
-			.data(source.faviconUri())
-			.mangaSourceExtra(source)
-			.suppressCaptchaErrors()
-			.build()
-	}
-	val isExternal = source.mangaSource.isExternalSource()
 	Box(modifier) {
-		AsyncImage(
-			model = request,
-			imageLoader = imageLoader,
-			contentDescription = null,
-			error = fallback,
-			fallback = fallback,
-			contentScale = if (isExternal) ContentScale.Crop else ContentScale.Fit,
-			modifier = Modifier
-				.fillMaxSize()
-				// Novel plugin icons are drawn edge to edge, unlike extension icons with their own border
-				.graphicsLayer {
-					if (source.mangaSource.isNovelSource) {
-						scaleX = 0.8f
-						scaleY = 0.8f
-					}
-				}
-				.clip(shape)
-				.then(
-					if (isExternal) {
-						Modifier
-					} else {
-						Modifier
-							.background(MaterialTheme.colorScheme.surfaceContainerHighest)
-							.border(1.dp, MaterialTheme.colorScheme.outline, shape)
-					},
-				),
-		)
+		SourceFavicon(item.source, imageLoader, Modifier.fillMaxSize(), shape)
 		if (item.hasUpdate) {
 			UpdateDot(Modifier.align(Alignment.TopEnd))
 		}

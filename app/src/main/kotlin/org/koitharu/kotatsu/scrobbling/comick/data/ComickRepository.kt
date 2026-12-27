@@ -1,6 +1,5 @@
 package org.koitharu.kotatsu.scrobbling.comick.data
 
-import org.koitharu.kotatsu.scrobbling.common.data.deleteRemote
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import okhttp3.FormBody
@@ -16,9 +15,13 @@ import org.koitharu.kotatsu.parsers.util.await
 import org.koitharu.kotatsu.parsers.util.json.getStringOrNull
 import org.koitharu.kotatsu.parsers.util.json.mapJSONNotNull
 import org.koitharu.kotatsu.parsers.util.parseJson
-import org.koitharu.kotatsu.scrobbling.common.data.ScrobblerRepository
+import org.koitharu.kotatsu.scrobbling.common.data.BaseScrobblerRepository
 import org.koitharu.kotatsu.scrobbling.common.data.ScrobblerStorage
 import org.koitharu.kotatsu.scrobbling.common.data.ScrobblingEntity
+import org.koitharu.kotatsu.scrobbling.common.data.base64Url
+import org.koitharu.kotatsu.scrobbling.common.data.deleteRemote
+import org.koitharu.kotatsu.scrobbling.common.data.randomBase64Url
+import org.koitharu.kotatsu.scrobbling.common.data.toS256Challenge
 import org.koitharu.kotatsu.scrobbling.common.domain.isTitleMatch
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerManga
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerMangaInfo
@@ -27,8 +30,6 @@ import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerService
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerType
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerUser
 import java.net.HttpURLConnection
-import java.security.MessageDigest
-import java.security.SecureRandom
 import java.util.Base64
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -50,10 +51,10 @@ private val STATUSES = listOf("reading", "completed", "on_hold", "dropped", "pla
 @Singleton
 class ComickRepository @Inject constructor(
 	@ApplicationContext private val context: Context,
-	@ScrobblerType(ScrobblerService.COMICK) private val okHttp: OkHttpClient,
-	@ScrobblerType(ScrobblerService.COMICK) private val storage: ScrobblerStorage,
-	private val db: MangaDatabase,
-) : ScrobblerRepository {
+	@ScrobblerType(ScrobblerService.COMICK) okHttp: OkHttpClient,
+	@ScrobblerType(ScrobblerService.COMICK) storage: ScrobblerStorage,
+	db: MangaDatabase,
+) : BaseScrobblerRepository(ScrobblerService.COMICK, okHttp, storage, db) {
 
 	private val clientId = context.getString(R.string.comick_clientId)
 
@@ -72,12 +73,6 @@ class ComickRepository @Inject constructor(
 			.addQueryParameter("code_challenge_method", "S256")
 			.build()
 			.toString()
-
-	override val isAuthorized: Boolean
-		get() = storage.accessToken != null
-
-	override val cachedUser: ScrobblerUser?
-		get() = storage.user
 
 	override suspend fun authorize(code: String?) {
 		val body = FormBody.Builder()
@@ -119,16 +114,8 @@ class ComickRepository @Inject constructor(
 		).also { storage.user = it }
 	}
 
-	override fun logout() {
-		storage.clear()
-	}
-
 	override suspend fun deleteRate(entity: ScrobblingEntity) {
 		okHttp.deleteRemote("$API_URL/me/library/${entity.targetId.toHid()}")
-	}
-
-	override suspend fun unregister(mangaId: Long) {
-		db.getScrobblingDao().delete(ScrobblerService.COMICK.id, mangaId)
 	}
 
 	override suspend fun findManga(query: String, offset: Int, type: ScrobblerMangaType): List<ScrobblerManga> {
@@ -219,10 +206,6 @@ class ComickRepository @Inject constructor(
 		saveLibraryEntry(mangaId, current.targetId, send("PATCH", current.targetId, body), comment)
 	}
 
-	private suspend fun requireEntity(mangaId: Long) = requireNotNull(
-		db.getScrobblingDao().find(ScrobblerService.COMICK.id, mangaId),
-	) { "Scrobbling info for manga $mangaId not found" }
-
 	/** Comick keeps every field the body leaves out, and answers with the whole entry. */
 	private suspend fun send(method: String, targetId: Long, body: JSONObject): JSONObject {
 		val request = Request.Builder()
@@ -265,18 +248,7 @@ class ComickRepository @Inject constructor(
 		db.getScrobblingDao().upsert(entity)
 		return entity
 	}
-
-	private fun randomBase64Url(size: Int): String {
-		val bytes = ByteArray(size)
-		SecureRandom().nextBytes(bytes)
-		return base64Url.encodeToString(bytes)
-	}
-
-	private fun String.toS256Challenge(): String =
-		base64Url.encodeToString(MessageDigest.getInstance("SHA-256").digest(toByteArray(Charsets.US_ASCII)))
 }
-
-private val base64Url = Base64.getUrlEncoder().withoutPadding()
 
 /**
  * Comick titles are 8-character base64url HIDs, which are exactly 6 bytes, so they fit a Long

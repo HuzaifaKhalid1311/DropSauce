@@ -3,7 +3,6 @@ package org.koitharu.kotatsu.scrobbling.shikimori.data
 import org.koitharu.kotatsu.scrobbling.common.data.deleteRemote
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
-import okhttp3.FormBody
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -17,7 +16,7 @@ import org.koitharu.kotatsu.parsers.util.json.mapJSON
 import org.koitharu.kotatsu.parsers.util.parseJson
 import org.koitharu.kotatsu.parsers.util.parseJsonArray
 import org.koitharu.kotatsu.parsers.util.toAbsoluteUrl
-import org.koitharu.kotatsu.scrobbling.common.data.ScrobblerRepository
+import org.koitharu.kotatsu.scrobbling.common.data.BaseScrobblerRepository
 import org.koitharu.kotatsu.scrobbling.common.data.ScrobblerStorage
 import org.koitharu.kotatsu.scrobbling.common.data.ScrobblingEntity
 import org.koitharu.kotatsu.scrobbling.common.domain.isTitleMatch
@@ -38,10 +37,10 @@ private const val MANGA_PAGE_SIZE = 10
 @Singleton
 class ShikimoriRepository @Inject constructor(
 	@ApplicationContext context: Context,
-	@ScrobblerType(ScrobblerService.SHIKIMORI) private val okHttp: OkHttpClient,
-	@ScrobblerType(ScrobblerService.SHIKIMORI) private val storage: ScrobblerStorage,
-	private val db: MangaDatabase,
-) : ScrobblerRepository {
+	@ScrobblerType(ScrobblerService.SHIKIMORI) okHttp: OkHttpClient,
+	@ScrobblerType(ScrobblerService.SHIKIMORI) storage: ScrobblerStorage,
+	db: MangaDatabase,
+) : BaseScrobblerRepository(ScrobblerService.SHIKIMORI, okHttp, storage, db) {
 
 	private val clientId = context.getString(R.string.shikimori_clientId)
 	private val clientSecret = context.getString(R.string.shikimori_clientSecret)
@@ -50,28 +49,8 @@ class ShikimoriRepository @Inject constructor(
 		get() = "${BASE_URL}oauth/authorize?client_id=$clientId&" +
 			"redirect_uri=$REDIRECT_URI&response_type=code&scope="
 
-	override val isAuthorized: Boolean
-		get() = storage.accessToken != null
-
-	override suspend fun authorize(code: String?) {
-		val body = FormBody.Builder()
-		body.add("client_id", clientId)
-		body.add("client_secret", clientSecret)
-		if (code != null) {
-			body.add("grant_type", "authorization_code")
-			body.add("redirect_uri", REDIRECT_URI)
-			body.add("code", code)
-		} else {
-			body.add("grant_type", "refresh_token")
-			body.add("refresh_token", checkNotNull(storage.refreshToken))
-		}
-		val request = Request.Builder()
-			.post(body.build())
-			.url("${BASE_URL}oauth/token")
-		val response = okHttp.newCall(request.build()).await().parseJson()
-		storage.accessToken = response.getString("access_token")
-		storage.refreshToken = response.getString("refresh_token")
-	}
+	override suspend fun authorize(code: String?) =
+		requestTokens("${BASE_URL}oauth/token", clientId, clientSecret, REDIRECT_URI, code)
 
 	override suspend fun loadUser(): ScrobblerUser {
 		val request = Request.Builder()
@@ -81,21 +60,8 @@ class ShikimoriRepository @Inject constructor(
 		return ShikimoriUser(response).also { storage.user = it }
 	}
 
-	override val cachedUser: ScrobblerUser?
-		get() {
-			return storage.user
-		}
-
 	override suspend fun deleteRate(entity: ScrobblingEntity) {
 		okHttp.deleteRemote("${BASE_URL}api/v2/user_rates/${entity.id}")
-	}
-
-	override suspend fun unregister(mangaId: Long) {
-		return db.getScrobblingDao().delete(ScrobblerService.SHIKIMORI.id, mangaId)
-	}
-
-	override fun logout() {
-		storage.clear()
 	}
 
 	/**

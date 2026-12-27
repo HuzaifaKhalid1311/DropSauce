@@ -56,9 +56,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
@@ -66,7 +64,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -90,6 +87,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.RollingNumber
+import org.koitharu.kotatsu.core.ui.compose.drawGlidingPill
+import org.koitharu.kotatsu.core.ui.compose.windowBounds
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginStart
 import org.koitharu.kotatsu.core.ui.util.syncedSliderState
@@ -97,10 +96,8 @@ import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.getThemeColor
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
 import org.koitharu.kotatsu.settings.compose.asHero
-import kotlin.math.PI
 import kotlin.math.floor
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
 internal enum class SheetTab(
 	val tabId: Int,
@@ -370,7 +367,7 @@ private fun NormalHeaderRow(
 					if (isChapters) {
 						// Match Extension Manager: ⋮ keeps its exact right-segment D-shape and width
 						// so it never jumps or morphs when search opens; only 🔍 hides while searching.
-						if (isSearchOpen) {
+						val overflowSegment = @Composable {
 							TonalActionSegment(
 								iconRes = R.drawable.ic_more_vert,
 								contentDescription = stringResource(R.string.options),
@@ -384,12 +381,11 @@ private fun NormalHeaderRow(
 								width = segmentWidth,
 								height = controlHeight,
 								modifier = Modifier.onGloballyPositioned { overflowCoords[0] = it },
-								onClick = {
-									val bounds = overflowCoords[0]?.takeIf { it.isAttached }?.toWindowRect()
-										?: AndroidRect()
-									onOpenOverflowMenu(bounds)
-								},
+								onClick = { onOpenOverflowMenu(overflowCoords[0].windowBounds()) },
 							)
+						}
+						if (isSearchOpen) {
+							overflowSegment()
 						} else {
 							Row(
 								horizontalArrangement = Arrangement.spacedBy(segmentGap),
@@ -414,25 +410,7 @@ private fun NormalHeaderRow(
 									height = controlHeight,
 									onClick = onOpenSearch,
 								)
-								TonalActionSegment(
-									iconRes = R.drawable.ic_more_vert,
-									contentDescription = stringResource(R.string.options),
-									tint = iconTint,
-									shape = RoundedCornerShape(
-										topStart = innerCorner,
-										bottomStart = innerCorner,
-										topEnd = controlHeight / 2,
-										bottomEnd = controlHeight / 2,
-									),
-									width = segmentWidth,
-									height = controlHeight,
-									modifier = Modifier.onGloballyPositioned { overflowCoords[0] = it },
-									onClick = {
-										val bounds = overflowCoords[0]?.takeIf { it.isAttached }?.toWindowRect()
-											?: AndroidRect()
-										onOpenOverflowMenu(bounds)
-									},
-								)
+								overflowSegment()
 							}
 						}
 					} else {
@@ -501,21 +479,7 @@ private fun ChaptersTabPill(
 					if (w0 <= 0f) return@drawBehind
 					val baseLeft = lerp(slotLefts[i0].toFloat(), slotLefts[i1].toFloat(), frac)
 					val baseWidth = lerp(w0, if (w1 > 0f) w1 else w0, frac)
-					val stretch = sin(frac * PI).toFloat() * stretchMaxPx
-					val rawLeft = (baseLeft - stretch * 0.5f).coerceAtLeast(0f)
-					val drawWidth = (baseWidth + stretch).coerceAtMost(size.width - rawLeft)
-					val drawLeft = if (layoutDirection == LayoutDirection.Rtl) {
-						size.width - rawLeft - drawWidth
-					} else {
-						rawLeft
-					}
-					val r = size.height * 0.5f
-					drawRoundRect(
-						color = colors.primary,
-						topLeft = Offset(drawLeft, 0f),
-						size = Size(drawWidth, size.height),
-						cornerRadius = CornerRadius(r, r),
-					)
+					drawGlidingPill(baseLeft, baseWidth, frac, stretchMaxPx, colors.primary)
 				},
 			content = {
 				tabs.forEachIndexed { index, tab ->
@@ -852,11 +816,7 @@ private fun SelectionHeaderRow(
 							width = if (totalSegments == 1) controlHeight else segmentWidth,
 							height = controlHeight,
 							modifier = Modifier.onGloballyPositioned { overflowCoords[0] = it },
-							onClick = {
-								val bounds = overflowCoords[0]?.takeIf { it.isAttached }?.toWindowRect()
-									?: AndroidRect()
-								onOpenOverflow(overflowActions, bounds)
-							},
+							onClick = { onOpenOverflow(overflowActions, overflowCoords[0].windowBounds()) },
 						)
 					}
 				}
@@ -914,11 +874,4 @@ private fun TonalActionSegment(
 			modifier = Modifier.size(22.dp),
 		)
 	}
-}
-
-private fun LayoutCoordinates.toWindowRect(): AndroidRect {
-	val pos = positionInWindow()
-	val left = pos.x.roundToInt()
-	val top = pos.y.roundToInt()
-	return AndroidRect(left, top, left + size.width, top + size.height)
 }

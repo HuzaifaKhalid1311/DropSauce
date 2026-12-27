@@ -19,7 +19,6 @@ import androidx.core.net.toUri
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.recyclerview.widget.RecyclerView
 import coil3.ImageLoader
 import com.google.android.material.appbar.AppBarLayout
 import dagger.hilt.android.AndroidEntryPoint
@@ -33,7 +32,6 @@ import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.network.CommonHeaders
 import org.koitharu.kotatsu.core.ui.BaseActivity
 import org.koitharu.kotatsu.core.ui.list.ListSelectionController
-import org.koitharu.kotatsu.core.ui.list.decor.AbstractSelectionItemDecoration
 import org.koitharu.kotatsu.core.ui.util.MenuInvalidator
 import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
@@ -88,9 +86,6 @@ class DownloadsActivity : BaseActivity<ActivityStatsBinding>(),
 
 		selectionController = ListSelectionController(
 			appCompatDelegate = delegate,
-			decoration = object : AbstractSelectionItemDecoration() {
-				override fun getItemId(parent: RecyclerView, child: View) = RecyclerView.NO_ID
-			},
 			registryOwner = this,
 			callback = this,
 		)

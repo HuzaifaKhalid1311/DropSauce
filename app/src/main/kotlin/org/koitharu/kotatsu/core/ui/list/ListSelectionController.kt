@@ -30,9 +30,14 @@ import kotlin.coroutines.EmptyCoroutineContext
 private const val KEY_SELECTION = "selection"
 private const val PROVIDER_NAME = "selection_decoration"
 
+/** Only holds the picked ids: Compose items draw their own selected look. */
+private class SelectionHolder : AbstractSelectionItemDecoration() {
+	override fun getItemId(parent: RecyclerView, child: View) = RecyclerView.NO_ID
+}
+
 class ListSelectionController(
 	private val appCompatDelegate: AppCompatDelegate,
-	private val decoration: AbstractSelectionItemDecoration,
+	private val decoration: AbstractSelectionItemDecoration = SelectionHolder(),
 	private val registryOwner: SavedStateRegistryOwner,
 	private val callback: Callback,
 ) : ActionMode.Callback, SavedStateRegistry.SavedStateProvider {

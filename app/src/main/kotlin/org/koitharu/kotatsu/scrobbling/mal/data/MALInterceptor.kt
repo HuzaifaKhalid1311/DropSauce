@@ -1,42 +1,29 @@
 package org.koitharu.kotatsu.scrobbling.mal.data
 
-import okhttp3.Interceptor
+import okhttp3.Request
 import okhttp3.Response
-import okhttp3.internal.closeQuietly
 import okio.IOException
 import org.koitharu.kotatsu.core.network.CommonHeaders
 import org.koitharu.kotatsu.parsers.util.mimeType
 import org.koitharu.kotatsu.parsers.util.parseHtml
+import org.koitharu.kotatsu.scrobbling.common.data.ScrobblerInterceptor
 import org.koitharu.kotatsu.scrobbling.common.data.ScrobblerStorage
-import org.koitharu.kotatsu.scrobbling.common.domain.ScrobblerAuthRequiredException
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerService
-import java.net.HttpURLConnection
 
-private const val JSON = "application/json"
 private const val HTML = "text/html"
 
-class MALInterceptor(private val storage: ScrobblerStorage) : Interceptor {
+class MALInterceptor(
+	storage: ScrobblerStorage,
+) : ScrobblerInterceptor(ScrobblerService.MAL, storage, authPathSegment = "oauth2") {
 
-	override fun intercept(chain: Interceptor.Chain): Response {
-		val sourceRequest = chain.request()
-		val request = sourceRequest.newBuilder()
+	override fun addHeaders(request: Request.Builder) {
 		request.header(CommonHeaders.CONTENT_TYPE, JSON)
 		request.header(CommonHeaders.ACCEPT, JSON)
-		val isAuthRequest = sourceRequest.url.pathSegments.contains("oauth")
-		if (!isAuthRequest) {
-			storage.accessToken?.let {
-				request.header(CommonHeaders.AUTHORIZATION, "Bearer $it")
-			}
-		}
-		val response = chain.proceed(request.build())
-		if (!isAuthRequest && response.code == HttpURLConnection.HTTP_UNAUTHORIZED) {
-			response.closeQuietly()
-			throw ScrobblerAuthRequiredException(ScrobblerService.MAL)
-		}
+	}
+
+	override fun checkResponse(request: Request, response: Response) {
 		if (response.mimeType == HTML) {
 			throw IOException(response.parseHtml().title())
 		}
-		return response
 	}
-
 }

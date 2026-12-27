@@ -89,7 +89,6 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -98,9 +97,6 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.isSecondaryPressed
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -130,6 +126,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.ui.compose.onSecondaryClick
 import org.koitharu.kotatsu.core.ui.compose.topBarIconColor
 import org.koitharu.kotatsu.core.ui.list.PinnedHeader
 import org.koitharu.kotatsu.core.ui.list.PinnedSection
@@ -145,10 +142,14 @@ import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.core.util.ext.stableMangaCoverKey
 import org.koitharu.kotatsu.download.ui.list.chapters.DownloadChapter
 import org.koitharu.kotatsu.explore.ui.PagerSwitcherPill
+import org.koitharu.kotatsu.list.ui.compose.CardJoinedGap
+import org.koitharu.kotatsu.list.ui.compose.CardOuterCorner
 import org.koitharu.kotatsu.list.ui.compose.ExpressiveEmptyState
-import org.koitharu.kotatsu.list.ui.model.EmptyState
 import org.koitharu.kotatsu.list.ui.compose.SectionLabel
 import org.koitharu.kotatsu.list.ui.compose.SectionTopGap
+import org.koitharu.kotatsu.list.ui.compose.addMergedRowStroke
+import org.koitharu.kotatsu.list.ui.compose.pressedSeam
+import org.koitharu.kotatsu.list.ui.model.EmptyState
 import org.koitharu.kotatsu.list.ui.model.ListHeader
 import org.koitharu.kotatsu.list.ui.model.ListModel
 import org.koitharu.kotatsu.parsers.util.format
@@ -168,10 +169,6 @@ interface DownloadActions {
 	fun onSkipAllClick(item: DownloadItemModel)
 }
 
-private val CardOuterCorner = 24.dp
-private val CardInnerCorner = 4.dp
-private val CardPressedSeamCorner = 14.dp
-private val CardJoinedGap = 2.dp
 private val CoverSize = 64.dp
 private val CoverCorner = 14.dp
 private val ExpandButtonSize = 30.dp
@@ -572,13 +569,7 @@ private fun DownloadCard(
 	val cardPad = if (wide) 16.dp else 14.dp
 
 	val interactionSource = remember { MutableInteractionSource() }
-	val isPressed by interactionSource.collectIsPressedAsState()
-	val seamCorner by animateDpAsState(
-		targetValue = if (isPressed) CardPressedSeamCorner else CardInnerCorner,
-		animationSpec = motion.fastSpatialSpec(),
-		label = "downloadSeamCorner",
-	)
-	val safeSeamCorner = seamCorner.coerceAtLeast(0.dp)
+	val safeSeamCorner = pressedSeam(interactionSource).coerceAtLeast(0.dp)
 	val topCorner = when {
 		hasSelectedAbove -> 0.dp
 		hasAbove -> safeSeamCorner
@@ -768,17 +759,7 @@ private fun DownloadCard(
 	Column(
 		modifier = modifier
 			.fillMaxWidth()
-			.pointerInput(item.id) {
-				awaitPointerEventScope {
-					while (true) {
-						val event = awaitPointerEvent()
-						if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
-							event.changes.forEach { it.consume() }
-							currentActions.onItemLongClick(currentItem)
-						}
-					}
-				}
-			}
+			.onSecondaryClick(item.id) { currentActions.onItemLongClick(currentItem) }
 			.combinedClickable(
 				interactionSource = interactionSource,
 				indication = null,
@@ -810,14 +791,7 @@ private fun DownloadCard(
 
 					selectionStrokePath.rewind()
 					val bounds = Rect(halfStroke, boxTop, (size.width - halfStroke).coerceAtLeast(halfStroke), boxBottom)
-					buildMergedSelectionStroke(
-						path = selectionStrokePath,
-						bounds = bounds,
-						topRadius = topR,
-						bottomRadius = bottomR,
-						hasSelectedAbove = hasSelectedAbove,
-						hasSelectedBelow = hasSelectedBelow,
-					)
+					selectionStrokePath.addMergedRowStroke(bounds, topR, bottomR, hasSelectedAbove, hasSelectedBelow)
 					drawPath(
 						path = selectionStrokePath,
 						color = selectionStrokeColor,
@@ -1269,64 +1243,6 @@ private fun DownloadChapterRow(chapter: DownloadChapter) {
 				tint = colors.primary,
 				modifier = Modifier.size(16.dp),
 			)
-		}
-	}
-}
-
-private fun buildMergedSelectionStroke(
-	path: Path,
-	bounds: Rect,
-	topRadius: Float,
-	bottomRadius: Float,
-	hasSelectedAbove: Boolean,
-	hasSelectedBelow: Boolean,
-) {
-	when {
-		!hasSelectedAbove && !hasSelectedBelow -> {
-			path.addRoundRect(
-				RoundRect(
-					rect = bounds,
-					topLeft = CornerRadius(topRadius, topRadius),
-					topRight = CornerRadius(topRadius, topRadius),
-					bottomRight = CornerRadius(bottomRadius, bottomRadius),
-					bottomLeft = CornerRadius(bottomRadius, bottomRadius),
-				),
-			)
-		}
-
-		!hasSelectedAbove -> {
-			val r = topRadius
-			path.moveTo(bounds.left, bounds.bottom)
-			path.lineTo(bounds.left, bounds.top + r)
-			if (r > 0f) {
-				path.arcTo(Rect(bounds.left, bounds.top, bounds.left + 2 * r, bounds.top + 2 * r), 180f, 90f, false)
-			}
-			path.lineTo(bounds.right - r, bounds.top)
-			if (r > 0f) {
-				path.arcTo(Rect(bounds.right - 2 * r, bounds.top, bounds.right, bounds.top + 2 * r), 270f, 90f, false)
-			}
-			path.lineTo(bounds.right, bounds.bottom)
-		}
-
-		!hasSelectedBelow -> {
-			val r = bottomRadius
-			path.moveTo(bounds.left, bounds.top)
-			path.lineTo(bounds.left, bounds.bottom - r)
-			if (r > 0f) {
-				path.arcTo(Rect(bounds.left, bounds.bottom - 2 * r, bounds.left + 2 * r, bounds.bottom), 180f, -90f, false)
-			}
-			path.lineTo(bounds.right - r, bounds.bottom)
-			if (r > 0f) {
-				path.arcTo(Rect(bounds.right - 2 * r, bounds.bottom - 2 * r, bounds.right, bounds.bottom), 90f, -90f, false)
-			}
-			path.lineTo(bounds.right, bounds.top)
-		}
-
-		else -> {
-			path.moveTo(bounds.left, bounds.top)
-			path.lineTo(bounds.left, bounds.bottom)
-			path.moveTo(bounds.right, bounds.top)
-			path.lineTo(bounds.right, bounds.bottom)
 		}
 	}
 }

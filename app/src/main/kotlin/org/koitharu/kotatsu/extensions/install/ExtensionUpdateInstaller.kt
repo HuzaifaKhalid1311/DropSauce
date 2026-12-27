@@ -22,10 +22,10 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
-import okhttp3.Request
 import org.koitharu.kotatsu.BuildConfig
 import org.koitharu.kotatsu.core.network.BaseHttpClient
 import org.koitharu.kotatsu.core.prefs.AppSettings
+import org.koitharu.kotatsu.core.util.ext.downloadTo
 import org.koitharu.kotatsu.mihon.MihonExtensionLoader
 import org.koitharu.kotatsu.mihon.MihonExtensionManager
 import org.koitharu.kotatsu.settings.sources.catalog.EXTENSION_APK_PREFIX
@@ -105,7 +105,7 @@ class ExtensionUpdateInstaller @AssistedInject constructor(
 		val apk = File(context.cacheDir, "$EXTENSION_APK_PREFIX$packageName.apk")
 		try {
 			withContext(Dispatchers.IO) {
-				download(repoRepository.resolveApkUrl(owner.indexUrl, entry.apkName), apk)
+				httpClient.downloadTo(repoRepository.resolveApkUrl(owner.indexUrl, entry.apkName), apk)
 			}
 			if (!isValidExtensionApk(apk, packageName)) {
 				return Result.INVALID
@@ -136,28 +136,6 @@ class ExtensionUpdateInstaller @AssistedInject constructor(
 		} finally {
 			pendingApk = null
 			apk.delete()
-		}
-	}
-
-	private fun download(url: String, destination: File) {
-		val tmp = File(destination.parentFile, "${destination.name}.tmp")
-		try {
-			val request = Request.Builder().url(url).get().build()
-			httpClient.newCall(request).execute().use { response ->
-				if (!response.isSuccessful) {
-					throw IOException("HTTP ${response.code}")
-				}
-				response.body.byteStream().use { input ->
-					tmp.outputStream().buffered().use { output ->
-						input.copyTo(output)
-					}
-				}
-			}
-			if (!tmp.renameTo(destination)) {
-				tmp.copyTo(destination, overwrite = true)
-			}
-		} finally {
-			tmp.delete()
 		}
 	}
 

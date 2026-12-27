@@ -1,10 +1,6 @@
 package org.koitharu.kotatsu.bookmarks.ui
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.VisibilityThreshold
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -49,7 +45,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -70,6 +65,9 @@ import org.koitharu.kotatsu.history.ui.SectionSelectMark
 import org.koitharu.kotatsu.list.ui.GridColumns
 import org.koitharu.kotatsu.list.ui.compose.ExpressiveEmptyState
 import org.koitharu.kotatsu.list.ui.compose.ExpressiveErrorState
+import org.koitharu.kotatsu.list.ui.compose.ItemFadeInSpec
+import org.koitharu.kotatsu.list.ui.compose.ItemFadeOutSpec
+import org.koitharu.kotatsu.list.ui.compose.ItemPlacementSpec
 import org.koitharu.kotatsu.list.ui.model.EmptyState
 import org.koitharu.kotatsu.list.ui.model.ErrorState
 import org.koitharu.kotatsu.list.ui.model.ListModel
@@ -81,14 +79,6 @@ interface AllBookmarksActions {
 	fun onSectionClick(section: BookmarkSection)
 	fun onSectionLongClick(section: BookmarkSection)
 }
-
-private val ItemPlacementSpec = spring(
-	dampingRatio = Spring.DampingRatioNoBouncy,
-	stiffness = 620f,
-	visibilityThreshold = IntOffset.VisibilityThreshold,
-)
-private val ItemFadeInSpec = spring<Float>(stiffness = Spring.StiffnessMedium)
-private val ItemFadeOutSpec = tween<Float>(durationMillis = 120)
 
 /** Bookmarks of every title, using the chapters sheet's bookmark cards. */
 @Composable

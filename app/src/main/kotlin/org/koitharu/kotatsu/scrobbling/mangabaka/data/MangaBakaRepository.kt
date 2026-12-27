@@ -1,8 +1,6 @@
 package org.koitharu.kotatsu.scrobbling.mangabaka.data
 
-import org.koitharu.kotatsu.scrobbling.common.data.deleteRemote
 import android.content.Context
-import android.util.Base64
 import dagger.hilt.android.qualifiers.ApplicationContext
 import okhttp3.FormBody
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -19,9 +17,12 @@ import org.koitharu.kotatsu.parsers.util.await
 import org.koitharu.kotatsu.parsers.util.json.getStringOrNull
 import org.koitharu.kotatsu.parsers.util.json.mapJSONNotNull
 import org.koitharu.kotatsu.parsers.util.parseJson
-import org.koitharu.kotatsu.scrobbling.common.data.ScrobblerRepository
+import org.koitharu.kotatsu.scrobbling.common.data.BaseScrobblerRepository
 import org.koitharu.kotatsu.scrobbling.common.data.ScrobblerStorage
 import org.koitharu.kotatsu.scrobbling.common.data.ScrobblingEntity
+import org.koitharu.kotatsu.scrobbling.common.data.deleteRemote
+import org.koitharu.kotatsu.scrobbling.common.data.randomBase64Url
+import org.koitharu.kotatsu.scrobbling.common.data.toS256Challenge
 import org.koitharu.kotatsu.scrobbling.common.domain.isTitleMatch
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerManga
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerMangaInfo
@@ -30,8 +31,6 @@ import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerService
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerType
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerUser
 import java.net.HttpURLConnection
-import java.security.MessageDigest
-import java.security.SecureRandom
 import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -47,16 +46,16 @@ private const val RATING_MAX = 100
 @Singleton
 class MangaBakaRepository @Inject constructor(
 	@ApplicationContext context: Context,
-	@ScrobblerType(ScrobblerService.MANGABAKA) private val okHttp: OkHttpClient,
-	@ScrobblerType(ScrobblerService.MANGABAKA) private val storage: ScrobblerStorage,
-	private val db: MangaDatabase,
+	@ScrobblerType(ScrobblerService.MANGABAKA) okHttp: OkHttpClient,
+	@ScrobblerType(ScrobblerService.MANGABAKA) storage: ScrobblerStorage,
+	db: MangaDatabase,
 	private val settings: AppSettings,
-) : ScrobblerRepository {
+) : BaseScrobblerRepository(ScrobblerService.MANGABAKA, okHttp, storage, db) {
 
 	private val clientId = context.getString(R.string.mangabaka_clientId)
 
 	// unlike MAL, MangaBaka requires a conformant S256 challenge
-	private val codeVerifier: String by lazy(::generateCodeVerifier)
+	private val codeVerifier: String by lazy { randomBase64Url(50) }
 
 	override val oauthUrl: String
 		get() = "$OAUTH_URL/authorize".toHttpUrl().newBuilder()
@@ -68,12 +67,6 @@ class MangaBakaRepository @Inject constructor(
 			.addQueryParameter("code_challenge_method", "S256")
 			.build()
 			.toString()
-
-	override val isAuthorized: Boolean
-		get() = storage.accessToken != null
-
-	override val cachedUser: ScrobblerUser?
-		get() = storage.user
 
 	override suspend fun authorize(code: String?) {
 		val body = FormBody.Builder()
@@ -115,16 +108,8 @@ class MangaBakaRepository @Inject constructor(
 		).also { storage.user = it }
 	}
 
-	override fun logout() {
-		storage.clear()
-	}
-
 	override suspend fun deleteRate(entity: ScrobblingEntity) {
 		okHttp.deleteRemote("$BASE_API_URL/my/library/${entity.targetId}")
-	}
-
-	override suspend fun unregister(mangaId: Long) {
-		return db.getScrobblingDao().delete(ScrobblerService.MANGABAKA.id, mangaId)
 	}
 
 	override suspend fun findManga(query: String, offset: Int, type: ScrobblerMangaType): List<ScrobblerManga> {
@@ -212,10 +197,6 @@ class MangaBakaRepository @Inject constructor(
 			setStartDate = setStartDate,
 		)
 	}
-
-	private suspend fun requireEntity(mangaId: Long) = requireNotNull(
-		db.getScrobblingDao().find(ScrobblerService.MANGABAKA.id, mangaId),
-	) { "Scrobbling info for manga $mangaId not found" }
 
 	/**
 	 * Only the fields we own are sent: MangaBaka nulls out any key present in the PUT body, so
@@ -368,15 +349,4 @@ class MangaBakaRepository @Inject constructor(
 		?.getStringOrNull("x1")
 
 	private fun String.toJsonBody() = toRequestBody("application/json".toMediaType())
-
-	private fun generateCodeVerifier(): String {
-		val bytes = ByteArray(50)
-		SecureRandom().nextBytes(bytes)
-		return Base64.encodeToString(bytes, Base64.NO_WRAP or Base64.NO_PADDING or Base64.URL_SAFE)
-	}
-
-	private fun String.toS256Challenge(): String = Base64.encodeToString(
-		MessageDigest.getInstance("SHA-256").digest(toByteArray(Charsets.US_ASCII)),
-		Base64.NO_WRAP or Base64.NO_PADDING or Base64.URL_SAFE,
-	)
 }

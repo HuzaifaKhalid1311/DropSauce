@@ -5,7 +5,6 @@ import android.text.format.DateUtils
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
@@ -56,23 +55,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.addOutline
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
@@ -91,9 +79,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.ImageLoader
@@ -107,6 +93,7 @@ import org.koitharu.kotatsu.core.parser.favicon.faviconUri
 import org.koitharu.kotatsu.core.prefs.ProgressIndicatorMode
 import org.koitharu.kotatsu.core.ui.compose.MovingContainerComposeHost
 import org.koitharu.kotatsu.core.ui.compose.RollingNumber
+import org.koitharu.kotatsu.core.ui.compose.onSecondaryClick
 import org.koitharu.kotatsu.core.ui.image.FaviconDrawable
 import org.koitharu.kotatsu.core.prefs.ListMode
 import org.koitharu.kotatsu.core.util.ext.coverCrossfade
@@ -145,11 +132,8 @@ interface MangaItemActions {
 	fun onDragCancel() = Unit
 }
 
-internal val MangaCardOuterCorner = 24.dp
-internal val MangaCardInnerCorner = 4.dp
-internal val MangaCardJoinedGap = 2.dp
 private val ListRowPadding = 10.dp
-private val ListCoverCorner = MangaCardOuterCorner - ListRowPadding
+private val ListCoverCorner = CardOuterCorner - ListRowPadding
 private val CompactCoverSize = 56.dp
 /** As tall as the fullest text beside it: a two-line name, author, extension and genres. */
 private val DetailedCoverSize = DpSize(70.dp, 102.dp)
@@ -269,17 +253,7 @@ private fun Modifier.mangaItemInteraction(
 
 	return this
 		.then(if (dragEnabled) Modifier.onGloballyPositioned { coordsHolder[0] = it } else Modifier)
-		.pointerInput(item.id) {
-			awaitPointerEventScope {
-				while (true) {
-					val event = awaitPointerEvent()
-					if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
-						event.changes.forEach { it.consume() }
-						currentActions.onItemLongClick(currentItem)
-					}
-				}
-			}
-		}
+		.onSecondaryClick(item.id) { currentActions.onItemLongClick(currentItem) }
 		.then(
 			if (dragEnabled) {
 				val dragHost = checkNotNull(host)
@@ -1169,111 +1143,6 @@ private fun listRowFill(isSelected: Boolean): State<Color> {
 	)
 }
 
-/** Inner seam corner of a joined M3E card: rounds smoothly on press, matching Explore & Feed. */
-@Composable
-private fun pressedSeam(interactionSource: MutableInteractionSource): Dp {
-	val isPressed by interactionSource.collectIsPressedAsState()
-	return animateDpAsState(
-		targetValue = if (isPressed) 14.dp else MangaCardInnerCorner,
-		animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-		label = "cardSeam",
-	).value
-}
-
-private fun joinedGridShape(index: Int, count: Int, columns: Int, inner: Dp, selection: Int): Shape {
-	val column = index % columns
-	val hasAbove = index >= columns
-	val hasBelow = index + columns < count
-	val hasLeft = column > 0
-	val hasRight = column < columns - 1 && index + 1 < count
-	val above = selection.isSelectedAt(0, -1)
-	val below = selection.isSelectedAt(0, 1)
-	val before = selection.isSelectedAt(-1, 0)
-	val after = selection.isSelectedAt(1, 0)
-	fun corner(isOuter: Boolean, isMerged: Boolean) = when {
-		isMerged -> 0.dp
-		isOuter -> MangaCardOuterCorner
-		else -> inner.coerceAtLeast(0.dp)
-	}
-	return RoundedCornerShape(
-		topStart = corner(!hasAbove && !hasLeft, above || before),
-		topEnd = corner(!hasAbove && !hasRight, above || after),
-		bottomEnd = corner(!hasBelow && !hasRight, below || after),
-		bottomStart = corner(!hasBelow && !hasLeft, below || before),
-	)
-}
-
-internal inline fun selectionMask(size: Int, index: Int, columns: Int, selectedIds: Set<Long>, idAt: (Int) -> Long): Int {
-	if (idAt(index) !in selectedIds) return 0
-	val row = index / columns
-	val column = index % columns
-	var mask = 0
-	for (dy in -1..1) {
-		for (dx in -1..1) {
-			val c = column + dx
-			val i = (row + dy) * columns + c
-			if (c in 0 until columns && i in 0 until size && idAt(i) in selectedIds) {
-				mask = mask or selectionBit(dx, dy)
-			}
-		}
-	}
-	return mask
-}
-
-private fun selectionBit(dx: Int, dy: Int) = 1 shl ((dy + 1) * 3 + dx + 1)
-private fun Int.isSelectedAt(dx: Int, dy: Int) = (this and selectionBit(dx, dy)) != 0
-
-/** Touching selected cards share one continuous primary outline, matching ExploreScreen. */
-private fun Modifier.mergedSelection(selection: Int, shape: Shape, fill: Color, stroke: Color) = drawWithCache {
-	val gap = MangaCardJoinedGap.roundToPx().toFloat()
-	val strokeWidth = 2.dp.toPx()
-	val isRtl = layoutDirection == LayoutDirection.Rtl
-	fun isSelected(dx: Int, dy: Int) = selection.isSelectedAt(if (isRtl) -dx else dx, dy)
-	fun cell(dx: Int, dy: Int) = Rect(
-		left = dx * (size.width + gap),
-		top = dy * (size.height + gap),
-		right = dx * (size.width + gap) + size.width,
-		bottom = dy * (size.height + gap) + size.height,
-	)
-	val pieces = ArrayList<Rect>()
-	val bridges = ArrayList<Rect>(3)
-	for (dy in -1..1) {
-		for (dx in -1..1) {
-			if (!isSelected(dx, dy)) continue
-			val c = cell(dx, dy)
-			if (dx != 0 || dy != 0) pieces += c
-			val hasRight = dx < 1 && isSelected(dx + 1, dy)
-			val hasBelow = dy < 1 && isSelected(dx, dy + 1)
-			val gaps = listOfNotNull(
-				if (hasRight) Rect(c.right, c.top, c.right + gap, c.bottom) else null,
-				if (hasBelow) Rect(c.left, c.bottom, c.right, c.bottom + gap) else null,
-				if (hasRight && hasBelow && isSelected(dx + 1, dy + 1)) Rect(c.right, c.bottom, c.right + gap, c.bottom + gap) else null,
-			)
-			pieces += gaps
-			if (dx == 0 && dy == 0) bridges += gaps
-		}
-	}
-	val outline = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache)) }
-	for (piece in pieces) {
-		outline.op(outline, Path().apply { addRect(piece) }, PathOperation.Union)
-	}
-	val owned = Rect(
-		left = 0f,
-		top = 0f,
-		right = size.width + if (isSelected(1, 0)) gap else 0f,
-		bottom = size.height + if (isSelected(0, 1)) gap else 0f,
-	)
-	onDrawWithContent {
-		drawContent()
-		bridges.forEach { drawRect(fill, it.topLeft, it.size) }
-		clipRect(owned.left, owned.top, owned.right, owned.bottom) {
-			clipPath(outline) {
-				drawPath(outline, stroke, style = Stroke(strokeWidth * 2f))
-			}
-		}
-	}
-}
-
 // endregion
 
 // region Tip, Empty & Error States
@@ -1528,7 +1397,7 @@ internal fun MangaListFooter(footer: ListModel, onRetryClick: () -> Unit, onButt
 			is ErrorFooter -> Column(
 				modifier = Modifier
 					.fillMaxWidth()
-					.clip(RoundedCornerShape(MangaCardOuterCorner))
+					.clip(RoundedCornerShape(CardOuterCorner))
 					.clickable(onClick = onRetryClick)
 					.padding(horizontal = 16.dp, vertical = 12.dp),
 				horizontalAlignment = Alignment.CenterHorizontally,

@@ -50,6 +50,18 @@ fun WindowInsetsCompat.consumeAll(
 	.setInsets(typeMask, Insets.NONE)
 	.build()
 
+/** With the status bar hidden, still keeps its space clear: the camera cutout usually sits there. */
+fun WindowInsetsCompat.withHiddenStatusBar(): WindowInsetsCompat {
+	val bars = systemBarsInsets
+	val statusBar = getInsetsIgnoringVisibility(WindowInsetsCompat.Type.statusBars())
+	return WindowInsetsCompat.Builder(this)
+		.setInsets(
+			WindowInsetsCompat.Type.systemBars(),
+			Insets.of(bars.left, maxOf(bars.top, statusBar.top), bars.right, bars.bottom),
+		)
+		.build()
+}
+
 fun WindowInsetsCompat.consumeSystemBarsInsets(
 	view: View,
 	start: Boolean = false,

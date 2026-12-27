@@ -2,14 +2,9 @@ package org.koitharu.kotatsu.list.ui
 
 import android.graphics.Rect
 import android.os.Bundle
-import android.view.LayoutInflater
 import android.view.Menu
-import android.view.MenuInflater
 import android.view.MenuItem
-import android.view.View
-import android.view.ViewGroup
 import androidx.annotation.CallSuper
-import androidx.annotation.MenuRes
 import androidx.annotation.StringRes
 import androidx.appcompat.view.ActionMode
 import androidx.compose.foundation.layout.Box
@@ -22,26 +17,17 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.recyclerview.widget.RecyclerView
-import coil3.ImageLoader
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
@@ -49,26 +35,20 @@ import org.koitharu.kotatsu.core.exceptions.resolve.ExceptionResolver
 import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
 import org.koitharu.kotatsu.core.model.isLocal
 import org.koitharu.kotatsu.core.nav.router
-import org.koitharu.kotatsu.core.ui.BaseFragment
+import org.koitharu.kotatsu.core.ui.compose.ComposeHostBinding
+import org.koitharu.kotatsu.core.ui.compose.ComposePageFragment
 import org.koitharu.kotatsu.core.ui.compose.MovingContainerComposeHost
+import org.koitharu.kotatsu.core.ui.compose.scrollToTop
 import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
 import org.koitharu.kotatsu.core.ui.list.ListSelectionController
-import org.koitharu.kotatsu.core.ui.list.decor.AbstractSelectionItemDecoration
 import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
 import org.koitharu.kotatsu.core.ui.util.anchorAboveNav
 import org.koitharu.kotatsu.core.ui.widgets.ChipsView
 import org.koitharu.kotatsu.core.util.ShareHelper
-import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.addMenuProvider
-import org.koitharu.kotatsu.core.util.ext.consumeAll
-import org.koitharu.kotatsu.core.util.ext.findAppCompatDelegate
-import org.koitharu.kotatsu.core.util.ext.hapticFeedback
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
-import org.koitharu.kotatsu.core.util.ext.systemBarsInsets
-import org.koitharu.kotatsu.core.util.ext.toSet
 import org.koitharu.kotatsu.core.util.ext.viewLifecycleScope
-import org.koitharu.kotatsu.favourites.ui.list.FavouritesHostBinding
 import org.koitharu.kotatsu.favourites.ui.list.FavouritesPageActions
 import org.koitharu.kotatsu.favourites.ui.list.FavouritesPageContent
 import org.koitharu.kotatsu.filter.data.PersistableFilter
@@ -89,68 +69,35 @@ import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaState
 import org.koitharu.kotatsu.parsers.model.MangaTag
 import org.koitharu.kotatsu.search.ui.MangaListActivity
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import java.util.Locale
-import javax.inject.Inject
 
 /** Any list of titles outside the library (an extension, Local storage, Suggestions…), drawn with the Favourites page's cards. */
 @AndroidEntryPoint
 abstract class MangaListFragment :
-	BaseFragment<FavouritesHostBinding>(),
+	ComposePageFragment(),
 	FavouritesPageActions,
-	ListSelectionController.Callback,
 	BottomBlurFactorProvider {
-
-	@Inject
-	lateinit var coil: ImageLoader
 
 	protected abstract val viewModel: MangaListViewModel
 	protected open val isSwipeRefreshEnabled = true
+	override val selectionMenu = R.menu.mode_remote
 
-	@get:MenuRes
-	protected open val selectionMenu = R.menu.mode_remote
-
-	protected var selectionController: ListSelectionController? = null
-		private set
 	private var lazyGridState: LazyGridState? = null
-	private var composeScope: CoroutineScope? = null
-
-	private val selectedIds = mutableStateOf(emptySet<Long>())
 	private val isRefreshing = mutableStateOf(false)
-	private val leftInsetPx = mutableIntStateOf(0)
-	private val rightInsetPx = mutableIntStateOf(0)
-	private val bottomInsetPx = mutableIntStateOf(0)
 
 	/** In on-screen order. */
 	private val selectedItems: Set<Manga>
 		get() {
-			val ids = selectionController?.snapshot().orEmpty()
+			val ids = selectedItemsIds
 			return viewModel.state.value.items.mapNotNullTo(LinkedHashSet()) { model ->
 				model.manga.takeIf { it.id in ids }
 			}
 		}
 
-	override fun onCreateViewBinding(
-		inflater: LayoutInflater,
-		container: ViewGroup?,
-	) = FavouritesHostBinding(MovingContainerComposeHost(inflater.context))
-
 	@CallSuper
-	override fun onViewBindingCreated(binding: FavouritesHostBinding, savedInstanceState: Bundle?) {
+	override fun onViewBindingCreated(binding: ComposeHostBinding, savedInstanceState: Bundle?) {
 		super.onViewBindingCreated(binding, savedInstanceState)
-		selectionController = ListSelectionController(
-			appCompatDelegate = checkNotNull(findAppCompatDelegate()),
-			decoration = object : AbstractSelectionItemDecoration() {
-				override fun getItemId(parent: RecyclerView, child: View) = RecyclerView.NO_ID
-			},
-			registryOwner = this,
-			callback = this,
-		)
-		binding.host.composeView.setContent {
-			DropSauceTheme {
-				Content(binding.host)
-			}
-		}
+		setPageContent { Content(binding.host) }
 		addMenuProvider(MangaListMenuProvider(this))
 		viewModel.state.observe(viewLifecycleOwner) { state ->
 			// Between two loads the list is briefly empty; that says nothing about the selected titles.
@@ -171,13 +118,7 @@ abstract class MangaListFragment :
 		val sortOrder by viewModel.sortOrder.collectAsStateWithLifecycle()
 		val gridScale by viewModel.gridScale.collectAsStateWithLifecycle()
 		val gridState = rememberLazyGridState().also { lazyGridState = it }
-		composeScope = rememberCoroutineScope()
-
-		val density = LocalDensity.current
-		val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-		val leftDp = with(density) { leftInsetPx.intValue.toDp() }
-		val rightDp = with(density) { rightInsetPx.intValue.toDp() }
-
+		val insets = pageInsets()
 		val pullState = rememberPullToRefreshState()
 		// Pulling down while selecting or with a hidden top bar must not refresh.
 		val blockRefreshConnection = remember(host) {
@@ -212,9 +153,9 @@ abstract class MangaListFragment :
 					isTitleTapToReadEnabled = false,
 					selectedIds = selectedIds.value,
 					canDragSelected = false,
-					startInset = if (isRtl) rightDp else leftDp,
-					endInset = if (isRtl) leftDp else rightDp,
-					bottomInset = with(density) { bottomInsetPx.intValue.toDp() },
+					startInset = insets.start,
+					endInset = insets.end,
+					bottomInset = insets.bottom,
 					imageLoader = coil,
 					actions = this@MangaListFragment,
 				)
@@ -222,21 +163,8 @@ abstract class MangaListFragment :
 		}
 	}
 
-	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
-		val bars = insets.systemBarsInsets
-		val cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
-		leftInsetPx.intValue = maxOf(bars.left, cutout.left)
-		rightInsetPx.intValue = maxOf(bars.right, cutout.right)
-		bottomInsetPx.intValue = bars.bottom
-		return insets.consumeAll(
-			WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
-		)
-	}
-
 	override fun onDestroyView() {
-		selectionController = null
 		lazyGridState = null
-		composeScope = null
 		super.onDestroyView()
 	}
 
@@ -249,14 +177,7 @@ abstract class MangaListFragment :
 	fun scrollToTop(smooth: Boolean) {
 		(activity as? AppBarOwner)?.appBar?.setExpanded(true, smooth)
 		val state = lazyGridState ?: return
-		composeScope?.launch {
-			if (smooth) {
-				if (state.firstVisibleItemIndex > 24) state.scrollToItem(24)
-				state.animateScrollToItem(0)
-			} else {
-				state.scrollToItem(0)
-			}
-		}
+		composeScope?.launch { state.scrollToTop(smooth) }
 	}
 
 	@CallSuper
@@ -280,23 +201,14 @@ abstract class MangaListFragment :
 	// region FavouritesPageActions
 
 	override fun onItemClick(item: MangaListModel) {
-		val controller = selectionController ?: return
-		if (controller.onItemClick(null, item.id)) {
-			val isChecked = item.id in controller.peekCheckedIds()
-			view?.hapticFeedback(if (isChecked) HapticEffect.LIGHT_CLICK else HapticEffect.DESELECT)
-			return
-		}
+		if (toggleSelection(item.id)) return
 		val manga = item.toMangaWithOverride()
 		if ((activity as? MangaListActivity)?.showPreview(manga) != true) {
 			router.openDetails(manga)
 		}
 	}
 
-	override fun onItemLongClick(item: MangaListModel) {
-		if (selectionController?.onItemLongClick(null, item.id) == true) {
-			view?.hapticFeedback(HapticEffect.LONG_PRESS)
-		}
-	}
+	override fun onItemLongClick(item: MangaListModel) = startSelection(item.id)
 
 	override fun onReadClick(manga: Manga) = router.openReader(manga)
 
@@ -383,19 +295,6 @@ abstract class MangaListFragment :
 	// endregion
 
 	// region Selection
-
-	override fun onSelectionChanged(controller: ListSelectionController, count: Int) {
-		selectedIds.value = if (count == 0) emptySet() else controller.peekCheckedIds().toSet()
-	}
-
-	override fun onCreateActionMode(
-		controller: ListSelectionController,
-		menuInflater: MenuInflater,
-		menu: Menu,
-	): Boolean {
-		menuInflater.inflate(selectionMenu, menu)
-		return true
-	}
 
 	override fun onPrepareActionMode(controller: ListSelectionController, mode: ActionMode?, menu: Menu): Boolean {
 		menu.findItem(R.id.action_save)?.isVisible = selectedItems.none { it.isLocal }

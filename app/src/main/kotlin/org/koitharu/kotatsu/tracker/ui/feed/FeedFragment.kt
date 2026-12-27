@@ -2,50 +2,31 @@ package org.koitharu.kotatsu.tracker.ui.feed
 
 import android.graphics.Rect as AndroidRect
 import android.os.Bundle
-import android.view.LayoutInflater
 import android.view.Menu
-import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
-import android.view.ViewGroup
 import androidx.appcompat.view.ActionMode
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.recyclerview.widget.RecyclerView
-import androidx.viewbinding.ViewBinding
-import coil3.ImageLoader
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
 import org.koitharu.kotatsu.core.nav.router
-import org.koitharu.kotatsu.core.ui.BaseFragment
-import org.koitharu.kotatsu.core.ui.compose.MovingContainerComposeHost
+import org.koitharu.kotatsu.core.ui.compose.ComposeHostBinding
+import org.koitharu.kotatsu.core.ui.compose.ComposePageFragment
 import org.koitharu.kotatsu.core.ui.list.ListSelectionController
-import org.koitharu.kotatsu.core.ui.list.decor.AbstractSelectionItemDecoration
 import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
-import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.addMenuProvider
 import org.koitharu.kotatsu.core.util.ext.consumeAllSystemBarsInsets
-import org.koitharu.kotatsu.core.util.ext.findAppCompatDelegate
-import org.koitharu.kotatsu.core.util.ext.hapticFeedback
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.core.util.ext.systemBarsInsets
-import org.koitharu.kotatsu.core.util.ext.toSet
 import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.list.ui.compose.showCategoryFilterPopup
 import org.koitharu.kotatsu.list.ui.model.CategoryFilter
@@ -53,95 +34,47 @@ import org.koitharu.kotatsu.list.ui.model.LoadingState
 import org.koitharu.kotatsu.main.ui.BottomBlurFactorProvider
 import org.koitharu.kotatsu.main.ui.bottomBlurFactor
 import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import org.koitharu.kotatsu.tracker.ui.feed.model.FeedItem
-import javax.inject.Inject
-
-class FeedHostBinding(
-	val host: MovingContainerComposeHost,
-) : ViewBinding {
-	override fun getRoot(): View = host
-}
 
 @AndroidEntryPoint
 class FeedFragment :
-	BaseFragment<FeedHostBinding>(),
+	ComposePageFragment(),
 	FeedActions,
-	ListSelectionController.Callback,
 	BottomBlurFactorProvider {
 
-	@Inject
-	lateinit var coil: ImageLoader
-
 	private val viewModel by viewModels<FeedViewModel>()
-	private var selectionController: ListSelectionController? = null
+	override val selectionMenu = R.menu.mode_feed
 	private var lazyListState: LazyListState? = null
-	private var composeScope: CoroutineScope? = null
-
-	private val selectedIds = mutableStateOf(emptySet<Long>())
-	private val leftInsetPx = mutableIntStateOf(0)
-	private val rightInsetPx = mutableIntStateOf(0)
-	private val bottomInsetPx = mutableIntStateOf(0)
-
-	override fun onCreateViewBinding(
-		inflater: LayoutInflater,
-		container: ViewGroup?,
-	): FeedHostBinding = FeedHostBinding(MovingContainerComposeHost(inflater.context))
 
 	override fun getBottomBlurFactor(screenBottomInContainer: Float, barOverlap: Float): Float {
 		if (viewModel.content.value.none { it is FeedItem }) return 0f
 		return lazyListState?.bottomBlurFactor(screenBottomInContainer, barOverlap) ?: 0f
 	}
 
-	override fun onViewBindingCreated(binding: FeedHostBinding, savedInstanceState: Bundle?) {
+	override fun onViewBindingCreated(binding: ComposeHostBinding, savedInstanceState: Bundle?) {
 		super.onViewBindingCreated(binding, savedInstanceState)
-		selectionController = ListSelectionController(
-			appCompatDelegate = checkNotNull(findAppCompatDelegate()),
-			decoration = object : AbstractSelectionItemDecoration() {
-				override fun getItemId(parent: RecyclerView, child: View) = RecyclerView.NO_ID
-			},
-			registryOwner = this,
-			callback = this,
-		)
-
-		binding.host.composeView.setContent {
+		setPageContent {
 			val items by viewModel.content.collectAsStateWithLifecycle()
 			val workState by viewModel.workState.collectAsStateWithLifecycle()
 			val lastCheckTimeMillis by viewModel.lastCheckTimeMillis.collectAsStateWithLifecycle()
 			val undoEpoch by viewModel.undoEpoch.collectAsStateWithLifecycle()
 			val isSwipeEnabled by viewModel.isSwipeGesturesEnabled.collectAsStateWithLifecycle()
-			val state = rememberLazyListState().also { lazyListState = it }
-			// Must use Compose's rememberCoroutineScope (carries MonotonicFrameClock) for animateScrollToItem.
-			val scope = rememberCoroutineScope().also { composeScope = it }
-			DisposableEffect(scope) {
-				onDispose {
-					if (composeScope === scope) composeScope = null
-				}
-			}
-
-			val density = LocalDensity.current
-			val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-			val leftDp = with(density) { leftInsetPx.intValue.toDp() }
-			val rightDp = with(density) { rightInsetPx.intValue.toDp() }
-			val bottomDp = with(density) { bottomInsetPx.intValue.toDp() }
-
-			DropSauceTheme {
-				FeedScreen(
-					host = binding.host,
-					listState = state,
-					items = items,
-					selectedIds = selectedIds.value,
-					workState = workState,
-					lastCheckTimeMillis = lastCheckTimeMillis,
-					undoEpoch = undoEpoch,
-					isSwipeEnabled = isSwipeEnabled,
-					startInset = if (isRtl) rightDp else leftDp,
-					endInset = if (isRtl) leftDp else rightDp,
-					bottomInset = bottomDp,
-					imageLoader = coil,
-					actions = this,
-				)
-			}
+			val insets = pageInsets()
+			FeedScreen(
+				host = binding.host,
+				listState = rememberLazyListState().also { lazyListState = it },
+				items = items,
+				selectedIds = selectedIds.value,
+				workState = workState,
+				lastCheckTimeMillis = lastCheckTimeMillis,
+				undoEpoch = undoEpoch,
+				isSwipeEnabled = isSwipeEnabled,
+				startInset = insets.start,
+				endInset = insets.end,
+				bottomInset = insets.bottom,
+				imageLoader = coil,
+				actions = this,
+			)
 		}
 
 		addMenuProvider(FeedMenuProvider(binding.host.composeView, viewModel, router))
@@ -183,17 +116,12 @@ class FeedFragment :
 	}
 
 	override fun onDestroyView() {
-		selectionController = null
 		lazyListState = null
-		composeScope = null
 		super.onDestroyView()
 	}
 
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
-		val bars = insets.systemBarsInsets
-		leftInsetPx.intValue = bars.left
-		rightInsetPx.intValue = bars.right
-		bottomInsetPx.intValue = bars.bottom
+		contentInsets.value = insets.systemBarsInsets
 		return insets.consumeAllSystemBarsInsets()
 	}
 
@@ -231,20 +159,10 @@ class FeedFragment :
 	}
 
 	override fun onItemClick(item: FeedItem) {
-		val controller = selectionController ?: return
-		if (controller.onItemClick(null, item.id)) {
-			val isChecked = item.id in controller.peekCheckedIds()
-			view?.hapticFeedback(if (isChecked) HapticEffect.LIGHT_CLICK else HapticEffect.DESELECT)
-		} else {
-			router.openDetails(item.toMangaWithOverride())
-		}
+		if (!toggleSelection(item.id)) router.openDetails(item.toMangaWithOverride())
 	}
 
-	override fun onItemLongClick(item: FeedItem) {
-		if (selectionController?.onItemLongClick(null, item.id) == true) {
-			view?.hapticFeedback(HapticEffect.LONG_PRESS)
-		}
-	}
+	override fun onItemLongClick(item: FeedItem) = startSelection(item.id)
 
 	override fun onToggleExpand(item: FeedItem) {
 		viewModel.toggleExpanded(item)
@@ -267,19 +185,6 @@ class FeedFragment :
 	// endregion
 
 	// region Selection
-
-	override fun onSelectionChanged(controller: ListSelectionController, count: Int) {
-		selectedIds.value = if (count == 0) emptySet() else controller.peekCheckedIds().toSet()
-	}
-
-	override fun onCreateActionMode(
-		controller: ListSelectionController,
-		menuInflater: MenuInflater,
-		menu: Menu,
-	): Boolean {
-		menuInflater.inflate(R.menu.mode_feed, menu)
-		return true
-	}
 
 	override fun onPrepareActionMode(controller: ListSelectionController, mode: ActionMode?, menu: Menu): Boolean {
 		menu.findItem(R.id.action_select_all)?.isVisible =

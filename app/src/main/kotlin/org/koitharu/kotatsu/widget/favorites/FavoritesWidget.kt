@@ -29,10 +29,10 @@ class FavoritesWidget : AppWidgetProvider() {
 		appWidgetManager: AppWidgetManager,
 		appWidgetIds: IntArray,
 	) {
-		// A single onReceive dispatch may only call goAsync() once: renderWidget() used to call it
-		// per widget id, so 2+ pinned Favorites widgets crashed on the second call. Render the
-		// synchronous placeholder pass for every id first, then do the async cover-loading pass for
-		// all of them inside one runAsync() block (mirrors StatsWidget/ContinueReadingWidget).
+		// A single onReceive dispatch may only call goAsync() once, so 2+ widgets crash when each
+		// makes its own call. Render the synchronous placeholder pass for every id first, then do the
+		// async cover-loading pass for all of them inside one runAsync() block (mirrors
+		// StatsWidget/ContinueReadingWidget).
 		val pinnedByWidget = appWidgetIds.associateWith { widgetId ->
 			val pinnedIds = FavoritesWidgetPrefs.load(context, widgetId)
 			appWidgetManager.updateAppWidget(widgetId, buildViews(context, widgetId, pinnedIds, emptyMap()))
@@ -44,9 +44,13 @@ class FavoritesWidget : AppWidgetProvider() {
 		runAsync(context, TAG) { appContext ->
 			val entryPoint = appContext.widgetEntryPoint()
 			val mangaDao = entryPoint.database.getMangaDao()
+			// Fixed dp radius matches `bg_appwidget_cover`'s 12dp corners so the curve looks
+			// identical whether the slot is small (3 pins, narrow) or large (1 pin, wide).
 			val cornerRadius = WidgetCoverLoader.dpToPx(appContext, 12).toFloat()
 			val mgr = AppWidgetManager.getInstance(appContext)
 			for ((widgetId, pinnedIds) in widgetsWithPins) {
+				// Render the covers at the slot's exact size — no centerCrop scaling, so the baked-in
+				// rounded corners stay visible no matter how the user resizes the widget.
 				val slotSize = computeSlotSizePx(appContext, mgr, widgetId, pinnedIds.size)
 				val mangaById = HashMap<Long, Manga>(pinnedIds.size)
 				val coversById = HashMap<Long, Bitmap>(pinnedIds.size)
@@ -77,7 +81,7 @@ class FavoritesWidget : AppWidgetProvider() {
 		newOptions: android.os.Bundle?,
 	) {
 		// Re-render after a resize so the slot weights adapt.
-		renderWidget(context, appWidgetManager, appWidgetId)
+		onUpdate(context, appWidgetManager, intArrayOf(appWidgetId))
 	}
 
 	override fun onDeleted(context: Context, appWidgetIds: IntArray) {
@@ -92,52 +96,6 @@ class FavoritesWidget : AppWidgetProvider() {
 			ACTION_REFRESH,
 			Intent.ACTION_BOOT_COMPLETED,
 			Intent.ACTION_MY_PACKAGE_REPLACED -> nudgeAll(context)
-		}
-	}
-
-	private fun renderWidget(
-		context: Context,
-		appWidgetManager: AppWidgetManager,
-		widgetId: Int,
-	) {
-		val pinnedIds = FavoritesWidgetPrefs.load(context, widgetId)
-
-		// First pass: render text-only / placeholders so the widget never sits blank.
-		appWidgetManager.updateAppWidget(widgetId, buildViews(context, widgetId, pinnedIds, emptyMap()))
-
-		if (pinnedIds.isEmpty()) return
-
-		// Compute the actual pixel size of each cover slot so the bitmap is rendered at that
-		// exact size — no centerCrop scaling, so the baked-in rounded corners stay visible
-		// no matter how the user resizes the widget.
-		val slotSize = computeSlotSizePx(context, appWidgetManager, widgetId, pinnedIds.size)
-
-		// Second pass: load manga + covers asynchronously, then refresh.
-		runAsync(context, TAG) { appContext ->
-			val entryPoint = appContext.widgetEntryPoint()
-			val mangaById = HashMap<Long, Manga>(pinnedIds.size)
-			val coversById = HashMap<Long, Bitmap>(pinnedIds.size)
-			val mangaDao = entryPoint.database.getMangaDao()
-			// Fixed dp radius matches `bg_appwidget_cover`'s 12dp corners so the curve looks
-			// identical whether the slot is small (3 pins, narrow) or large (1 pin, wide).
-			val cornerRadius = WidgetCoverLoader.dpToPx(appContext, 12).toFloat()
-			for (id in pinnedIds) {
-				val manga = runCatching { mangaDao.find(id)?.toManga() }.getOrNull() ?: continue
-				mangaById[id] = manga
-				val cover = WidgetCoverLoader.load(
-					context = appContext,
-					loader = entryPoint.imageLoader,
-					manga = manga,
-					targetWidth = slotSize.first,
-					targetHeight = slotSize.second,
-					cornerRadiusPx = cornerRadius,
-				)
-				if (cover != null) {
-					coversById[id] = cover
-				}
-			}
-			val mgr = AppWidgetManager.getInstance(appContext)
-			mgr.updateAppWidget(widgetId, buildViews(appContext, widgetId, pinnedIds, coversById, mangaById))
 		}
 	}
 

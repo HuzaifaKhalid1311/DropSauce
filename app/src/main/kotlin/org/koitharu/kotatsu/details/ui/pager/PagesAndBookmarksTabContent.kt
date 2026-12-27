@@ -4,14 +4,11 @@ import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.indication
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.defaultMinSize
@@ -43,11 +40,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.isSecondaryPressed
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -76,12 +71,10 @@ import org.koitharu.kotatsu.core.ui.list.fastscroll.ComposeFastScroller
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginStart
 import org.koitharu.kotatsu.core.ui.list.rememberPinnedHeaderState
-import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.bookmarkExtra
 import org.koitharu.kotatsu.core.util.ext.coverCrossfade
 import org.koitharu.kotatsu.core.util.ext.decodeRegion
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
-import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
 import org.koitharu.kotatsu.details.ui.pager.pages.PageThumbnail
 import org.koitharu.kotatsu.list.ui.GridColumns
 import org.koitharu.kotatsu.list.ui.model.EmptyState
@@ -297,10 +290,6 @@ private fun PageThumbnailCard(
 ) {
 	val context = LocalContext.current
 	val colors = MaterialTheme.colorScheme
-	val haptic = rememberHapticEffect()
-	val currentOnLongClick by rememberUpdatedState(onLongClick)
-	val interactionSource = remember { MutableInteractionSource() }
-	val shape = RoundedCornerShape(ThumbnailCardCorner)
 
 	val request = remember(item.page.id, item.page.url, thumbSize) {
 		ImageRequest.Builder(context)
@@ -313,40 +302,14 @@ private fun PageThumbnailCard(
 			.build()
 	}
 
-	Box(
-		modifier = Modifier
-			.fillMaxWidth()
-			.aspectRatio(PAGE_COVER_ASPECT_RATIO)
-			.clip(shape)
-			.background(colors.surfaceContainer)
-			.pointerInput(item.page.id) {
-				awaitPointerEventScope {
-					while (true) {
-						val event = awaitPointerEvent()
-						if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
-							event.changes.forEach { it.consume() }
-							currentOnLongClick()
-						}
-					}
-				}
-			}
-			.combinedClickable(
-				interactionSource = interactionSource,
-				indication = null,
-				hapticFeedbackEnabled = false,
-				onClick = onClick,
-				onLongClick = {
-					haptic(HapticEffect.LONG_PRESS)
-					onLongClick()
-				},
-			)
-			.then(
-				if (!isSelecting && !isSelected) {
-					Modifier.indication(interactionSource, LocalIndication.current)
-				} else {
-					Modifier
-				},
-			),
+	SheetGridCard(
+		key = item.page.id,
+		shape = RoundedCornerShape(ThumbnailCardCorner),
+		isSelected = isSelected,
+		isSelecting = isSelecting,
+		onClick = onClick,
+		onLongClick = onLongClick,
+		modifier = Modifier.aspectRatio(PAGE_COVER_ASPECT_RATIO),
 	) {
 		AsyncImage(
 			model = request,
@@ -382,7 +345,31 @@ private fun PageThumbnailCard(
 				)
 			}
 		}
+	}
+}
 
+/** A card of the Pages and Bookmarks grids: its taps, and its look when picked. */
+@Composable
+private fun SheetGridCard(
+	key: Any,
+	shape: Shape,
+	isSelected: Boolean,
+	isSelecting: Boolean,
+	onClick: () -> Unit,
+	onLongClick: () -> Unit,
+	modifier: Modifier,
+	content: @Composable BoxScope.() -> Unit,
+) {
+	val colors = MaterialTheme.colorScheme
+	Box(
+		modifier = Modifier
+			.fillMaxWidth()
+			.then(modifier)
+			.clip(shape)
+			.background(colors.surfaceContainer)
+			.sheetItemClick(key, isSelecting || isSelected, onClick, onLongClick),
+	) {
+		content()
 		if (isSelected) {
 			Box(
 				modifier = Modifier
@@ -549,10 +536,6 @@ private fun BookmarkThumbCard(
 ) {
 	val context = LocalContext.current
 	val colors = MaterialTheme.colorScheme
-	val haptic = rememberHapticEffect()
-	val currentOnLongClick by rememberUpdatedState(onLongClick)
-	val interactionSource = remember { MutableInteractionSource() }
-	val shape = RoundedCornerShape(ThumbnailCardCorner)
 
 	val request = remember(item.pageId, item.imageUrl, item.scroll, thumbSize) {
 		ImageRequest.Builder(context)
@@ -564,40 +547,14 @@ private fun BookmarkThumbCard(
 			.build()
 	}
 
-	Box(
-		modifier = Modifier
-			.fillMaxWidth()
-			.aspectRatio(PAGE_COVER_ASPECT_RATIO)
-			.clip(shape)
-			.background(colors.surfaceContainer)
-			.pointerInput(item.pageId) {
-				awaitPointerEventScope {
-					while (true) {
-						val event = awaitPointerEvent()
-						if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
-							event.changes.forEach { it.consume() }
-							currentOnLongClick()
-						}
-					}
-				}
-			}
-			.combinedClickable(
-				interactionSource = interactionSource,
-				indication = null,
-				hapticFeedbackEnabled = false,
-				onClick = onClick,
-				onLongClick = {
-					haptic(HapticEffect.LONG_PRESS)
-					onLongClick()
-				},
-			)
-			.then(
-				if (!isSelecting && !isSelected) {
-					Modifier.indication(interactionSource, LocalIndication.current)
-				} else {
-					Modifier
-				},
-			),
+	SheetGridCard(
+		key = item.pageId,
+		shape = RoundedCornerShape(ThumbnailCardCorner),
+		isSelected = isSelected,
+		isSelecting = isSelecting,
+		onClick = onClick,
+		onLongClick = onLongClick,
+		modifier = Modifier.aspectRatio(PAGE_COVER_ASPECT_RATIO),
 	) {
 		AsyncImage(
 			model = request,
@@ -624,15 +581,6 @@ private fun BookmarkThumbCard(
 				modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
 			)
 		}
-
-		if (isSelected) {
-			Box(
-				modifier = Modifier
-					.fillMaxSize()
-					.background(colors.primary.copy(alpha = 0.22f))
-					.border(2.5.dp, colors.primary, shape),
-			)
-		}
 	}
 }
 
@@ -645,64 +593,23 @@ private fun HighlightCard(
 	onClick: () -> Unit,
 	onLongClick: () -> Unit,
 ) {
-	val colors = MaterialTheme.colorScheme
-	val haptic = rememberHapticEffect()
-	val currentOnLongClick by rememberUpdatedState(onLongClick)
-	val interactionSource = remember { MutableInteractionSource() }
-	val shape = RoundedCornerShape(HighlightCardCorner)
-
-	Box(
-		modifier = Modifier
-			.fillMaxWidth()
-			.height(160.dp)
-			.clip(shape)
-			.background(colors.surfaceContainer)
-			.pointerInput(pageId) {
-				awaitPointerEventScope {
-					while (true) {
-						val event = awaitPointerEvent()
-						if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
-							event.changes.forEach { it.consume() }
-							currentOnLongClick()
-						}
-					}
-				}
-			}
-			.combinedClickable(
-				interactionSource = interactionSource,
-				indication = null,
-				hapticFeedbackEnabled = false,
-				onClick = onClick,
-				onLongClick = {
-					haptic(HapticEffect.LONG_PRESS)
-					onLongClick()
-				},
-			)
-			.then(
-				if (!isSelecting && !isSelected) {
-					Modifier.indication(interactionSource, LocalIndication.current)
-				} else {
-					Modifier
-				},
-			),
+	SheetGridCard(
+		key = pageId,
+		shape = RoundedCornerShape(HighlightCardCorner),
+		isSelected = isSelected,
+		isSelecting = isSelecting,
+		onClick = onClick,
+		onLongClick = onLongClick,
+		modifier = Modifier.height(160.dp),
 	) {
 		Text(
 			text = text,
 			style = MaterialTheme.typography.bodyMedium,
-			color = colors.onSurface,
+			color = MaterialTheme.colorScheme.onSurface,
 			maxLines = 6,
 			overflow = TextOverflow.Ellipsis,
 			modifier = Modifier.padding(14.dp),
 		)
-
-		if (isSelected) {
-			Box(
-				modifier = Modifier
-					.fillMaxSize()
-					.background(colors.primary.copy(alpha = 0.22f))
-					.border(2.5.dp, colors.primary, shape),
-			)
-		}
 	}
 }
 

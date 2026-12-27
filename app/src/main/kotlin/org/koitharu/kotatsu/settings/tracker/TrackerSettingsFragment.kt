@@ -1,6 +1,5 @@
 package org.koitharu.kotatsu.settings.tracker
 
-import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
@@ -23,7 +22,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import androidx.fragment.app.viewModels
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
@@ -31,8 +29,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.FavouriteCategory
+import org.koitharu.kotatsu.core.os.isDozeIgnoreAvailable
+import org.koitharu.kotatsu.core.os.requestIgnoreDoze
 import org.koitharu.kotatsu.core.prefs.AppSettings
-import org.koitharu.kotatsu.core.util.ext.powerManager
 import org.koitharu.kotatsu.settings.compose.ActionSettingsItem
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
 import org.koitharu.kotatsu.settings.compose.DropSauceTheme
@@ -63,7 +62,7 @@ class TrackerSettingsFragment : BaseComposeSettingsFragment(R.string.check_for_n
 	private val startForDozeResult = registerForActivityResult(
 		ActivityResultContracts.StartActivityForResult(),
 	) {
-		dozeAvailableState.value = isDozeIgnoreAvailable()
+		dozeAvailableState.value = context?.isDozeIgnoreAvailable() == true
 	}
 
 	override fun onCreateView(
@@ -87,7 +86,7 @@ class TrackerSettingsFragment : BaseComposeSettingsFragment(R.string.check_for_n
 					onTrackerDebug = {
 						startActivity(Intent(requireContext(), TrackerDebugActivity::class.java))
 					},
-					onIgnoreDoze = ::startIgnoreDoseActivity,
+					onIgnoreDoze = ::startIgnoreDozeActivity,
 				)
 			}
 		}
@@ -96,7 +95,7 @@ class TrackerSettingsFragment : BaseComposeSettingsFragment(R.string.check_for_n
 	override fun onResume() {
 		super.onResume()
 		notificationsEnabledState.value = notificationHelper.getAreNotificationsEnabled()
-		dozeAvailableState.value = isDozeIgnoreAvailable()
+		dozeAvailableState.value = requireContext().isDozeIgnoreAvailable()
 	}
 
 	private fun openNotificationsSettings() {
@@ -109,24 +108,8 @@ class TrackerSettingsFragment : BaseComposeSettingsFragment(R.string.check_for_n
 		}
 	}
 
-	private fun isDozeIgnoreAvailable(): Boolean {
-		val ctx = context ?: return false
-		val pm = ctx.powerManager ?: return false
-		return !pm.isIgnoringBatteryOptimizations(ctx.packageName)
-	}
-
-	@SuppressLint("BatteryLife")
-	private fun startIgnoreDoseActivity() {
-		val ctx = context ?: return
-		val pm = ctx.powerManager ?: return
-		if (pm.isIgnoringBatteryOptimizations(ctx.packageName)) return
-		try {
-			val intent = Intent(
-				SystemSettings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-				"package:${ctx.packageName}".toUri(),
-			)
-			startForDozeResult.launch(intent)
-		} catch (_: ActivityNotFoundException) {
+	private fun startIgnoreDozeActivity() {
+		if (!requireContext().requestIgnoreDoze(startForDozeResult)) {
 			Snackbar.make(requireView(), R.string.operation_not_supported, Snackbar.LENGTH_SHORT).show()
 		}
 	}

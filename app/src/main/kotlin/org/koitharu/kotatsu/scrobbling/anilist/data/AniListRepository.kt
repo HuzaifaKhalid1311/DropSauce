@@ -2,7 +2,6 @@ package org.koitharu.kotatsu.scrobbling.anilist.data
 
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
-import okhttp3.FormBody
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -19,7 +18,7 @@ import org.koitharu.kotatsu.parsers.util.json.mapJSON
 import org.koitharu.kotatsu.parsers.util.json.toStringSet
 import org.koitharu.kotatsu.parsers.util.parseJson
 import org.koitharu.kotatsu.parsers.util.toIntUp
-import org.koitharu.kotatsu.scrobbling.common.data.ScrobblerRepository
+import org.koitharu.kotatsu.scrobbling.common.data.BaseScrobblerRepository
 import org.koitharu.kotatsu.scrobbling.common.data.ScrobblerStorage
 import org.koitharu.kotatsu.scrobbling.common.data.ScrobblingEntity
 import org.koitharu.kotatsu.scrobbling.common.domain.isTitleMatch
@@ -46,11 +45,11 @@ private const val KEY_SCORE_FORMAT = "score_format"
 @Singleton
 class AniListRepository @Inject constructor(
 	@ApplicationContext context: Context,
-	@ScrobblerType(ScrobblerService.ANILIST) private val okHttp: OkHttpClient,
-	@ScrobblerType(ScrobblerService.ANILIST) private val storage: ScrobblerStorage,
-	private val db: MangaDatabase,
+	@ScrobblerType(ScrobblerService.ANILIST) okHttp: OkHttpClient,
+	@ScrobblerType(ScrobblerService.ANILIST) storage: ScrobblerStorage,
+	db: MangaDatabase,
 	private val settings: AppSettings,
-) : ScrobblerRepository {
+) : BaseScrobblerRepository(ScrobblerService.ANILIST, okHttp, storage, db) {
 
 	private val clientId = context.getString(R.string.anilist_clientId)
 	private val clientSecret = context.getString(R.string.anilist_clientSecret)
@@ -59,30 +58,10 @@ class AniListRepository @Inject constructor(
 		get() = "${BASE_URL}oauth/authorize?client_id=$clientId&" +
 			"redirect_uri=${REDIRECT_URI}&response_type=code"
 
-	override val isAuthorized: Boolean
-		get() = storage.accessToken != null
-
 	private val shrinkRegex = Regex("\\t+")
 
-	override suspend fun authorize(code: String?) {
-		val body = FormBody.Builder()
-		body.add("client_id", clientId)
-		body.add("client_secret", clientSecret)
-		if (code != null) {
-			body.add("grant_type", "authorization_code")
-			body.add("redirect_uri", REDIRECT_URI)
-			body.add("code", code)
-		} else {
-			body.add("grant_type", "refresh_token")
-			body.add("refresh_token", checkNotNull(storage.refreshToken))
-		}
-		val request = Request.Builder()
-			.post(body.build())
-			.url("${BASE_URL}oauth/token")
-		val response = okHttp.newCall(request.build()).await().parseJson()
-		storage.accessToken = response.getString("access_token")
-		storage.refreshToken = response.getString("refresh_token")
-	}
+	override suspend fun authorize(code: String?) =
+		requestTokens("${BASE_URL}oauth/token", clientId, clientSecret, REDIRECT_URI, code)
 
 	override suspend fun loadUser(): ScrobblerUser {
 		val response = doRequest(
@@ -107,15 +86,6 @@ class AniListRepository @Inject constructor(
 		return AniListUser(jo).also { storage.user = it }
 	}
 
-	override val cachedUser: ScrobblerUser?
-		get() {
-			return storage.user
-		}
-
-	override suspend fun unregister(mangaId: Long) {
-		return db.getScrobblingDao().delete(ScrobblerService.ANILIST.id, mangaId)
-	}
-
 	override suspend fun deleteRate(entity: ScrobblingEntity) {
 		val response = try {
 			doRequest(REQUEST_MUTATION, "DeleteMediaListEntry(id: ${entity.id}) { deleted }")
@@ -127,10 +97,6 @@ class AniListRepository @Inject constructor(
 		check(response.getJSONObject("data").getJSONObject("DeleteMediaListEntry").getBoolean("deleted")) {
 			"AniList did not delete entry ${entity.id}"
 		}
-	}
-
-	override fun logout() {
-		storage.clear()
 	}
 
 	override suspend fun findManga(query: String, offset: Int, type: ScrobblerMangaType): List<ScrobblerManga> {

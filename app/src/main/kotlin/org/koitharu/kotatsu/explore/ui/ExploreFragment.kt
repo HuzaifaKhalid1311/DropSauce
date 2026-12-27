@@ -2,34 +2,18 @@ package org.koitharu.kotatsu.explore.ui
 
 import android.graphics.Rect
 import android.os.Bundle
-import android.view.LayoutInflater
 import android.view.Menu
-import android.view.MenuInflater
 import android.view.MenuItem
-import android.view.View
-import android.view.ViewGroup
 import androidx.appcompat.view.ActionMode
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.recyclerview.widget.RecyclerView
-import androidx.viewbinding.ViewBinding
-import coil3.ImageLoader
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
@@ -37,27 +21,22 @@ import org.koitharu.kotatsu.core.model.LocalMangaSource
 import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.model.homeUrl
 import org.koitharu.kotatsu.core.nav.router
-import org.koitharu.kotatsu.core.ui.BaseFragment
-import org.koitharu.kotatsu.core.ui.compose.MovingContainerComposeHost
+import org.koitharu.kotatsu.core.ui.compose.ComposeHostBinding
+import org.koitharu.kotatsu.core.ui.compose.ComposePageFragment
 import org.koitharu.kotatsu.core.ui.dialog.DialogAction
 import org.koitharu.kotatsu.core.ui.dialog.showActionChoiceDialog
 import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
 import org.koitharu.kotatsu.core.ui.dialog.showComposeDialog
 import org.koitharu.kotatsu.core.ui.dialog.showMultiChoiceDialog
 import org.koitharu.kotatsu.core.ui.list.ListSelectionController
-import org.koitharu.kotatsu.core.ui.list.decor.AbstractSelectionItemDecoration
 import org.koitharu.kotatsu.core.ui.menu.MenuPopup
 import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
 import org.koitharu.kotatsu.core.ui.util.anchorAboveNav
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.addMenuProvider
-import org.koitharu.kotatsu.core.util.ext.consumeAll
-import org.koitharu.kotatsu.core.util.ext.findAppCompatDelegate
 import org.koitharu.kotatsu.core.util.ext.hapticFeedback
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
-import org.koitharu.kotatsu.core.util.ext.systemBarsInsets
-import org.koitharu.kotatsu.core.util.ext.toSet
 import org.koitharu.kotatsu.explore.ui.model.MangaSourceItem
 import org.koitharu.kotatsu.list.ui.model.TipModel
 import org.koitharu.kotatsu.main.ui.BottomBlurFactorProvider
@@ -65,39 +44,17 @@ import org.koitharu.kotatsu.main.ui.blurFactorForContentBottom
 import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.settings.compose.ChoiceDialogCard
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
-import javax.inject.Inject
-
-class ExploreHostBinding(
-	val host: MovingContainerComposeHost,
-) : ViewBinding {
-	override fun getRoot(): View = host
-}
 
 @AndroidEntryPoint
 class ExploreFragment :
-	BaseFragment<ExploreHostBinding>(),
+	ComposePageFragment(),
 	ExploreActions,
-	ListSelectionController.Callback,
 	BottomBlurFactorProvider {
 
-	@Inject
-	lateinit var imageLoader: ImageLoader
-
 	private val viewModel by viewModels<ExploreViewModel>()
-	private var selectionController: ListSelectionController? = null
+	override val selectionMenu = R.menu.mode_source
 	private var scrollState: ScrollState? = null
-	private var composeScope: CoroutineScope? = null
 	private var contentHeightPx: Int = 0
-
-	private val selectedIds = mutableStateOf(emptySet<Long>())
-	private val leftInsetPx = mutableIntStateOf(0)
-	private val rightInsetPx = mutableIntStateOf(0)
-	private val bottomInsetPx = mutableIntStateOf(0)
-
-	override fun onCreateViewBinding(inflater: LayoutInflater, container: ViewGroup?): ExploreHostBinding {
-		return ExploreHostBinding(MovingContainerComposeHost(inflater.context))
-	}
 
 	override fun getBottomBlurFactor(screenBottomInContainer: Float, barOverlap: Float): Float {
 		val state = scrollState ?: return 0f
@@ -110,18 +67,9 @@ class ExploreFragment :
 		)
 	}
 
-	override fun onViewBindingCreated(binding: ExploreHostBinding, savedInstanceState: Bundle?) {
+	override fun onViewBindingCreated(binding: ComposeHostBinding, savedInstanceState: Bundle?) {
 		super.onViewBindingCreated(binding, savedInstanceState)
-		selectionController = ListSelectionController(
-			appCompatDelegate = checkNotNull(findAppCompatDelegate()),
-			// Only holds the checked ids: the Compose items draw their own selected look
-			decoration = object : AbstractSelectionItemDecoration() {
-				override fun getItemId(parent: RecyclerView, child: View) = RecyclerView.NO_ID
-			},
-			registryOwner = this,
-			callback = this,
-		)
-		binding.host.composeView.setContent {
+		setPageContent {
 			val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
 			val sources by viewModel.sources.collectAsStateWithLifecycle()
 			val layout by viewModel.layout.collectAsStateWithLifecycle()
@@ -129,45 +77,30 @@ class ExploreFragment :
 			val isNovelFirst by viewModel.novelTabFirst.collectAsStateWithLifecycle()
 			val isSingleKind by viewModel.singleKind.collectAsStateWithLifecycle()
 			val hasUpdates by viewModel.hasExtensionUpdates.collectAsStateWithLifecycle()
-			val state = rememberScrollState().also { scrollState = it }
-			val scope = rememberCoroutineScope().also { composeScope = it }
-			DisposableEffect(scope) {
-				onDispose {
-					if (composeScope === scope) composeScope = null
-				}
-			}
-
-			val density = LocalDensity.current
-			val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-			val leftDp = with(density) { leftInsetPx.intValue.toDp() }
-			val rightDp = with(density) { rightInsetPx.intValue.toDp() }
-			val bottomDp = with(density) { bottomInsetPx.intValue.toDp() }
-
-			DropSauceTheme {
-				ExploreScreen(
-					host = binding.host,
-					scrollState = state,
-					suggestions = suggestions,
-					sources = sources,
-					layout = layout,
-					gridColumns = gridColumns,
-					isNovelFirst = isNovelFirst,
-					isSingleKind = isSingleKind,
-					hasExtensionUpdates = hasUpdates,
-					selectedIds = selectedIds.value,
-					startInset = if (isRtl) rightDp else leftDp,
-					endInset = if (isRtl) leftDp else rightDp,
-					bottomInset = bottomDp,
-					imageLoader = imageLoader,
-					actions = this,
-					onContentHeightChanged = { height ->
-						if (contentHeightPx != height) {
-							contentHeightPx = height
-							viewBinding?.host?.invalidate()
-						}
-					},
-				)
-			}
+			val insets = pageInsets()
+			ExploreScreen(
+				host = binding.host,
+				scrollState = rememberScrollState().also { scrollState = it },
+				suggestions = suggestions,
+				sources = sources,
+				layout = layout,
+				gridColumns = gridColumns,
+				isNovelFirst = isNovelFirst,
+				isSingleKind = isSingleKind,
+				hasExtensionUpdates = hasUpdates,
+				selectedIds = selectedIds.value,
+				startInset = insets.start,
+				endInset = insets.end,
+				bottomInset = insets.bottom,
+				imageLoader = coil,
+				actions = this,
+				onContentHeightChanged = { height ->
+					if (contentHeightPx != height) {
+						contentHeightPx = height
+						viewBinding?.host?.invalidate()
+					}
+				},
+			)
 		}
 		addMenuProvider(ExploreMenuProvider(router, ::showLanguageFilterDialog))
 		var seenIds = emptySet<Long>()
@@ -188,17 +121,6 @@ class ExploreFragment :
 		viewModel.onShowAutoUpdateTip.observeEvent(viewLifecycleOwner) { showAutoUpdateTip() }
 	}
 
-	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
-		val bars = insets.systemBarsInsets
-		val cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
-		leftInsetPx.intValue = maxOf(bars.left, cutout.left)
-		rightInsetPx.intValue = maxOf(bars.right, cutout.right)
-		bottomInsetPx.intValue = bars.bottom
-		return insets.consumeAll(
-			WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
-		)
-	}
-
 	/** Back to the top of Explore (and re-expands a hidden top bar), for tab switches and reselecting its nav item. */
 	fun scrollToTop(smooth: Boolean) {
 		(activity as? AppBarOwner)?.appBar?.setExpanded(true, smooth)
@@ -210,9 +132,7 @@ class ExploreFragment :
 	}
 
 	override fun onDestroyView() {
-		selectionController = null
 		scrollState = null
-		composeScope = null
 		super.onDestroyView()
 	}
 
@@ -262,20 +182,10 @@ class ExploreFragment :
 	}
 
 	override fun onSourceClick(item: MangaSourceItem) {
-		val controller = selectionController ?: return
-		if (controller.onItemClick(null, item.id)) {
-			val isChecked = item.id in controller.peekCheckedIds()
-			view?.hapticFeedback(if (isChecked) HapticEffect.LIGHT_CLICK else HapticEffect.DESELECT)
-		} else {
-			router.openList(item.source, null, null)
-		}
+		if (!toggleSelection(item.id)) router.openList(item.source, null, null)
 	}
 
-	override fun onSourceLongClick(item: MangaSourceItem) {
-		if (selectionController?.onItemLongClick(null, item.id) == true) {
-			view?.hapticFeedback(HapticEffect.LONG_PRESS)
-		}
-	}
+	override fun onSourceLongClick(item: MangaSourceItem) = startSelection(item.id)
 
 	override fun onSourceSettingsClick(item: MangaSourceItem) {
 		if ((selectionController?.count ?: 0) > 0) {
@@ -359,19 +269,6 @@ class ExploreFragment :
 	}
 
 	// region Selection
-
-	override fun onSelectionChanged(controller: ListSelectionController, count: Int) {
-		selectedIds.value = controller.peekCheckedIds().toSet()
-	}
-
-	override fun onCreateActionMode(
-		controller: ListSelectionController,
-		menuInflater: MenuInflater,
-		menu: Menu,
-	): Boolean {
-		menuInflater.inflate(R.menu.mode_source, menu)
-		return true
-	}
 
 	override fun onPrepareActionMode(controller: ListSelectionController, mode: ActionMode?, menu: Menu): Boolean {
 		val selectedSources = viewModel.sourcesSnapshot(controller.peekCheckedIds())

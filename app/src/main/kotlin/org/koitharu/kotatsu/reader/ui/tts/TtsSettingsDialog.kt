@@ -17,6 +17,7 @@ import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.ui.dialog.DialogCornerAction
 import org.koitharu.kotatsu.core.ui.dialog.ExpressiveDialogCard
 import org.koitharu.kotatsu.core.ui.dialog.showComposeDialog
+import org.koitharu.kotatsu.core.ui.util.syncedSliderState
 
 internal fun showTtsSettingsDialog(context: Context, tts: ReaderTts, settings: AppSettings) {
 	tts.warmUp()
@@ -89,14 +90,12 @@ private fun TuningSlider(label: String, initial: Float, max: Float, tts: ReaderT
 		Text(stringResource(R.string.tts_speed_value, value), color = MaterialTheme.colorScheme.primary)
 	}
 	Slider(
-		value = value,
+		state = syncedSliderState(value, 0.5f..max, steps = ((max - 0.5f) * 20).toInt() - 1),
 		onValueChange = { value = it },
 		onValueChangeFinished = {
 			save(value)
 			tts.applyTuning()
 		},
-		valueRange = 0.5f..max,
-		steps = ((max - 0.5f) * 20).toInt() - 1,
 		modifier = Modifier.semantics { contentDescription = label },
 	)
 }

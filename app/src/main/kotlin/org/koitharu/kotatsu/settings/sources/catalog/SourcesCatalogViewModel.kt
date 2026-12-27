@@ -546,6 +546,28 @@ class SourcesCatalogViewModel @Inject constructor(
 		)
 	}
 
+	/** A novel plugin that can be installed or updated from the store; null when it's up to date already. */
+	private fun availableLnItem(
+		entry: ExternalExtensionRepoEntry,
+		storeState: ExtensionStoreState,
+		inProgressPackages: Set<String>,
+	): SourceCatalogItem.Extension? {
+		val source = lnPluginManager.getById(entry.packageName)
+		val installedVersion = source?.plugin?.version
+		if (installedVersion != null && !isNewerPluginVersion(entry.versionName, installedVersion)) return null
+		return entry.toLnCatalogItem(
+			storeId = storeState.store.id,
+			action = if (installedVersion == null) {
+				SourceCatalogItem.Extension.Action.INSTALL
+			} else {
+				SourceCatalogItem.Extension.Action.UPDATE
+			},
+			isInProgress = entry.packageName in inProgressPackages,
+			sourceName = source?.name,
+			isHidden = source != null && entry.packageName in settings.lnHiddenPlugins,
+		)
+	}
+
 	private fun buildExtensionsList(
 		filter: SourcesCatalogFilter,
 		query: String?,
@@ -594,20 +616,7 @@ class SourcesCatalogViewModel @Inject constructor(
 			if (!matchesExtensionQuery(q, entry.name, entry.packageName)) continue
 
 			if (entry.isLnPlugin) {
-				val source = lnPluginManager.getById(entry.packageName)
-				val installedVersion = source?.plugin?.version
-				if (installedVersion != null && !isNewerPluginVersion(entry.versionName, installedVersion)) continue
-				availableItems += entry.toLnCatalogItem(
-					storeId = storeState.store.id,
-					action = if (installedVersion == null) {
-						SourceCatalogItem.Extension.Action.INSTALL
-					} else {
-						SourceCatalogItem.Extension.Action.UPDATE
-					},
-					isInProgress = entry.packageName in inProgressPackages,
-					sourceName = source?.name,
-					isHidden = source != null && entry.packageName in settings.lnHiddenPlugins,
-				)
+				availableLnItem(entry, storeState, inProgressPackages)?.let { availableItems += it }
 				continue
 			}
 
@@ -776,22 +785,9 @@ class SourcesCatalogViewModel @Inject constructor(
 			if (entry.packageName in recommendedPackages) continue
 			// Novel plugins are never package installs, so private mode does not change how they load.
 			if (entry.isLnPlugin) {
-				val source = lnPluginManager.getById(entry.packageName)
-				val installedVersion = source?.plugin?.version
-				if (installedVersion != null && !isNewerPluginVersion(entry.versionName, installedVersion)) continue
 				if (locale != null && entry.lang != locale) continue
 				if (!matchesExtensionQuery(q, entry.name, entry.packageName)) continue
-				disabledItems += entry.toLnCatalogItem(
-					storeId = storeState.store.id,
-					action = if (installedVersion == null) {
-						SourceCatalogItem.Extension.Action.INSTALL
-					} else {
-						SourceCatalogItem.Extension.Action.UPDATE
-					},
-					isInProgress = entry.packageName in inProgressPackages,
-					sourceName = source?.name,
-					isHidden = source != null && entry.packageName in settings.lnHiddenPlugins,
-				)
+				availableLnItem(entry, storeState, inProgressPackages)?.let { disabledItems += it }
 				continue
 			}
 			val installedOwner = installed[entry.packageName]?.let {

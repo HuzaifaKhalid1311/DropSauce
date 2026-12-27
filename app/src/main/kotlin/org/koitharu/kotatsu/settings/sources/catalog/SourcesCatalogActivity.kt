@@ -31,9 +31,9 @@ import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.network.BaseHttpClient
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
+import org.koitharu.kotatsu.core.util.ext.downloadTo
 import org.koitharu.kotatsu.core.util.ext.isAnimationsEnabled
 import org.koitharu.kotatsu.core.util.ext.observe
-import org.koitharu.kotatsu.core.util.ext.isAnimationsEnabled
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.extensions.install.ExtensionUpdateWorker
 import org.koitharu.kotatsu.extensions.install.SessionInstaller
@@ -301,7 +301,7 @@ class SourcesCatalogActivity : CatalogActivity() {
 		lifecycleScope.launch {
 			val result = runCatching {
 				withContext(Dispatchers.IO) {
-					downloadApk(requestModel.url, fileName)
+					httpClient.downloadTo(requestModel.url, File(cacheDir, fileName))
 				}
 			}
 			if (result.isSuccess) {
@@ -344,29 +344,6 @@ class SourcesCatalogActivity : CatalogActivity() {
 		return httpClient.newCall(request).execute().use { response ->
 			if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
 			response.body.string()
-		}
-	}
-
-	private fun downloadApk(url: String, fileName: String) {
-		val destination = File(cacheDir, fileName)
-		val tmp = File(cacheDir, "$fileName.tmp")
-		try {
-			val request = Request.Builder().url(url).get().build()
-			httpClient.newCall(request).execute().use { response ->
-				if (!response.isSuccessful) {
-					throw IOException("HTTP ${response.code}")
-				}
-				response.body.byteStream().use { input ->
-					tmp.outputStream().buffered().use { output ->
-						input.copyTo(output)
-					}
-				}
-			}
-			if (!tmp.renameTo(destination)) {
-				tmp.copyTo(destination, overwrite = true)
-			}
-		} finally {
-			tmp.delete()
 		}
 	}
 

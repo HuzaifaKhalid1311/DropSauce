@@ -1,11 +1,8 @@
 package org.koitharu.kotatsu.filter.ui.sheet
 
-import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.view.LayoutInflater
-import android.view.View
 import android.view.ViewGroup
-import android.view.ViewTreeObserver
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -19,48 +16,28 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.doOnLayout
 import androidx.core.view.updatePadding
-import com.google.android.material.shape.MaterialShapeDrawable
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.titleResId
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.ui.model.titleRes
-import org.koitharu.kotatsu.core.ui.sheet.AdaptiveSheetBehavior.Companion.STATE_DRAGGING
-import org.koitharu.kotatsu.core.ui.sheet.AdaptiveSheetBehavior.Companion.STATE_EXPANDED
-import org.koitharu.kotatsu.core.ui.sheet.AdaptiveSheetBehavior.Companion.STATE_SETTLING
-import org.koitharu.kotatsu.core.ui.sheet.AdaptiveSheetCallback
-import org.koitharu.kotatsu.core.ui.sheet.BaseAdaptiveSheet
 import org.koitharu.kotatsu.core.ui.sheet.SheetChip
 import org.koitharu.kotatsu.core.ui.sheet.SheetChips
 import org.koitharu.kotatsu.core.ui.sheet.SheetContentPadding
 import org.koitharu.kotatsu.core.ui.sheet.SheetSection
 import org.koitharu.kotatsu.core.ui.sheet.SheetSelectorField
-import org.koitharu.kotatsu.core.util.ext.consume
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.getDisplayName
-import org.koitharu.kotatsu.core.util.ext.getThemeColor
-import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.databinding.SheetFilterBinding
 import org.koitharu.kotatsu.filter.ui.FilterCoordinator
+import org.koitharu.kotatsu.filter.ui.PinnedButtonsSheet
 import org.koitharu.kotatsu.filter.ui.model.FilterProperty
-import org.koitharu.kotatsu.filter.ui.showSaveFilterDialog
 import org.koitharu.kotatsu.settings.compose.DropSauceTheme
-import com.google.android.material.R as materialR
 
-class FilterSheetFragment : BaseAdaptiveSheet<SheetFilterBinding>(), AdaptiveSheetCallback {
+class FilterSheetFragment : PinnedButtonsSheet<SheetFilterBinding>() {
 
-	private var systemBarsBottom = 0
-
-	// The pinned button row is positioned from the sheet's live top offset. Sheet callbacks alone
-	// don't cover every frame that offset can change (first layout, settle, the row's own height
-	// arriving late), which left the row sitting low or entirely off-screen — so it re-syncs before
-	// each draw and the work is skipped when nothing moved.
-	private var offsetSyncListener: ViewTreeObserver.OnPreDrawListener? = null
-	private var syncedSheetTop = Int.MIN_VALUE
-	private var syncedBarHeight = -1
-	private var syncedBarsBottom = -1
+	override val headerBar get() = viewBinding?.headerBar
+	override val layoutBottom get() = viewBinding?.layoutBottom
 
 	override fun onCreateViewBinding(inflater: LayoutInflater, container: ViewGroup?): SheetFilterBinding {
 		return SheetFilterBinding.inflate(inflater, container, false)
@@ -75,119 +52,13 @@ class FilterSheetFragment : BaseAdaptiveSheet<SheetFilterBinding>(), AdaptiveShe
 				Content(filter)
 			}
 		}
-		filter.canSaveFilter.observe(viewLifecycleOwner) {
-			binding.buttonSave.isEnabled = it
-			binding.buttonReset.isEnabled = it
-		}
-		binding.buttonSave.setOnClickListener { showSaveFilterDialog(filter) }
-		binding.buttonReset.setOnClickListener { filter.clearSavedFilter() }
-		addSheetCallback(this, viewLifecycleOwner)
-		binding.layoutBottom.doOnLayout {
-			dialog?.findViewById<View>(materialR.id.design_bottom_sheet)?.let { sheet ->
-				updateLayoutForOffset(sheet)
-			}
-		}
+		setUpButtons(filter, binding.buttonSave, binding.buttonReset, onReset = filter::clearSavedFilter)
 	}
 
-	override fun onStart() {
-		super.onStart()
-		setHalfExpanded()
-		attachOffsetSync()
-	}
+	override fun hiddenContentHeight(sheetTop: Int, barHeight: Int) = systemBarsBottom + barHeight + sheetTop
 
-	override fun onStop() {
-		detachOffsetSync()
-		super.onStop()
-	}
-
-	private fun attachOffsetSync() {
-		if (offsetSyncListener != null) {
-			return
-		}
-		val sheet = dialog?.findViewById<View>(materialR.id.design_bottom_sheet) ?: return
-		val listener = ViewTreeObserver.OnPreDrawListener {
-			updateLayoutForOffset(sheet)
-			true
-		}
-		offsetSyncListener = listener
-		sheet.viewTreeObserver.addOnPreDrawListener(listener)
-	}
-
-	private fun detachOffsetSync() {
-		val listener = offsetSyncListener ?: return
-		offsetSyncListener = null
-		dialog?.findViewById<View>(materialR.id.design_bottom_sheet)
-			?.viewTreeObserver
-			?.removeOnPreDrawListener(listener)
-	}
-
-	override fun onStateChanged(sheet: View, newState: Int) {
-		updateLayoutForOffset(sheet)
-		if (newState == STATE_DRAGGING || newState == STATE_SETTLING) {
-			return
-		}
-		// Snap the drag handle to its resting state for programmatic moves; manual drags drive it via onSlide.
-		viewBinding?.headerBar?.setDragHandleCollapseProgress(if (newState == STATE_EXPANDED) 1f else 0f)
-	}
-
-	override fun onSlide(sheet: View, slideOffset: Float) {
-		updateLayoutForOffset(sheet)
-		// Melt the drag handle away over the top stretch of the drag so reaching full screen is one
-		// seamless motion rather than the handle snapping out once expanded.
-		val binding = viewBinding ?: return
-		binding.headerBar.setDragHandleCollapseFromSlide(slideOffset)
-	}
-
-	private fun updateLayoutForOffset(sheet: View) {
-		val binding = viewBinding ?: return
-		val top = sheet.top
-		val barHeight = binding.layoutBottom.height
-		// Called before every draw, so bail out unless something that feeds the layout actually moved.
-		if (top == syncedSheetTop && barHeight == syncedBarHeight && systemBarsBottom == syncedBarsBottom) {
-			return
-		}
-		syncedSheetTop = top
-		syncedBarHeight = barHeight
-		syncedBarsBottom = systemBarsBottom
-		binding.layoutBottom.translationY = -top.toFloat()
-
-		val surfaceColor = getSheetSurfaceColor(sheet)
-		binding.layoutBottom.setBackgroundColor(surfaceColor)
-
-		val basePadding = resources.getDimensionPixelOffset(R.dimen.margin_small)
-		binding.scrollView.updatePadding(
-			bottom = basePadding + systemBarsBottom + barHeight + top,
-		)
-	}
-
-	private fun getSheetSurfaceColor(sheet: View): Int {
-		val color = when (val background = sheet.background) {
-			is MaterialShapeDrawable -> background.fillColor?.defaultColor
-			is ColorDrawable -> background.color
-			else -> null
-		}
-		return color ?: requireContext().getThemeColor(android.R.attr.colorBackground)
-	}
-
-	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
-		val typeMask = WindowInsetsCompat.Type.systemBars()
-		val barsInsets = insets.getInsets(typeMask)
-		systemBarsBottom = barsInsets.bottom
-		// The action buttons now sit at the bottom, so the navigation-bar inset must keep them clear.
-		// Preserve the layout's own vertical breathing room on top of the system inset.
-		val basePadding = resources.getDimensionPixelOffset(R.dimen.margin_small)
-		viewBinding?.layoutBottom?.updatePadding(bottom = basePadding + barsInsets.bottom)
-		dialog?.findViewById<View>(materialR.id.design_bottom_sheet)?.let { sheet ->
-			updateLayoutForOffset(sheet)
-		} ?: run {
-			// Embedded layout fallback
-			viewBinding?.run {
-				val surfaceColor = requireContext().getThemeColor(android.R.attr.colorBackground)
-				layoutBottom.setBackgroundColor(surfaceColor)
-				scrollView.updatePadding(bottom = basePadding + barsInsets.bottom + layoutBottom.height)
-			}
-		}
-		return insets.consume(v, typeMask, bottom = true)
+	override fun setContentBottomPadding(padding: Int) {
+		viewBinding?.scrollView?.updatePadding(bottom = padding)
 	}
 
 	@Composable

@@ -19,6 +19,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -171,41 +172,33 @@ class FeedMenuProvider(
 					) {
 						Column(modifier = Modifier.fillMaxWidth()) {
 							Spacer(Modifier.height(8.dp))
-							ExpressiveOptionGroupItem(
-								index = 0,
-								count = 1,
-								onClick = { clearCounters = !clearCounters },
-							) {
-								Checkbox(checked = clearCounters, onCheckedChange = null)
-								Spacer(Modifier.width(12.dp))
-								Text(
-									text = stringResource(R.string.clear_new_chapters_counters),
-									style = MaterialTheme.typography.bodyLarge,
-									fontWeight = if (clearCounters) FontWeight.Medium else FontWeight.Normal,
-									color = if (clearCounters) colors.primary else colors.onSurface,
-									modifier = Modifier.weight(1f),
-								)
-							}
+							ClearCountersOption(clearCounters) { clearCounters = !clearCounters }
 						}
 					}
 				} else {
-					ExpressiveOptionGroupItem(
-						index = 0,
-						count = 1,
-						onClick = { clearCounters = !clearCounters },
-					) {
-						Checkbox(checked = clearCounters, onCheckedChange = null)
-						Spacer(Modifier.width(12.dp))
-						Text(
-							text = stringResource(R.string.clear_new_chapters_counters),
-							style = MaterialTheme.typography.bodyLarge,
-							fontWeight = if (clearCounters) FontWeight.Medium else FontWeight.Normal,
-							color = if (clearCounters) colors.primary else colors.onSurface,
-							modifier = Modifier.weight(1f),
-						)
-					}
+					ClearCountersOption(clearCounters) { clearCounters = !clearCounters }
 				}
 			}
+		}
+	}
+
+	@Composable
+	private fun ClearCountersOption(isChecked: Boolean, onClick: () -> Unit) {
+		val colors = MaterialTheme.colorScheme
+		ExpressiveOptionGroupItem(
+			index = 0,
+			count = 1,
+			onClick = onClick,
+		) {
+			Checkbox(checked = isChecked, onCheckedChange = null)
+			Spacer(Modifier.width(12.dp))
+			Text(
+				text = stringResource(R.string.clear_new_chapters_counters),
+				style = MaterialTheme.typography.bodyLarge,
+				fontWeight = if (isChecked) FontWeight.Medium else FontWeight.Normal,
+				color = if (isChecked) colors.primary else colors.onSurface,
+				modifier = Modifier.weight(1f),
+			)
 		}
 	}
 
