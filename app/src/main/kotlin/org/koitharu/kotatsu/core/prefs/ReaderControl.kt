@@ -23,7 +23,10 @@ enum class ReaderControl(
 	SCREEN_ROTATION(R.string.screen_orientation, R.drawable.ic_screen_rotation),
 	SAVE_PAGE(R.string.save_page, R.drawable.ic_save),
 	TIMER(R.string.automatic_scroll, R.drawable.ic_timer),
-	BOOKMARK(R.string.bookmark_add, R.drawable.ic_bookmark, R.string.highlight_in_novels);
+	BOOKMARK(R.string.bookmark_add, R.drawable.ic_bookmark, R.string.highlight_in_novels),
+	OPEN_IN_BROWSER(R.string.open_in_browser, R.drawable.ic_web, R.string.reader_control_browser_summary),
+	SHARE_PAGE(R.string.share_page, R.drawable.ic_share),
+	CROP_PAGES(R.string.crop_pages, R.drawable.ic_crop, R.string.reader_control_crop_summary);
 
 	companion object {
 

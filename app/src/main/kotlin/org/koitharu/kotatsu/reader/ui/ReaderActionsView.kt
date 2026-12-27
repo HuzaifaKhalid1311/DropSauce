@@ -158,6 +158,9 @@ class ReaderActionsView @JvmOverloads constructor(
 		binding.buttonPagesThumbs.initAction()
 		binding.buttonTimer.initAction()
 		binding.buttonBookmark.initAction()
+		binding.buttonBrowser.initAction()
+		binding.buttonShare.initAction()
+		binding.buttonCrop.initAction()
 		binding.slider.setLabelFormatter(PageLabelFormatter())
 		binding.slider.addOnChangeListener(this)
 		binding.slider.addOnSliderTouchListener(this)
@@ -200,6 +203,9 @@ class ReaderActionsView @JvmOverloads constructor(
 			R.id.button_screen_rotation -> listener?.toggleScreenOrientation()
 			R.id.button_options -> listener?.openMenu()
 			R.id.button_bookmark -> listener?.onBookmarkClick()
+			R.id.button_browser -> listener?.onOpenInBrowserClick()
+			R.id.button_share -> listener?.onSharePageClick()
+			R.id.button_crop -> listener?.onToggleCropClick()
 		}
 	}
 
@@ -297,6 +303,27 @@ class ReaderActionsView @JvmOverloads constructor(
 		binding.buttonNext.setContentDescriptionAndTooltip(if (swapped) R.string.prev_chapter else R.string.next_chapter)
 	}
 
+	/** The browser button needs an online copy of the title; without one it stays in place but dimmed. */
+	var isBrowserEnabled: Boolean
+		get() = binding.buttonBrowser.isEnabled
+		set(value) {
+			binding.buttonBrowser.isEnabled = value
+		}
+
+	/** Sharing and cropping work on page images, so they are dimmed for books. */
+	fun setPageToolsEnabled(isEnabled: Boolean) {
+		binding.buttonShare.isEnabled = isEnabled
+		binding.buttonCrop.isEnabled = isEnabled
+	}
+
+	fun setCropActive(isActive: Boolean) {
+		binding.buttonCrop.iconTint = ColorStateList.valueOf(
+			context.getThemeColor(
+				if (isActive) appcompatR.attr.colorPrimary else materialR.attr.colorOnSurfaceVariant,
+			),
+		)
+	}
+
 	fun setTimerActive(isActive: Boolean) {
 		binding.buttonTimer.iconTint = ColorStateList.valueOf(
 			context.getThemeColor(
@@ -315,6 +342,9 @@ class ReaderActionsView @JvmOverloads constructor(
 		binding.buttonSave.isVisible = ReaderControl.SAVE_PAGE in controls
 		binding.buttonTimer.isVisible = ReaderControl.TIMER in controls
 		binding.buttonBookmark.isVisible = ReaderControl.BOOKMARK in controls
+		binding.buttonBrowser.isVisible = ReaderControl.OPEN_IN_BROWSER in controls
+		binding.buttonShare.isVisible = ReaderControl.SHARE_PAGE in controls
+		binding.buttonCrop.isVisible = ReaderControl.CROP_PAGES in controls
 		binding.buttonOptions.isVisible = isLandscape
 		binding.slider.isVisible = ReaderControl.SLIDER in controls
 		// bringChildToFront moves a child to the end of the child list, so walking the ordered
@@ -336,6 +366,9 @@ class ReaderActionsView @JvmOverloads constructor(
 		ReaderControl.SAVE_PAGE -> binding.buttonSave.slot()
 		ReaderControl.TIMER -> binding.buttonTimer.slot()
 		ReaderControl.BOOKMARK -> binding.buttonBookmark.slot()
+		ReaderControl.OPEN_IN_BROWSER -> binding.buttonBrowser.slot()
+		ReaderControl.SHARE_PAGE -> binding.buttonShare.slot()
+		ReaderControl.CROP_PAGES -> binding.buttonCrop.slot()
 	}
 
 	private fun View.slot(): View = parent as View

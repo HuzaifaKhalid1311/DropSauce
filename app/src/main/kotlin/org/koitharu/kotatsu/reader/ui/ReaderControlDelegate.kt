@@ -141,6 +141,12 @@ class ReaderControlDelegate(
 
 		fun onSavePageClick()
 
+		fun onSharePageClick()
+
+		fun onOpenInBrowserClick()
+
+		fun onToggleCropClick()
+
 		fun onScrollTimerClick()
 
 		fun toggleScreenOrientation()

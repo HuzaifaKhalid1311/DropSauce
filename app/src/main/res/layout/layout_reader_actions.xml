@@ -126,6 +126,48 @@
 		android:layout_height="wrap_content">
 
 		<com.google.android.material.button.MaterialButton
+			android:id="@+id/button_browser"
+			style="@style/Widget.Kotatsu.ReaderFloatingToolbar.IconButton"
+			android:layout_width="48dp"
+			android:layout_height="48dp"
+			android:layout_gravity="center"
+			android:contentDescription="@string/open_in_browser"
+			app:icon="@drawable/ic_web" />
+	</FrameLayout>
+
+	<FrameLayout
+		android:layout_width="wrap_content"
+		android:layout_height="wrap_content">
+
+		<com.google.android.material.button.MaterialButton
+			android:id="@+id/button_share"
+			style="@style/Widget.Kotatsu.ReaderFloatingToolbar.IconButton"
+			android:layout_width="48dp"
+			android:layout_height="48dp"
+			android:layout_gravity="center"
+			android:contentDescription="@string/share_page"
+			app:icon="@drawable/ic_share" />
+	</FrameLayout>
+
+	<FrameLayout
+		android:layout_width="wrap_content"
+		android:layout_height="wrap_content">
+
+		<com.google.android.material.button.MaterialButton
+			android:id="@+id/button_crop"
+			style="@style/Widget.Kotatsu.ReaderFloatingToolbar.IconButton"
+			android:layout_width="48dp"
+			android:layout_height="48dp"
+			android:layout_gravity="center"
+			android:contentDescription="@string/crop_pages"
+			app:icon="@drawable/ic_crop" />
+	</FrameLayout>
+
+	<FrameLayout
+		android:layout_width="wrap_content"
+		android:layout_height="wrap_content">
+
+		<com.google.android.material.button.MaterialButton
 			android:id="@+id/button_options"
 			style="@style/Widget.Kotatsu.ReaderFloatingToolbar.IconButton"
 			android:layout_width="48dp"

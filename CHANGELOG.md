@@ -12,6 +12,7 @@
 - Novel TTS can start reading from any sentence (reader menu)
 - Blank page between chapters, page swipe friction and a clearer chapter popup in the reader (settings > reader)
 - Option to use your device's system font (settings > appearance)
+- Reader bottom bar can now show Open WebView, Share page and Crop pages buttons (settings > reader > bottom bar)
 
 ### Improved
 - Favourites and history add a manga/novel filter, plus chapters read and status in list modes

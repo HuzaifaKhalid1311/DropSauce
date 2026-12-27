@@ -300,6 +300,8 @@ class ReaderActivity :
             ),
         )
         viewModel.readerMode.observe(this, Lifecycle.State.STARTED, this::onInitReader)
+        settings.observeAsFlow(AppSettings.KEY_READER_CROP) { this@ReaderActivity.readerMode?.let(::isPagesCropEnabled) == true }
+            .observe(this) { viewBinding.actionsView.setCropActive(it) }
         settings.observeAsFlow(AppSettings.KEY_EPUB_RTL) { isEpubRtl }.observe(this) {
             if (readerManager.isEpub) viewBinding.actionsView.setSliderReversed(it)
         }
@@ -583,6 +585,7 @@ class ReaderActivity :
             readerManager.replace(mode)
         }
         syncGuidedReading(resetMode = true)
+        updateDockButtons()
         invalidateOptionsMenu()
         if (viewBinding.appbarTop.isVisible) {
             lifecycle.postDelayed(TimeUnit.SECONDS.toMillis(1), hideUiRunnable)
@@ -1249,9 +1252,30 @@ class ReaderActivity :
         return ReaderPage(page, index, chapterId)
     }
 
+    override fun onOpenInBrowserClick() {
+        val chapterId = viewModel.getCurrentState()?.chapterId ?: return
+        if (!hasOnlineCopy()) return
+        viewModel.openChapterInBrowser(chapterId)
+    }
+
+    override fun onToggleCropClick() {
+        val mode = readerMode ?: return
+        settings.setPagesCropEnabled(mode, !settings.isPagesCropEnabled(mode))
+    }
+
+    private fun hasOnlineCopy() = viewModel.getSourceMangaOrNull()?.isLocal == false
+
+    /** Dims the dock buttons that don't apply to what is open: no online copy, or a book instead of pages. */
+    private fun updateDockButtons() {
+        val actions = viewBinding.actionsView
+        actions.isBrowserEnabled = hasOnlineCopy()
+        actions.setPageToolsEnabled(!readerManager.isEpub)
+        actions.setCropActive(readerMode?.let(settings::isPagesCropEnabled) == true)
+    }
+
     private fun onToolbarLongClick(view: View): Boolean {
         val chapterId = viewModel.getCurrentState()?.chapterId ?: return false
-        if (viewModel.getSourceMangaOrNull()?.isLocal != false) return false // no online copy to open
+        if (!hasOnlineCopy()) return false // no online copy to open
         view.hapticFeedback(HapticEffect.LONG_PRESS)
         MenuPopup(view).run {
             inflate(R.menu.opt_browser)
