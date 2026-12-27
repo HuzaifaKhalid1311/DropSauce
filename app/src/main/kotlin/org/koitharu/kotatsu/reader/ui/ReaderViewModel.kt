@@ -140,6 +140,9 @@ class ReaderViewModel @Inject constructor(
     private var stateChangeJob: Job? = null
     private var autoSaveJob: Job? = null
 
+    // Chapters already reported to the trackers as finished in this reader session, each only once
+    private val finishedChapterIds = HashSet<Long>()
+
     // Chapter of the last history write, so an autosave knows whether trackers must hear about it
     @Volatile
     private var savedChapterId = 0L
@@ -464,6 +467,16 @@ class ReaderViewModel @Inject constructor(
             if (readingState.value != prevState) {
                 scheduleAutoSave()
             }
+            // The last page showing, not the middle one: with two pages on screen (webtoon, double page) the
+            // middle rounds down to the page before it, so the end of a chapter would never be seen.
+            pages.getOrNull(upperPos)?.let { page ->
+                val isLastInChapter = pages.none {
+                    it.chapterId == page.chapterId && (it.index > page.index || it.index == page.index && it.isSecondHalf && !page.isSecondHalf)
+                }
+                if (isLastInChapter) {
+                    onChapterFinished(page.chapterId)
+                }
+            }
             notifyStateChanged()
             if (pages.isEmpty() || loadingJob?.isActive == true) {
                 return@launchJob
@@ -728,12 +741,29 @@ class ReaderViewModel @Inject constructor(
         if (readingState.value != prevState) {
             scheduleAutoSave()
         }
+        if (if (pageCount > 0) page >= pageCount - 1 else chapterPm >= EPUB_SLIDER_MAX) {
+            onChapterFinished(chapterId)
+        }
         updateEpubProgressUi(chapterPm, page, pageCount)
         if (chapterChanged) {
             launchJob(Dispatchers.Default) {
                 notifyStateChanged()
                 updateEpubProgressUi(chapterPm, page, pageCount)
             }
+        }
+    }
+
+    /**
+     * The last page of a chapter was reached. Only matters with "update tracking when finished", where this is
+     * the moment the trackers hear about the chapter. Same incognito and peek rules as the autosave.
+     */
+    private fun onChapterFinished(chapterId: Long) {
+        if (!settings.isScrobblingOnFinishEnabled || isIncognitoMode.value != false || isPeekMode.value) {
+            return
+        }
+        val manga = getMangaOrNull() ?: return
+        if (synchronized(finishedChapterIds) { finishedChapterIds.add(chapterId) }) {
+            historyRepository.scrobbleFinishedChapter(manga, chapterId)
         }
     }
 

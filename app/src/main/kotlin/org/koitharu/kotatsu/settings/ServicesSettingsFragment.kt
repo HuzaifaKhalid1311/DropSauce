@@ -202,6 +202,7 @@ private fun ServicesScreen(
 	var statsEnabled by rememberBooleanPref(AppSettings.KEY_STATS_ENABLED, true)
 	var readingTime by rememberBooleanPref(AppSettings.KEY_READING_TIME, true)
 	var syncTrackingProgress by rememberBooleanPref(AppSettings.KEY_SCROBBLING_PROGRESS_SYNC, true)
+	var trackOnFinish by rememberBooleanPref(AppSettings.KEY_SCROBBLING_ON_FINISH, false)
 	var trackerTitleLanguage by rememberStringPref(
 		AppSettings.KEY_TRACKER_TITLE_LANGUAGE,
 		TrackerTitleLanguage.ENGLISH.name,
@@ -326,6 +327,16 @@ private fun ServicesScreen(
 							checked = syncTrackingProgress,
 							onCheckedChange = { syncTrackingProgress = it },
 							icon = R.drawable.ic_sync_alt,
+							main = true,
+						)
+					}
+					item { pos ->
+						SwitchSettingsItem(
+							title = stringResource(R.string.update_tracker_on_finish),
+							subtitle = stringResource(R.string.update_tracker_on_finish_summary),
+							checked = trackOnFinish,
+							onCheckedChange = { trackOnFinish = it },
+							icon = R.drawable.ic_check,
 							main = true,
 						)
 					}

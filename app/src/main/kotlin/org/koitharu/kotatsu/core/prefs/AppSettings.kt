@@ -1299,6 +1299,10 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 	val isScrobblingProgressSyncEnabled: Boolean
 		get() = prefs.getBoolean(KEY_SCROBBLING_PROGRESS_SYNC, true)
 
+	/** Trackers hear about a chapter once it is read to the end, not as soon as it is opened. */
+	val isScrobblingOnFinishEnabled: Boolean
+		get() = prefs.getBoolean(KEY_SCROBBLING_ON_FINISH, false)
+
 	val trackerTitleLanguage: TrackerTitleLanguage
 		get() = prefs.getEnumValue(KEY_TRACKER_TITLE_LANGUAGE, TrackerTitleLanguage.ENGLISH)
 
@@ -1764,6 +1768,7 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		const val KEY_DISABLE_NSFW_LEGACY = "no_nsfw"
 		const val KEY_RELATED_MANGA = "related_manga"
 		const val KEY_SCROBBLING_PROGRESS_SYNC = "scrobbling_progress_sync"
+		const val KEY_SCROBBLING_ON_FINISH = "scrobbling_on_finish"
 		const val KEY_TRACKER_TITLE_LANGUAGE = "tracker_title_language"
 		const val KEY_NAV_MAIN = "nav_main"
 		const val KEY_NAV_LABELS = "nav_labels"

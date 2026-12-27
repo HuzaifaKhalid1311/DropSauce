@@ -45,6 +45,7 @@ import org.koitharu.kotatsu.search.domain.SearchKind
 import org.koitharu.kotatsu.search.domain.splitTagQuery
 import org.koitharu.kotatsu.tracker.domain.CheckNewChaptersUseCase
 import kotlin.math.ceil
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Provider
 
@@ -60,6 +61,9 @@ class HistoryRepository @Inject constructor(
 	private val mangaRepository: MangaDataRepository,
 	private val newChaptersUseCaseProvider: Provider<CheckNewChaptersUseCase>,
 ) {
+
+	// Last chapter sent to the trackers per manga by the "when finished" path, this session only
+	private val lastScrobbled = ConcurrentHashMap<Long, Long>()
 
 	suspend fun getList(offset: Int, limit: Int): List<Manga> {
 		val entities = db.getHistoryDao().findAll(offset, limit)
@@ -277,13 +281,39 @@ class HistoryRepository @Inject constructor(
 	 */
 	private suspend fun onHistoryChanged(manga: Manga, chapterId: Long, updateScrobblers: Boolean) {
 		newChaptersUseCaseProvider.get()(manga, chapterId)
-		if (updateScrobblers) {
+		// With "update tracking when finished" on, opening chapter N means chapters before it are read, so the
+		// trackers hear about N-1. Chapter N itself is reported once the reader gets to its last page.
+		if (updateScrobblers && settings.isScrobblingOnFinishEnabled) {
+			previousChapterId(manga, chapterId)?.let { scrobbleFinishedChapter(manga, it) }
+		} else if (updateScrobblers) {
 			// Fire and forget: opening the reader used to wait on every tracker's network write.
 			// UNDISPATCHED queues on the mutex in call order, so an older chapter never lands last.
 			processLifecycleScope.launch(Dispatchers.Default, CoroutineStart.UNDISPATCHED) {
 				scrobbleMutex.withLock {
 					scrobblers.forEach { it.tryScrobble(manga, chapterId) }
 				}
+			}
+		}
+	}
+
+	/** The chapter right before [chapterId] in the same branch, or null for the first one. */
+	private fun previousChapterId(manga: Manga, chapterId: Long): Long? {
+		val chapters = manga.chapters ?: return null
+		val branch = chapters.firstOrNull { it.id == chapterId }?.let { it.branch } ?: return null
+		val sameBranch = chapters.filter { it.branch == branch }
+		val index = sameBranch.indexOfFirst { it.id == chapterId }
+		return sameBranch.getOrNull(index - 1)?.id
+	}
+
+	/** Tells the trackers that [chapterId] was read to the end. Fire and forget, queued in call order. */
+	fun scrobbleFinishedChapter(manga: Manga, chapterId: Long) {
+		// the same chapter twice in a row is a wasted network round trip
+		if (lastScrobbled.put(manga.id, chapterId) == chapterId) {
+			return
+		}
+		processLifecycleScope.launch(Dispatchers.Default, CoroutineStart.UNDISPATCHED) {
+			scrobbleMutex.withLock {
+				scrobblers.forEach { it.tryScrobble(manga, chapterId) }
 			}
 		}
 	}

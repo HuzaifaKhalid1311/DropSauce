@@ -12,6 +12,7 @@
 - Novel TTS can start reading from any sentence (reader menu)
 - Blank page between chapters, page swipe friction and a clearer chapter popup in the reader (settings > reader)
 - Option to use your device's system font (settings > appearance)
+- Option to update tracking services only when a chapter is finished, not when it is opened (settings > services > tracking)
 
 ### Improved
 - Favourites and history add a manga/novel filter, plus chapters read and status in list modes
