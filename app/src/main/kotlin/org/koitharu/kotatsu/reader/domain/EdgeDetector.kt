@@ -14,9 +14,6 @@ import com.davemorrissey.labs.subscaleview.ImageSource
 import org.koitharu.kotatsu.core.image.AvifCapableRegionDecoder
 import org.koitharu.kotatsu.core.util.ext.isLowRamDevice
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -24,7 +21,7 @@ import kotlinx.coroutines.withContext
 import org.koitharu.kotatsu.core.util.SynchronizedSieveCache
 import kotlin.math.abs
 import kotlin.math.max
-import kotlin.math.min
+import kotlin.math.roundToInt
 
 class EdgeDetector(private val context: Context) {
 
@@ -51,14 +48,7 @@ class EdgeDetector(private val context: Context) {
 					)
 
 					try {
-						val edges = coroutineScope {
-							listOf(
-								async { detectLeftRightEdge(fullBitmap, size, sampleSize, isLeft = true) },
-								async { detectTopBottomEdge(fullBitmap, size, sampleSize, isTop = true) },
-								async { detectLeftRightEdge(fullBitmap, size, sampleSize, isLeft = false) },
-								async { detectTopBottomEdge(fullBitmap, size, sampleSize, isTop = false) },
-							).awaitAll()
-						}
+						val edges = detectEdges(fullBitmap, size, sampleSize)
 						var hasEdges = false
 						for (edge in edges) {
 							if (edge > 0) {
@@ -84,104 +74,55 @@ class EdgeDetector(private val context: Context) {
 		}
 	}
 
-	private fun detectLeftRightEdge(bitmap: Bitmap, size: Point, sampleSize: Int, isLeft: Boolean): Int {
-		var width = size.x
-		val rectCount = size.x / BLOCK_SIZE
-		val maxRect = rectCount / 3
-		val blockPixels = IntArray(BLOCK_SIZE * BLOCK_SIZE)
-
-		val bitmapWidth = bitmap.width
-		val bitmapHeight = bitmap.height
-
-		for (i in 0 until rectCount) {
-			if (i > maxRect) {
-				return -1
-			}
-			var dd = BLOCK_SIZE
-			for (j in 0 until size.y / BLOCK_SIZE) {
-				val regionX = if (isLeft) i * BLOCK_SIZE else size.x - (i + 1) * BLOCK_SIZE
-				val regionY = j * BLOCK_SIZE
-
-				// Convert to bitmap coordinates
-				val bitmapX = regionX / sampleSize
-				val bitmapY = regionY / sampleSize
-				val blockWidth = min(BLOCK_SIZE / sampleSize, bitmapWidth - bitmapX)
-				val blockHeight = min(BLOCK_SIZE / sampleSize, bitmapHeight - bitmapY)
-
-				if (blockWidth > 0 && blockHeight > 0) {
-					bitmap.getPixels(blockPixels, 0, blockWidth, bitmapX, bitmapY, blockWidth, blockHeight)
-
-					for (ii in 0 until minOf(blockWidth, dd / sampleSize)) {
-						for (jj in 0 until blockHeight) {
-							val bi = if (isLeft) ii else blockWidth - ii - 1
-							val pixel = blockPixels[jj * blockWidth + bi]
-							if (pixel.isNotWhite()) {
-								width = minOf(width, BLOCK_SIZE * i + ii * sampleSize)
-								dd -= sampleSize
-								break
-							}
-						}
-					}
-				}
-				if (dd == 0) {
-					break
-				}
-			}
-			if (dd < BLOCK_SIZE) {
-				break // We have already found vertical field or it is not exist
-			}
-		}
-		return width
+	/** Margins of the whole page, in source pixels: left, top, right, bottom. A negative value means "don't crop". */
+	private fun detectEdges(bitmap: Bitmap, size: Point, sampleSize: Int): IntArray {
+		val w = bitmap.width
+		val h = bitmap.height
+		val pixels = IntArray(w * h)
+		bitmap.getPixels(pixels, 0, w, 0, 0, w, h)
+		// Like Mihon, top and bottom first, then left and right only between them: a page number or a stray mark
+		// outside the artwork shouldn't hold the side margins back.
+		val top = findMargin(pixels, w, h, 0, h, isHorizontal = true, fromStart = true)
+		val bottom = findMargin(pixels, w, h, 0, h, isHorizontal = true, fromStart = false)
+		val from = top.coerceAtLeast(0).coerceAtMost(h)
+		val to = (h - bottom.coerceAtLeast(0)).coerceAtLeast(from)
+		val left = findMargin(pixels, w, h, from, to, isHorizontal = false, fromStart = true)
+		val right = findMargin(pixels, w, h, from, to, isHorizontal = false, fromStart = false)
+		return intArrayOf(left, top, right, bottom).map { if (it < 0) it else it * sampleSize }.toIntArray()
 	}
 
-	private fun detectTopBottomEdge(bitmap: Bitmap, size: Point, sampleSize: Int, isTop: Boolean): Int {
-		var height = size.y
-		val rectCount = size.y / BLOCK_SIZE
-		val maxRect = rectCount / 3
-		val blockPixels = IntArray(BLOCK_SIZE * BLOCK_SIZE)
-
-		val bitmapWidth = bitmap.width
-		val bitmapHeight = bitmap.height
-
-		for (j in 0 until rectCount) {
-			if (j > maxRect) {
-				return -1
-			}
-			var dd = BLOCK_SIZE
-			for (i in 0 until size.x / BLOCK_SIZE) {
-				val regionX = i * BLOCK_SIZE
-				val regionY = if (isTop) j * BLOCK_SIZE else size.y - (j + 1) * BLOCK_SIZE
-
-				// Convert to bitmap coordinates
-				val bitmapX = regionX / sampleSize
-				val bitmapY = regionY / sampleSize
-				val blockWidth = min(BLOCK_SIZE / sampleSize, bitmapWidth - bitmapX)
-				val blockHeight = min(BLOCK_SIZE / sampleSize, bitmapHeight - bitmapY)
-
-				if (blockWidth > 0 && blockHeight > 0) {
-					bitmap.getPixels(blockPixels, 0, blockWidth, bitmapX, bitmapY, blockWidth, blockHeight)
-
-					for (jj in 0 until minOf(blockHeight, dd / sampleSize)) {
-						for (ii in 0 until blockWidth) {
-							val bj = if (isTop) jj else blockHeight - jj - 1
-							val pixel = blockPixels[bj * blockWidth + ii]
-							if (pixel.isNotWhite()) {
-								height = minOf(height, BLOCK_SIZE * j + jj * sampleSize)
-								dd -= sampleSize
-								break
-							}
-						}
-					}
+	/**
+	 * Distance from the page edge to the first line that holds real content, in bitmap pixels; -1 if that is deeper
+	 * than a third of the page. A line only counts as content when more than [FILLED_RATIO] of it is not white,
+	 * so single specks and dust in the margin are ignored.
+	 *
+	 * @param isHorizontal scan rows (top/bottom margins) instead of columns (left/right margins)
+	 * @param rangeFrom,rangeTo the part of the other axis to look at (rows, for the side margins)
+	 */
+	private fun findMargin(
+		pixels: IntArray, w: Int, h: Int, rangeFrom: Int, rangeTo: Int, isHorizontal: Boolean, fromStart: Boolean,
+	): Int {
+		val depth = if (isHorizontal) h else w
+		val lineLength = if (isHorizontal) w else rangeTo - rangeFrom
+		if (lineLength <= 0) return 0
+		val limit = max(2, (lineLength * FILLED_RATIO).roundToInt())
+		val maxDepth = depth / 3
+		for (i in 0 until depth) {
+			if (i > maxDepth) return -1
+			val line = if (fromStart) i else depth - 1 - i
+			var count = 0
+			if (isHorizontal) {
+				val base = line * w
+				for (x in 0 until w) {
+					if (pixels[base + x].isNotWhite() && ++count > limit) return i
 				}
-				if (dd == 0) {
-					break
+			} else {
+				for (y in rangeFrom until rangeTo) {
+					if (pixels[y * w + line].isNotWhite() && ++count > limit) return i
 				}
-			}
-			if (dd < BLOCK_SIZE) {
-				break // We have already found vertical field or it is not exist
 			}
 		}
-		return height
+		return depth
 	}
 
 	/**
@@ -202,6 +143,9 @@ class EdgeDetector(private val context: Context) {
 
 		private const val BLOCK_SIZE = 100
 		private const val COLOR_TOLERANCE = 16
+
+		/** Share of a line that must be non-white to count as content. Same value Mihon uses. */
+		private const val FILLED_RATIO = 0.0025f
 		private const val CACHE_SIZE = 24
 		private val EMPTY_RECT = Rect(0, 0, 0, 0)
 
