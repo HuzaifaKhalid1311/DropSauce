@@ -106,6 +106,11 @@ abstract class BasePageHolder<B : ViewBinding>(
 		}
 		ssiv.applyDownSampling(isResumed())
 		applyUpscale()
+		// Cropping is applied while a page loads, so switching it reloads the page from its cached file.
+		val data = boundData
+		if (data != null && viewModel.isCropOutdated()) {
+			bind(data)
+		}
 	}
 
 	fun reloadImage() {
