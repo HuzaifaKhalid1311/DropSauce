@@ -47,6 +47,10 @@ class UpdatesViewModel @Inject constructor(
 	@LocalStorageChanges localStorageChanges: SharedFlow<LocalManga?>,
 ) : MangaListViewModel(settings, mangaDataRepository, localStorageChanges), QuickFilterListener by quickFilter {
 
+	init {
+		quickFilter.remember("updates", viewModelScope)
+	}
+
 	override val content = combine(
 		quickFilter.appliedOptions.flatMapLatest { filterOptions ->
 			val sqlFilters = filterOptions.filterNotTo(HashSet()) { it is ListFilterOption.ContentKind }

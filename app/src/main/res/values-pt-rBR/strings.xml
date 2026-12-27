@@ -1080,6 +1080,8 @@
     <string name="invalid_proxy_configuration">Configuração de proxy inválida</string>
     <string name="show_quick_filters">Mostrar filtros rápidos</string>
     <string name="show_quick_filters_summary">Permite filtrar listas de mangás por parâmetros rápidos</string>
+    <string name="remember_filters">Lembrar filtros</string>
+    <string name="remember_filters_summary">Manter os filtros rápidos selecionados após fechar o aplicativo</string>
     <string name="sfw">Livre (SFW)</string>
     <string name="content_warning_mixed">Misto</string>
     <string name="show_extensions">Mostrar extensões</string>

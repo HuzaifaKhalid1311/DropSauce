@@ -14,7 +14,7 @@
 - Option to use your device's system font (settings > appearance)
 
 ### Improved
-- Favourites and history add a manga/novel filter, plus chapters read and status in list modes
+- Favourites and history show chapters read and status in list modes, with a manga/novel filter and an option to remember filters (settings > appearance)
 - Section headers stay at the top while you scroll, and more pages have a scrollbar
 - Tablet and landscape layouts, with smoother side menu resizing and wide images filling two-page mode
 - Floating controls for autoscroll, TTS and guided reading (swipe sideways to collapse). Autoscroll stays enabled but starts paused

@@ -1077,6 +1077,8 @@
     <string name="invalid_proxy_configuration">پیکربندی پروکسی نامعتبر است</string>
     <string name="show_quick_filters">نمایش فیلترهای سریع</string>
     <string name="show_quick_filters_summary">امکان فیلتر کردن فهرست مانگا بر اساس ویژگی‌های مشخص را فراهم می‌کند</string>
+    <string name="remember_filters">به خاطر سپردن فیلترها</string>
+    <string name="remember_filters_summary">فیلترهای سریع انتخاب‌شده پس از بستن برنامه حفظ شوند</string>
     <string name="sfw">مناسب برای همه</string>
     <string name="content_warning_mixed">مختلط</string>
     <string name="show_extensions">نمایش افزونه‌ها</string>

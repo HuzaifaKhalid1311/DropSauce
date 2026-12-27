@@ -1073,6 +1073,8 @@
     <string name="invalid_proxy_configuration">Cấu hình proxy không hợp lệ</string>
     <string name="show_quick_filters">Hiện bộ lọc nhanh</string>
     <string name="show_quick_filters_summary">Cho phép lọc danh sách truyện nhanh theo một số tiêu chí</string>
+    <string name="remember_filters">Ghi nhớ bộ lọc</string>
+    <string name="remember_filters_summary">Giữ các bộ lọc nhanh đã chọn sau khi đóng ứng dụng</string>
     <string name="sfw">An toàn (SFW)</string>
     <string name="content_warning_mixed">Hỗn hợp</string>
     <string name="show_extensions">Hiện tiện ích mở rộng</string>

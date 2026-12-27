@@ -1065,6 +1065,8 @@
     <string name="invalid_proxy_configuration">プロキシ設定が無効です</string>
     <string name="show_quick_filters">クイックフィルターを表示</string>
     <string name="show_quick_filters_summary">作品一覧を条件で素早く絞り込めるようにします</string>
+    <string name="remember_filters">フィルターを記憶</string>
+    <string name="remember_filters_summary">選択したクイックフィルターをアプリを閉じた後も保持します</string>
     <string name="sfw">全年齢 (SFW)</string>
     <string name="content_warning_mixed">混在</string>
     <string name="show_extensions">拡張機能を表示</string>

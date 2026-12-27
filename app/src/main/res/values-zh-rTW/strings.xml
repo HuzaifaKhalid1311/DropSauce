@@ -1073,6 +1073,8 @@
     <string name="invalid_proxy_configuration">代理伺服器設定無效</string>
     <string name="show_quick_filters">顯示快速篩選</string>
     <string name="show_quick_filters_summary">提供依特定條件快速篩選作品清單的功能</string>
+    <string name="remember_filters">記住篩選條件</string>
+    <string name="remember_filters_summary">關閉應用程式後保留已選取的快速篩選</string>
     <string name="sfw">全年齡</string>
     <string name="content_warning_mixed">混合</string>
     <string name="show_extensions">顯示擴充功能</string>

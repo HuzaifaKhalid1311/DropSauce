@@ -1100,6 +1100,8 @@
     <string name="invalid_proxy_configuration">إعدادات الوكيل غير صالحة</string>
     <string name="show_quick_filters">عرض الفلاتر السريعة</string>
     <string name="show_quick_filters_summary">يتيح تصفية قوائم المانجا حسب معايير محددة</string>
+    <string name="remember_filters">تذكّر الفلاتر</string>
+    <string name="remember_filters_summary">الإبقاء على الفلاتر السريعة المحددة بعد إغلاق التطبيق</string>
     <string name="sfw">آمن</string>
     <string name="content_warning_mixed">مختلط</string>
     <string name="show_extensions">عرض الإضافات</string>

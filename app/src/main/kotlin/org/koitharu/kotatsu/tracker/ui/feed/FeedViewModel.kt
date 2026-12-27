@@ -12,9 +12,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.plus
@@ -78,12 +76,7 @@ class FeedViewModel @Inject constructor(
 
 	init {
 		quickFilter.isStateFilterEnabled = false
-		if (settings.isFeedUnreadOnly) {
-			quickFilter.setFilterOption(ListFilterOption.Unread, true)
-		}
-		quickFilter.appliedOptions
-			.onEach { settings.isFeedUnreadOnly = ListFilterOption.Unread in it }
-			.launchIn(viewModelScope)
+		quickFilter.remember("feed", viewModelScope)
 	}
 
 	private val window = MutableStateFlow(MangaWindow())

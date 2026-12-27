@@ -1073,6 +1073,8 @@
     <string name="invalid_proxy_configuration">การตั้งค่าพร็อกซีไม่ถูกต้อง</string>
     <string name="show_quick_filters">แสดงตัวกรองด่วน</string>
     <string name="show_quick_filters_summary">ช่วยให้กรองรายการเรื่องตามเงื่อนไขต่างๆ ได้สะดวกรวดเร็ว</string>
+    <string name="remember_filters">จำตัวกรอง</string>
+    <string name="remember_filters_summary">เก็บตัวกรองด่วนที่เลือกไว้หลังปิดแอป</string>
     <string name="sfw">SFW</string>
     <string name="content_warning_mixed">ผสม</string>
     <string name="show_extensions">แสดงส่วนขยาย</string>

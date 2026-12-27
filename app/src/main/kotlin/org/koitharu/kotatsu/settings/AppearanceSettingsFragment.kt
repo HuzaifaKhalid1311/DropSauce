@@ -310,6 +310,7 @@ private fun AppearanceScreen(
 	var listMode by rememberStringPref(AppSettings.KEY_LIST_MODE, ListMode.GRID.name)
 	var gridSize by rememberIntPref(AppSettings.KEY_GRID_SIZE, 100)
 	var quickFilter by rememberBooleanPref(AppSettings.KEY_QUICK_FILTER, true)
+	var rememberFilters by rememberBooleanPref(AppSettings.KEY_REMEMBER_FILTERS, false)
 	var listCheckpoint by rememberBooleanPref(AppSettings.KEY_LIST_CHECKPOINT, true)
 	var readingIndicator by rememberReadingIndicatorPref(AppSettings.KEY_PROGRESS_INDICATORS)
 	var descriptionCollapse by rememberBooleanPref(AppSettings.KEY_COLLAPSE_DESCRIPTION, true)
@@ -514,6 +515,17 @@ private fun AppearanceScreen(
 						icon = R.drawable.ic_filter_menu,
 
 						shape = pos.shape,
+					)
+				}
+				item { pos ->
+					SwitchSettingsItem(
+						title = stringResource(R.string.remember_filters),
+						subtitle = stringResource(R.string.remember_filters_summary),
+						checked = rememberFilters,
+						onCheckedChange = { rememberFilters = it },
+						icon = R.drawable.ic_save_clock,
+						shape = pos.shape,
+						enabled = quickFilter,
 					)
 				}
 				item { pos ->

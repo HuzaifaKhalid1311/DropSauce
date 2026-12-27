@@ -21,6 +21,8 @@ class FavoritesListQuickFilter @AssistedInject constructor(
 	private val mihonExtensionManager: MihonExtensionManager,
 ) : MangaListQuickFilter(settings) {
 
+	override val hasExtensionMenu get() = true
+
 	init {
 		setFilterOption(ListFilterOption.Downloaded, !networkState.value)
 	}

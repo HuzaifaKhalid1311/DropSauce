@@ -1080,6 +1080,8 @@
     <string name="invalid_proxy_configuration">தவறான ப்ராக்ஸி அமைப்பு</string>
     <string name="show_quick_filters">விரைவு வடிகட்டிகளைக் காட்டு</string>
     <string name="show_quick_filters_summary">குறிப்பிட்ட அளவுருக்களால் மங்கா பட்டியல்களை வடிகட்ட உதவும்</string>
+    <string name="remember_filters">வடிகட்டிகளை நினைவில் வை</string>
+    <string name="remember_filters_summary">செயலியை மூடிய பிறகும் தேர்ந்தெடுத்த விரைவு வடிகட்டிகளை வைத்திருக்கும்</string>
     <string name="sfw">SFW</string>
     <string name="content_warning_mixed">கலப்பு</string>
     <string name="show_extensions">நீட்சிகளைக் காட்டு</string>

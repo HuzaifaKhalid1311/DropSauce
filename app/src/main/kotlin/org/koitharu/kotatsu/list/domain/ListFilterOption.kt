@@ -6,6 +6,7 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.db.entity.toEntity
 import org.koitharu.kotatsu.core.model.FavouriteCategory
 import org.koitharu.kotatsu.core.model.LocalMangaSource
+import org.koitharu.kotatsu.core.model.MangaSource
 import org.koitharu.kotatsu.core.model.MissingMangaSource
 import org.koitharu.kotatsu.core.model.getStoredTitleOrNull
 import org.koitharu.kotatsu.core.model.unwrap
@@ -15,6 +16,7 @@ import org.koitharu.kotatsu.core.parser.favicon.faviconUri
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.model.MangaState
 import org.koitharu.kotatsu.parsers.model.MangaTag
+import java.time.Instant
 
 sealed interface ListFilterOption {
 
@@ -275,5 +277,34 @@ sealed interface ListFilterOption {
 				titleResId = R.string.not_completed,
 				titleText = null,
 			)
+
+		/** The option saved as [storageKey], or null if it's no longer known. */
+		fun fromStorageKey(key: String): ListFilterOption? {
+			val value = key.substringAfter(':')
+			return when (key.substringBefore(':')) {
+				"_source" -> Source(MangaSource(value))
+				"_tag" -> value.split('\n', limit = 3).takeIf { it.size == 3 }?.let { (source, tagKey, title) ->
+					Tag(MangaTag(title, tagKey, MangaSource(source)))
+				}
+				// Only the id matters: the category itself is looked up by it when the chip is drawn
+				"_favcat" -> value.toLongOrNull()?.let {
+					Favorite(FavouriteCategory(it, "", 0, ListSortOrder.NEWEST, Instant.EPOCH, false, false, true))
+				}
+				else -> (Macro.entries + Downloaded + Unread + SFW + NOT_FAVORITE + NOT_COMPLETED +
+					State.CYCLE.map(::State) + ContentKind.CYCLE.map(::ContentKind)).find { it.storageKey == key }
+			}
+		}
 	}
 }
+
+/** Identifies an option across app restarts, even if its extension wasn't loaded yet or its category was edited. */
+val ListFilterOption.storageKey: String
+	get() = when (this) {
+		is ListFilterOption.State -> "$groupKey:${state?.name}"
+		is ListFilterOption.ContentKind -> "$groupKey:${kind?.name}"
+		is ListFilterOption.Source -> "$groupKey:${mangaSource.name}"
+		is ListFilterOption.Tag -> "$groupKey:${tag.source.name}\n${tag.key}\n${tag.title}"
+		is ListFilterOption.Favorite -> "$groupKey:${category.id}"
+		is ListFilterOption.Branch -> "$groupKey:$titleText"
+		else -> groupKey
+	}

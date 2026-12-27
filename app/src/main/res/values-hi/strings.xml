@@ -1080,6 +1080,8 @@
     <string name="invalid_proxy_configuration">अमान्य प्रॉक्सी कॉन्फ़िगरेशन</string>
     <string name="show_quick_filters">त्वरित फ़िल्टर दिखाएं</string>
     <string name="show_quick_filters_summary">कुछ मापदंडों के आधार पर मंगा सूचियों को फ़िल्टर करने की सुविधा देता है</string>
+    <string name="remember_filters">फ़िल्टर याद रखें</string>
+    <string name="remember_filters_summary">ऐप बंद करने के बाद भी चुने गए त्वरित फ़िल्टर बनाए रखें</string>
     <string name="sfw">SFW</string>
     <string name="content_warning_mixed">मिश्रित</string>
     <string name="show_extensions">एक्सटेंशन दिखाएं</string>

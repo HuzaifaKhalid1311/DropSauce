@@ -163,7 +163,7 @@ class FavouritesPageController @AssistedInject constructor(
 		}
 	}
 
-	private val quickFilter = quickFilterFactory.create(categoryId)
+	private val quickFilter = quickFilterFactory.create(categoryId).also { it.remember("favourites_$categoryId", scope) }
 	private val refreshTrigger = MutableStateFlow(Any())
 
 	val listMode: StateFlow<ListMode> = settings.observeAsFlow(AppSettings.KEY_LIST_MODE_FAVORITES) { favoritesListMode }

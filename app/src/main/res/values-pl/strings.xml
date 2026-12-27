@@ -1094,6 +1094,8 @@
     <string name="invalid_proxy_configuration">Nieprawidłowa konfiguracja proxy</string>
     <string name="show_quick_filters">Szybkie filtry</string>
     <string name="show_quick_filters_summary">Umożliwia szybkie filtrowanie listy mang według wybranych parametrów</string>
+    <string name="remember_filters">Zapamiętaj filtry</string>
+    <string name="remember_filters_summary">Zachowaj wybrane szybkie filtry po zamknięciu aplikacji</string>
     <string name="sfw">SFW</string>
     <string name="content_warning_mixed">Mieszane</string>
     <string name="show_extensions">Pokaż rozszerzenia</string>

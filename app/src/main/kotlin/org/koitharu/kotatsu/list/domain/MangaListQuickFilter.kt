@@ -1,11 +1,18 @@
 package org.koitharu.kotatsu.list.domain
 
 import androidx.collection.ArraySet
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.plus
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.toChipModel
 import org.koitharu.kotatsu.core.prefs.AppSettings
+import org.koitharu.kotatsu.core.prefs.observeAsFlow
 import org.koitharu.kotatsu.core.ui.widgets.ChipsView
 import org.koitharu.kotatsu.list.ui.model.QuickFilter
 import org.koitharu.kotatsu.parsers.util.suspendlazy.getOrNull
@@ -17,7 +24,7 @@ abstract class MangaListQuickFilter(
 
 	private val appliedFilter = MutableStateFlow<Set<ListFilterOption>>(emptySet())
 	private val availableFilterOptions = suspendLazy {
-		getAvailableFilterOptions()
+		getAvailableFilterOptions().also(::dropFiltersWithoutChip)
 	}
 
 	val appliedOptions
@@ -26,12 +33,56 @@ abstract class MangaListQuickFilter(
 	/** Off for the updates feed, which groups by day and has no use for a publication-status filter. */
 	var isStateFilterEnabled = true
 
+	/** True if extensions are picked in a menu instead of having a chip each. */
+	protected open val hasExtensionMenu = false
+
+	/**
+	 * Brings back the filters [page] had when the app was closed and keeps saving them, if the user wants that.
+	 * Must be called before [appliedOptions] is used, so the list doesn't show up unfiltered first.
+	 */
+	fun remember(page: String, scope: CoroutineScope) {
+		val saved = if (settings.isQuickFilterEnabled && settings.isFiltersRemembered) {
+			settings.getSavedFilters(page).mapNotNull(ListFilterOption::fromStorageKey)
+		} else {
+			emptyList()
+		}
+		// "On device" that came on by itself while offline isn't saved, unless the user picks it
+		var isOfflineOnly = ListFilterOption.Downloaded in appliedFilter.value && ListFilterOption.Downloaded !in saved
+		appliedFilter.value = ArraySet(appliedFilter.value).also { it.addAll(saved) }
+		combine(
+			appliedFilter,
+			settings.observeAsFlow(AppSettings.KEY_REMEMBER_FILTERS) { isFiltersRemembered },
+		) { options, isRemembered ->
+			isOfflineOnly = isOfflineOnly && ListFilterOption.Downloaded in options
+			if (!isRemembered) {
+				settings.clearSavedFilters()
+			} else if (settings.isQuickFilterEnabled) {
+				val toSave = if (isOfflineOnly) options - ListFilterOption.Downloaded else options
+				settings.saveFilters(page, toSave.map { it.storageKey })
+			}
+		}.launchIn(scope + Dispatchers.Default)
+	}
+
+	/** A remembered filter may have lost its chip since (e.g. a genre no longer in the top 3), so it couldn't be turned off. */
+	private fun dropFiltersWithoutChip(available: List<ListFilterOption>) {
+		val keys = available.mapTo(HashSet()) { it.storageKey }
+		appliedFilter.update { applied ->
+			applied.filterTo(ArraySet()) {
+				when (it) {
+					is ListFilterOption.Macro, is ListFilterOption.Tag -> it.storageKey in keys
+					is ListFilterOption.Inverted -> it.storageKey in keys || it.option.storageKey in keys
+					is ListFilterOption.Source -> hasExtensionMenu || it.storageKey in keys
+					else -> true
+				}
+			}
+		}
+	}
+
 	override fun setFilterOption(option: ListFilterOption, isApplied: Boolean) {
 		appliedFilter.value = ArraySet(appliedFilter.value).also {
+			it.removeSame(option)
 			if (isApplied) {
 				it.addNoConflicts(option)
-			} else {
-				it.remove(option)
 			}
 		}
 	}
@@ -50,9 +101,7 @@ abstract class MangaListQuickFilter(
 			return
 		}
 		appliedFilter.value = ArraySet(appliedFilter.value).also {
-			if (option in it) {
-				it.remove(option)
-			} else {
+			if (!it.removeSame(option)) {
 				it.addNoConflicts(option)
 			}
 		}
@@ -69,11 +118,12 @@ abstract class MangaListQuickFilter(
 			return null
 		}
 		val extraChips = getAdditionalChips(selectedOptions)
+		val selectedKeys = selectedOptions.mapTo(HashSet()) { it.storageKey }
 		val availableOptions = availableFilterOptions.getOrNull()?.map { option ->
 			if (option == ListFilterOption.Macro.COMPLETED) {
 				completedChip(selectedOptions)
 			} else {
-				option.toChipModel(isChecked = option in selectedOptions)
+				option.toChipModel(isChecked = option.storageKey in selectedKeys)
 			}
 		}.orEmpty()
 		val chips = extraChips + listOfNotNull(stateChip(selectedOptions)) + availableOptions
@@ -165,6 +215,11 @@ abstract class MangaListQuickFilter(
 				set.add(next)
 			}
 		}
+	}
+
+	private fun ArraySet<ListFilterOption>.removeSame(option: ListFilterOption): Boolean {
+		val key = option.storageKey
+		return removeIf { it.storageKey == key }
 	}
 
 	private fun ArraySet<ListFilterOption>.addNoConflicts(option: ListFilterOption) {

@@ -1065,6 +1065,8 @@
     <string name="invalid_proxy_configuration">Konfigurasi proxy tidak valid</string>
     <string name="show_quick_filters">Tampilkan filter cepat</string>
     <string name="show_quick_filters_summary">Tampilkan tombol untuk menyaring daftar manga berdasarkan parameter tertentu</string>
+    <string name="remember_filters">Ingat filter</string>
+    <string name="remember_filters_summary">Pertahankan filter cepat yang dipilih setelah aplikasi ditutup</string>
     <string name="sfw">SFW</string>
     <string name="content_warning_mixed">Campuran</string>
     <string name="show_extensions">Tampilkan ekstensi</string>

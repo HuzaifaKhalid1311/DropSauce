@@ -1094,6 +1094,8 @@
     <string name="invalid_proxy_configuration">Неверные настройки прокси</string>
     <string name="show_quick_filters">Быстрые фильтры</string>
     <string name="show_quick_filters_summary">Позволяет быстро фильтровать списки по основным параметрам</string>
+    <string name="remember_filters">Запоминать фильтры</string>
+    <string name="remember_filters_summary">Сохранять выбранные быстрые фильтры после закрытия приложения</string>
     <string name="sfw">Без 18+</string>
     <string name="content_warning_mixed">Смешанный</string>
     <string name="show_extensions">Показывать расширения</string>

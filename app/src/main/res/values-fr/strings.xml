@@ -1080,6 +1080,8 @@
     <string name="invalid_proxy_configuration">Configuration du proxy invalide</string>
     <string name="show_quick_filters">Filtres rapides</string>
     <string name="show_quick_filters_summary">Permet de filtrer les listes de mangas selon certains critères</string>
+    <string name="remember_filters">Mémoriser les filtres</string>
+    <string name="remember_filters_summary">Conserver les filtres rapides sélectionnés après la fermeture de l\'application</string>
     <string name="sfw">SFW</string>
     <string name="content_warning_mixed">Mixte</string>
     <string name="show_extensions">Afficher les extensions</string>

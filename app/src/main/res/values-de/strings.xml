@@ -1080,6 +1080,8 @@
     <string name="invalid_proxy_configuration">Ungültige Proxy-Konfiguration</string>
     <string name="show_quick_filters">Schnellfilter anzeigen</string>
     <string name="show_quick_filters_summary">Ermöglicht das Filtern von Manga-Listen nach bestimmten Kriterien</string>
+    <string name="remember_filters">Filter merken</string>
+    <string name="remember_filters_summary">Ausgewählte Schnellfilter nach dem Schließen der App beibehalten</string>
     <string name="sfw">SFW</string>
     <string name="content_warning_mixed">Gemischt</string>
     <string name="show_extensions">Erweiterungen anzeigen</string>

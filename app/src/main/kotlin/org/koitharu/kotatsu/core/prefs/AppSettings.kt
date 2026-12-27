@@ -290,6 +290,27 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 	val isQuickFilterEnabled: Boolean
 		get() = prefs.getBoolean(KEY_QUICK_FILTER, true)
 
+	val isFiltersRemembered: Boolean
+		get() = prefs.getBoolean(KEY_REMEMBER_FILTERS, false)
+
+	// Every page's filters share one set, as "page|filter"
+	fun getSavedFilters(page: String): List<String> = prefs.getStringSet(KEY_SAVED_FILTERS, null).orEmpty()
+		.filter { it.startsWith("$page|") }
+		.map { it.substringAfter('|') }
+
+	@Synchronized
+	fun saveFilters(page: String, filters: Collection<String>) {
+		val saved = prefs.getStringSet(KEY_SAVED_FILTERS, null).orEmpty()
+		val updated = saved.filterNotTo(HashSet()) { it.startsWith("$page|") }
+		filters.mapTo(updated) { "$page|$it" }
+		if (updated != saved) prefs.edit { putStringSet(KEY_SAVED_FILTERS, updated) }
+	}
+
+	@Synchronized
+	fun clearSavedFilters() {
+		if (KEY_SAVED_FILTERS in prefs) prefs.edit { remove(KEY_SAVED_FILTERS) }
+	}
+
 	val isBackdropEnabled: Boolean
 		get() = prefs.getBoolean(KEY_DETAILS_BACKDROP, true)
 
@@ -669,10 +690,6 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 
 	val isFeedSwipeGesturesEnabled: Boolean
 		get() = prefs.getBoolean(KEY_FEED_SWIPE_GESTURES, true)
-
-	var isFeedUnreadOnly: Boolean
-		get() = prefs.getBoolean(KEY_FEED_UNREAD_ONLY, false)
-		set(value) = prefs.edit { putBoolean(KEY_FEED_UNREAD_ONLY, value) }
 
 	/** Mark the Feed tab with a plain dot instead of the exact number of unread updates. */
 	val isFeedCounterAsDot: Boolean
@@ -1646,7 +1663,6 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		const val KEY_TRACKER_SMART_UPDATE = "tracker_smart_update"
 		const val KEY_FEED_SWIPE_GESTURES = "feed_swipe_gestures"
 		const val KEY_FEED_COUNTER_DOT = "feed_counter_dot"
-		const val KEY_FEED_UNREAD_ONLY = "feed_unread_only"
 		const val KEY_TRACKER_DOWNLOAD = "tracker_download"
 		const val KEY_READER_ANIMATION = "reader_animation2"
 		const val KEY_READER_CONTROLS = "reader_controls_order"
@@ -1819,6 +1835,8 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 			"Adventure", "Isekai", "Slice of Life", "Horror", "Mystery",
 		)
 		const val KEY_QUICK_FILTER = "quick_filter"
+		const val KEY_REMEMBER_FILTERS = "remember_filters"
+		const val KEY_SAVED_FILTERS = "saved_filters"
 		const val KEY_COLLAPSE_DESCRIPTION = "description_collapse"
 		const val KEY_MANGA_LIST_BADGES = "manga_list_badges"
 		const val KEY_NOVEL_SOURCE_IDS = "novel_source_ids"
@@ -1909,6 +1927,7 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 			KEY_WEBTOON_ZOOM_OUT, // depends on the screen size
 			KEY_FAVOURITES_DEFAULT_CATEGORY, // a category id, which is different on every device
 			KEY_FAVOURITES_QUICK_ADD, // goes with the category above
+			KEY_SAVED_FILTERS, // has category ids too
 			KEY_EXTENSION_UPDATES_AVAILABLE,
 			KEY_LAST_EXTENSION_UPDATE_NOTIFICATION_TIME,
 			KEY_MIHON_REPO_INFOS,

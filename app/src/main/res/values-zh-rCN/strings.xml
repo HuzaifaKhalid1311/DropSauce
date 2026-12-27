@@ -1065,6 +1065,8 @@
     <string name="invalid_proxy_configuration">代理配置无效</string>
     <string name="show_quick_filters">显示快捷筛选</string>
     <string name="show_quick_filters_summary">支持按常用条件快速筛选作品列表</string>
+    <string name="remember_filters">记住筛选条件</string>
+    <string name="remember_filters_summary">关闭应用后保留已选的快捷筛选</string>
     <string name="sfw">全年龄</string>
     <string name="content_warning_mixed">混合</string>
     <string name="show_extensions">显示扩展</string>

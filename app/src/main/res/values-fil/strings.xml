@@ -1080,6 +1080,8 @@
     <string name="invalid_proxy_configuration">Hindi valid ang setup ng proxy</string>
     <string name="show_quick_filters">Ipakita ang mga quick filter</string>
     <string name="show_quick_filters_summary">Nagbibigay ng paraan para i-filter ang mga listahan ng manga ayon sa ilang katangian</string>
+    <string name="remember_filters">Tandaan ang mga filter</string>
+    <string name="remember_filters_summary">Panatilihin ang mga napiling quick filter kahit isara ang app</string>
     <string name="sfw">SFW</string>
     <string name="content_warning_mixed">Halo-halo</string>
     <string name="show_extensions">Ipakita ang mga extension</string>

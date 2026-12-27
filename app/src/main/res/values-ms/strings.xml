@@ -1073,6 +1073,8 @@
     <string name="invalid_proxy_configuration">Konfigurasi proksi tidak sah</string>
     <string name="show_quick_filters">Papar penapis pantas</string>
     <string name="show_quick_filters_summary">Membolehkan anda menapis senarai manga mengikut parameter tertentu</string>
+    <string name="remember_filters">Ingat penapis</string>
+    <string name="remember_filters_summary">Kekalkan penapis pantas yang dipilih selepas apl ditutup</string>
     <string name="sfw">SFW</string>
     <string name="content_warning_mixed">Bercampur</string>
     <string name="show_extensions">Papar sambungan</string>

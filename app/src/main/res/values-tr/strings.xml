@@ -1080,6 +1080,8 @@
     <string name="invalid_proxy_configuration">Geçersiz vekil sunucu yapılandırması</string>
     <string name="show_quick_filters">Hızlı filtreleri göster</string>
     <string name="show_quick_filters_summary">Manga listelerini belirli ölçütlere göre filtreleme imkânı sunar</string>
+    <string name="remember_filters">Filtreleri hatırla</string>
+    <string name="remember_filters_summary">Uygulama kapatıldıktan sonra seçili hızlı filtreleri koru</string>
     <string name="sfw">Güvenli</string>
     <string name="content_warning_mixed">Karma</string>
     <string name="show_extensions">Uzantıları göster</string>

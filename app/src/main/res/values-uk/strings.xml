@@ -1094,6 +1094,8 @@
     <string name="invalid_proxy_configuration">Недійсна конфігурація проксі</string>
     <string name="show_quick_filters">Швидкі фільтри</string>
     <string name="show_quick_filters_summary">Дозволяє фільтрувати списки манґи за основними параметрами</string>
+    <string name="remember_filters">Запам\'ятовувати фільтри</string>
+    <string name="remember_filters_summary">Зберігати вибрані швидкі фільтри після закриття застосунку</string>
     <string name="sfw">SFW</string>
     <string name="content_warning_mixed">Змішаний</string>
     <string name="show_extensions">Показувати розширення</string>

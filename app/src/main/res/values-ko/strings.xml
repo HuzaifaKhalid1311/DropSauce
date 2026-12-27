@@ -1073,6 +1073,8 @@
     <string name="invalid_proxy_configuration">프록시 설정이 올바르지 않아요</string>
     <string name="show_quick_filters">빠른 필터 표시</string>
     <string name="show_quick_filters_summary">목록을 조건별로 바로 걸러볼 수 있는 빠른 필터를 표시해요</string>
+    <string name="remember_filters">필터 기억하기</string>
+    <string name="remember_filters_summary">앱을 닫은 뒤에도 선택한 빠른 필터를 유지해요</string>
     <string name="sfw">건전</string>
     <string name="content_warning_mixed">혼합</string>
     <string name="show_extensions">확장 기능 표시</string>
