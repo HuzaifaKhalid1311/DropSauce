@@ -29,6 +29,7 @@
 - Redesigned extension pages, manager and stores, with store icons, select all, language switching and failed extensions in global search
 - Redesigned chapters, pages and bookmarks sheet, with reversing also applying to Pages
 - Discord status without signing in, no more account token or flagged accounts (settings > services, needs an up-to-date Discord app)
+- Crop pages removes borders more reliably, black ones too
 - Peeking mode shows the chapter name alongside a Peeking badge in the reader
 - Marking a title completed on a tracker sets chapters read to the total
 

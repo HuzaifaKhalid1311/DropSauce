@@ -2,7 +2,6 @@ package org.koitharu.kotatsu.reader.domain
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.Color
 import android.graphics.Point
 import android.graphics.Rect
 import androidx.annotation.ColorInt
@@ -14,9 +13,6 @@ import com.davemorrissey.labs.subscaleview.ImageSource
 import org.koitharu.kotatsu.core.image.AvifCapableRegionDecoder
 import org.koitharu.kotatsu.core.util.ext.isLowRamDevice
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -24,7 +20,7 @@ import kotlinx.coroutines.withContext
 import org.koitharu.kotatsu.core.util.SynchronizedSieveCache
 import kotlin.math.abs
 import kotlin.math.max
-import kotlin.math.min
+import kotlin.math.roundToInt
 
 class EdgeDetector(private val context: Context) {
 
@@ -51,27 +47,7 @@ class EdgeDetector(private val context: Context) {
 					)
 
 					try {
-						val edges = coroutineScope {
-							listOf(
-								async { detectLeftRightEdge(fullBitmap, size, sampleSize, isLeft = true) },
-								async { detectTopBottomEdge(fullBitmap, size, sampleSize, isTop = true) },
-								async { detectLeftRightEdge(fullBitmap, size, sampleSize, isLeft = false) },
-								async { detectTopBottomEdge(fullBitmap, size, sampleSize, isTop = false) },
-							).awaitAll()
-						}
-						var hasEdges = false
-						for (edge in edges) {
-							if (edge > 0) {
-								hasEdges = true
-							} else if (edge < 0) {
-								return@withContext null
-							}
-						}
-						if (hasEdges) {
-							Rect(edges[0], edges[1], size.x - edges[2], size.y - edges[3])
-						} else {
-							null
-						}
+						detectBounds(fullBitmap, size, sampleSize)
 					} finally {
 						fullBitmap.recycle()
 					}
@@ -84,104 +60,17 @@ class EdgeDetector(private val context: Context) {
 		}
 	}
 
-	private fun detectLeftRightEdge(bitmap: Bitmap, size: Point, sampleSize: Int, isLeft: Boolean): Int {
-		var width = size.x
-		val rectCount = size.x / BLOCK_SIZE
-		val maxRect = rectCount / 3
-		val blockPixels = IntArray(BLOCK_SIZE * BLOCK_SIZE)
-
-		val bitmapWidth = bitmap.width
-		val bitmapHeight = bitmap.height
-
-		for (i in 0 until rectCount) {
-			if (i > maxRect) {
-				return -1
-			}
-			var dd = BLOCK_SIZE
-			for (j in 0 until size.y / BLOCK_SIZE) {
-				val regionX = if (isLeft) i * BLOCK_SIZE else size.x - (i + 1) * BLOCK_SIZE
-				val regionY = j * BLOCK_SIZE
-
-				// Convert to bitmap coordinates
-				val bitmapX = regionX / sampleSize
-				val bitmapY = regionY / sampleSize
-				val blockWidth = min(BLOCK_SIZE / sampleSize, bitmapWidth - bitmapX)
-				val blockHeight = min(BLOCK_SIZE / sampleSize, bitmapHeight - bitmapY)
-
-				if (blockWidth > 0 && blockHeight > 0) {
-					bitmap.getPixels(blockPixels, 0, blockWidth, bitmapX, bitmapY, blockWidth, blockHeight)
-
-					for (ii in 0 until minOf(blockWidth, dd / sampleSize)) {
-						for (jj in 0 until blockHeight) {
-							val bi = if (isLeft) ii else blockWidth - ii - 1
-							val pixel = blockPixels[jj * blockWidth + bi]
-							if (pixel.isNotWhite()) {
-								width = minOf(width, BLOCK_SIZE * i + ii * sampleSize)
-								dd -= sampleSize
-								break
-							}
-						}
-					}
-				}
-				if (dd == 0) {
-					break
-				}
-			}
-			if (dd < BLOCK_SIZE) {
-				break // We have already found vertical field or it is not exist
-			}
+	private fun detectBounds(bitmap: Bitmap, size: Point, sampleSize: Int): Rect? {
+		val w = bitmap.width
+		val h = bitmap.height
+		val pixels = IntArray(w * h)
+		bitmap.getPixels(pixels, 0, w, 0, 0, w, h)
+		for (i in pixels.indices) {
+			val p = pixels[i]
+			pixels[i] = (p.red * 299 + p.green * 587 + p.blue * 114) / 1000
 		}
-		return width
-	}
-
-	private fun detectTopBottomEdge(bitmap: Bitmap, size: Point, sampleSize: Int, isTop: Boolean): Int {
-		var height = size.y
-		val rectCount = size.y / BLOCK_SIZE
-		val maxRect = rectCount / 3
-		val blockPixels = IntArray(BLOCK_SIZE * BLOCK_SIZE)
-
-		val bitmapWidth = bitmap.width
-		val bitmapHeight = bitmap.height
-
-		for (j in 0 until rectCount) {
-			if (j > maxRect) {
-				return -1
-			}
-			var dd = BLOCK_SIZE
-			for (i in 0 until size.x / BLOCK_SIZE) {
-				val regionX = i * BLOCK_SIZE
-				val regionY = if (isTop) j * BLOCK_SIZE else size.y - (j + 1) * BLOCK_SIZE
-
-				// Convert to bitmap coordinates
-				val bitmapX = regionX / sampleSize
-				val bitmapY = regionY / sampleSize
-				val blockWidth = min(BLOCK_SIZE / sampleSize, bitmapWidth - bitmapX)
-				val blockHeight = min(BLOCK_SIZE / sampleSize, bitmapHeight - bitmapY)
-
-				if (blockWidth > 0 && blockHeight > 0) {
-					bitmap.getPixels(blockPixels, 0, blockWidth, bitmapX, bitmapY, blockWidth, blockHeight)
-
-					for (jj in 0 until minOf(blockHeight, dd / sampleSize)) {
-						for (ii in 0 until blockWidth) {
-							val bj = if (isTop) jj else blockHeight - jj - 1
-							val pixel = blockPixels[bj * blockWidth + ii]
-							if (pixel.isNotWhite()) {
-								height = minOf(height, BLOCK_SIZE * j + jj * sampleSize)
-								dd -= sampleSize
-								break
-							}
-						}
-					}
-				}
-				if (dd == 0) {
-					break
-				}
-			}
-			if (dd < BLOCK_SIZE) {
-				break // We have already found vertical field or it is not exist
-			}
-		}
-		return height
+		val (left, top, right, bottom) = findMargins(pixels, w, h) ?: return null
+		return Rect(left * sampleSize, top * sampleSize, size.x - right * sampleSize, size.y - bottom * sampleSize)
 	}
 
 	/**
@@ -200,10 +89,57 @@ class EdgeDetector(private val context: Context) {
 
 	companion object {
 
-		private const val BLOCK_SIZE = 100
-		private const val COLOR_TOLERANCE = 16
+		/** Share of a line that must be filled to count as content; Mihon's value. */
+		private const val FILLED_RATIO = 0.0025f
+
+		/** Mihon's threshold of 0.75: a pixel below 255 * 0.75 is "black", above 255 - 255 * 0.75 is "white". */
+		private const val THRESHOLD_BLACK = 191
+		private const val THRESHOLD_WHITE = 63
+
+		/** A crop leaving less than 1/10 of the page is a blank or two-tone page, not a margin. */
+		private const val MIN_CONTENT_DIVIDER = 10
 		private const val CACHE_SIZE = 24
 		private val EMPTY_RECT = Rect(0, 0, 0, 0)
+
+		/**
+		 * Margins (left, top, right, bottom) of a page in shades of gray, or null when there is nothing to crop.
+		 * Follows Mihon's border detection (borders.cpp in its image-decoder), so pages crop the way they do there.
+		 */
+		internal fun findMargins(gray: IntArray, w: Int, h: Int): IntArray? {
+			val top = findMargin(h, 0, w, w) { y, x -> gray[y * w + x] }
+			val bottom = findMargin(h, 0, w, w) { y, x -> gray[(h - 1 - y) * w + x] }
+			val left = findMargin(w, top, h - bottom, h) { x, y -> gray[y * w + x] }
+			val right = findMargin(w, top, h - bottom, h) { x, y -> gray[y * w + w - 1 - x] }
+			return intArrayOf(left, top, right, bottom).takeIf {
+				it.any { margin -> margin > 0 } &&
+					w - left - right >= w / MIN_CONTENT_DIVIDER && h - top - bottom >= h / MIN_CONTENT_DIVIDER
+			}
+		}
+
+		/**
+		 * The first line with enough content, counting from the edge. Content is dark marks on a light edge or light
+		 * marks on a dark one; an edge with both isn't cropped.
+		 */
+		private inline fun findMargin(lines: Int, from: Int, to: Int, length: Int, pixel: (line: Int, i: Int) -> Int): Int {
+			val limit = (length * FILLED_RATIO / 2f).roundToInt()
+			var black = 0
+			var white = 0
+			for (i in from until to step 2) {
+				val v = pixel(0, i)
+				if (v < THRESHOLD_BLACK) black++ else white++
+			}
+			if (black > limit && white > limit) return 0
+			val isDark = black > limit
+			for (line in 1 until lines - 1) {
+				var filled = 0
+				for (i in from until to step 2) {
+					val v = pixel(line, i)
+					if (if (isDark) v > THRESHOLD_WHITE else v < THRESHOLD_BLACK) filled++
+				}
+				if (filled > limit) return line
+			}
+			return 0
+		}
 
 		fun isColorTheSame(@ColorInt a: Int, @ColorInt b: Int, tolerance: Int): Boolean {
 			return abs(a.red - b.red) <= tolerance &&
@@ -211,7 +147,5 @@ class EdgeDetector(private val context: Context) {
 				abs(a.blue - b.blue) <= tolerance &&
 				abs(a.alpha - b.alpha) <= tolerance
 		}
-
-		private fun Int.isNotWhite() = !isColorTheSame(this, Color.WHITE, COLOR_TOLERANCE)
 	}
 }
