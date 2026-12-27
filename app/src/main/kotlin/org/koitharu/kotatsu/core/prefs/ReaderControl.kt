@@ -31,5 +31,8 @@ enum class ReaderControl(
 	companion object {
 
 		val DEFAULT: List<ReaderControl> = listOf(PREV_CHAPTER, SLIDER, NEXT_CHAPTER, PAGES_SHEET)
+
+		/** Past this many buttons (the slider not counted), the bottom bar may look cramped and the slider get short. */
+		const val COMFORTABLE_BUTTON_COUNT = 6
 	}
 }

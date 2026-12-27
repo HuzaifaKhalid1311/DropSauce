@@ -4,9 +4,14 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
@@ -54,6 +59,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.ReaderControl
+import org.koitharu.kotatsu.core.ui.widgets.TipView
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
 import org.koitharu.kotatsu.main.ui.nav.rememberAnyDrawablePainter
@@ -112,6 +118,32 @@ private fun ReaderBarScreen(
 		item { BottomBarPreview() }
 		item { Spacer(Modifier.height(16.dp).fillMaxWidth()) }
 		item { ControlList(layout = layout, onChange = apply) }
+		item {
+			val buttons = layout.count { (control, isShown) -> isShown && control != ReaderControl.SLIDER }
+			TooManyButtonsWarning(isVisible = buttons > ReaderControl.COMFORTABLE_BUTTON_COUNT)
+		}
+	}
+}
+
+/** The same card the navigation bar settings show when too many sections are enabled. */
+@Composable
+private fun TooManyButtonsWarning(isVisible: Boolean) {
+	AnimatedVisibility(visible = isVisible, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+		Column {
+			Spacer(Modifier.height(16.dp).fillMaxWidth())
+			AndroidView(
+				modifier = Modifier.fillMaxWidth(),
+				factory = { ctx ->
+					(LayoutInflater.from(ctx).inflate(R.layout.item_tip2, null) as TipView).apply {
+						setTitle(R.string.reader_bar_many_title)
+						setText(R.string.reader_bar_many_text)
+						setIcon(R.drawable.ic_alert_outline)
+						setPrimaryButtonText(0)
+						setSecondaryButtonText(0)
+					}
+				},
+			)
+		}
 	}
 }
 
