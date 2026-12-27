@@ -73,6 +73,11 @@ class WebtoonImageView @JvmOverloads constructor(
 	}
 
 	override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+		if (foreground != null && MeasureSpec.getSize(widthMeasureSpec) == width) {
+			// A still covers the page while it reloads: keep its size until the new image is ready.
+			setMeasuredDimension(width, height)
+			return
+		}
 		val widthSpecMode = MeasureSpec.getMode(widthMeasureSpec)
 		val heightSpecMode = MeasureSpec.getMode(heightMeasureSpec)
 		val parentWidth = MeasureSpec.getSize(widthMeasureSpec)

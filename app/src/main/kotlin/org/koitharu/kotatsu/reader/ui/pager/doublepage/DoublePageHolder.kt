@@ -74,6 +74,7 @@ class DoublePageHolder(
 				PointF(if (isEven) 0f else sWidth.toFloat(), sHeight / 2f),
 			)
 		}
+		releaseFrame()
 		applySlotChrome()
 		alignImageToCenterSeam()
 		notifySplit()

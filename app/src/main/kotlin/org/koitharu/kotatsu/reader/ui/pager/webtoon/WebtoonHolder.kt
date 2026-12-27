@@ -34,6 +34,7 @@ class WebtoonHolder(
 	}
 
 	override fun onReady() {
+		releaseFrame()
 		binding.ssiv.colorFilter = settings.colorFilter?.toColorFilter()
 		with(binding.ssiv) {
 			scrollTo(
