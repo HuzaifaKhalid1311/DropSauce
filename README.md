@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/HuzaifaKhalid1311/DropSauce/releases/download/v1.2.3/DropSauce-v1.2.3.apk"><img src="assets/badge-download-apk.svg" alt="Download APK" height="80" /></a>
+  <a href="https://github.com/HuzaifaKhalid1311/DropSauce/releases/download/v1.3.0/DropSauce-v1.3.0.apk"><img src="assets/badge-download-apk.svg" alt="Download APK" height="80" /></a>
   <a href="https://f-droid.org/packages/org.haziffe.dropsauce/"><img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="80" /></a>
 </p>
 

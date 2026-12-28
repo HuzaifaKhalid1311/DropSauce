@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.3.0 (2026-12-28)
+
 ### New
 - App updates itself on Wi-Fi while you're not using it (settings > about to turn off, GitHub version only)
 - Guided reading, which goes through a page bubble by bubble (reader menu, experimental, not for webtoon mode)

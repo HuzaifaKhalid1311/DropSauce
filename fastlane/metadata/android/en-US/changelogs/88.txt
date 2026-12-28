@@ -1,0 +1,5 @@
+- Guided reading, which goes through a page bubble by bubble (reader menu, experimental, not for webtoon mode)
+- Hold a speech bubble to zoom in on it (replaces long tap actions, settings > reader to turn off)
+- Extensions update themselves in the background (optional on F-Droid: settings > extensions)
+- Open manga and novel links in the app (tap or share the link, or paste it in search)
+- Random button in favourites, which picks an unfinished title from the current tab (3-dot menu)
