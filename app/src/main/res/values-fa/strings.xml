@@ -1129,8 +1129,6 @@
     <string name="debug">اشکال‌زدایی</string>
     <string name="source_code">کد منبع</string>
     <string name="user_manual">راهنمای کاربری</string>
-    <string name="licenses">مجوزها</string>
-    <string name="licenses_summary">پروژه‌های دیگری که کد و فونت‌هایشان در برنامه استفاده شده است</string>
     <string name="error_image_format">قالب تصویر پشتیبانی‌نشده: %s</string>
     <string name="error_not_image">قالب نامعتبر: انتظار تصویر می‌رفت اما %s دریافت شد</string>
     <string name="start">شروع</string>

@@ -1132,8 +1132,6 @@
     <string name="debug">Depuração</string>
     <string name="source_code">Código-fonte</string>
     <string name="user_manual">Manual do usuário</string>
-    <string name="licenses">Licenças</string>
-    <string name="licenses_summary">Outros projetos cujo código e fontes são usados no aplicativo</string>
     <string name="error_image_format">Formato de imagem incompatível: %s</string>
     <string name="error_not_image">Formato inválido: esperava imagem, mas recebeu %s</string>
     <string name="start">Iniciar</string>

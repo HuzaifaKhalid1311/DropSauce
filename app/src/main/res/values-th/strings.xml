@@ -1125,8 +1125,6 @@
     <string name="debug">ดีบัก</string>
     <string name="source_code">ซอร์สโค้ด</string>
     <string name="user_manual">คู่มือการใช้งาน</string>
-    <string name="licenses">สัญญาอนุญาต</string>
-    <string name="licenses_summary">โปรเจกต์อื่นที่แอปนำโค้ดและฟอนต์มาใช้</string>
     <string name="error_image_format">ไม่รองรับรูปแบบภาพ: %s</string>
     <string name="error_not_image">รูปแบบไม่ถูกต้อง: ต้องเป็นไฟล์ภาพแต่ได้รับ %s</string>
     <string name="start">เริ่ม</string>

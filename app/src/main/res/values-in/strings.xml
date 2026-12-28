@@ -1117,8 +1117,6 @@
     <string name="debug">Debug</string>
     <string name="source_code">Kode sumber</string>
     <string name="user_manual">Panduan pengguna</string>
-    <string name="licenses">Lisensi</string>
-    <string name="licenses_summary">Proyek lain yang kode dan font-nya digunakan di aplikasi</string>
     <string name="error_image_format">Format gambar tidak didukung: %s</string>
     <string name="error_not_image">Format tidak valid: diharapkan gambar, diterima %s</string>
     <string name="start">Mulai</string>

@@ -1132,8 +1132,6 @@
     <string name="debug">डीबग</string>
     <string name="source_code">सोर्स कोड</string>
     <string name="user_manual">उपयोगकर्ता गाइड</string>
-    <string name="licenses">लाइसेंस</string>
-    <string name="licenses_summary">दूसरे प्रोजेक्ट जिनके कोड और फ़ॉन्ट ऐप में इस्तेमाल हुए हैं</string>
     <string name="error_image_format">असमर्थित इमेज फ़ॉर्मैट: %s</string>
     <string name="error_not_image">अमान्य फ़ॉर्मैट: इमेज अपेक्षित थी लेकिन %s मिला</string>
     <string name="start">शुरू करें</string>

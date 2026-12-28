@@ -1146,8 +1146,6 @@
     <string name="debug">Діагностика</string>
     <string name="source_code">Вихідний код</string>
     <string name="user_manual">Посібник користувача</string>
-    <string name="licenses">Ліцензії</string>
-    <string name="licenses_summary">Інші проєкти, код і шрифти яких використовує застосунок</string>
     <string name="error_image_format">Непідтримуваний формат зображення: %s</string>
     <string name="error_not_image">Неправильний формат: очікувалося зображення, але отримано %s</string>
     <string name="start">Почати</string>

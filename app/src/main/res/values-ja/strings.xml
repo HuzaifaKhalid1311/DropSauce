@@ -1117,8 +1117,6 @@
     <string name="debug">デバッグ</string>
     <string name="source_code">ソースコード</string>
     <string name="user_manual">ユーザーマニュアル</string>
-    <string name="licenses">ライセンス</string>
-    <string name="licenses_summary">アプリで使用しているコードやフォントの提供元プロジェクト</string>
     <string name="error_image_format">非対応の画像形式: %s</string>
     <string name="error_not_image">無効な形式: 画像ではなく %s が返されました</string>
     <string name="start">開始</string>

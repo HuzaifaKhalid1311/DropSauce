@@ -1125,8 +1125,6 @@
     <string name="debug">Gỡ lỗi</string>
     <string name="source_code">Mã nguồn</string>
     <string name="user_manual">Hướng dẫn sử dụng</string>
-    <string name="licenses">Giấy phép</string>
-    <string name="licenses_summary">Các dự án khác có mã nguồn và phông chữ được dùng trong ứng dụng</string>
     <string name="error_image_format">Định dạng ảnh không được hỗ trợ: %s</string>
     <string name="error_not_image">Định dạng không hợp lệ: cần ảnh nhưng nhận được %s</string>
     <string name="start">Bắt đầu</string>

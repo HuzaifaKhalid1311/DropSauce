@@ -1152,8 +1152,6 @@
     <string name="debug">تصحيح الأخطاء</string>
     <string name="source_code">الشيفرة المصدرية</string>
     <string name="user_manual">دليل المستخدم</string>
-    <string name="licenses">التراخيص</string>
-    <string name="licenses_summary">المشاريع الأخرى التي يستخدم التطبيق شيفرتها وخطوطها</string>
     <string name="error_image_format">صيغة صورة غير مدعومة: %s</string>
     <string name="error_not_image">صيغة غير صالحة: المتوقع صورة، لكن ورد %s</string>
     <string name="start">بدء</string>
