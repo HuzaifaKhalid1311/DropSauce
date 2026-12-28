@@ -3,47 +3,46 @@
 ## Unreleased
 
 ### New
-- Silent auto-update for the app, only on Wi-Fi and when you're not using it (settings > about, GitHub version only)
-- Extensions now auto-update too (GitHub version only)
+- App updates itself on Wi-Fi while you're not using it (settings > about to turn off, GitHub version only)
+- Guided reading, which goes through a page bubble by bubble (reader menu, experimental, not for webtoon mode)
+- Hold a speech bubble to zoom in on it (replaces long tap actions, settings > reader to turn off)
+- Extensions update themselves in the background (optional on F-Droid: settings > extensions)
+- Open manga and novel links in the app (tap or share the link, or paste it in search)
+- Random button in favourites, which picks an unfinished title from the current tab (3-dot menu)
+- Novel TTS can start from any sentence (tap the icon on the TTS controls, then the sentence)
+- Blank page between chapters and page swipe friction (settings > reader)
+- Web view, share page and crop pages buttons for the reader (settings > reader > reader dock)
+- Option to use your device's font (settings > appearance)
 - What's new page after every update
-- Guided reading through speech bubbles and narration boxes (reader menu, hold a bubble to zoom)
-- Random button in favourites, picking an unfinished title from your current tab (3-dot menu)
-- Open manga and novel links straight in the app (paste text with a link in search, share it, or tap it)
-- Novel TTS can start reading from any sentence (reader menu)
-- Blank page between chapters, page swipe friction, clearer chapter popup and new dock buttons in the reader (settings > reader)
-- Option to use your device's system font (settings > appearance)
 
 ### Improved
-- Favourites and history show chapters read and status in list modes, with a manga/novel filter and an option to remember filters (settings > appearance)
-- Section headers stay at the top while you scroll, and more pages have a scrollbar
-- Tablet and landscape layouts, with smoother side menu resizing and wide images filling two-page mode
-- Floating controls for autoscroll, TTS and guided reading (swipe sideways to collapse). Autoscroll stays enabled but starts paused
-- Novel reader menu remembers the last tab you opened
-- Redesigned update screen, matching the changelog with live download progress (GitHub version only)
-- Full translations for all 22 languages
-- Faster and lighter all round: jump anywhere in favourites, history and the feed, and reopen recent chapters without waiting
+- Discord status works through your Discord app, without signing in (settings > services, needs an up-to-date Discord app)
+- Redesigned downloads page, with active and history tabs, a continue button for cancelled downloads and readable file names
+- Redesigned extension pages, manager and stores, with select all and a language switcher
+- Redesigned bookmarks, local storage and the chapters sheet
+- Favourites and history have a manga/novel filter, and show status and chapters read in list layouts
+- Option to remember filters after closing the app (settings > appearance)
+- Better tablet and landscape layouts, with wide images filling both pages in two-page mode
+- Faster and lighter all round: smoother scrolling in big libraries, and recent chapters reopen without waiting
+- Autoscroll, TTS and guided reading controls can be collapsed (swipe them sideways)
+- Novel plugins support chapter dates, site logins and more filters
 - Alternative titles from extensions, shown in details and used in search
-- Novel plugins show chapter dates, support more filters and site logins, and refresh long chapter lists faster
-- Redesigned downloads, bookmarks and storage pages, with Active/History tabs, continuing cancelled downloads and instant pause (6-title queue, 2 per extension)
-- Downloaded files keep spaces, symbols and non-English letters in their names
-- Redesigned extension pages, manager and stores, with store icons, select all, language switching and failed extensions in global search
-- Redesigned chapters, pages and bookmarks sheet, with reversing also applying to Pages
-- Discord status without signing in, no more account token or flagged accounts (settings > services, needs an up-to-date Discord app)
 - Crop pages removes borders more reliably, black ones too
-- Peeking mode shows the chapter name alongside a Peeking badge in the reader
 - Marking a title completed on a tracker sets chapters read to the total
+- Full translations for all 22 languages
 
 ### Fixed
 - App lock being skipped when quickly reopening the app or returning from recents
-- Chapters hanging on mobile data, or when your DNS over HTTPS provider is down
+- Chapters loading forever on mobile data, or when your DNS over HTTPS provider is down
 - Cloudflare checks being slow, failing for no reason or closing the app
-- One failed title or chapter stopping the whole bulk download
-- Downloads getting stuck on captchas, showing wrong progress or saving the whole title instead of the first few chapters (new solve button)
+- Downloads getting stuck on captchas (new solve button), or one failure stopping all the others
+- Downloading the first few chapters saving the whole title
 - Chapters asking you to refresh the manga after an extension update
+- Broken extensions and novel plugins crashing the app
+- "Add store" links on extension store websites not opening the app
 - Novel reader crashing when selecting text, or opening files with # or % in the name
-- Crashes from broken extensions and novel plugins, or switching languages while browsing them
-- Swiping in the feed triggering pull to refresh, or cards overlapping and breaking the list
-- Covers showing the on-device badge when no chapters are actually downloaded
+- Swiping in the feed triggering pull to refresh, and feed cards overlapping
+- On-device badge showing on titles with nothing downloaded
 - Other small bug fixes
 
 ## 1.2.3 (2026-12-08)

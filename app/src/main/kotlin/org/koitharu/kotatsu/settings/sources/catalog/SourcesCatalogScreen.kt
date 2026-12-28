@@ -7,6 +7,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.TargetBasedAnimation
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -63,6 +64,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
@@ -249,7 +251,6 @@ private fun CatalogPage(
 ) {
 	val refreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
 	val pull = rememberPullToRefreshState()
-	val context = LocalContext.current
 	PullToRefreshBox(
 		isRefreshing = refreshing,
 		onRefresh = viewModel::refresh,
@@ -261,17 +262,54 @@ private fun CatalogPage(
 		},
 		modifier = Modifier.fillMaxSize(),
 	) {
-		val content = page
-		if (content == null || content.items.firstOrNull() is LoadingState) {
+		if (page == null || page.items.firstOrNull() is LoadingState) {
 			LoadingIndicator(Modifier.align(Alignment.Center))
 			return@PullToRefreshBox
 		}
-		val rows = content.items
-		val unfiltered = key(content.filter, content.rating) { rememberLazyListState() }
-		val state = if (content.query == null) unfiltered else key(content.query, content.filter, content.rating) {
-			rememberLazyListState()
+		// The whole list stays ready behind the search results: building all its rows again in one frame
+		// froze the page on the way back.
+		var whole by remember { mutableStateOf<SourcesCatalogViewModel.CatalogPageContent?>(null) }
+		var found by remember { mutableStateOf<SourcesCatalogViewModel.CatalogPageContent?>(null) }
+		val isSearch = page.query != null
+		if (isSearch) found = page else whole = page
+		val search = animateFloatAsState(if (isSearch) 1f else 0f, MaterialTheme.motionScheme.fastEffectsSpec())
+		val isFoundVisible by remember { derivedStateOf { search.value > 0f } }
+		whole?.let {
+			CatalogList(it, !isSearch, { 1f - search.value }, viewModel, imageLoader, router, bottomInset, scrollToTop, onScrollToTop)
 		}
-		LaunchedEffect(state, pageId) {
+		found?.takeIf { isSearch || isFoundVisible }?.let {
+			CatalogList(it, isSearch, { search.value }, viewModel, imageLoader, router, bottomInset, scrollToTop, onScrollToTop)
+		}
+	}
+}
+
+/** Fades, and at zero isn't there for touches and screen readers either, but keeps its content. */
+private fun Modifier.shownAt(alpha: () -> Float) = layout { measurable, constraints ->
+	val placeable = measurable.measure(constraints)
+	layout(placeable.width, placeable.height) {
+		val value = alpha().coerceIn(0f, 1f)
+		if (value > 0f) placeable.placeWithLayer(0, 0) { this.alpha = value }
+	}
+}
+
+@Composable
+private fun CatalogList(
+	content: SourcesCatalogViewModel.CatalogPageContent,
+	isActive: Boolean,
+	alpha: () -> Float,
+	viewModel: SourcesCatalogViewModel,
+	imageLoader: ImageLoader,
+	router: AppRouter,
+	bottomInset: Dp,
+	scrollToTop: MutableSharedFlow<String>,
+	onScrollToTop: () -> Unit,
+) {
+	val pageId = content.pageId
+	val context = LocalContext.current
+	Box(Modifier.fillMaxSize().shownAt(alpha)) {
+		val rows = content.items
+		val state = key(content.query, content.filter, content.rating) { rememberLazyListState() }
+		if (isActive) LaunchedEffect(state, pageId) {
 			var scrollJob: Job? = null
 			scrollToTop.filter { it == pageId }.collect {
 				scrollJob?.cancel()

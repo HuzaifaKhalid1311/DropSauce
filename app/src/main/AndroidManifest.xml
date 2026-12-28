@@ -876,7 +876,13 @@
 				<data android:scheme="kotatsu" android:host="add-repo" />
 				<data android:scheme="tachiyomi" android:host="add-repo" />
 				<data android:scheme="mihon" android:host="extension-store" />
-				<!-- lnreader.app's "Add to LNReader" button: lnreader://repo/add?url=... -->
+			</intent-filter>
+			<!-- lnreader.app's "Add to LNReader" button: lnreader://repo/add?url=...
+			     On its own, as a path in a filter applies to all of its links. -->
+			<intent-filter>
+				<action android:name="android.intent.action.VIEW" />
+				<category android:name="android.intent.category.DEFAULT" />
+				<category android:name="android.intent.category.BROWSABLE" />
 				<data android:scheme="lnreader" android:host="repo" android:path="/add" />
 			</intent-filter>
 		</activity>
