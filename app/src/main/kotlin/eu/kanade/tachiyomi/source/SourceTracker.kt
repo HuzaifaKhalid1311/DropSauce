@@ -1,3 +1,4 @@
+// From Tsundoku, a Mihon fork (Apache License 2.0, see assets/licenses/mihon.txt), changed for DropSauce.
 package eu.kanade.tachiyomi.source
 
 import eu.kanade.tachiyomi.source.model.SChapter

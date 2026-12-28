@@ -1146,6 +1146,8 @@
     <string name="debug">Diagnostyka</string>
     <string name="source_code">Kod źródłowy</string>
     <string name="user_manual">Instrukcja obsługi</string>
+    <string name="licenses">Licencje</string>
+    <string name="licenses_summary">Inne projekty, których kod i czcionki są używane w aplikacji</string>
     <string name="error_image_format">Nieobsługiwany format obrazu: %s</string>
     <string name="error_not_image">Nieprawidłowy format: oczekiwano obrazu, otrzymano %s</string>
     <string name="start">Rozpocznij</string>

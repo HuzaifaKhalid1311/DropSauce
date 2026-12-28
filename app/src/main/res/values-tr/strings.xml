@@ -1132,6 +1132,8 @@
     <string name="debug">Hata ayıklama</string>
     <string name="source_code">Kaynak kodu</string>
     <string name="user_manual">Kullanıcı kılavuzu</string>
+    <string name="licenses">Lisanslar</string>
+    <string name="licenses_summary">Uygulamada kodu ve yazı tipleri kullanılan diğer projeler</string>
     <string name="error_image_format">Desteklenmeyen görsel biçimi: %s</string>
     <string name="error_not_image">Geçersiz biçim: görsel bekleniyordu ancak %s alındı</string>
     <string name="start">Başla</string>

@@ -103,7 +103,7 @@ class EdgeDetector(private val context: Context) {
 
 		/**
 		 * Margins (left, top, right, bottom) of a page in shades of gray, or null when there is nothing to crop.
-		 * Follows Mihon's border detection (borders.cpp in its image-decoder), so pages crop the way they do there.
+		 * Follows Mihon's border detection (borders.cpp in its image-decoder, MPL 2.0), so pages crop the way they do there.
 		 */
 		internal fun findMargins(gray: IntArray, w: Int, h: Int): IntArray? {
 			val top = findMargin(h, 0, w, w) { y, x -> gray[y * w + x] }

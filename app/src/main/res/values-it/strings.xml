@@ -1132,6 +1132,8 @@
     <string name="debug">Debug</string>
     <string name="source_code">Codice sorgente</string>
     <string name="user_manual">Manuale utente</string>
+    <string name="licenses">Licenze</string>
+    <string name="licenses_summary">Altri progetti di cui l\'app usa il codice e i font</string>
     <string name="error_image_format">Formato immagine non supportato: %s</string>
     <string name="error_not_image">Formato non valido: attesa un\'immagine ma ricevuto %s</string>
     <string name="start">Avvia</string>

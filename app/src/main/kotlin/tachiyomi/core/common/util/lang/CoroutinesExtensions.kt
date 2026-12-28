@@ -1,3 +1,4 @@
+// From Mihon (Apache License 2.0, see assets/licenses/mihon.txt), changed for DropSauce.
 package tachiyomi.core.common.util.lang
 
 import kotlinx.coroutines.CoroutineScope

@@ -147,6 +147,17 @@ B8:4B:C7:C7:0A:5C:B0:BF:EA:9D:EA:D9:E0:5F:00:52:CB:A1:38:4C:AE:F5:97:71:3F:27:52
 
 All programs from DropSauce™ project are free, open-source programs under the GPL license. You may copy, distribute, and modify the software as long as you keep track of changes/dates in the source files. Any modifications to the software, including code licensed under the GPL (via a compiler), must also be provided under the GPL license.
 
+Some of the code comes from other projects and stays under their own licenses. The full texts are in [`app/src/main/assets/licenses`](app/src/main/assets/licenses) and in the app under settings > about > licenses.
+
+**[Mihon](https://github.com/mihonapp/mihon)**, [Apache License 2.0](app/src/main/assets/licenses/apache-2.0.txt)
+
+Copyright © 2015 Javier Tomás<br>
+Copyright © 2024 Mihon Open Source Project
+
+This covers [`eu/kanade/tachiyomi`](app/src/main/kotlin/eu/kanade/tachiyomi), [`tachiyomi`](app/src/main/kotlin/tachiyomi), the [Shizuku installer](app/src/main/kotlin/org/koitharu/kotatsu/extensions/install/shizuku) (which also has MIT code, Copyright © 2024 Zachary Wander) and parts of [`MihonExtensionLoader.kt`](app/src/main/kotlin/org/koitharu/kotatsu/mihon/MihonExtensionLoader.kt). Files changed for DropSauce say so at the top.
+
+**Others:** [LNReader](app/src/main/assets/licenses/lnreader.txt) (MIT), [novel plugin libraries](app/src/main/assets/licenses/lnreader-libs.txt) (MIT, BSD, ISC), [libjxl](app/src/main/assets/licenses/libjxl.txt) (BSD, MIT), [Google Sans Flex](app/src/main/assets/licenses/google-sans-flex.txt) (OFL 1.1), [Material Symbols](app/src/main/assets/licenses/google.txt) (Apache 2.0).
+
 </div>
 
 ## Disclaimer

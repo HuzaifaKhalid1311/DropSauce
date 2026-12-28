@@ -26,6 +26,7 @@ CLAUDE.md
 *.txt
 !CMakeLists.txt
 !/fastlane/**/*.txt
+!/app/src/main/assets/licenses/*.txt
 
 # Signing keystores
 *.jks

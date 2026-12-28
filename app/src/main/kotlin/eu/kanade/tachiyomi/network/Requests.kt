@@ -1,5 +1,6 @@
 @file:Suppress("FunctionName")
 
+// From Mihon (Apache License 2.0, see assets/licenses/mihon.txt), changed for DropSauce.
 package eu.kanade.tachiyomi.network
 
 import okhttp3.CacheControl

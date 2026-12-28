@@ -1125,6 +1125,8 @@
     <string name="debug">디버그</string>
     <string name="source_code">소스 코드</string>
     <string name="user_manual">사용 설명서</string>
+    <string name="licenses">라이선스</string>
+    <string name="licenses_summary">앱에 코드와 글꼴이 사용된 다른 프로젝트를 확인해요</string>
     <string name="error_image_format">지원하지 않는 이미지 형식: %s</string>
     <string name="error_not_image">올바르지 않은 형식: 이미지가 필요하지만 %s 형식이 반환되었어요</string>
     <string name="start">시작</string>

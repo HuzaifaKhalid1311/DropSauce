@@ -1132,6 +1132,8 @@
     <string name="debug">Debug</string>
     <string name="source_code">Source code</string>
     <string name="user_manual">Gabay sa paggamit</string>
+    <string name="licenses">Mga lisensya</string>
+    <string name="licenses_summary">Iba pang proyekto na ginagamit ng app ang code at mga font</string>
     <string name="error_image_format">Hindi suportadong format ng larawan: %s</string>
     <string name="error_not_image">Hindi valid na format: inaasahan ay larawan pero nakuhang %s</string>
     <string name="start">Simulan</string>

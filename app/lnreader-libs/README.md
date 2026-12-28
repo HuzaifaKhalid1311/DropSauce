@@ -12,6 +12,7 @@ npx esbuild entry.mjs --bundle --outfile=../src/main/assets/lnreader-libs.js \
 ```
 
 Notes:
+- Adding or updating a library: keep its license in `app/src/main/assets/licenses/lnreader-libs.txt` up to date.
 - The npm `urlencode` package is deliberately NOT used: it pulls iconv-lite, which needs node's
   `buffer`/`string_decoder`. `entry.mjs` implements encode/decode against TextEncoder/TextDecoder
   instead, which covers legacy-charset decode (gbk, big5, shift_jis, euc-kr) natively in a WebView.

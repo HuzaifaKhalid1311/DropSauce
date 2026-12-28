@@ -1117,6 +1117,8 @@
     <string name="debug">调试</string>
     <string name="source_code">源代码</string>
     <string name="user_manual">使用手册</string>
+    <string name="licenses">许可证</string>
+    <string name="licenses_summary">应用所使用的代码和字体的来源项目</string>
     <string name="error_image_format">不支持的图片格式：%s</string>
     <string name="error_not_image">格式无效：应为图片，实际为 %s</string>
     <string name="start">开始</string>

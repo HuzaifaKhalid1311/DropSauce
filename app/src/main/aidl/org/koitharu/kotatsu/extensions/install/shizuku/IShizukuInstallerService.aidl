@@ -1,3 +1,4 @@
+// From Mihon (Apache License 2.0, see assets/licenses/mihon.txt), changed for DropSauce.
 package org.koitharu.kotatsu.extensions.install.shizuku;
 
 import android.content.IntentSender;

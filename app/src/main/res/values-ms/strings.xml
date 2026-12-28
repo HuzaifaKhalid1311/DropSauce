@@ -1125,6 +1125,8 @@
     <string name="debug">Nyahpepijat</string>
     <string name="source_code">Kod sumber</string>
     <string name="user_manual">Manual pengguna</string>
+    <string name="licenses">Lesen</string>
+    <string name="licenses_summary">Projek lain yang kod dan fonnya digunakan dalam aplikasi</string>
     <string name="error_image_format">Format imej tidak disokong: %s</string>
     <string name="error_not_image">Format tidak sah: menjangkakan imej tetapi menerima %s</string>
     <string name="start">Mula</string>

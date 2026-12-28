@@ -1,0 +1,11 @@
+Material Symbols (icons)
+https://github.com/google/material-design-icons
+
+Copyright Google LLC
+
+RecyclerView fast scroller
+Copyright 2022 Randy Webster. All rights reserved.
+
+Both are licensed under the Apache License, Version 2.0, included in full below.
+
+

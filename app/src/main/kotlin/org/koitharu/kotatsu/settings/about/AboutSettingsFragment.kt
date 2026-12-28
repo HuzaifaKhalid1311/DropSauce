@@ -64,6 +64,7 @@ import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.RoundedPolygon
 import androidx.graphics.shapes.rectangle
 import androidx.graphics.shapes.transformed
+import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.google.android.material.snackbar.Snackbar
@@ -147,9 +148,10 @@ class AboutSettingsFragment : BaseComposeSettingsFragment(R.string.about) {
 					isAutoUpdateEnabled = isAutoUpdateEnabled && canInstall,
 					onAutoUpdateToggle = ::setAutoUpdateEnabled,
 					onOpenLink = ::openLink,
+					onOpenLicenses = { openPage(LicensesFragment::class.java) },
 					onVerboseLoggingToggle = viewModel::setVerboseLogging,
 					onExportLog = viewModel::exportLog,
-					onOpenDeveloperTools = ::openDeveloperTools,
+					onOpenDeveloperTools = { openPage(DeveloperToolsFragment::class.java) },
 				)
 			}
 		}
@@ -171,12 +173,8 @@ class AboutSettingsFragment : BaseComposeSettingsFragment(R.string.about) {
 		}
 	}
 
-	private fun openDeveloperTools() {
-		(activity as? SettingsActivity)?.openFragment(
-			DeveloperToolsFragment::class.java,
-			null,
-			isFromRoot = false,
-		)
+	private fun openPage(fragmentClass: Class<out Fragment>) {
+		(activity as? SettingsActivity)?.openFragment(fragmentClass, null, isFromRoot = false)
 	}
 
 	private fun openLink(@StringRes urlRes: Int, titleRes: Int) {
@@ -211,6 +209,7 @@ private fun AboutScreen(
 	isAutoUpdateEnabled: Boolean,
 	onAutoUpdateToggle: (Boolean) -> Unit,
 	onOpenLink: (urlRes: Int, titleRes: Int) -> Unit,
+	onOpenLicenses: () -> Unit,
 	onVerboseLoggingToggle: (Boolean) -> Unit,
 	onExportLog: () -> Unit,
 	onOpenDeveloperTools: () -> Unit,
@@ -282,6 +281,15 @@ private fun AboutScreen(
 						icon = R.drawable.ic_discord,
 						shape = pos.shape,
 						onClick = { onOpenLink(R.string.url_discord_web, R.string.discord) },
+					)
+				}
+				item { pos ->
+					ActionSettingsItem(
+						title = stringResource(R.string.licenses),
+						subtitle = stringResource(R.string.licenses_summary),
+						icon = R.drawable.ic_license,
+						shape = pos.shape,
+						onClick = onOpenLicenses,
 					)
 				}
 			}

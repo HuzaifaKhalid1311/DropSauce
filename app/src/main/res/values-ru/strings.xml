@@ -1146,6 +1146,8 @@
     <string name="debug">Отладка</string>
     <string name="source_code">Исходный код</string>
     <string name="user_manual">Руководство пользователя</string>
+    <string name="licenses">Лицензии</string>
+    <string name="licenses_summary">Другие проекты, код и шрифты которых используются в приложении</string>
     <string name="error_image_format">Неподдерживаемый формат изображения: %s</string>
     <string name="error_not_image">Неверный формат: ожидалось изображение, но получено %s</string>
     <string name="start">Начать</string>

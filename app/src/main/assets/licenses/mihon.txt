@@ -1,0 +1,48 @@
+Mihon
+https://github.com/mihonapp/mihon
+
+Copyright © 2015 Javier Tomás
+Copyright © 2024 Mihon Open Source Project
+
+Licensed under the Apache License, Version 2.0, included in full below.
+
+DropSauce uses code from Mihon, and has changed some of it. It covers:
+
+- everything in eu/kanade/tachiyomi and tachiyomi
+- org/koitharu/kotatsu/extensions/install/shizuku
+- parts of org/koitharu/kotatsu/mihon/MihonExtensionLoader.kt
+
+Some of these files come from Mihon's forks Tsundoku (https://github.com/tsundoku-otaku/tsundoku) and Komikku (https://github.com/komikku-app/komikku), under the same license.
+
+
+Mihon's image-decoder
+https://github.com/mihonapp/image-decoder
+
+Page cropping (org/koitharu/kotatsu/reader/domain/EdgeDetector.kt) follows its border detection, licensed under the Mozilla Public License 2.0: https://mozilla.org/MPL/2.0/
+
+
+Shizuku installer
+
+It also contains code under the MIT license:
+
+Copyright (c) 2024 Zachary Wander
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+

@@ -1152,6 +1152,8 @@
     <string name="debug">Debug</string>
     <string name="source_code">Source code</string>
     <string name="user_manual">User manual</string>
+    <string name="licenses">Licenses</string>
+    <string name="licenses_summary">Other projects whose code and fonts are used in the app</string>
     <string name="error_image_format">Unsupported image format: %s</string>
     <string name="error_not_image">Invalid format: expected image but got %s</string>
     <string name="start">Start</string>

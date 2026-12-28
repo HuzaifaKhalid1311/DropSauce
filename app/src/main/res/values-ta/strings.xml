@@ -1132,6 +1132,8 @@
     <string name="debug">பிழைத்திருத்தம்</string>
     <string name="source_code">மூலக் குறியீடு</string>
     <string name="user_manual">பயனர் கையேடு</string>
+    <string name="licenses">உரிமங்கள்</string>
+    <string name="licenses_summary">செயலியில் பயன்படுத்தப்படும் குறியீடு மற்றும் எழுத்துருக்களின் பிற திட்டங்கள்</string>
     <string name="error_image_format">ஆதரிக்கப்படாத பட வடிவம்: %s</string>
     <string name="error_not_image">தவறான வடிவம்: படம் எதிர்பார்க்கப்பட்டது, ஆனால் %s கிடைத்தது</string>
     <string name="start">தொடங்கு</string>
