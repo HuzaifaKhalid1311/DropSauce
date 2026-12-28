@@ -96,6 +96,8 @@ import org.koitharu.kotatsu.list.ui.compose.MangaSectionLabel
 import org.koitharu.kotatsu.list.ui.compose.MangaWindowEffect
 import org.koitharu.kotatsu.list.ui.compose.SectionBouncySpring
 import org.koitharu.kotatsu.list.ui.compose.SectionChevron
+import org.koitharu.kotatsu.list.ui.compose.hasWideEnd
+import org.koitharu.kotatsu.list.ui.compose.mangaSpan
 import org.koitharu.kotatsu.list.ui.compose.rememberFilterChipHeightPx
 import org.koitharu.kotatsu.list.ui.compose.rememberMangaGridLayout
 import org.koitharu.kotatsu.list.ui.compose.selectionMask
@@ -366,6 +368,7 @@ fun FavouritesPageContent(
 						count = state.pins.size,
 						// Shared Long ID key across pinned & regular sections so pin/unpin glides smoothly.
 						key = { i -> state.pins[i].id },
+						span = { i -> mangaSpan(i, state.pins.size, grid) },
 						contentType = { listMode.name },
 					) { index ->
 						val item = loaded[state.pins[index].id]
@@ -377,7 +380,7 @@ fun FavouritesPageContent(
 						val mask = if (!isSelected || grid.isGrid) {
 							0
 						} else {
-							selectionMask(state.pins.size, index, grid.joinedColumns, selectedIds) { state.pins[it].id }
+							selectionMask(state.pins.size, index, grid.joinedColumns, selectedIds, hasWideEnd(state.pins.size, grid.joinedColumns)) { state.pins[it].id }
 						}
 						MangaListCell(
 							host = host,
@@ -434,6 +437,7 @@ fun FavouritesPageContent(
 					count = count,
 					// The same title can be in several groups, e.g. history and a favourite category.
 					key = { i -> state.regular[start + i].id.let { if (header == null) it else "$section:$it" } },
+					span = { i -> mangaSpan(i, count, grid) },
 					contentType = { listMode.name },
 				) { index ->
 					val item = loaded[state.regular[start + index].id]
@@ -445,7 +449,7 @@ fun FavouritesPageContent(
 					val mask = if (!isSelected || grid.isGrid) {
 						0
 					} else {
-						selectionMask(count, index, grid.joinedColumns, selectedIds) { state.regular[start + it].id }
+						selectionMask(count, index, grid.joinedColumns, selectedIds, hasWideEnd(count, grid.joinedColumns)) { state.regular[start + it].id }
 					}
 					MangaListCell(
 						host = host,

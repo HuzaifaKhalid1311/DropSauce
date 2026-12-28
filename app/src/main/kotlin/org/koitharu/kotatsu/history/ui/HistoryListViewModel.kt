@@ -58,6 +58,8 @@ class HistoryListViewModel @Inject constructor(
 
 	init {
 		quickFilter.remember("history", viewModelScope)
+		// Not awaited: the list is read again once they are loaded
+		mihonExtensionManager.initialize()
 	}
 
 	override val sortOrder: StateFlow<ListSortOrder> = settings.observeAsStateFlow(

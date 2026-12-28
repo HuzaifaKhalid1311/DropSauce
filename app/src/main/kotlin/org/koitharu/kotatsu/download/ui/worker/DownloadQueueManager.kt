@@ -111,7 +111,9 @@ class DownloadQueueManager @Inject constructor(
 		return queuedFlow.value.firstOrNull { it.id == workId }?.task
 	}
 
-	suspend fun enqueue(tasks: Collection<Pair<Manga, DownloadTask>>) {
+	suspend fun enqueue(requested: Collection<Pair<Manga, DownloadTask>>) {
+		// An empty chapter list is stored the same way as "the whole title", and would download all of it.
+		val tasks = requested.filterNot { (_, task) -> task.chaptersIds?.isEmpty() == true }
 		if (tasks.isEmpty()) return
 		for ((manga, _) in tasks) {
 			mangaDataRepository.storeManga(manga, replaceExisting = true)

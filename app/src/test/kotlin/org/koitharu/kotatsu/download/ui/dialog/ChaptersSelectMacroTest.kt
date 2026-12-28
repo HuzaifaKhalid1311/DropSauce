@@ -70,6 +70,18 @@ class ChaptersSelectMacroTest {
 		assertEquals(setOf(101L, 103L), macro.getChaptersIds(10L, chapters))
 	}
 
+	@Test
+	fun `first chapters come from each title's own default branch`() {
+		val macro = ChaptersSelectMacro.FirstChapters(
+			chaptersCount = 2,
+			maxAvailableCount = 3,
+			defaultBranches = mapOf(10L to "A", 20L to "B"),
+		)
+
+		assertEquals(setOf(1L, 3L), macro.getChaptersIds(10L, listOf(chapter(1L, 1f, "A"), chapter(2L, 1f, "C"), chapter(3L, 2f, "A"), chapter(4L, 3f, "A"))))
+		assertEquals(setOf(5L, 6L), macro.getChaptersIds(20L, listOf(chapter(5L, 1f, "B"), chapter(6L, 2f, "B"), chapter(7L, 3f, "B"))))
+	}
+
 	private fun chapter(id: Long, number: Float, branch: String?) = MangaChapter(
 		id = id,
 		title = "Chapter $number",

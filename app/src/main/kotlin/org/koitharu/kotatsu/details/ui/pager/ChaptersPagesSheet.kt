@@ -568,18 +568,20 @@ class ChaptersPagesSheet : BaseAdaptiveSheet<SheetChaptersPagesBinding>(),
 	// trimmed once the sheet rests. Otherwise dragging the sheet away would squeeze the lists to
 	// nothing, and the only part that changes is off-screen anyway.
 	private val fitPagerToScreen = ViewTreeObserver.OnPreDrawListener {
-		val sheet = dialog?.findViewById<View>(materialR.id.design_bottom_sheet)
-		val parent = sheet?.parent as? View
-		val touchBlock = viewBinding?.layoutTouchBlock
-		if (sheet != null && parent != null && touchBlock != null) {
-			val offScreen = (sheet.bottom - parent.height).coerceAtLeast(0)
-			val hidden = when (behavior?.state) {
-				STATE_DRAGGING, STATE_SETTLING, STATE_HIDDEN -> minOf(offScreen, touchBlock.paddingBottom)
-				else -> offScreen
-			}
-			if (hidden != touchBlock.paddingBottom) touchBlock.updatePadding(bottom = hidden)
-		}
+		fitPagerToScreen()
 		true
+	}
+
+	private fun fitPagerToScreen() {
+		val sheet = dialog?.findViewById<View>(materialR.id.design_bottom_sheet) ?: return
+		val parent = sheet.parent as? View ?: return
+		val touchBlock = viewBinding?.layoutTouchBlock ?: return
+		val offScreen = (sheet.bottom - parent.height).coerceAtLeast(0)
+		val hidden = when (behavior?.state) {
+			STATE_DRAGGING, STATE_SETTLING, STATE_HIDDEN -> minOf(offScreen, touchBlock.paddingBottom)
+			else -> offScreen
+		}
+		if (hidden != touchBlock.paddingBottom) touchBlock.updatePadding(bottom = hidden)
 	}
 
 	/** Share of the screen below the details screen's anchor; the default when it is off screen or too low. */
@@ -635,6 +637,9 @@ class ChaptersPagesSheet : BaseAdaptiveSheet<SheetChaptersPagesBinding>(),
 	override fun onSlide(sheet: View, slideOffset: Float) {
 		val binding = viewBinding ?: return
 		binding.headerBar.setDragHandleCollapseFromSlide(slideOffset)
+		// Right with the move, not only before drawing: that resizes the lists a frame late, so one
+		// scrolled to its end went up with the sheet and jumped back down on every frame.
+		fitPagerToScreen()
 	}
 
 	// region Header & Mode Transitions

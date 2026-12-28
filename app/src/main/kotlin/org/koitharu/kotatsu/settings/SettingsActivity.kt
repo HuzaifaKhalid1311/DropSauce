@@ -4,6 +4,7 @@ import org.koitharu.kotatsu.scrobbling.bulk.BulkTrackFragment
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
+import androidx.activity.BackEventCompat
 import androidx.activity.addCallback
 import androidx.activity.viewModels
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +30,7 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.MangaSource
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.ui.BaseActivity
+import org.koitharu.kotatsu.core.ui.widgets.FitTitleCollapsingToolbarLayout
 import org.koitharu.kotatsu.core.util.ext.end
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
@@ -61,11 +63,28 @@ class SettingsActivity :
 	internal val selectedSection = mutableStateOf<Class<out Fragment>?>(null)
 	private var isPoppingBackStackForSection = false
 
+	/** Whether the title was up in the top bar on each page of the back stack, to put it back there on return. */
+	private val collapsedHeaders = ArrayList<Boolean>()
+	private var isRecreated = false
+
+	/** Null in the two-pane layout, where the title doesn't move. */
+	private val headerTransition by lazy {
+		findViewById<FitTitleCollapsingToolbarLayout>(R.id.collapsingToolbarLayout)?.let {
+			SettingsHeaderTransition(appBar, it)
+		}
+	}
+	private var isGoingBack = false
+	private var titleBeforeBack: CharSequence? = null
+
+	/** The search results share the app bar and move it, so this is how the page below them was. */
+	private var collapsedBeforeSearch: Boolean? = null
+
 	// A section picked on the rail has no phone back-stack entry after rotation.
 	private val backToSections by lazy {
 		onBackPressedDispatcher.addCallback(this, enabled = false) {
 			isEnabled = false
 			openDefaultFragment()
+			appBar.setExpanded(true, false)
 		}
 	}
 
@@ -82,7 +101,38 @@ class SettingsActivity :
 		super.onCreate(savedInstanceState)
 		setContentView(ActivitySettingsBinding.inflate(layoutInflater))
 		setDisplayHomeAsUp(isEnabled = true, showUpAsClose = false)
+		isRecreated = savedInstanceState != null
+		savedInstanceState?.getBooleanArray(STATE_COLLAPSED_HEADERS)?.let { collapsedHeaders.addAll(it.asIterable()) }
 		val fm = supportFragmentManager
+		fm.addOnBackStackChangedListener(object : FragmentManager.OnBackStackChangedListener {
+			override fun onBackStackChanged() = Unit
+
+			// Called for each of the two pages, and for a back swipe as soon as it starts
+			override fun onBackStackChangeStarted(fragment: Fragment, pop: Boolean) {
+				if (!pop || isGoingBack) return
+				isGoingBack = true
+				titleBeforeBack = title
+				headerTransition?.start()
+			}
+
+			override fun onBackStackChangeProgressed(backEventCompat: BackEventCompat) {
+				if (isGoingBack) headerTransition?.setFraction(backEventCompat.progress)
+			}
+
+			override fun onBackStackChangeCommitted(fragment: Fragment, pop: Boolean) {
+				if (!isGoingBack) return
+				isGoingBack = false
+				headerTransition?.finish(isCollapsed = collapsedHeaders.lastOrNull() == true)
+				if (collapsedHeaders.isNotEmpty()) collapsedHeaders.removeAt(collapsedHeaders.lastIndex)
+			}
+
+			override fun onBackStackChangeCancelled() {
+				if (!isGoingBack) return
+				isGoingBack = false
+				title = titleBeforeBack
+				headerTransition?.cancel()
+			}
+		})
 		val currentFragment = fm.findFragmentById(R.id.container)
 		if (currentFragment == null || (isMasterDetails && currentFragment is RootSettingsFragment)) {
 			openDefaultFragment()
@@ -114,6 +164,19 @@ class SettingsActivity :
 		viewModel.isSearchActive.observe(this, ::toggleSearchMode)
 		viewModel.onNavigateToPreference.observeEvent(this, ::navigateToPreference)
 		observeFoldHinge()
+	}
+
+	override fun onSaveInstanceState(outState: Bundle) {
+		super.onSaveInstanceState(outState)
+		outState.putBooleanArray(STATE_COLLAPSED_HEADERS, collapsedHeaders.toBooleanArray())
+	}
+
+	private fun isHeaderCollapsed() = headerTransition?.isCollapsed == true
+
+	/** After a rotation or a theme change the app bar starts expanded, even over a scrolled page. */
+	internal fun onPageShown(isScrolled: Boolean) {
+		if (isRecreated && isScrolled) appBar.setExpanded(false, false)
+		isRecreated = false
 	}
 
 	override fun dispatchNavigateUp() {
@@ -186,14 +249,32 @@ class SettingsActivity :
 			replace(R.id.container, fragment)
 			if (!isMasterDetails || (hasFragment && !isFromRoot)) {
 				addToBackStack(null)
+				val depth = fm.backStackEntryCount
+				while (collapsedHeaders.size > depth) collapsedHeaders.removeAt(collapsedHeaders.lastIndex)
+				while (collapsedHeaders.size < depth) collapsedHeaders.add(false)
+				collapsedHeaders.add(collapsedBeforeSearch ?: isHeaderCollapsed())
 			}
 		}
-		// New sub-screens always start at scroll 0; expand immediately instead of waiting for
-		// Compose's first LaunchedEffect frame if the previous screen had collapsed the app bar.
-		viewBinding.appbar.setExpanded(true, false)
+		// New sub-screens always start at the top.
+		val header = headerTransition
+		if (header != null && hasFragment && collapsedBeforeSearch == null) {
+			header.start()
+			fm.executePendingTransactions() // so that both animations start on the same frame
+			header.finish(isCollapsed = false)
+		} else {
+			appBar.setExpanded(true, false)
+		}
+		collapsedBeforeSearch = null
 	}
 
 	private fun toggleSearchMode(isEnabled: Boolean) {
+		if (isEnabled) {
+			collapsedBeforeSearch = isHeaderCollapsed()
+		} else {
+			collapsedBeforeSearch?.let { appBar.setExpanded(!it, false) }
+			// Not right away: opening a result ends the search too, and may only get here after this
+			appBar.post { collapsedBeforeSearch = null }
+		}
 		applySearchTitleOverlay(isEnabled)
 		if (isEnabled &&
 			supportFragmentManager.findFragmentById(R.id.container_search) == null
@@ -278,5 +359,9 @@ class SettingsActivity :
 					}
 				}
 		}
+	}
+
+	private companion object {
+		const val STATE_COLLAPSED_HEADERS = "collapsed_headers"
 	}
 }

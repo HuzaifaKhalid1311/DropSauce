@@ -30,9 +30,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.ui.list.scrollSection
 
-internal val SCREEN_PADDING = 20.dp
+/** In line with the top bar's buttons (`top_bar_navigation_button_margin_start`). */
+internal val SCREEN_PADDING = 16.dp
 internal val CARD_CORNER = 26.dp
 internal const val TAGS_COLLAPSED_ROWS = 3
 internal val DETAIL_DOCK_RESERVE = 128.dp
@@ -73,7 +73,6 @@ internal fun SectionHeader(title: String, action: String, accent: Color, onActio
 	Spacer(Modifier.height(8.dp))
 	Row(
 		modifier = Modifier
-			.scrollSection(title)
 			.fillMaxWidth()
 			.padding(horizontal = SCREEN_PADDING),
 		verticalAlignment = Alignment.CenterVertically,

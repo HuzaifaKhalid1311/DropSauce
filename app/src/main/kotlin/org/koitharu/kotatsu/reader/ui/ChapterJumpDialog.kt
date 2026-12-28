@@ -1,8 +1,10 @@
 package org.koitharu.kotatsu.reader.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -11,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.dialog.DialogButtonSpec
@@ -97,6 +100,7 @@ private fun ChapterJumpContent(
 				DropdownMenu(
 					expanded = menuExpanded,
 					onDismissRequest = { menuExpanded = false },
+					border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
 				) {
 					DropdownMenuItem(
 						text = { Text(stringResource(R.string.chapter_jump_dont_show_again)) },

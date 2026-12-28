@@ -16,6 +16,10 @@ import android.widget.LinearLayout
 import androidx.annotation.AttrRes
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
+import androidx.dynamicanimation.animation.DynamicAnimation
+import androidx.dynamicanimation.animation.FloatPropertyCompat
+import androidx.dynamicanimation.animation.SpringAnimation
+import androidx.dynamicanimation.animation.SpringForce
 import com.google.android.material.slider.LabelFormatter
 import com.google.android.material.slider.Slider
 import kotlin.math.roundToInt
@@ -24,14 +28,16 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.ReaderControl
+import org.koitharu.kotatsu.core.ui.util.SpringPopAnimator.Companion.FAST_SPATIAL_DAMPING
+import org.koitharu.kotatsu.core.ui.util.SpringPopAnimator.Companion.FAST_SPATIAL_STIFFNESS
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.hapticFeedback
 import org.koitharu.kotatsu.core.util.ext.getThemeColor
 import org.koitharu.kotatsu.core.util.ext.hasVisibleChildren
+import org.koitharu.kotatsu.core.util.ext.isAnimationsEnabled
 import org.koitharu.kotatsu.core.util.ext.isRtl
 import org.koitharu.kotatsu.core.util.ext.setContentDescriptionAndTooltip
 import org.koitharu.kotatsu.core.util.ext.setTooltipCompat
-import org.koitharu.kotatsu.core.util.ext.setValueRounded
 import org.koitharu.kotatsu.databinding.LayoutReaderActionsBinding
 import org.koitharu.kotatsu.details.ui.pager.ChaptersPagesSheet
 import org.koitharu.kotatsu.details.ui.pager.ChaptersPagesSheet.Companion.TAB_BOOKMARKS
@@ -65,8 +71,24 @@ class ReaderActionsView @JvmOverloads constructor(
 	}
 	private var isSliderChanged = false
 	private var isSliderTracking = false
-	private var lastSliderStep = Float.NaN
+	private var lastSliderStep = 0
 	private var scrubPreview: PageScrubPreview? = null
+
+	// M3 Expressive's default spatial spring: the thumb glides to its page and lands with a little bounce.
+	private val sliderGlide = SpringAnimation(
+		binding.slider,
+		object : FloatPropertyCompat<Slider>("value") {
+			override fun getValue(slider: Slider) = slider.value
+
+			override fun setValue(slider: Slider, value: Float) {
+				slider.value = value.coerceIn(slider.valueFrom, slider.valueTo)
+			}
+		},
+	).setSpring(SpringForce().setStiffness(380f).setDampingRatio(0.8f))
+
+	// The whole slider swells a little while it's held
+	private val sliderSwell = SpringAnimation(binding.slider, DynamicAnimation.SCALE_Y)
+		.setSpring(SpringForce().setStiffness(FAST_SPATIAL_STIFFNESS).setDampingRatio(FAST_SPATIAL_DAMPING))
 	private val slots = ArrayList<FrameLayout>(8)
 
 	var isSliderEnabled: Boolean
@@ -74,6 +96,11 @@ class ReaderActionsView @JvmOverloads constructor(
 		set(value) {
 			binding.slider.isEnabled = value
 			binding.slider.setThumbVisible(value)
+			if (!value) {
+				// A disabled slider never reports the end of a drag
+				isSliderTracking = false
+				swellSlider(1f)
+			}
 		}
 
 	var isNextEnabled: Boolean = true
@@ -123,10 +150,7 @@ class ReaderActionsView @JvmOverloads constructor(
 		set(value) {
 			if (field != value) {
 				field = value
-				if (!value) {
-					binding.slider.value = binding.slider.value.roundToInt().toFloat()
-				}
-				binding.slider.stepSize = if (value) 0f else 1f
+				updateSliderTicks()
 				updateSliderLabel()
 			}
 		}
@@ -181,11 +205,20 @@ class ReaderActionsView @JvmOverloads constructor(
 		super.onWindowFocusChanged(hasWindowFocus)
 		if (!hasWindowFocus) {
 			// A drag interrupted by a call/notification never gets its onStopTrackingTouch.
+			isSliderTracking = false
+			swellSlider(1f)
 			scrubPreview?.dismiss()
 		}
 	}
 
+	override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+		super.onLayout(changed, l, t, r, b)
+		updateSliderTicks()
+	}
+
 	override fun onDetachedFromWindow() {
+		sliderGlide.cancel()
+		sliderSwell.cancel()
 		settings.unsubscribe(this)
 		context.contentResolver.unregisterContentObserver(rotationObserver)
 		scrubPreview?.dismiss()
@@ -225,32 +258,65 @@ class ReaderActionsView @JvmOverloads constructor(
 				isSliderChanged = true
 				// A single light tick per page the thumb crosses, so scrubbing feels like
 				// stepping through pages. No heavier grab/release cues — keep it subtle.
-				if (value != lastSliderStep) {
-					lastSliderStep = value
+				val step = value.roundToInt()
+				if (step != lastSliderStep) {
+					lastSliderStep = step
 					slider.hapticFeedback(HapticEffect.LIGHT_TICK)
 				}
-				showScrubPreview(value.toInt())
+				showScrubPreview(step)
 			} else {
-				listener?.switchPageTo(value.toInt())
+				listener?.switchPageTo(value.roundToInt())
 			}
 		}
 	}
 
 	override fun onStartTrackingTouch(slider: Slider) {
+		sliderGlide.cancel()
+		swellSlider(1.12f)
 		if (!isSliderTracking) {
 			isSliderChanged = false
 			isSliderTracking = true
-			lastSliderStep = slider.value
+			lastSliderStep = slider.value.roundToInt()
 		}
-		showScrubPreview(slider.value.toInt())
+		showScrubPreview(slider.value.roundToInt())
 	}
 
 	override fun onStopTrackingTouch(slider: Slider) {
 		isSliderTracking = false
+		swellSlider(1f)
 		scrubPreview?.hide()
+		if (isSliderSmooth) return
+		// The thumb follows the finger freely, then settles on the nearest page
+		val page = slider.value.roundToInt()
+		glideSliderTo(page.toFloat())
 		if (isSliderChanged) {
-			listener?.switchPageTo(slider.value.toInt())
+			listener?.switchPageTo(page)
 		}
+	}
+
+	private fun swellSlider(scale: Float) {
+		if (context.isAnimationsEnabled) sliderSwell.animateToFinalPosition(scale) else binding.slider.scaleY = 1f
+	}
+
+	private fun glideSliderTo(value: Float) {
+		val slider = binding.slider
+		if (slider.value == value && !sliderGlide.isRunning) return
+		if (isShown && slider.trackWidth > 0 && context.isAnimationsEnabled) {
+			// Half a pixel, in pages
+			sliderGlide.minimumVisibleChange = (slider.valueTo - slider.valueFrom) / slider.trackWidth / 2f
+			sliderGlide.animateToFinalPosition(value)
+		} else {
+			sliderGlide.cancel()
+			slider.value = value
+		}
+	}
+
+	/** A stop for every page, if there's room, without the thumb snapping to them like `stepSize` makes it. */
+	private fun updateSliderTicks() {
+		val slider = binding.slider
+		val pages = (slider.valueTo - slider.valueFrom).toInt() + 1
+		val maxTicks = slider.trackWidth / resources.getDimensionPixelSize(materialR.dimen.mtrl_slider_tick_min_spacing) + 1
+		slider.continuousModeTickCount = if (isSliderSmooth) 0 else minOf(pages, maxTicks).takeIf { it > 1 } ?: 0
 	}
 
 	private fun showScrubPreview(index: Int) {
@@ -280,10 +346,21 @@ class ReaderActionsView @JvmOverloads constructor(
 	}
 
 	fun setSliderValue(value: Int, max: Int) {
-		binding.slider.valueTo = max.toFloat()
-		// epub smooth mode seeks live while dragging - don't fight the user's thumb
-		if (!(isSliderSmooth && isSliderTracking)) {
-			binding.slider.setValueRounded(value.toFloat())
+		val slider = binding.slider
+		val isSameRange = slider.valueTo == max.toFloat()
+		if (!isSameRange) {
+			slider.valueTo = max.toFloat()
+			updateSliderTicks()
+		}
+		val newValue = value.toFloat().coerceIn(slider.valueFrom, slider.valueTo)
+		when {
+			// Don't fight the user's thumb
+			isSliderTracking -> slider.value = slider.value.coerceAtMost(slider.valueTo)
+			isSameRange && !isSliderSmooth -> glideSliderTo(newValue)
+			else -> {
+				sliderGlide.cancel()
+				slider.value = newValue
+			}
 		}
 	}
 

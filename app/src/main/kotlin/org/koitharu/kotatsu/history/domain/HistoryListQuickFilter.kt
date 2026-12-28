@@ -6,14 +6,12 @@ import org.koitharu.kotatsu.core.ui.widgets.ChipsView
 import org.koitharu.kotatsu.history.data.HistoryRepository
 import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.list.domain.MangaListQuickFilter
-import org.koitharu.kotatsu.mihon.MihonExtensionManager
 import javax.inject.Inject
 
 class HistoryListQuickFilter @Inject constructor(
 	private val settings: AppSettings,
 	private val repository: HistoryRepository,
 	networkState: NetworkState,
-	private val mihonExtensionManager: MihonExtensionManager,
 ) : MangaListQuickFilter(settings) {
 
 	init {
@@ -37,12 +35,6 @@ class HistoryListQuickFilter @Inject constructor(
 		}
 		repository.getPopularTags(3).mapTo(this) {
 			ListFilterOption.Tag(it)
-		}
-		// Not awaited: the list would stay empty until every extension had loaded. A chip's name is
-		// read on each mapping, and the list is mapped again once they are loaded.
-		mihonExtensionManager.initialize()
-		repository.getPopularSources(3).mapTo(this) {
-			ListFilterOption.Source(it)
 		}
 	}
 }

@@ -789,7 +789,8 @@ fun MangaCompactCard(
 	val colors = MaterialTheme.colorScheme
 	val interactionSource = remember { MutableInteractionSource() }
 	val isSelected = selection != 0
-	val shape = joinedGridShape(index, count, columns, pressedSeam(interactionSource), selection)
+	val hasWideEnd = hasWideEnd(count, columns)
+	val shape = joinedGridShape(index, count, columns, pressedSeam(interactionSource), selection, hasWideEnd)
 	val selectDipState = rememberSelectionDipState(isSelected)
 	val fill by listRowFill(isSelected)
 	val coverPx = with(density) { CompactCoverSize.roundToPx() }
@@ -806,7 +807,13 @@ fun MangaCompactCard(
 				scaleX = scale
 				scaleY = scale
 			}
-			.then(if (isSelected) Modifier.mergedSelection(selection, shape, fill, colors.primary) else Modifier)
+			.then(
+				if (isSelected) {
+					Modifier.mergedSelection(selection, shape, fill, colors.primary, isWide = hasWideEnd && index == count - 1)
+				} else {
+					Modifier
+				},
+			)
 			.clip(shape)
 			.background(fill)
 			.indication(interactionSource, LocalIndication.current)

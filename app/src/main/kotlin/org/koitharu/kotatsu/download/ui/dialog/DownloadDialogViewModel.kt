@@ -1,7 +1,6 @@
 package org.koitharu.kotatsu.download.ui.dialog
 
 import androidx.collection.ArrayMap
-import androidx.collection.ArraySet
 import androidx.collection.MutableLongLongMap
 import androidx.lifecycle.SavedStateHandle
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -156,7 +155,6 @@ class DownloadDialogViewModel @Inject constructor(
 		val branches = ArrayMap<String?, Int>()
 		var maxChapters = 0
 		var maxUnreadChapters = 0
-		val preferredBranches = ArraySet<String?>(details.size)
 		val currentChaptersIds = MutableLongLongMap(details.size)
 		val defaultBranches = HashMap<Long, String?>(details.size)
 
@@ -174,20 +172,18 @@ class DownloadDialogViewModel @Inject constructor(
 			}
 			val unreadChaptersCount = (currentIndex + 1 until chapters.size).count { chapters[it].branch == preferredBranch }
 			maxUnreadChapters = maxOf(maxUnreadChapters, unreadChaptersCount)
-			maxChapters = maxOf(maxChapters, chapters.size)
-			preferredBranches.add(preferredBranch)
+			maxChapters = maxOf(maxChapters, chapters.count { it.branch == preferredBranch })
 			m.chapters?.forEach { c ->
 				totalChapters++
 				branches.increment(c.branch)
 			}
 		}
-		val defaultBranch = preferredBranches.firstOrNull()
 		chaptersSelectOptions.value = ChapterSelectOptions(
 			wholeManga = ChaptersSelectMacro.WholeManga(totalChapters),
 			wholeBranch = if (branches.size > 1) {
 				ChaptersSelectMacro.WholeBranch(
 					branches = branches,
-					selectedBranch = defaultBranch,
+					selectedBranch = defaultBranches.values.firstOrNull { it in branches },
 				)
 			} else {
 				null
@@ -196,7 +192,7 @@ class DownloadDialogViewModel @Inject constructor(
 				ChaptersSelectMacro.FirstChapters(
 					chaptersCount = minOf(5, maxChapters),
 					maxAvailableCount = maxChapters,
-					branch = defaultBranch,
+					defaultBranches = defaultBranches,
 				)
 			} else {
 				null

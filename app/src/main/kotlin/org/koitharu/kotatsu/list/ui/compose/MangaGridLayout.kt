@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -64,6 +66,10 @@ internal val SectionBouncySpring = spring<Float>(
 	dampingRatio = Spring.DampingRatioMediumBouncy,
 	stiffness = Spring.StiffnessMediumLow,
 )
+
+/** How many columns the title at [index] in a group of [count] takes up. */
+internal fun LazyGridItemSpanScope.mangaSpan(index: Int, count: Int, grid: MangaGridLayout) =
+	GridItemSpan(if (index == count - 1 && hasWideEnd(count, grid.joinedColumns)) maxLineSpan else 1)
 
 /** How a page of titles is laid out in its list mode, for the width it has. */
 @Immutable

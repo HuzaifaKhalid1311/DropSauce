@@ -38,7 +38,8 @@
 - Chapters hanging on mobile data, or when your DNS over HTTPS provider is down
 - Cloudflare checks being slow, failing for no reason or closing the app
 - One failed title or chapter stopping the whole bulk download
-- Downloads getting stuck on captchas or showing wrong progress (new solve button)
+- Downloads getting stuck on captchas, showing wrong progress or saving the whole title instead of the first few chapters (new solve button)
+- Chapters asking you to refresh the manga after an extension update
 - Novel reader crashing when selecting text, or opening files with # or % in the name
 - Crashes from broken extensions and novel plugins, or switching languages while browsing them
 - Swiping in the feed triggering pull to refresh, or cards overlapping and breaking the list

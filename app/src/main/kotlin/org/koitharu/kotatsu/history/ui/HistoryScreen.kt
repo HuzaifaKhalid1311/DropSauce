@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -70,6 +71,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.Morph
 import coil3.ImageLoader
@@ -102,6 +104,8 @@ import org.koitharu.kotatsu.list.ui.compose.SectionBouncySpring
 import org.koitharu.kotatsu.list.ui.compose.SectionChevron
 import org.koitharu.kotatsu.list.ui.compose.SectionLabel
 import org.koitharu.kotatsu.list.ui.compose.SectionTopGap
+import org.koitharu.kotatsu.list.ui.compose.hasWideEnd
+import org.koitharu.kotatsu.list.ui.compose.mangaSpan
 import org.koitharu.kotatsu.list.ui.compose.rememberFilterChipHeightPx
 import org.koitharu.kotatsu.list.ui.compose.rememberMangaGridLayout
 import org.koitharu.kotatsu.list.ui.compose.selectionMask
@@ -190,7 +194,7 @@ fun HistoryScreen(
 			val start = i
 			while (i < items.size && items[i].rowId != null) i++
 			val range = start until i
-			for (j in range) if (items[j] is MangaListModel) groups[j] = range
+			for (j in range) groups[j] = range
 		}
 		HistorySectionLayout(groups, firstSection)
 	}
@@ -315,6 +319,7 @@ fun HistoryScreen(
 					radius = grid.topCorner,
 					startInset = grid.startPad,
 					endInset = grid.endPad,
+					steadyEnd = if (isSelecting) 0.dp else HeaderTrailingSize + HeaderEndPadding,
 				)
 				.animateSectionFold(fold),
 		) {
@@ -322,7 +327,12 @@ fun HistoryScreen(
 				count = items.size,
 				key = { index -> historyItemKey(items[index], index) },
 				span = { index ->
-					if (items[index].rowId != null) GridItemSpan(1) else GridItemSpan(maxLineSpan)
+					val group = sectionLayout.mangaGroups[index]
+					if (group != null) {
+						mangaSpan(index - group.first, group.last - group.first + 1, grid)
+					} else {
+						GridItemSpan(maxLineSpan)
+					}
 				},
 				contentType = { index -> historyContentType(items[index], listMode) },
 			) { index ->
@@ -383,7 +393,7 @@ fun HistoryScreen(
 						val mask = if (!isSelected || grid.isGrid) {
 							0
 						} else {
-							selectionMask(groupSize, groupIndex, grid.joinedColumns, selectedIds) {
+							selectionMask(groupSize, groupIndex, grid.joinedColumns, selectedIds, hasWideEnd(groupSize, grid.joinedColumns)) {
 								checkNotNull(items[group.first + it].rowId)
 							}
 						}
@@ -416,7 +426,16 @@ fun HistoryScreen(
 			modifier = Modifier.padding(start = grid.startPad, end = grid.endPad),
 			trailing = { index ->
 				(items.getOrNull(index) as? HistorySection)?.let {
-					HistoryHeaderTrailing(it, isCollapsed = false, isSelecting, selectedCountOf(it), Modifier.padding(end = HeaderEndPadding))
+					HistoryHeaderTrailing(
+						section = it,
+						isCollapsed = false,
+						isSelecting = isSelecting,
+						selectedCount = selectedCountOf(it),
+						// The arrow scrolls away with the list, only the selection mark stays
+						modifier = Modifier
+							.padding(end = HeaderEndPadding)
+							.offset { IntOffset(0, if (isSelecting) 0 else pinnedHeader.ownHeaderShift(index)) },
+					)
 				}
 			},
 		) { index ->

@@ -33,6 +33,15 @@ class FitTitleCollapsingToolbarLayout @JvmOverloads constructor(
 	private val minCollapsedSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, MIN_COLLAPSED_SP, resources.displayMetrics)
 	private val sizeInterpolator = DecelerateInterpolator() // the one Material uses for its title size
 
+	/** Gives way to the current title early on as [titleProgress] goes from 0 to 1. */
+	var previousTitle: String? = null
+
+	var titleProgress = 1f
+		set(value) {
+			field = value
+			invalidate()
+		}
+
 	init {
 		setExpandedTitleColor(Color.TRANSPARENT)
 		setCollapsedTitleTextColor(Color.TRANSPARENT)
@@ -40,7 +49,17 @@ class FitTitleCollapsingToolbarLayout @JvmOverloads constructor(
 
 	override fun draw(canvas: Canvas) {
 		super.draw(canvas)
-		val text = title?.toString()?.takeIf { it.isNotEmpty() } ?: return
+		val text = title?.toString().orEmpty()
+		if (titleProgress >= 1f || previousTitle == text) {
+			drawTitle(canvas, text, 1f)
+		} else {
+			drawTitle(canvas, previousTitle.orEmpty(), 1f - titleProgress / 0.12f)
+			drawTitle(canvas, text, ((titleProgress - 0.08f) / 0.14f).coerceAtMost(1f))
+		}
+	}
+
+	private fun drawTitle(canvas: Canvas, text: String, opacity: Float) {
+		if (text.isEmpty() || opacity <= 0f) return
 		val toolbar = toolbar ?: return
 		val anchor = titleAnchor
 		paint.typeface = expandedTitleTypeface
@@ -55,7 +74,7 @@ class FitTitleCollapsingToolbarLayout @JvmOverloads constructor(
 		if (anchor == null) {
 			// While an inline search is open the toolbar hides its collapsed-title anchor; keep drawing
 			// the expanded title in its exact same spot and fade it away as the bar collapses.
-			val alpha = ((1f - f * 1.5f).coerceIn(0f, 1f) * 255).toInt()
+			val alpha = ((1f - f * 1.5f).coerceIn(0f, 1f) * opacity * 255).toInt()
 			if (alpha <= 0) return
 			paint.alpha = alpha
 			canvas.drawText(full, expandedX, expandedY, paint)
@@ -80,6 +99,7 @@ class FitTitleCollapsingToolbarLayout @JvmOverloads constructor(
 			collapsedCenter - (metrics.ascent + metrics.descent) * collapsedScale / 2f,
 			f,
 		)
+		paint.alpha = (opacity * 255).toInt()
 		canvas.withTranslation(curvedX(anchor), y) {
 			scale(scale, scale)
 			drawText(drawn, 0f, 0f, paint)

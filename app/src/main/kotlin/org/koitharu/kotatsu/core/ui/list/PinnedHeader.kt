@@ -55,6 +55,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -159,6 +160,9 @@ class PinnedHeaderState internal constructor(
 		val section = allSections().firstOrNull { it.index == index } ?: return null
 		return itemTop(index)?.plus(section.topGapPx())
 	}
+
+	/** How far the list's own header at [index] has scrolled away from the pinned one. */
+	internal fun ownHeaderShift(index: Int): Int = sectionTop(index)?.minus(headerTop) ?: -headerHeightPx
 
 	/** Where the pinned section ends, if that's on screen. */
 	internal fun sectionEndTop(): Int? = allSections().firstOrNull { it.index > index }?.let { itemTop(it.index) }
@@ -351,7 +355,11 @@ fun Modifier.clipBelowPinnedHeader(
 	radius: Dp,
 	startInset: Dp = 0.dp,
 	endInset: Dp = 0.dp,
+	/** The end of the headers that never pins, so it doesn't fade back in with the title either. */
+	steadyEnd: Dp = 0.dp,
 ): Modifier = drawWithCache {
+	val steadyWidth = if (steadyEnd > 0.dp) (steadyEnd + endInset).toPx() else 0f
+	val steadyLeft = if (layoutDirection == LayoutDirection.Rtl) 0f else size.width - steadyWidth
 	val outline = RoundedTopShape(radius, startInset, endInset).createOutline(size, layoutDirection, this)
 	val cards = Path().apply { addOutline(outline) }
 	val clip = Path()
@@ -371,7 +379,12 @@ fun Modifier.clipBelowPinnedHeader(
 					this@onDrawWithContent.drawContent()
 				}
 				clipRect(top = header.top, bottom = header.bottom) {
-					drawFaded(state.returningHeaderAlpha, header) { this@onDrawWithContent.drawContent() }
+					clipRect(left = steadyLeft, right = steadyLeft + steadyWidth, clipOp = ClipOp.Difference) {
+						drawFaded(state.returningHeaderAlpha, header) { this@onDrawWithContent.drawContent() }
+					}
+					if (steadyWidth > 0f) {
+						clipRect(left = steadyLeft, right = steadyLeft + steadyWidth) { this@onDrawWithContent.drawContent() }
+					}
 				}
 			}
 		}

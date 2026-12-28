@@ -10,6 +10,7 @@ import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.source.model.MangasPage
 import eu.kanade.tachiyomi.source.model.Page
+import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.util.system.ChildFirstPathClassLoader
 import kotlinx.serialization.json.Json
@@ -46,9 +47,11 @@ import org.koitharu.kotatsu.parsers.model.MangaListFilterCapabilities
 import org.koitharu.kotatsu.parsers.model.MangaListFilterOptions
 import org.koitharu.kotatsu.parsers.model.MangaPage
 import org.koitharu.kotatsu.parsers.model.SortOrder
+import org.koitharu.kotatsu.parsers.util.findById
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import tachiyomi.domain.chapter.service.ChapterRecognition
 import java.io.File
+import java.io.IOException
 import java.util.EnumSet
 
 @OptIn(InternalParsersApi::class)
@@ -98,6 +101,9 @@ class MihonMangaRepository(
 	// image fetch drops its entry so a retry resolves again.
 	// ponytail: never evicted; one short string per resolved page this session.
 	private val resolvedImageUrls = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+	/** Urls of the titles [findRefreshedChapter] has already loaded again. */
+	private val refreshedManga = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
 	// An updated extension may build its pages differently, so it doesn't read what the old one stored.
 	private val extensionApk = (mihonSource.javaClass.classLoader as? ChildFirstPathClassLoader)?.dexPath?.let(::File)
@@ -293,7 +299,8 @@ class MihonMangaRepository(
 			}
 		}
 
-		val publicUrl = httpSource?.getMangaUrl(details).orEmpty()
+		// Only a link: a source that can't build it ("try refreshing") must not fail the whole refresh.
+		val publicUrl = runCatching { httpSource?.getMangaUrl(details) }.getOrNull() ?: manga.publicUrl
 
 		return details.toManga(
 			source = source,
@@ -339,7 +346,12 @@ class MihonMangaRepository(
 		val rawPages = try {
 			mihonSource.getPageList(sChapter)
 		} catch (e: Exception) {
-			throw translateExtensionException(e)
+			val refreshed = findRefreshedChapter(manga, chapter, sChapter, e) ?: throw translateExtensionException(e)
+			try {
+				mihonSource.getPageList(refreshed)
+			} catch (e: Exception) {
+				throw translateExtensionException(e)
+			}
 		}
 		// Some extensions (compiled from Java or with internal bugs) return a List<Page> that
 		// contains null elements at runtime despite the non-null Kotlin type. Filtering here
@@ -374,6 +386,32 @@ class MihonMangaRepository(
 				pageLists.put(pagesKey, Json.encodeToString(result.map { it.id to it.url }))
 			}
 		}
+	}
+
+	/**
+	 * An updated extension may store its chapters differently and refuse the ones saved before that
+	 * ("Refresh manga") until the list is loaded again. This does it for the user, once per title,
+	 * and returns the new version of the same chapter, or null if a refresh doesn't change anything.
+	 */
+	private suspend fun findRefreshedChapter(manga: Manga, chapter: MangaChapter, old: SChapter, error: Exception): SChapter? {
+		if (error is IOException || error is HttpException || error is CancellationException ||
+			translateExtensionException(error) !== error
+		) {
+			return null
+		}
+		breadcrumb(TAG) { "${source.name}: chapter=${chapter.url} refused ($error), refreshing details of manga=${manga.url}" }
+		val isFirst = refreshedManga.add(manga.url)
+		val chapters = runCatchingCancellable {
+			if (isFirst) getFreshDetails(manga) else getDetails(manga)
+		}.onFailure {
+			refreshedManga.remove(manga.url)
+		}.getOrNull()?.chapters.orEmpty()
+		val sameNumber = chapters.filter { it.number > 0f && it.number == chapter.number }
+		val match = chapters.findById(chapter.id)
+			?: sameNumber.find { it.scanlator == chapter.scanlator }
+			?: sameNumber.singleOrNull()
+			?: return null
+		return match.toSourceChapter(manga).takeIf { it.url != old.url || it.memo != old.memo }
 	}
 
 	override fun forgetPages(key: String) {

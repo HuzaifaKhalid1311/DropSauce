@@ -600,6 +600,7 @@ class ReaderViewModel @Inject constructor(
                                 exception = e.mergeWith(exception)
                                 return@collect
                             }
+                            exception = null // it opened with the refreshed details
                         }
                         mangaDetails.value = details.filterChapters(selectedBranch.value)
                         val pages = chaptersLoader.snapshot()

@@ -61,6 +61,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
@@ -70,7 +71,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
@@ -201,6 +204,7 @@ fun showExpressiveMenu(
 	val colors = MenuColors(
 		content = Color(context.getThemeColor(R.attr.colorTopBarIcon)),
 		surface = Color(context.getThemeColor(materialR.attr.colorSurfaceContainer)),
+		outline = Color(context.getThemeColor(materialR.attr.colorOutlineVariant)),
 		// @color/selector_overlay, the old row selector.
 		highlight = Color(ColorUtils.setAlphaComponent(context.getThemeColor(materialR.attr.colorOnSurface), 69)),
 	)
@@ -263,7 +267,7 @@ fun showExpressiveMenu(
 	root.addView(overlay, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 }
 
-private class MenuColors(val content: Color, val surface: Color, val highlight: Color)
+private class MenuColors(val content: Color, val surface: Color, val outline: Color, val highlight: Color)
 
 private enum class CheckMark { NONE, BOX, RADIO }
 
@@ -534,6 +538,12 @@ private fun MenuCard(
 				alpha = surfaceAlpha()
 			}
 			.background(colors.surface)
+			// The navigation bar's 1dp outline, following the card as it unrolls; the clip hides the outer half.
+			.drawWithContent {
+				drawContent()
+				val shape = BloomShape(geometry() ?: return@drawWithContent, widthProgress(), heightProgress(), CardCorner.toPx())
+				drawOutline(shape.createOutline(size, layoutDirection, this), colors.outline, style = Stroke(2.dp.toPx()))
+			}
 			// Opening a sub-menu shrinks the card to its rows; inside the layer so its shadow is never clipped.
 			.animateContentSize(openHeightSpec())
 			.pointerInput(Unit) {}, // taps on the padding must not reach the dismiss layer

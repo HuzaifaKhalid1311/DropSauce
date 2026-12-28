@@ -40,10 +40,14 @@ interface ChaptersSelectMacro {
 	class FirstChapters(
 		val chaptersCount: Int,
 		val maxAvailableCount: Int,
-		val branch: String?,
+		private val defaultBranches: Map<Long, String?>,
 	) : ChaptersSelectMacro {
 
+		/** The scanlator the chapters come from, if it's the same one for every title. */
+		val branch: String? = defaultBranches.values.distinct().singleOrNull()
+
 		override fun getChaptersIds(mangaId: Long, chapters: List<MangaChapter>): Set<Long> {
+			val branch = defaultBranches[mangaId]
 			val result = ArraySet<Long>(minOf(chaptersCount, chapters.size))
 			for (c in chapters) {
 				if (c.branch == branch) {
@@ -56,7 +60,7 @@ interface ChaptersSelectMacro {
 			return result
 		}
 
-		fun copy(count: Int) = FirstChapters(count, maxAvailableCount, branch)
+		fun copy(count: Int) = FirstChapters(count, maxAvailableCount, defaultBranches)
 	}
 
 	class UnreadChapters(
@@ -66,9 +70,9 @@ interface ChaptersSelectMacro {
 		private val defaultBranches: Map<Long, String?>,
 	) : ChaptersSelectMacro {
 
-		override fun getChaptersIds(mangaId: Long, chapters: List<MangaChapter>): Set<Long>? {
+		override fun getChaptersIds(mangaId: Long, chapters: List<MangaChapter>): Set<Long> {
 			if (chapters.isEmpty()) {
-				return null
+				return emptySet()
 			}
 			val currentIndex = if (currentChaptersIds.containsKey(mangaId)) {
 				chapters.indexOfFirst { it.id == currentChaptersIds[mangaId] }

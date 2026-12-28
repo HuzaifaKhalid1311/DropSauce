@@ -49,20 +49,32 @@ internal fun joinedRowShape(hasAbove: Boolean, hasBelow: Boolean, interactionSou
 	return RoundedCornerShape(topStart = top, topEnd = top, bottomEnd = bottom, bottomStart = bottom)
 }
 
+/** Whether the last item of a group in the compact list is alone in its row, which it then fills. */
+internal fun hasWideEnd(count: Int, columns: Int) = columns == 2 && count % 2 == 1
+
 /**
  * One joined group across the grid: a corner is round only where it is on the group's outer edge,
  * and square where the selection merges into a selected neighbour.
  */
-internal fun joinedGridShape(index: Int, count: Int, columns: Int, inner: Dp, selection: Int): Shape {
+internal fun joinedGridShape(
+	index: Int,
+	count: Int,
+	columns: Int,
+	inner: Dp,
+	selection: Int,
+	hasWideEnd: Boolean = false,
+): Shape {
 	val column = index % columns
+	val isWide = hasWideEnd && index == count - 1
 	val hasAbove = index >= columns
-	val hasBelow = index + columns < count
+	val hasBelow = index + columns < count + if (hasWideEnd && !isWide) 1 else 0
 	val hasLeft = column > 0
 	val hasRight = column < columns - 1 && index + 1 < count
 	val above = selection.isSelectedAt(0, -1)
+	val aboveEnd = if (isWide) selection.isSelectedAt(1, -1) else above
 	val below = selection.isSelectedAt(0, 1)
 	val before = selection.isSelectedAt(-1, 0)
-	val after = selection.isSelectedAt(1, 0)
+	val after = !isWide && selection.isSelectedAt(1, 0)
 	fun corner(isOuter: Boolean, isMerged: Boolean) = when {
 		isMerged -> 0.dp
 		isOuter -> CardOuterCorner
@@ -70,7 +82,7 @@ internal fun joinedGridShape(index: Int, count: Int, columns: Int, inner: Dp, se
 	}
 	return RoundedCornerShape(
 		topStart = corner(!hasAbove && !hasLeft, above || before),
-		topEnd = corner(!hasAbove && !hasRight, above || after),
+		topEnd = corner(!hasAbove && !hasRight, aboveEnd || after),
 		bottomEnd = corner(!hasBelow && !hasRight, below || after),
 		bottomStart = corner(!hasBelow && !hasLeft, below || before),
 	)
@@ -78,9 +90,16 @@ internal fun joinedGridShape(index: Int, count: Int, columns: Int, inner: Dp, se
 
 /**
  * Which cells of the 3x3 block around [index] are selected, in grid order (column -1 is the start side).
- * 0 when the item itself is not selected.
+ * 0 when the item itself is not selected. A wide last item ([hasWideEnd]) counts as both cells of its row.
  */
-internal inline fun selectionMask(size: Int, index: Int, columns: Int, selectedIds: Set<Long>, idAt: (Int) -> Long): Int {
+internal inline fun selectionMask(
+	size: Int,
+	index: Int,
+	columns: Int,
+	selectedIds: Set<Long>,
+	hasWideEnd: Boolean = false,
+	idAt: (Int) -> Long,
+): Int {
 	if (idAt(index) !in selectedIds) return 0
 	val row = index / columns
 	val column = index % columns
@@ -88,7 +107,7 @@ internal inline fun selectionMask(size: Int, index: Int, columns: Int, selectedI
 	for (dy in -1..1) {
 		for (dx in -1..1) {
 			val c = column + dx
-			val i = (row + dy) * columns + c
+			val i = if (hasWideEnd && row + dy == size / columns) size - 1 else (row + dy) * columns + c
 			if (c in 0 until columns && i in 0 until size && idAt(i) in selectedIds) {
 				mask = mask or selectionBit(dx, dy)
 			}
@@ -104,26 +123,34 @@ private fun Int.isSelectedAt(dx: Int, dy: Int) = (this and selectionBit(dx, dy))
 /**
  * Selected items that touch share one outline. Each item draws the part of it over itself and over the
  * gaps after and below it, so a group is drawn once and still follows each item's own dip.
+ * [isWide] is for the last item that fills a row of two: it takes up both cells, 0 and 1.
  */
-internal fun Modifier.mergedSelection(selection: Int, shape: Shape, fill: Color, stroke: Color) = drawWithCache {
+internal fun Modifier.mergedSelection(
+	selection: Int,
+	shape: Shape,
+	fill: Color,
+	stroke: Color,
+	isWide: Boolean = false,
+) = drawWithCache {
 	val gap = CardJoinedGap.roundToPx().toFloat()
 	val strokeWidth = 2.dp.toPx()
 	val isRtl = layoutDirection == LayoutDirection.Rtl
-	fun isSelected(dx: Int, dy: Int) = selection.isSelectedAt(if (isRtl) -dx else dx, dy)
+	val cellWidth = if (isWide) (size.width - gap) / 2f else size.width
+	fun isSelected(dx: Int, dy: Int) = selection.isSelectedAt(if (!isRtl) dx else if (isWide) 1 - dx else -dx, dy)
 	// Neighbours are taken to be this item's size; only their edges next to it matter here.
 	fun cell(dx: Int, dy: Int) = Rect(
-		left = dx * (size.width + gap),
+		left = dx * (cellWidth + gap),
 		top = dy * (size.height + gap),
-		right = dx * (size.width + gap) + size.width,
+		right = dx * (cellWidth + gap) + cellWidth,
 		bottom = dy * (size.height + gap) + size.height,
 	)
 	val pieces = ArrayList<Rect>()
 	val bridges = ArrayList<Rect>(3)
 	for (dy in -1..1) {
-		for (dx in -1..1) {
+		for (dx in (if (isWide) 0 else -1)..1) {
 			if (!isSelected(dx, dy)) continue
 			val c = cell(dx, dy)
-			if (dx != 0 || dy != 0) pieces += c
+			if (dy != 0 || (dx != 0 && !isWide)) pieces += c
 			val hasRight = dx < 1 && isSelected(dx + 1, dy)
 			val hasBelow = dy < 1 && isSelected(dx, dy + 1)
 			val gaps = listOfNotNull(
@@ -132,7 +159,7 @@ internal fun Modifier.mergedSelection(selection: Int, shape: Shape, fill: Color,
 				if (hasRight && hasBelow && isSelected(dx + 1, dy + 1)) Rect(c.right, c.bottom, c.right + gap, c.bottom + gap) else null,
 			)
 			pieces += gaps
-			if (dx == 0 && dy == 0) bridges += gaps
+			if (dx == 0 && dy == 0 && !isWide) bridges += gaps
 		}
 	}
 	val outline = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache)) }
@@ -142,7 +169,7 @@ internal fun Modifier.mergedSelection(selection: Int, shape: Shape, fill: Color,
 	val owned = Rect(
 		left = 0f,
 		top = 0f,
-		right = size.width + if (isSelected(1, 0)) gap else 0f,
+		right = size.width + if (!isWide && isSelected(1, 0)) gap else 0f,
 		bottom = size.height + if (isSelected(0, 1)) gap else 0f,
 	)
 	onDrawWithContent {
