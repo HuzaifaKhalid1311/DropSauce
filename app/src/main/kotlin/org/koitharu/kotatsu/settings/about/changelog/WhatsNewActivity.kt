@@ -15,7 +15,9 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.ui.BaseActivity
 import org.koitharu.kotatsu.core.util.ext.end
+import org.koitharu.kotatsu.core.util.ext.padTopBar
 import org.koitharu.kotatsu.core.util.ext.start
+import org.koitharu.kotatsu.core.util.ext.systemBarsInsets
 import org.koitharu.kotatsu.databinding.ActivityStatsBinding
 import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 
@@ -50,12 +52,8 @@ class WhatsNewActivity : BaseActivity<ActivityStatsBinding>() {
 	}
 
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
-		val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-		viewBinding.appbar.updatePaddingRelative(
-			start = bars.start(v),
-			top = bars.top,
-			end = bars.end(v),
-		)
+		val bars = insets.systemBarsInsets
+		viewBinding.appbar.padTopBar(bars)
 		viewBinding.composeView.updatePaddingRelative(start = bars.start(v), end = bars.end(v))
 		bottomInset.intValue = bars.bottom
 		return insets

@@ -4,16 +4,11 @@ import android.content.Intent
 import android.net.Uri
 import android.text.format.DateUtils
 import androidx.activity.result.ActivityResultCallback
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.viewModels
@@ -26,12 +21,10 @@ import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.util.ext.tryLaunch
 import org.koitharu.kotatsu.settings.compose.ActionSettingsItem
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
-import org.koitharu.kotatsu.settings.compose.ListSettingsItem
 import org.koitharu.kotatsu.settings.compose.PlainInfoSettingsItem
 import org.koitharu.kotatsu.settings.compose.SettingsGroup
 import org.koitharu.kotatsu.settings.compose.SettingsScaffold
 import org.koitharu.kotatsu.settings.compose.SliderSettingsItem
-import org.koitharu.kotatsu.settings.compose.SwitchSettingsItem
 import org.koitharu.kotatsu.settings.compose.rememberBooleanPref
 import org.koitharu.kotatsu.settings.compose.rememberIntPref
 import org.koitharu.kotatsu.settings.compose.rememberStringPref
@@ -79,16 +72,14 @@ private fun PeriodicalBackupScreen(
 	lastBackupDate: StateFlow<Date?>,
 	onPickDirectory: () -> Unit,
 ) {
-	val ctx = LocalContext.current
 	val directory by backupsDirectory.collectAsState()
 	val lastBackup by lastBackupDate.collectAsState()
 
-	val frequencyEntries = remember { ctx.resources.getStringArray(R.array.backup_frequency).toList() }
-	val frequencyValues = remember { ctx.resources.getStringArray(R.array.backup_frequency_values).toList() }
+	val frequencyValues = stringArrayResource(R.array.backup_frequency_values).toList()
 
-	var enabled by rememberBooleanPref(AppSettings.KEY_BACKUP_PERIODICAL_ENABLED, false)
-	var frequency by rememberStringPref(AppSettings.KEY_BACKUP_PERIODICAL_FREQ, "3")
-	var trim by rememberBooleanPref(AppSettings.KEY_BACKUP_PERIODICAL_TRIM, true)
+	val enabled = rememberBooleanPref(AppSettings.KEY_BACKUP_PERIODICAL_ENABLED, false)
+	val frequency = rememberStringPref(AppSettings.KEY_BACKUP_PERIODICAL_FREQ, "3")
+	val trim = rememberBooleanPref(AppSettings.KEY_BACKUP_PERIODICAL_TRIM, true)
 	var maxCount by rememberIntPref(AppSettings.KEY_BACKUP_PERIODICAL_COUNT, 10)
 
 	val dirIsWarning = directory == null
@@ -101,18 +92,10 @@ private fun PeriodicalBackupScreen(
 	SettingsScaffold {
 		item {
 			SettingsGroup {
-				item {
-					SwitchSettingsItem(
-						title = stringResource(R.string.periodic_backups_enable),
-						checked = enabled,
-						onCheckedChange = { enabled = it },
-						icon = R.drawable.ic_backup_restore,
-						main = true,
-					)
-				}
+				switchItem(enabled, R.string.periodic_backups_enable, R.drawable.ic_backup_restore, main = true)
 			}
 		}
-		item { Spacer(Modifier.height(8.dp).fillMaxWidth()) }
+		gap()
 		item {
 			SettingsGroup {
 				item { pos ->
@@ -121,33 +104,12 @@ private fun PeriodicalBackupScreen(
 						subtitle = dirSubtitle,
 						icon = if (dirIsWarning) R.drawable.ic_alert_outline else R.drawable.ic_folder_file,
 						shape = pos.shape,
-						enabled = enabled,
+						enabled = enabled.value,
 						onClick = onPickDirectory,
 					)
 				}
-				item { pos ->
-					ListSettingsItem(
-						title = stringResource(R.string.backup_frequency),
-						entries = frequencyEntries,
-						entryValues = frequencyValues,
-						selectedValue = frequency,
-						onValueChange = { frequency = it },
-						icon = R.drawable.ic_timelapse,
-						shape = pos.shape,
-						enabled = enabled,
-					)
-				}
-				item { pos ->
-					SwitchSettingsItem(
-						title = stringResource(R.string.delete_old_backups),
-						subtitle = stringResource(R.string.delete_old_backups_summary),
-						checked = trim,
-						onCheckedChange = { trim = it },
-						icon = R.drawable.ic_delete,
-						shape = pos.shape,
-						enabled = enabled,
-					)
-				}
+				listItem(frequency, R.string.backup_frequency, R.drawable.ic_timelapse, R.array.backup_frequency, frequencyValues, enabled.value)
+				switchItem(trim, R.string.delete_old_backups, R.drawable.ic_delete, R.string.delete_old_backups_summary, enabled.value)
 				item { pos ->
 					SliderSettingsItem(
 						title = stringResource(R.string.max_backups_count),
@@ -158,7 +120,7 @@ private fun PeriodicalBackupScreen(
 						onValueChange = { maxCount = it },
 						icon = R.drawable.ic_storage,
 						shape = pos.shape,
-						enabled = enabled && trim,
+						enabled = enabled.value && trim.value,
 					)
 				}
 			}
@@ -174,6 +136,6 @@ private fun PeriodicalBackupScreen(
 				)
 			}
 		}
-		item { Spacer(Modifier.height(24.dp).fillMaxWidth()) }
+		gap(24.dp)
 	}
 }

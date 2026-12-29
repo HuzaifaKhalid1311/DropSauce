@@ -13,7 +13,7 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.bookmarks.domain.Bookmark
 import org.koitharu.kotatsu.bookmarks.domain.BookmarksRepository
 import org.koitharu.kotatsu.core.prefs.AppSettings
-import org.koitharu.kotatsu.core.prefs.observeAsStateFlow
+import org.koitharu.kotatsu.core.prefs.observeGridScale
 import org.koitharu.kotatsu.core.ui.BaseViewModel
 import org.koitharu.kotatsu.core.ui.util.ReversibleAction
 import org.koitharu.kotatsu.core.util.ext.MutableEventFlow
@@ -43,11 +43,7 @@ class AllBookmarksViewModel @Inject constructor(
 
 	val onActionDone = MutableEventFlow<ReversibleAction>()
 
-	val gridScale = settings.observeAsStateFlow(
-		scope = viewModelScope + Dispatchers.Default,
-		key = AppSettings.KEY_GRID_SIZE,
-		valueProducer = { gridSize / 100f },
-	)
+	val gridScale = settings.observeGridScale(viewModelScope + Dispatchers.Default)
 
 	val content: StateFlow<List<ListModel>> = repository.observeBookmarks()
 		.map { list ->
@@ -76,18 +72,7 @@ class AllBookmarksViewModel @Inject constructor(
 
 	fun savePages(pageSaveHelper: PageSaveHelper, ids: Set<Long>) {
 		launchLoadingJob(Dispatchers.Default) {
-			val tasks = content.value.mapNotNull {
-				if (it !is Bookmark || it.pageId !in ids) return@mapNotNull null
-				PageSaveHelper.Task(
-					manga = it.manga,
-					chapterId = it.chapterId,
-					pageNumber = it.page + 1,
-					page = it.toMangaPage(),
-				)
-			}
-			val dest = pageSaveHelper.save(tasks)
-			val msg = if (dest.size == 1) R.string.page_saved else R.string.pages_saved
-			onActionDone.call(ReversibleAction(msg, null))
+			onActionDone.call(pageSaveHelper.saveBookmarks(content.value, ids) { it.manga })
 		}
 	}
 

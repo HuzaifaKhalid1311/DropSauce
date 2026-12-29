@@ -4,14 +4,9 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -88,10 +83,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -104,13 +96,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
-import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
@@ -122,7 +112,6 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
@@ -145,10 +134,14 @@ import org.koitharu.kotatsu.explore.ui.PagerSwitcherPill
 import org.koitharu.kotatsu.list.ui.compose.CardJoinedGap
 import org.koitharu.kotatsu.list.ui.compose.CardOuterCorner
 import org.koitharu.kotatsu.list.ui.compose.ExpressiveEmptyState
+import org.koitharu.kotatsu.list.ui.compose.ItemFadeInSpec
+import org.koitharu.kotatsu.list.ui.compose.ItemFadeOutSpec
 import org.koitharu.kotatsu.list.ui.compose.SectionLabel
 import org.koitharu.kotatsu.list.ui.compose.SectionTopGap
-import org.koitharu.kotatsu.list.ui.compose.addMergedRowStroke
+import org.koitharu.kotatsu.list.ui.compose.mergedRowSelection
 import org.koitharu.kotatsu.list.ui.compose.pressedSeam
+import org.koitharu.kotatsu.list.ui.compose.rememberRowPlacementSpec
+import org.koitharu.kotatsu.list.ui.compose.rememberSelectionDip
 import org.koitharu.kotatsu.list.ui.model.EmptyState
 import org.koitharu.kotatsu.list.ui.model.ListHeader
 import org.koitharu.kotatsu.list.ui.model.ListModel
@@ -179,13 +172,6 @@ private val ActionButtonPressedCorner = 12.dp
 private val ChapterBoxCorner = 16.dp
 private val ChapterListMaxHeight = 240.dp
 private const val SCROLL_TO_TOP_DURATION_MS = 450L
-private val DownloadPlacementSpec = spring<IntOffset>(
-	dampingRatio = Spring.DampingRatioNoBouncy,
-	stiffness = 620f,
-	visibilityThreshold = IntOffset.VisibilityThreshold,
-)
-private val DownloadFadeInSpec = spring<Float>(stiffness = Spring.StiffnessMedium)
-private val DownloadFadeOutSpec = tween<Float>(durationMillis = 120)
 
 private class DownloadCardAction(
 	@StringRes val labelRes: Int,
@@ -361,29 +347,13 @@ private fun DownloadsTabPage(
 					lastFirstKey = firstKey
 				}
 			}
-			// Suppress placement springs only while an existing card is expanding/collapsing its chapters.
-			val currentDownloadIds = remember(items) {
-				items.mapNotNullTo(HashSet()) { (it as? DownloadItemModel)?.id }
-			}
-			val expandedDownloadIds = remember(items) {
-				items.mapNotNullTo(HashSet()) { (it as? DownloadItemModel)?.takeIf { d -> d.isExpanded }?.id }
-			}
-			var lastExpandedDownloadIds by remember { mutableStateOf(expandedDownloadIds) }
-			var isExpandAnimating by remember { mutableStateOf(false) }
-			if (expandedDownloadIds != lastExpandedDownloadIds) {
-				val toggled = (expandedDownloadIds - lastExpandedDownloadIds) + (lastExpandedDownloadIds - expandedDownloadIds)
-				lastExpandedDownloadIds = expandedDownloadIds
-				if (toggled.any { it in currentDownloadIds }) {
-					isExpandAnimating = true
-				}
-			}
-			LaunchedEffect(expandedDownloadIds) {
-				if (isExpandAnimating) {
-					delay(420L)
-					isExpandAnimating = false
-				}
-			}
-			val activePlacementSpec = if (isExpandAnimating) null else DownloadPlacementSpec
+			val placementSpec = rememberRowPlacementSpec(
+				ids = remember(items) { items.mapNotNullTo(HashSet()) { (it as? DownloadItemModel)?.id } },
+				unfoldedIds = remember(items) {
+					items.mapNotNullTo(HashSet()) { (it as? DownloadItemModel)?.takeIf { d -> d.isExpanded }?.id }
+				},
+				foldMillis = 420L,
+			)
 			val sections = remember(items) {
 				items.mapIndexedNotNull { index, row ->
 					if (row is ListHeader) PinnedSection(index, topGap = if (index == 0) 0.dp else SectionTopGap) else null
@@ -412,9 +382,9 @@ private fun DownloadsTabPage(
 								title = row.getText(context)?.toString().orEmpty(),
 								modifier = Modifier
 									.animateItem(
-										fadeInSpec = DownloadFadeInSpec,
-										placementSpec = activePlacementSpec,
-										fadeOutSpec = DownloadFadeOutSpec,
+										fadeInSpec = ItemFadeInSpec,
+										placementSpec = placementSpec,
+										fadeOutSpec = ItemFadeOutSpec,
 									)
 									.padding(start = ListMarginStart, top = if (index == 0) 0.dp else SectionTopGap, end = ListMarginEnd),
 							)
@@ -437,9 +407,9 @@ private fun DownloadsTabPage(
 									actions = actions,
 									modifier = Modifier
 										.animateItem(
-											fadeInSpec = DownloadFadeInSpec,
-											placementSpec = activePlacementSpec,
-											fadeOutSpec = DownloadFadeOutSpec,
+											fadeInSpec = ItemFadeInSpec,
+											placementSpec = placementSpec,
+											fadeOutSpec = ItemFadeOutSpec,
 										)
 										.padding(
 											start = ListMarginStart,
@@ -565,7 +535,6 @@ private fun DownloadCard(
 	val currentActions by rememberUpdatedState(actions)
 	val currentIsSelecting by rememberUpdatedState(isSelecting)
 
-	val selectionStrokeWidth = dimensionResource(R.dimen.selection_stroke_width)
 	val cardPad = if (wide) 16.dp else 14.dp
 
 	val interactionSource = remember { MutableInteractionSource() }
@@ -587,16 +556,7 @@ private fun DownloadCard(
 		bottomStart = bottomCorner,
 	)
 
-	val selectDip = remember { Animatable(1f) }
-	val isFirstSelectPass = remember { booleanArrayOf(true) }
-	LaunchedEffect(isSelected) {
-		if (isFirstSelectPass[0]) {
-			isFirstSelectPass[0] = false
-			return@LaunchedEffect
-		}
-		selectDip.animateTo(0.97f, spring(stiffness = Spring.StiffnessHigh))
-		selectDip.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow))
-	}
+	val selectDip = rememberSelectionDip(isSelected, depth = 0.97f)
 
 	val baseFill = colors.surfaceContainer
 	val selectedFill = lerp(baseFill, colors.primary, 0.20f)
@@ -752,10 +712,6 @@ private fun DownloadCard(
 		}
 	}
 
-	val selectionFillPath = remember { Path() }
-	val selectionStrokePath = remember { Path() }
-	val selectionStrokeColor = colors.primary
-
 	Column(
 		modifier = modifier
 			.fillMaxWidth()
@@ -772,33 +728,21 @@ private fun DownloadCard(
 				scaleX = scale
 				scaleY = scale
 			}
-			.drawWithContent {
-				drawContent()
+			.then(
 				if (isSelected) {
-					val bridgePx = if (hasSelectedBelow) CardJoinedGap.toPx() else 0f
-					val strokePx = selectionStrokeWidth.toPx()
-					val halfStroke = strokePx / 2f
-					val topR = if (hasSelectedAbove) 0f else (topCorner.toPx() - halfStroke).coerceAtLeast(0f)
-					val bottomR = if (hasSelectedBelow) 0f else (bottomCorner.toPx() - halfStroke).coerceAtLeast(0f)
-					val boxTop = if (hasSelectedAbove) 0f else halfStroke
-					val boxBottom = if (hasSelectedBelow) size.height + bridgePx else size.height - halfStroke
-
-					if (hasSelectedBelow && bridgePx > 0f) {
-						selectionFillPath.rewind()
-						selectionFillPath.addRect(Rect(0f, size.height, size.width, size.height + bridgePx))
-						drawPath(selectionFillPath, color = cardFill)
-					}
-
-					selectionStrokePath.rewind()
-					val bounds = Rect(halfStroke, boxTop, (size.width - halfStroke).coerceAtLeast(halfStroke), boxBottom)
-					selectionStrokePath.addMergedRowStroke(bounds, topR, bottomR, hasSelectedAbove, hasSelectedBelow)
-					drawPath(
-						path = selectionStrokePath,
-						color = selectionStrokeColor,
-						style = Stroke(width = strokePx),
+					Modifier.mergedRowSelection(
+						hasSelectedAbove = hasSelectedAbove,
+						hasSelectedBelow = hasSelectedBelow,
+						topCorner = topCorner,
+						bottomCorner = bottomCorner,
+						gap = CardJoinedGap,
+						fill = cardFill,
+						stroke = colors.primary,
 					)
-				}
-			}
+				} else {
+					Modifier
+				},
+			)
 			.clip(cardShape)
 			.background(cardFill)
 			.indication(interactionSource, LocalIndication.current)

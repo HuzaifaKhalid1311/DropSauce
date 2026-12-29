@@ -11,8 +11,8 @@ import androidx.biometric.BiometricManager.BIOMETRIC_SUCCESS
 import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.MaterialTheme
@@ -276,36 +276,30 @@ private fun AppearanceScreen(
 	val amoled by rememberBooleanPref(AppSettings.KEY_THEME_AMOLED, false)
 	var appIcon by rememberStringPref(AppSettings.KEY_APP_ICON, AppIcon.STATIC.name)
 	var uiScale by rememberIntPref(AppSettings.KEY_UI_SCALE, 100)
-	var useSystemFont by rememberBooleanPref(AppSettings.KEY_USE_SYSTEM_FONT, false)
-	var hapticFeedback by rememberBooleanPref(AppSettings.KEY_HAPTIC_FEEDBACK, true)
-	var hideStatusBar by rememberBooleanPref(AppSettings.KEY_HIDE_STATUS_BAR, false)
+	val useSystemFont = rememberBooleanPref(AppSettings.KEY_USE_SYSTEM_FONT, false)
+	val hapticFeedback = rememberBooleanPref(AppSettings.KEY_HAPTIC_FEEDBACK, true)
+	val hideStatusBar = rememberBooleanPref(AppSettings.KEY_HIDE_STATUS_BAR, false)
 	var locale by rememberStringPref(AppSettings.KEY_APP_LOCALE, "")
 	var listMode by rememberStringPref(AppSettings.KEY_LIST_MODE, ListMode.GRID.name)
 	var gridSize by rememberIntPref(AppSettings.KEY_GRID_SIZE, 100)
-	var quickFilter by rememberBooleanPref(AppSettings.KEY_QUICK_FILTER, true)
-	var rememberFilters by rememberBooleanPref(AppSettings.KEY_REMEMBER_FILTERS, false)
-	var listCheckpoint by rememberBooleanPref(AppSettings.KEY_LIST_CHECKPOINT, true)
-	var readingIndicator by rememberReadingIndicatorPref(AppSettings.KEY_PROGRESS_INDICATORS)
-	var descriptionCollapse by rememberBooleanPref(AppSettings.KEY_COLLAPSE_DESCRIPTION, true)
-	var pagesTab by rememberBooleanPref(AppSettings.KEY_PAGES_TAB, true)
-	var detailsTab by rememberStringPref(AppSettings.KEY_DETAILS_TAB, "-1")
-	var mainFab by rememberBooleanPref(AppSettings.KEY_MAIN_FAB, true)
-	var navLabels by rememberBooleanPref(AppSettings.KEY_NAV_LABELS, true)
-	var navPinned by rememberBooleanPref(AppSettings.KEY_NAV_PINNED, true)
-	var navLegacy by rememberBooleanPref(AppSettings.KEY_NAV_LEGACY, false)
-	var barBlur by rememberBooleanPref(AppSettings.KEY_BAR_BLUR, true)
-	var exitConfirm by rememberBooleanPref(AppSettings.KEY_EXIT_CONFIRM, false)
-	var dynamicShortcuts by rememberBooleanPref(AppSettings.KEY_SHORTCUTS, true)
+	val quickFilter = rememberBooleanPref(AppSettings.KEY_QUICK_FILTER, true)
+	val rememberFilters = rememberBooleanPref(AppSettings.KEY_REMEMBER_FILTERS, false)
+	val listCheckpoint = rememberBooleanPref(AppSettings.KEY_LIST_CHECKPOINT, true)
+	val readingIndicator = rememberReadingIndicatorPref(AppSettings.KEY_PROGRESS_INDICATORS)
+	val descriptionCollapse = rememberBooleanPref(AppSettings.KEY_COLLAPSE_DESCRIPTION, true)
+	val pagesTab = rememberBooleanPref(AppSettings.KEY_PAGES_TAB, true)
+	val detailsTab = rememberStringPref(AppSettings.KEY_DETAILS_TAB, "-1")
+	val mainFab = rememberBooleanPref(AppSettings.KEY_MAIN_FAB, true)
+	val navLabels = rememberBooleanPref(AppSettings.KEY_NAV_LABELS, true)
+	val navPinned = rememberBooleanPref(AppSettings.KEY_NAV_PINNED, true)
+	val navLegacy = rememberBooleanPref(AppSettings.KEY_NAV_LEGACY, false)
+	val barBlur = rememberBooleanPref(AppSettings.KEY_BAR_BLUR, true)
+	val exitConfirm = rememberBooleanPref(AppSettings.KEY_EXIT_CONFIRM, false)
+	val dynamicShortcuts = rememberBooleanPref(AppSettings.KEY_SHORTCUTS, true)
 
-	var protectApp by rememberBooleanPref(AppSettings.KEY_PROTECT_APP, false)
-	var protectAppTimeout by rememberStringPref(
-		AppSettings.KEY_PROTECT_APP_TIMEOUT,
-		AppProtectionTimeout.INSTANT.name,
-	)
-	var screenshotsPolicy by rememberStringPref(
-		AppSettings.KEY_SCREENSHOTS_POLICY,
-		ScreenshotsPolicy.BLOCK_INCOGNITO.name,
-	)
+	val protectApp by rememberBooleanPref(AppSettings.KEY_PROTECT_APP, false)
+	var protectAppTimeout by rememberStringPref(AppSettings.KEY_PROTECT_APP_TIMEOUT, AppProtectionTimeout.INSTANT.name)
+	val screenshotsPolicy = rememberStringPref(AppSettings.KEY_SCREENSHOTS_POLICY, ScreenshotsPolicy.BLOCK_INCOGNITO.name)
 
 	SettingsScaffold {
 		// The color scheme picker is its own inline widget (horizontal cards), rendered
@@ -315,10 +309,10 @@ private fun AppearanceScreen(
 				title = stringResource(R.string.color_theme),
 				selectedValue = colorScheme,
 				onValueChange = { colorScheme = it },
-				shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+				shape = RoundedCornerShape(24.dp),
 			)
 		}
-		item { Spacer(Modifier.height(8.dp).fillMaxWidth()) }
+		gap()
 		item {
 			val selectedThemeChoice = when (theme.toIntOrNull()) {
 				AppCompatDelegate.MODE_NIGHT_NO -> ThemeModeChoice.LIGHT
@@ -376,7 +370,6 @@ private fun AppearanceScreen(
 						selectedValue = locale,
 						onValueChange = { locale = it },
 						icon = R.drawable.ic_language,
-
 						shape = pos.shape,
 					)
 				}
@@ -401,31 +394,11 @@ private fun AppearanceScreen(
 						shape = pos.shape,
 					)
 				}
-				item { pos ->
-					SwitchSettingsItem(
-						title = stringResource(R.string.haptic_feedback),
-						subtitle = stringResource(R.string.haptic_feedback_summary),
-						checked = hapticFeedback,
-						onCheckedChange = { hapticFeedback = it },
-						icon = R.drawable.ic_haptic,
-
-						shape = pos.shape,
-					)
-				}
-				item { pos ->
-					SwitchSettingsItem(
-						title = stringResource(R.string.hide_status_bar),
-						subtitle = stringResource(R.string.hide_status_bar_summary),
-						checked = hideStatusBar,
-						onCheckedChange = { hideStatusBar = it },
-						icon = R.drawable.ic_eye_off,
-
-						shape = pos.shape,
-					)
-				}
+				switchItem(hapticFeedback, R.string.haptic_feedback, R.drawable.ic_haptic, R.string.haptic_feedback_summary)
+				switchItem(hideStatusBar, R.string.hide_status_bar, R.drawable.ic_eye_off, R.string.hide_status_bar_summary)
 			}
 		}
-		item { Spacer(Modifier.height(8.dp).fillMaxWidth()) }
+		gap()
 		item {
 			// Same names as the display options sheet on the lists themselves.
 			val listModeEntries = remember {
@@ -434,9 +407,6 @@ private fun AppearanceScreen(
 			val listModeValues = remember { ListMode.entries.names().toList() }
 			val gridWidth = remember { GridColumns.referenceWidth(ctx.resources) }
 			val maxGridColumns = remember { GridColumns.maxColumns(ctx.resources, gridWidth) }
-			val readingIndicatorEntries = remember {
-				ctx.resources.getStringArray(R.array.reading_indicator_modes).toList()
-			}
 			val readingIndicatorValues = remember {
 				ctx.resources.getStringArray(R.array.values_reading_indicator_modes).toList()
 			}
@@ -475,55 +445,13 @@ private fun AppearanceScreen(
 							}
 						},
 						icon = R.drawable.ic_grid,
-						
 						shape = pos.shape,
 					)
 				}
-				item { pos ->
-					SwitchSettingsItem(
-						title = stringResource(R.string.show_quick_filters),
-						subtitle = stringResource(R.string.show_quick_filters_summary),
-						checked = quickFilter,
-						onCheckedChange = { quickFilter = it },
-						icon = R.drawable.ic_filter_menu,
-
-						shape = pos.shape,
-					)
-				}
-				item { pos ->
-					SwitchSettingsItem(
-						title = stringResource(R.string.remember_filters),
-						subtitle = stringResource(R.string.remember_filters_summary),
-						checked = rememberFilters,
-						onCheckedChange = { rememberFilters = it },
-						icon = R.drawable.ic_save_clock,
-						shape = pos.shape,
-						enabled = quickFilter,
-					)
-				}
-				item { pos ->
-					SwitchSettingsItem(
-						title = stringResource(R.string.list_checkpoint_settings),
-						subtitle = stringResource(R.string.list_checkpoint_settings_summary),
-						checked = listCheckpoint,
-						onCheckedChange = { listCheckpoint = it },
-						icon = R.drawable.ic_jump_back,
-
-						shape = pos.shape,
-					)
-				}
-				item { pos ->
-					ListSettingsItem(
-						title = stringResource(R.string.show_reading_indicators),
-						entries = readingIndicatorEntries,
-						entryValues = readingIndicatorValues,
-						selectedValue = readingIndicator,
-						onValueChange = { readingIndicator = it },
-						icon = R.drawable.ic_history,
-
-						shape = pos.shape,
-					)
-				}
+				switchItem(quickFilter, R.string.show_quick_filters, R.drawable.ic_filter_menu, R.string.show_quick_filters_summary)
+				switchItem(rememberFilters, R.string.remember_filters, R.drawable.ic_save_clock, R.string.remember_filters_summary, enabled = quickFilter.value)
+				switchItem(listCheckpoint, R.string.list_checkpoint_settings, R.drawable.ic_jump_back, R.string.list_checkpoint_settings_summary)
+				listItem(readingIndicator, R.string.show_reading_indicators, R.drawable.ic_history, R.array.reading_indicator_modes, readingIndicatorValues)
 				item { pos ->
 					MultiSelectSettingsItem(
 						title = stringResource(R.string.badges_in_lists),
@@ -532,64 +460,30 @@ private fun AppearanceScreen(
 						selectedValues = mangaListBadges,
 						onValuesChange = { mangaListBadges = it },
 						icon = R.drawable.ic_tag,
-						
 						shape = pos.shape,
 					)
 				}
 			}
 		}
-		item { Spacer(Modifier.height(8.dp).fillMaxWidth()) }
+		gap()
 		item {
-			val detailsTabEntries = remember { ctx.resources.getStringArray(R.array.details_tabs).toList() }
 			val detailsTabValues = remember { ctx.resources.getStringArray(R.array.details_tabs_values).toList() }
 			SettingsGroup(title = stringResource(R.string.details)) {
-				item { pos ->
-					SwitchSettingsItem(
-						title = stringResource(R.string.collapse_long_description),
-						checked = descriptionCollapse,
-						onCheckedChange = { descriptionCollapse = it },
-						icon = R.drawable.ic_expand,
-
-						shape = pos.shape,
-					)
-				}
-				item { pos ->
-					SwitchSettingsItem(
-						title = stringResource(R.string.show_pages_thumbs),
-						subtitle = stringResource(R.string.show_pages_thumbs_summary),
-						checked = pagesTab,
-						onCheckedChange = { pagesTab = it },
-						icon = R.drawable.ic_images,
-						
-						shape = pos.shape,
-					)
-				}
-				item { pos ->
-					ListSettingsItem(
-						title = stringResource(R.string.default_tab),
-						entries = detailsTabEntries,
-						entryValues = detailsTabValues,
-						selectedValue = detailsTab,
-						onValueChange = { detailsTab = it },
-						icon = R.drawable.ic_list_group,
-						
-						shape = pos.shape,
-						enabled = pagesTab,
-					)
-				}
+				switchItem(descriptionCollapse, R.string.collapse_long_description, R.drawable.ic_expand)
+				switchItem(pagesTab, R.string.show_pages_thumbs, R.drawable.ic_images, R.string.show_pages_thumbs_summary)
+				listItem(detailsTab, R.string.default_tab, R.drawable.ic_list_group, R.array.details_tabs, detailsTabValues, enabled = pagesTab.value)
 				item { pos ->
 					NavigationSettingsItem(
 						title = stringResource(R.string.details_appearance),
 						subtitle = stringResource(R.string.details_appearance_summary),
 						icon = R.drawable.ic_list_detailed,
-						
 						shape = pos.shape,
 						onClick = onOpenDetailsAppearance,
 					)
 				}
 			}
 		}
-		item { Spacer(Modifier.height(8.dp).fillMaxWidth()) }
+		gap()
 		item {
 			val searchSuggestionEntries = remember {
 				SearchSuggestionType.entries.map { ctx.getString(it.titleResId) }
@@ -609,7 +503,6 @@ private fun AppearanceScreen(
 						selectedValues = searchSuggestions,
 						onValuesChange = { searchSuggestions = it },
 						icon = R.drawable.ic_suggestion,
-						
 						shape = pos.shape,
 					)
 				}
@@ -617,126 +510,40 @@ private fun AppearanceScreen(
 					NavigationSettingsItem(
 						title = stringResource(R.string.main_screen_sections),
 						icon = R.drawable.ic_drawer_menu,
-						
 						shape = pos.shape,
 						onClick = onOpenNavConfig,
 					)
 				}
-				item { pos ->
-					SwitchSettingsItem(
-						title = stringResource(R.string.main_screen_fab),
-						subtitle = stringResource(R.string.main_screen_fab_summary),
-						checked = mainFab,
-						onCheckedChange = { mainFab = it },
-						icon = R.drawable.ic_read,
-
-						shape = pos.shape,
-					)
-				}
-				item { pos ->
-					SwitchSettingsItem(
-						title = stringResource(R.string.show_labels_in_navbar),
-						checked = navLabels,
-						onCheckedChange = { navLabels = it },
-						icon = R.drawable.ic_title,
-						
-						shape = pos.shape,
-					)
-				}
-				item { pos ->
-					SwitchSettingsItem(
-						title = stringResource(R.string.use_legacy_navigation_bar),
-						subtitle = stringResource(R.string.use_legacy_navigation_bar_summary),
-						checked = navLegacy,
-						onCheckedChange = { navLegacy = it },
-						icon = R.drawable.ic_bottom_navigation,
-
-						shape = pos.shape,
-					)
-				}
-				item { pos ->
-					SwitchSettingsItem(
-						title = stringResource(R.string.bar_blur),
-						subtitle = stringResource(R.string.bar_blur_summary),
-						checked = barBlur,
-						onCheckedChange = { barBlur = it },
-						icon = R.drawable.ic_blur,
-						shape = pos.shape,
-					)
-				}
-				item { pos ->
-					SwitchSettingsItem(
-						title = stringResource(R.string.use_system_font),
-						subtitle = stringResource(R.string.use_system_font_summary),
-						checked = useSystemFont,
-						onCheckedChange = { useSystemFont = it },
-						icon = R.drawable.ic_system_font,
-						shape = pos.shape,
-					)
-				}
-				item { pos ->
-					SwitchSettingsItem(
-						title = stringResource(R.string.pin_navigation_ui),
-						subtitle = stringResource(R.string.pin_navigation_ui_summary),
-						checked = navPinned,
-						onCheckedChange = { navPinned = it },
-						icon = R.drawable.ic_pin,
-						
-						shape = pos.shape,
-					)
-				}
-				item { pos ->
-					SwitchSettingsItem(
-						title = stringResource(R.string.exit_confirmation),
-						subtitle = stringResource(R.string.exit_confirmation_summary),
-						checked = exitConfirm,
-						onCheckedChange = { exitConfirm = it },
-						icon = R.drawable.ic_alert_outline,
-						
-						shape = pos.shape,
-					)
-				}
+				switchItem(mainFab, R.string.main_screen_fab, R.drawable.ic_read, R.string.main_screen_fab_summary)
+				switchItem(navLabels, R.string.show_labels_in_navbar, R.drawable.ic_title)
+				switchItem(navLegacy, R.string.use_legacy_navigation_bar, R.drawable.ic_bottom_navigation, R.string.use_legacy_navigation_bar_summary)
+				switchItem(barBlur, R.string.bar_blur, R.drawable.ic_blur, R.string.bar_blur_summary)
+				switchItem(useSystemFont, R.string.use_system_font, R.drawable.ic_system_font, R.string.use_system_font_summary)
+				switchItem(navPinned, R.string.pin_navigation_ui, R.drawable.ic_pin, R.string.pin_navigation_ui_summary)
+				switchItem(exitConfirm, R.string.exit_confirmation, R.drawable.ic_alert_outline, R.string.exit_confirmation_summary)
 				if (dynamicShortcutsAvailable) {
-					item { pos ->
-						SwitchSettingsItem(
-							title = stringResource(R.string.history_shortcuts),
-							subtitle = stringResource(R.string.history_shortcuts_summary),
-							checked = dynamicShortcuts,
-							onCheckedChange = { dynamicShortcuts = it },
-							icon = R.drawable.ic_shortcut,
-							
-							shape = pos.shape,
-						)
-					}
+					switchItem(dynamicShortcuts, R.string.history_shortcuts, R.drawable.ic_shortcut, R.string.history_shortcuts_summary)
 				}
 			}
 		}
-		item { Spacer(Modifier.height(8.dp).fillMaxWidth()) }
+		gap()
 		item {
 			// PIN works without a device screen lock, so the option is always available; the method
 			// chooser greys out the device-auth choice when biometric/credential auth is unsupported.
-			val protectAppSummary = stringResource(R.string.require_unlock_summary)
 			val protectTimeoutEntries = remember {
 				AppProtectionTimeout.entries.map { ctx.getString(it.titleResId) }
 			}
 			val protectTimeoutValues = remember { AppProtectionTimeout.entries.names().toList() }
-			val screenshotsPolicyEntries = remember {
-				ctx.resources.getStringArray(R.array.screenshots_policy).toList()
-			}
-			val screenshotsPolicyValues = remember { ScreenshotsPolicy.entries.names().toList() }
 			SettingsGroup(title = stringResource(R.string.privacy)) {
 				item { pos ->
 					SwitchSettingsItem(
 						title = stringResource(R.string.require_unlock),
-						subtitle = protectAppSummary,
+						subtitle = stringResource(R.string.require_unlock_summary),
 						checked = protectApp,
-						onCheckedChange = { requested ->
-							// The actual pref write happens in the fragment's callback after the
-							// user picks a lock method (or confirms a PIN).
-							onProtectToggle(requested)
-						},
+						// The actual pref write happens in the fragment's callback after the
+						// user picks a lock method (or confirms a PIN).
+						onCheckedChange = onProtectToggle,
 						icon = R.drawable.ic_lock,
-
 						shape = pos.shape,
 					)
 				}
@@ -748,26 +555,14 @@ private fun AppearanceScreen(
 						selectedValue = protectAppTimeout,
 						onValueChange = { protectAppTimeout = it },
 						icon = R.drawable.ic_timer,
-
 						shape = pos.shape,
 						enabled = protectApp,
 					)
 				}
-				item { pos ->
-					ListSettingsItem(
-						title = stringResource(R.string.screenshots_policy),
-						entries = screenshotsPolicyEntries,
-						entryValues = screenshotsPolicyValues,
-						selectedValue = screenshotsPolicy,
-						onValueChange = { screenshotsPolicy = it },
-						icon = R.drawable.ic_eye,
-						
-						shape = pos.shape,
-					)
-				}
+				listItem(screenshotsPolicy, R.string.screenshots_policy, R.drawable.ic_eye, R.array.screenshots_policy, ScreenshotsPolicy.entries.names().toList())
 			}
 		}
-		item { Spacer(Modifier.height(24.dp).fillMaxWidth()) }
+		gap(24.dp)
 	}
 }
 

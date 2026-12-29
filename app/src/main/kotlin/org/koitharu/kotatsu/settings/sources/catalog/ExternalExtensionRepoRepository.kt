@@ -187,17 +187,7 @@ class ExternalExtensionRepoRepository @Inject constructor(
 				OPEN_BRACKET, null -> return@runCatching null
 				else -> protoBuf.decodeFromByteArray<NetworkExtensionStore>(bytes)
 			}
-			store.takeIf { it.name.isNotBlank() && it.signingKey.isNotBlank() }?.let {
-				ExternalRepoInfo(
-					url = repoUrl,
-					name = it.name,
-					shortName = it.badgeLabel.ifBlank { null },
-					fingerprint = it.signingKey,
-					website = it.contact?.website?.takeIf(String::isNotBlank),
-					discord = it.contact?.discord?.takeIf(String::isNotBlank),
-					iconUrl = it.iconUrl?.takeIf(String::isNotBlank),
-				)
-			}
+			store.toRepoInfo(repoUrl)
 		}.getOrNull()
 	}
 

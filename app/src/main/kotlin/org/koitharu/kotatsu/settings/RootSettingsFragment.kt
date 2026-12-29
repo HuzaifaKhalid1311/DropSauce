@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -167,7 +166,7 @@ private fun RootSettingsContent(
 			item {
 				UpdateBanner(onClick = onUpdateClick)
 			}
-			item { Spacer(Modifier.height(12.dp).fillMaxWidth()) }
+			gap(12.dp)
 		}
 		item {
 			SettingsGroup {
@@ -196,9 +195,9 @@ private fun RootSettingsContent(
 				}
 			}
 		}
-		item { Spacer(Modifier.height(8.dp).fillMaxWidth()) }
+		gap()
 		item { GithubStarNote(onOpenGithub = onOpenGithub) }
-		item { Spacer(Modifier.height(24.dp).fillMaxWidth()) }
+		gap(24.dp)
 	}
 }
 

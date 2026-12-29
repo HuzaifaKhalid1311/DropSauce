@@ -60,6 +60,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -799,18 +800,10 @@ private fun EmptySuggestionsList(
 
 		if (uiState.manga.isNotEmpty()) {
 			item(key = "manga_header") {
-				SearchSectionHeader(
-					title = stringResource(R.string.suggestions),
-					modifier = Modifier.padding(start = ListMarginStart, end = ListMarginEnd, top = 2.dp, bottom = 8.dp),
-				)
+				SearchSectionHeader(title = stringResource(R.string.suggestions))
 			}
 			item(key = "manga_strip") {
-				SuggestionMangaRow(
-					items = uiState.manga,
-					imageLoader = imageLoader,
-					onMangaClick = onMangaClick,
-					modifier = Modifier.padding(bottom = 16.dp),
-				)
+				SuggestionMangaRow(uiState.manga, imageLoader, onMangaClick)
 			}
 		}
 
@@ -823,9 +816,7 @@ private fun EmptySuggestionsList(
 						haptic(HapticEffect.LIGHT_CLICK)
 						onClearHistoryClick()
 					},
-					modifier = Modifier
-						.animateItem()
-						.padding(start = ListMarginStart, end = ListMarginEnd, top = 2.dp, bottom = 8.dp),
+					modifier = Modifier.animateItem(),
 				)
 			}
 			val count = uiState.recentQueries.size
@@ -851,9 +842,7 @@ private fun EmptySuggestionsList(
 			item(key = "recent_sources_header") {
 				SearchSectionHeader(
 					title = stringResource(R.string.recent_sources),
-					modifier = Modifier
-						.animateItem()
-						.padding(start = ListMarginStart, end = ListMarginEnd, top = 2.dp, bottom = 8.dp),
+					modifier = Modifier.animateItem(),
 				)
 			}
 			val count = uiState.recentSources.size
@@ -880,17 +869,7 @@ private fun EmptySuggestionsList(
 			}
 		}
 
-		if (uiState.errors.isNotEmpty()) {
-			itemsIndexed(
-				items = uiState.errors,
-				key = { idx, e -> "err_${idx}_${e.javaClass.simpleName}_${e.message}" },
-			) { _, error ->
-				SuggestionErrorRow(
-					error = error,
-					modifier = Modifier.padding(start = ListMarginStart, end = ListMarginEnd, top = 4.dp, bottom = 4.dp),
-				)
-			}
-		}
+		errorRows(uiState.errors)
 	}
 	val context = LocalContext.current
 	ComposeFastScroller(
@@ -963,16 +942,10 @@ private fun TypingSuggestionsList(
 				SearchSectionHeader(
 					title = stringResource(R.string.search_matches),
 					count = uiState.manga.size,
-					modifier = Modifier.padding(start = ListMarginStart, end = ListMarginEnd, top = 2.dp, bottom = 8.dp),
 				)
 			}
 			item(key = "manga_strip") {
-				SuggestionMangaRow(
-					items = uiState.manga,
-					imageLoader = imageLoader,
-					onMangaClick = onMangaClick,
-					modifier = Modifier.padding(bottom = 16.dp),
-				)
+				SuggestionMangaRow(uiState.manga, imageLoader, onMangaClick)
 			}
 		}
 
@@ -981,7 +954,6 @@ private fun TypingSuggestionsList(
 				SearchSectionHeader(
 					title = stringResource(R.string.extensions),
 					count = uiState.matchingSources.size,
-					modifier = Modifier.padding(start = ListMarginStart, end = ListMarginEnd, top = 2.dp, bottom = 8.dp),
 				)
 			}
 			val count = uiState.matchingSources.size
@@ -1005,10 +977,7 @@ private fun TypingSuggestionsList(
 
 		if (uiState.authors.isNotEmpty()) {
 			item(key = "authors_header") {
-				SearchSectionHeader(
-					title = stringResource(R.string.authors),
-					modifier = Modifier.padding(start = ListMarginStart, end = ListMarginEnd, top = 2.dp, bottom = 8.dp),
-				)
+				SearchSectionHeader(title = stringResource(R.string.authors))
 			}
 			val count = uiState.authors.size
 			itemsIndexed(
@@ -1034,10 +1003,7 @@ private fun TypingSuggestionsList(
 		}
 		if (recentQueries.isNotEmpty()) {
 			item(key = "recent_queries_header") {
-				SearchSectionHeader(
-					title = stringResource(R.string.recent_queries),
-					modifier = Modifier.padding(start = ListMarginStart, end = ListMarginEnd, top = 2.dp, bottom = 8.dp),
-				)
+				SearchSectionHeader(title = stringResource(R.string.recent_queries))
 			}
 			val count = recentQueries.size
 			itemsIndexed(
@@ -1058,10 +1024,7 @@ private fun TypingSuggestionsList(
 
 		if (queryHints.isNotEmpty()) {
 			item(key = "hints_header") {
-				SearchSectionHeader(
-					title = stringResource(R.string.suggested_queries),
-					modifier = Modifier.padding(start = ListMarginStart, end = ListMarginEnd, top = 2.dp, bottom = 8.dp),
-				)
+				SearchSectionHeader(title = stringResource(R.string.suggested_queries))
 			}
 			val count = queryHints.size
 			itemsIndexed(
@@ -1085,17 +1048,7 @@ private fun TypingSuggestionsList(
 			}
 		}
 
-		if (uiState.errors.isNotEmpty()) {
-			itemsIndexed(
-				items = uiState.errors,
-				key = { idx, e -> "err_${idx}_${e.javaClass.simpleName}_${e.message}" },
-			) { _, error ->
-				SuggestionErrorRow(
-					error = error,
-					modifier = Modifier.padding(start = ListMarginStart, end = ListMarginEnd, top = 4.dp, bottom = 4.dp),
-				)
-			}
-		}
+		errorRows(uiState.errors)
 	}
 	val context = LocalContext.current
 	ComposeFastScroller(
@@ -1432,7 +1385,6 @@ private fun QuickGenresSection(
 			count = selectedTags.size.takeIf { it > 0 },
 			actionLabel = if (selectedTags.isNotEmpty()) stringResource(R.string.clear) else null,
 			onActionClick = if (selectedTags.isNotEmpty()) onClearTags else null,
-			modifier = Modifier.padding(start = ListMarginStart, end = ListMarginEnd, top = 2.dp, bottom = 8.dp),
 		)
 
 		ExpressiveQuickFilterRow(
@@ -1601,7 +1553,6 @@ private fun SuggestionMangaRow(
 	items: List<Manga>,
 	imageLoader: ImageLoader,
 	onMangaClick: (Manga) -> Unit,
-	modifier: Modifier = Modifier,
 ) {
 	val density = LocalDensity.current
 	val coverWidthPx = with(density) { SuggestionCoverWidth.roundToPx() }
@@ -1622,7 +1573,7 @@ private fun SuggestionMangaRow(
 	}
 
 	LazyRow(
-		modifier = modifier.fillMaxWidth(),
+		modifier = Modifier.padding(bottom = 16.dp).fillMaxWidth(),
 		contentPadding = PaddingValues(start = ListMarginStart, end = ListMarginEnd),
 		horizontalArrangement = Arrangement.spacedBy(8.dp),
 	) {
@@ -1939,15 +1890,20 @@ private fun SearchSourceSuggestionRow(
 	}
 }
 
+private fun LazyListScope.errorRows(errors: List<Throwable>) = itemsIndexed(
+	items = errors,
+	key = { idx, e -> "err_${idx}_${e.javaClass.simpleName}_${e.message}" },
+) { _, error ->
+	SuggestionErrorRow(error)
+}
+
 @Composable
-private fun SuggestionErrorRow(
-	error: Throwable,
-	modifier: Modifier = Modifier,
-) {
+private fun SuggestionErrorRow(error: Throwable) {
 	val context = LocalContext.current
 	val colors = MaterialTheme.colorScheme
 	Row(
-		modifier = modifier
+		modifier = Modifier
+			.padding(start = ListMarginStart, end = ListMarginEnd, top = 4.dp, bottom = 4.dp)
 			.fillMaxWidth()
 			.clip(RoundedCornerShape(16.dp))
 			.background(colors.errorContainer.copy(alpha = 0.6f))

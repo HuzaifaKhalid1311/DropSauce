@@ -619,6 +619,44 @@ fun ExpressiveOptionGroupItem(
 	)
 }
 
+/** A choice in a popup's list: a radio button, or a tick box when [isMulti], and its text, coloured while picked. */
+@Composable
+fun ExpressiveChoiceRow(
+	index: Int,
+	count: Int,
+	text: String,
+	isSelected: Boolean,
+	onClick: () -> Unit,
+	modifier: Modifier = Modifier,
+	enabled: Boolean = true,
+	isMulti: Boolean = false,
+	trailing: @Composable RowScope.() -> Unit = {},
+) {
+	val colors = MaterialTheme.colorScheme
+	ExpressiveOptionGroupItem(
+		index = index,
+		count = count,
+		modifier = modifier,
+		enabled = enabled,
+		onClick = onClick,
+	) {
+		if (isMulti) {
+			Checkbox(checked = isSelected, onCheckedChange = null)
+		} else {
+			RadioButton(selected = isSelected, onClick = null)
+		}
+		Spacer(Modifier.width(12.dp))
+		Text(
+			text = text,
+			style = MaterialTheme.typography.bodyLarge,
+			fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal,
+			color = if (isSelected) colors.primary else colors.onSurface,
+			modifier = Modifier.weight(1f),
+		)
+		trailing()
+	}
+}
+
 fun expressiveGroupItemShape(index: Int, count: Int): Shape {
 	val outer = 16.dp
 	val inner = 4.dp
@@ -736,26 +774,23 @@ fun showMultiChoiceDialog(
 				)
 			},
 		) {
-			val colors = MaterialTheme.colorScheme
 			options.forEachIndexed { index, option ->
 				val checked = index in selection
-				ExpressiveOptionGroupItem(
+				ExpressiveChoiceRow(
 					index = index,
 					count = options.size,
+					text = option,
+					isSelected = checked,
+					isMulti = true,
 					onClick = { selection = if (checked) selection - index else selection + index },
 				) {
-					Checkbox(checked = checked, onCheckedChange = null)
-					Spacer(Modifier.width(12.dp))
-					Text(
-						text = option,
-						style = MaterialTheme.typography.bodyLarge,
-						fontWeight = if (checked) FontWeight.Medium else FontWeight.Normal,
-						color = if (checked) colors.primary else colors.onSurface,
-						modifier = Modifier.weight(1f),
-					)
 					counts?.getOrNull(index)?.let {
 						Spacer(Modifier.width(12.dp))
-						Text(text = it, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+						Text(
+							text = it,
+							style = MaterialTheme.typography.bodyMedium,
+							color = MaterialTheme.colorScheme.onSurfaceVariant,
+						)
 					}
 				}
 			}
@@ -780,7 +815,6 @@ fun showSingleChoiceDialog(
 ) {
 	showComposeDialog(context) { dismiss ->
 		var selection by remember { mutableIntStateOf(selectedIndex) }
-		val colors = MaterialTheme.colorScheme
 		ExpressiveDialogCard(
 			icon = rememberAnyDrawablePainter(icon),
 			title = title,
@@ -803,22 +837,13 @@ fun showSingleChoiceDialog(
 			},
 		) {
 			options.forEachIndexed { index, option ->
-				val isSelected = index == selection
-				ExpressiveOptionGroupItem(
+				ExpressiveChoiceRow(
 					index = index,
 					count = options.size,
+					text = option,
+					isSelected = index == selection,
 					onClick = { selection = index },
-				) {
-					RadioButton(selected = isSelected, onClick = null)
-					Spacer(Modifier.width(12.dp))
-					Text(
-						text = option,
-						style = MaterialTheme.typography.bodyLarge,
-						fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal,
-						color = if (isSelected) colors.primary else colors.onSurface,
-						modifier = Modifier.weight(1f),
-					)
-				}
+				)
 			}
 		}
 	}

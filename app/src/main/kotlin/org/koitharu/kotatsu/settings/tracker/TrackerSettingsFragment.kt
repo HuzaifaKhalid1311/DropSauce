@@ -4,15 +4,11 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.provider.Settings as SystemSettings
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -33,7 +29,6 @@ import org.koitharu.kotatsu.settings.compose.MultiSelectSettingsItem
 import org.koitharu.kotatsu.settings.compose.PlainInfoSettingsItem
 import org.koitharu.kotatsu.settings.compose.SettingsGroup
 import org.koitharu.kotatsu.settings.compose.SettingsScaffold
-import org.koitharu.kotatsu.settings.compose.SwitchSettingsItem
 import org.koitharu.kotatsu.settings.compose.rememberBooleanPref
 import org.koitharu.kotatsu.settings.compose.rememberStringPref
 import org.koitharu.kotatsu.settings.compose.rememberStringSetPref
@@ -113,14 +108,15 @@ private fun TrackerScreen(
 ) {
 	val ctx = LocalContext.current
 
-	var enabled by rememberBooleanPref(AppSettings.KEY_TRACKER_ENABLED, true)
-	var wifiOnly by rememberBooleanPref(AppSettings.KEY_TRACKER_WIFI_ONLY, false)
+	val enabledPref = rememberBooleanPref(AppSettings.KEY_TRACKER_ENABLED, true)
+	val enabled by enabledPref
+	val wifiOnly = rememberBooleanPref(AppSettings.KEY_TRACKER_WIFI_ONLY, false)
 	var frequency by rememberStringPref(AppSettings.KEY_TRACKER_FREQUENCY, "1")
 	var trackSources by rememberStringSetPref(AppSettings.KEY_TRACK_SOURCES, setOf(AppSettings.TRACK_FAVOURITES))
-	var trackerNoNsfw by rememberBooleanPref(AppSettings.KEY_TRACKER_NO_NSFW, false)
-	var failedChecksNotification by rememberBooleanPref(AppSettings.KEY_TRACKER_FAILURE_NOTIFICATION, false)
-	var feedSwipeGestures by rememberBooleanPref(AppSettings.KEY_FEED_SWIPE_GESTURES, true)
-	var feedCounterAsDot by rememberBooleanPref(AppSettings.KEY_FEED_COUNTER_DOT, false)
+	val trackerNoNsfw = rememberBooleanPref(AppSettings.KEY_TRACKER_NO_NSFW, false)
+	val failedChecksNotification = rememberBooleanPref(AppSettings.KEY_TRACKER_FAILURE_NOTIFICATION, false)
+	val feedSwipeGestures = rememberBooleanPref(AppSettings.KEY_FEED_SWIPE_GESTURES, true)
+	val feedCounterAsDot = rememberBooleanPref(AppSettings.KEY_FEED_COUNTER_DOT, false)
 	var smartUpdate by rememberStringSetPref(AppSettings.KEY_TRACKER_SMART_UPDATE, emptySet())
 
 	val freqValues = remember { ctx.resources.getStringArray(R.array.values_tracker_frequency).toList() }
@@ -158,32 +154,13 @@ private fun TrackerScreen(
 		// Master toggle gets its own standalone group at the top, separated from the rest.
 		item {
 			SettingsGroup {
-				item { pos ->
-					SwitchSettingsItem(
-						title = stringResource(R.string.check_new_chapters_title),
-						checked = enabled,
-						onCheckedChange = { enabled = it },
-						icon = R.drawable.ic_feed,
-						main = true,
-					)
-				}
+				switchItem(enabledPref, R.string.check_new_chapters_title, R.drawable.ic_feed, main = true)
 			}
 		}
-		item { Spacer(Modifier.height(8.dp).fillMaxWidth()) }
+		gap()
 		item {
 			SettingsGroup(title = "Tracker") {
-				item { pos ->
-					SwitchSettingsItem(
-						title = stringResource(R.string.only_using_wifi),
-						subtitle = stringResource(R.string.tracker_wifi_only_summary),
-						checked = wifiOnly,
-						onCheckedChange = { wifiOnly = it },
-						icon = R.drawable.ic_network_cellular,
-						
-						shape = pos.shape,
-						enabled = enabled,
-					)
-				}
+				switchItem(wifiOnly, R.string.only_using_wifi, R.drawable.ic_network_cellular, R.string.tracker_wifi_only_summary, enabled)
 				item { pos ->
 					ListSettingsItem(
 						title = stringResource(R.string.frequency_of_check),
@@ -192,7 +169,6 @@ private fun TrackerScreen(
 						selectedValue = frequency,
 						onValueChange = { frequency = it },
 						icon = R.drawable.ic_timelapse,
-						
 						shape = pos.shape,
 						enabled = enabled,
 					)
@@ -205,7 +181,6 @@ private fun TrackerScreen(
 						selectedValues = trackSources,
 						onValuesChange = { trackSources = it },
 						icon = R.drawable.ic_manga_source,
-						
 						shape = pos.shape,
 						enabled = enabled,
 					)
@@ -220,7 +195,6 @@ private fun TrackerScreen(
 							onTrackCategoriesChange(values.mapNotNull { it.toLongOrNull() }.toSet())
 						},
 						icon = R.drawable.ic_list_group,
-
 						shape = pos.shape,
 						enabled = categoriesEnabled && categories.isNotEmpty(),
 					)
@@ -230,59 +204,15 @@ private fun TrackerScreen(
 						title = stringResource(R.string.notifications_settings),
 						subtitle = notificationsSummary,
 						icon = R.drawable.ic_notification,
-						
 						shape = pos.shape,
 						enabled = enabled,
 						onClick = onNotificationsSettings,
 					)
 				}
-				item { pos ->
-					SwitchSettingsItem(
-						title = stringResource(R.string.feed_swipe_gestures),
-						subtitle = stringResource(R.string.feed_swipe_gestures_summary),
-						checked = feedSwipeGestures,
-						onCheckedChange = { feedSwipeGestures = it },
-						icon = R.drawable.ic_gesture_horizontal,
-
-						shape = pos.shape,
-					)
-				}
-				item { pos ->
-					SwitchSettingsItem(
-						title = stringResource(R.string.feed_counter_dot),
-						subtitle = stringResource(R.string.feed_counter_dot_summary),
-						checked = feedCounterAsDot,
-						onCheckedChange = { feedCounterAsDot = it },
-						icon = R.drawable.ic_dot_indicator,
-
-						shape = pos.shape,
-						enabled = enabled,
-					)
-				}
-				item { pos ->
-					SwitchSettingsItem(
-						title = stringResource(R.string.disable_nsfw_notifications),
-						subtitle = stringResource(R.string.disable_nsfw_notifications_summary),
-						checked = trackerNoNsfw,
-						onCheckedChange = { trackerNoNsfw = it },
-						icon = R.drawable.ic_nsfw,
-						
-						shape = pos.shape,
-						enabled = enabled,
-					)
-				}
-				item { pos ->
-					SwitchSettingsItem(
-						title = stringResource(R.string.failed_checks_notification),
-						subtitle = stringResource(R.string.failed_checks_notification_summary),
-						checked = failedChecksNotification,
-						onCheckedChange = { failedChecksNotification = it },
-						icon = R.drawable.ic_sync_problem,
-
-						shape = pos.shape,
-						enabled = enabled,
-					)
-				}
+				switchItem(feedSwipeGestures, R.string.feed_swipe_gestures, R.drawable.ic_gesture_horizontal, R.string.feed_swipe_gestures_summary)
+				switchItem(feedCounterAsDot, R.string.feed_counter_dot, R.drawable.ic_dot_indicator, R.string.feed_counter_dot_summary, enabled)
+				switchItem(trackerNoNsfw, R.string.disable_nsfw_notifications, R.drawable.ic_nsfw, R.string.disable_nsfw_notifications_summary, enabled)
+				switchItem(failedChecksNotification, R.string.failed_checks_notification, R.drawable.ic_sync_problem, R.string.failed_checks_notification_summary, enabled)
 				item { pos ->
 					MultiSelectSettingsItem(
 						title = stringResource(R.string.download_new_chapters),
@@ -293,7 +223,6 @@ private fun TrackerScreen(
 							onDownloadCategoriesChange(values.mapNotNull { it.toLongOrNull() }.toSet())
 						},
 						icon = R.drawable.ic_download,
-						
 						shape = pos.shape,
 						enabled = categoriesEnabled && categories.isNotEmpty(),
 					)
@@ -313,7 +242,7 @@ private fun TrackerScreen(
 				}
 			}
 		}
-		item { Spacer(Modifier.height(8.dp).fillMaxWidth()) }
+		gap()
 		item {
 			SettingsGroup(title = stringResource(R.string.debug)) {
 				item { pos ->
@@ -321,7 +250,6 @@ private fun TrackerScreen(
 						title = stringResource(R.string.tracker_debug_info),
 						subtitle = stringResource(R.string.tracker_debug_info_summary),
 						icon = R.drawable.ic_script,
-						
 						shape = pos.shape,
 						enabled = enabled,
 						onClick = onTrackerDebug,
@@ -333,7 +261,6 @@ private fun TrackerScreen(
 							title = stringResource(R.string.disable_battery_optimization),
 							subtitle = stringResource(R.string.disable_battery_optimization_summary),
 							icon = R.drawable.ic_battery_outline,
-							
 							shape = pos.shape,
 							enabled = enabled,
 							onClick = onIgnoreDoze,
@@ -348,6 +275,6 @@ private fun TrackerScreen(
 				icon = R.drawable.ic_info_outline,
 			)
 		}
-		item { Spacer(Modifier.height(24.dp).fillMaxWidth()) }
+		gap(24.dp)
 	}
 }

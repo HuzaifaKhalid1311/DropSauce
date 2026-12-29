@@ -20,6 +20,7 @@ import kotlinx.coroutines.isActive
 import org.intellij.lang.annotations.Language
 import org.koitharu.kotatsu.core.db.MangaQueryBuilder
 import org.koitharu.kotatsu.core.db.TABLE_FAVOURITES
+import org.koitharu.kotatsu.core.db.dao.MangaSearchDao
 import org.koitharu.kotatsu.core.db.toSqlCondition
 import org.koitharu.kotatsu.core.db.toTitleCondition
 import org.koitharu.kotatsu.core.db.entity.MangaEntity
@@ -36,7 +37,7 @@ import org.koitharu.kotatsu.local.data.index.LocalMangaIndexEntity
 data class FavouriteIndexRow(val id: Long, val initial: String?)
 
 @Dao
-abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
+abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback, MangaSearchDao {
 
 	/** SELECT **/
 
@@ -58,7 +59,7 @@ abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
 
 	@Transaction
 	@Query("SELECT DISTINCT manga.* FROM favourites LEFT JOIN manga ON manga.manga_id = favourites.manga_id WHERE favourites.deleted_at = 0 AND (manga.title LIKE :query OR manga.alt_title LIKE :query) LIMIT :limit")
-	abstract suspend fun searchByTitle(query: String, limit: Int): List<MangaWithTags>
+	abstract override suspend fun searchByTitle(query: String, limit: Int): List<MangaWithTags>
 
 	/**
 	 * Coarse net for duplicate detection: favourites whose title contains [query] or is contained by it,
@@ -83,11 +84,11 @@ abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
 
 	@Transaction
 	@Query("SELECT DISTINCT manga.* FROM favourites LEFT JOIN manga ON manga.manga_id = favourites.manga_id WHERE favourites.deleted_at = 0 AND (manga.author LIKE :query) LIMIT :limit")
-	abstract suspend fun searchByAuthor(query: String, limit: Int): List<MangaWithTags>
+	abstract override suspend fun searchByAuthor(query: String, limit: Int): List<MangaWithTags>
 
 	@Transaction
 	@Query("SELECT DISTINCT manga.* FROM favourites LEFT JOIN manga ON manga.manga_id = favourites.manga_id WHERE favourites.deleted_at = 0 AND EXISTS(SELECT 1 FROM tags LEFT JOIN manga_tags ON manga_tags.tag_id = tags.tag_id WHERE manga_tags.manga_id = manga.manga_id AND tags.title LIKE :query) LIMIT :limit")
-	abstract suspend fun searchByTag(query: String, limit: Int): List<MangaWithTags>
+	abstract override suspend fun searchByTag(query: String, limit: Int): List<MangaWithTags>
 
 	@Query("SELECT DISTINCT manga_id FROM favourites WHERE deleted_at = 0 AND category_id IN (SELECT category_id FROM favourite_categories WHERE (`track` = 1 OR download_new_chapters = 1) AND deleted_at = 0)")
 	abstract suspend fun findIdsWithTrackOrNewChaptersDownload(): LongArray

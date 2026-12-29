@@ -9,7 +9,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.updatePadding
 import androidx.fragment.app.viewModels
 import coil3.ImageLoader
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -21,10 +20,10 @@ import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.ui.sheet.BaseAdaptiveSheet
-import org.koitharu.kotatsu.core.util.ext.consume
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
+import org.koitharu.kotatsu.core.util.ext.padSheetContent
 import org.koitharu.kotatsu.databinding.SheetDuplicatesBinding
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.settings.compose.DropSauceTheme
@@ -87,11 +86,7 @@ class DuplicatesSheet : BaseAdaptiveSheet<SheetDuplicatesBinding>() {
 		expandExpressively()
 	}
 
-	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
-		val typeMask = WindowInsetsCompat.Type.systemBars()
-		viewBinding?.root?.updatePadding(bottom = insets.getInsets(typeMask).bottom)
-		return insets.consume(v, typeMask, bottom = true)
-	}
+	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat) = insets.padSheetContent(v, viewBinding?.root)
 
 	private fun onStateChanged(state: DuplicatesState) {
 		when (state) {

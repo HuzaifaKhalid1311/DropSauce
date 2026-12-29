@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.core.work
 
+import android.app.Notification
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
@@ -55,9 +56,13 @@ fun Context.workerForegroundInfo(
 		getString(R.string.notifications_settings),
 		PendingIntentCompat.getActivity(this, settingsRequestCode, settingsIntent, 0, false),
 	)
-	return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-		ForegroundInfo(notificationId, notification.build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-	} else {
-		ForegroundInfo(notificationId, notification.build())
-	}
+	return dataSyncForegroundInfo(notificationId, notification.build())
 }
+
+/** Android 10 and up also wants to know what kind of work runs in the foreground. */
+fun dataSyncForegroundInfo(notificationId: Int, notification: Notification): ForegroundInfo =
+	if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+		ForegroundInfo(notificationId, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+	} else {
+		ForegroundInfo(notificationId, notification)
+	}

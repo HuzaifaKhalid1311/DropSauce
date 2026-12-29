@@ -3,10 +3,7 @@ package org.koitharu.kotatsu.list.ui.compose
 import android.content.res.Configuration
 import android.text.format.DateUtils
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -46,7 +43,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -337,24 +333,6 @@ private fun Modifier.mangaItemInteraction(
 }
 
 @Composable
-private fun rememberSelectionDipState(isSelected: Boolean): State<Float> {
-	val scale = remember { Animatable(1f) }
-	val isFirst = remember { booleanArrayOf(true) }
-	LaunchedEffect(isSelected) {
-		if (isFirst[0]) {
-			isFirst[0] = false
-			return@LaunchedEffect
-		}
-		scale.animateTo(0.94f, spring(stiffness = Spring.StiffnessHigh))
-		scale.animateTo(
-			1f,
-			spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
-		)
-	}
-	return scale.asState()
-}
-
-@Composable
 fun MangaGridCard(
 	host: MovingContainerComposeHost?,
 	item: MangaGridModel,
@@ -378,7 +356,7 @@ fun MangaGridCard(
 		animationSpec = motion.fastSpatialSpec(),
 		label = "coverPressScale",
 	)
-	val selectDipState = rememberSelectionDipState(isSelected)
+	val selectDipState = rememberSelectionDip(isSelected)
 
 	val coverRadius = dimensionResource(R.dimen.cover_corner_large)
 	val coverShape = RoundedCornerShape(coverRadius)
@@ -791,7 +769,7 @@ fun MangaCompactCard(
 	val isSelected = selection != 0
 	val hasWideEnd = hasWideEnd(count, columns)
 	val shape = joinedGridShape(index, count, columns, pressedSeam(interactionSource), selection, hasWideEnd)
-	val selectDipState = rememberSelectionDipState(isSelected)
+	val selectDipState = rememberSelectionDip(isSelected)
 	val fill by listRowFill(isSelected)
 	val coverPx = with(density) { CompactCoverSize.roundToPx() }
 	// Font-scale-aware uniform height keeps 2-column rows level for mergedSelection without clipping.
@@ -911,7 +889,7 @@ fun MangaDetailedCard(
 	val interactionSource = remember { MutableInteractionSource() }
 	val isSelected = selection != 0
 	val shape = joinedGridShape(index, count, 1, pressedSeam(interactionSource), selection)
-	val selectDipState = rememberSelectionDipState(isSelected)
+	val selectDipState = rememberSelectionDip(isSelected)
 	val fill by listRowFill(isSelected)
 	val density = LocalDensity.current
 	val coverWPx = with(density) { DetailedCoverSize.width.roundToPx() }

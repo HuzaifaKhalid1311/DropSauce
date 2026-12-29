@@ -22,12 +22,16 @@ import kotlin.math.roundToInt
  */
 
 @Composable
-fun rememberBooleanPref(key: String, defaultValue: Boolean): MutableState<Boolean> =
-	rememberPrefValue(
-		key = key,
-		read = { prefs -> prefs.getBoolean(key, defaultValue) },
-		write = { prefs, value -> prefs.edit { putBoolean(key, value) } },
-	)
+fun rememberBooleanPref(
+	key: String,
+	defaultValue: Boolean,
+	prefs: SharedPreferences = rememberAppPrefs(),
+): MutableState<Boolean> = rememberPrefValue(
+	key = key,
+	read = { it.getBoolean(key, defaultValue) },
+	write = { sp, value -> sp.edit { putBoolean(key, value) } },
+	prefs = prefs,
+)
 
 @Composable
 fun rememberIntPref(key: String, defaultValue: Int): MutableState<Int> = rememberPrefValue(
@@ -100,6 +104,12 @@ fun rememberReadingIndicatorPref(key: String): MutableState<String> =
 		write = { prefs, value -> prefs.edit { putString(key, value) } },
 	)
 
+@Composable
+private fun rememberAppPrefs(): SharedPreferences {
+	val context = LocalContext.current
+	return remember(context) { PreferenceManager.getDefaultSharedPreferences(context) }
+}
+
 /**
  * Generic underlying primitive used by the typed helpers above. Hooks an
  * OnSharedPreferenceChangeListener that updates the Compose state whenever the key
@@ -110,9 +120,8 @@ private fun <T> rememberPrefValue(
 	key: String,
 	read: (SharedPreferences) -> T,
 	write: (SharedPreferences, T) -> Unit,
+	prefs: SharedPreferences = rememberAppPrefs(),
 ): MutableState<T> {
-	val context = LocalContext.current
-	val prefs = remember(context) { PreferenceManager.getDefaultSharedPreferences(context) }
 	val state = remember(prefs, key) { mutableStateOf(read(prefs)) }
 
 	DisposableEffect(prefs, key) {

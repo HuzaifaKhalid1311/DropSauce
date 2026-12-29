@@ -20,7 +20,6 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.core.text.parseAsHtml
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.updatePaddingRelative
 import coil3.ImageLoader
 import kotlinx.coroutines.flow.filterNotNull
 import com.google.android.material.snackbar.Snackbar
@@ -31,12 +30,12 @@ import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.core.ui.BaseActivity
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ScrollbarBox
 import org.koitharu.kotatsu.core.ui.dialog.showTextInputDialog
-import org.koitharu.kotatsu.core.util.ext.end
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.isHttpUrl
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
-import org.koitharu.kotatsu.core.util.ext.start
+import org.koitharu.kotatsu.core.util.ext.padTopBar
+import org.koitharu.kotatsu.core.util.ext.systemBarsInsets
 import org.koitharu.kotatsu.core.util.ext.tryLaunch
 import org.koitharu.kotatsu.databinding.ActivityOverrideEditBinding
 import org.koitharu.kotatsu.picker.ui.PageImagePickContract
@@ -206,12 +205,8 @@ class OverrideConfigActivity : BaseActivity<ActivityOverrideEditBinding>(), Acti
 	}
 
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
-		val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-		viewBinding.appbar.updatePaddingRelative(
-			start = bars.start(v),
-			top = bars.top,
-			end = bars.end(v),
-		)
+		val bars = insets.systemBarsInsets
+		viewBinding.appbar.padTopBar(bars)
 		bottomInset.intValue = bars.bottom
 		return insets
 	}

@@ -5,16 +5,10 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -45,11 +39,9 @@ import org.koitharu.kotatsu.local.data.LocalStorageManager
 import org.koitharu.kotatsu.parsers.util.names
 import org.koitharu.kotatsu.settings.compose.ActionSettingsItem
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
-import org.koitharu.kotatsu.settings.compose.ListSettingsItem
 import org.koitharu.kotatsu.settings.compose.PlainInfoSettingsItem
 import org.koitharu.kotatsu.settings.compose.SettingsGroup
 import org.koitharu.kotatsu.settings.compose.SettingsScaffold
-import org.koitharu.kotatsu.settings.compose.SwitchSettingsItem
 import org.koitharu.kotatsu.settings.compose.rememberBooleanPref
 import org.koitharu.kotatsu.settings.compose.rememberStringPref
 import javax.inject.Inject
@@ -491,26 +483,12 @@ private fun DownloadsScreen(
 	val dirCount by directoryCount.collectAsState()
 	val pagesDir by pagesDirSummary.collectAsState()
 	val showDoze by dozeAvailable.collectAsState()
-	val downloadFormats = remember {
-		ctx.resources.getStringArray(R.array.download_formats).toList()
-	}
-	val downloadFormatValues = remember { DownloadFormat.entries.names().toList() }
-	val meteredOptions = remember {
-		ctx.resources.getStringArray(R.array.metered_network_options).toList()
-	}
-	val meteredOptionValues = remember { TriStateOption.entries.names().toList() }
 
-	var downloadFormat by rememberStringPref(
-		AppSettings.KEY_DOWNLOADS_FORMAT,
-		DownloadFormat.AUTOMATIC.name,
-	)
-	var metered by rememberStringPref(
-		AppSettings.KEY_DOWNLOADS_METERED_NETWORK,
-		TriStateOption.ASK.name,
-	)
-	var pagesDirAsk by rememberBooleanPref(AppSettings.KEY_PAGES_SAVE_ASK, true)
+	val downloadFormat = rememberStringPref(AppSettings.KEY_DOWNLOADS_FORMAT, DownloadFormat.AUTOMATIC.name)
+	val metered = rememberStringPref(AppSettings.KEY_DOWNLOADS_METERED_NETWORK, TriStateOption.ASK.name)
+	val pagesDirAsk = rememberBooleanPref(AppSettings.KEY_PAGES_SAVE_ASK, true)
 
-	LaunchedEffect(metered) { onMeteredChanged() }
+	LaunchedEffect(metered.value) { onMeteredChanged() }
 
 	SettingsScaffold {
 		item {
@@ -520,7 +498,6 @@ private fun DownloadsScreen(
 						title = stringResource(R.string.local_manga_directories),
 						subtitle = ctx.resources.getQuantityStringSafe(R.plurals.items, dirCount, dirCount),
 						icon = R.drawable.ic_folder_file,
-						
 						shape = pos.shape,
 						onClick = onPickLocalManga,
 					)
@@ -530,35 +507,12 @@ private fun DownloadsScreen(
 						title = stringResource(R.string.manga_save_location),
 						subtitle = storage,
 						icon = R.drawable.ic_storage,
-						
 						shape = pos.shape,
 						onClick = onPickLocalStorage,
 					)
 				}
-				item { pos ->
-					ListSettingsItem(
-						title = stringResource(R.string.preferred_download_format),
-						entries = downloadFormats,
-						entryValues = downloadFormatValues,
-						selectedValue = downloadFormat,
-						onValueChange = { downloadFormat = it },
-						icon = R.drawable.ic_file_zip,
-						
-						shape = pos.shape,
-					)
-				}
-				item { pos ->
-					ListSettingsItem(
-						title = stringResource(R.string.download_over_cellular),
-						entries = meteredOptions,
-						entryValues = meteredOptionValues,
-						selectedValue = metered,
-						onValueChange = { metered = it },
-						icon = R.drawable.ic_network_cellular,
-						
-						shape = pos.shape,
-					)
-				}
+				listItem(downloadFormat, R.string.preferred_download_format, R.drawable.ic_file_zip, R.array.download_formats, DownloadFormat.entries.names().toList())
+				listItem(metered, R.string.download_over_cellular, R.drawable.ic_network_cellular, R.array.metered_network_options, TriStateOption.entries.names().toList())
 				item { pos ->
 					ActionSettingsItem(
 						title = stringResource(R.string.rebuild_downloads_index),
@@ -574,7 +528,6 @@ private fun DownloadsScreen(
 							title = stringResource(R.string.disable_battery_optimization),
 							subtitle = stringResource(R.string.disable_battery_optimization_summary_downloads),
 							icon = R.drawable.ic_battery_outline,
-							
 							shape = pos.shape,
 							onClick = onIgnoreDoze,
 						)
@@ -588,7 +541,7 @@ private fun DownloadsScreen(
 				icon = R.drawable.ic_info_outline,
 			)
 		}
-		item { Spacer(Modifier.height(8.dp).fillMaxWidth()) }
+		gap()
 		item {
 			SettingsGroup(title = stringResource(R.string.pages_saving)) {
 				item { pos ->
@@ -596,23 +549,13 @@ private fun DownloadsScreen(
 						title = stringResource(R.string.default_page_save_dir),
 						subtitle = pagesDir ?: stringResource(androidx.preference.R.string.not_set),
 						icon = R.drawable.ic_save,
-						
 						shape = pos.shape,
 						onClick = onPickPagesDir,
 					)
 				}
-				item { pos ->
-					SwitchSettingsItem(
-						title = stringResource(R.string.ask_for_dest_dir_every_time),
-						checked = pagesDirAsk,
-						onCheckedChange = { pagesDirAsk = it },
-						icon = R.drawable.ic_alert_outline,
-						
-						shape = pos.shape,
-					)
-				}
+				switchItem(pagesDirAsk, R.string.ask_for_dest_dir_every_time, R.drawable.ic_alert_outline)
 			}
 		}
-		item { Spacer(Modifier.height(24.dp).fillMaxWidth()) }
+		gap(24.dp)
 	}
 }

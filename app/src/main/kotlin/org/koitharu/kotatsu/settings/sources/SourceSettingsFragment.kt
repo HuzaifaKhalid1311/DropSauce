@@ -9,9 +9,6 @@ import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.view.View
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.material3.RadioButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -20,7 +17,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.viewModels
@@ -63,6 +59,7 @@ import org.koitharu.kotatsu.settings.compose.SettingsGroup
 import org.koitharu.kotatsu.settings.compose.SettingsItem
 import org.koitharu.kotatsu.settings.compose.SettingsScaffold
 import org.koitharu.kotatsu.settings.compose.SwitchSettingsItem
+import org.koitharu.kotatsu.settings.compose.rememberBooleanPref
 
 @AndroidEntryPoint
 class SourceSettingsFragment : BaseComposeSettingsFragment(0) {
@@ -367,9 +364,7 @@ private fun SourceSettingsScreen(
 		}
 		// Dynamic extension-provided preferences (reload with the selected language).
 		variant.sections.forEachIndexed { index, section ->
-			if (index > 0) {
-				item { Spacer(Modifier.height(8.dp).fillMaxWidth()) }
-			}
+			if (index > 0) gap()
 			item {
 				SettingsGroup(title = section.title ?: stringResource(R.string.source_settings_extension)) {
 					section.preferences.forEach { pref ->
@@ -384,7 +379,7 @@ private fun SourceSettingsScreen(
 		// Language picker (single-select radio buttons) — only for multi-language sources.
 		// Placed below the extension's own settings.
 		if (languageOptions.isNotEmpty()) {
-			item { Spacer(Modifier.height(8.dp).fillMaxWidth()) }
+			gap()
 			item {
 				LanguageRadioGroup(
 					options = languageOptions,
@@ -398,36 +393,18 @@ private fun SourceSettingsScreen(
 		}
 
 		if (isValidSource || variant.openBrowserUrl != null || uninstallPkg != null || novelPluginId != null) {
-			item { Spacer(Modifier.height(8.dp).fillMaxWidth()) }
+			gap()
 			item {
+				val slowdown = rememberBooleanPref(SourceSettings.KEY_SLOWDOWN, false, sourcePrefs)
+				val intercept = rememberBooleanPref(SourceSettings.KEY_INTERCEPT_CLOUDFLARE, false, sourcePrefs)
 				SettingsGroup(title = stringResource(R.string.source_settings_app)) {
 					if (isValidSource) {
 						// Slowdown paces page-image downloads, which novels have none of. Asks the source,
 						// not the plugin id: a novel extension APK has no pages either.
 						if (!isNovelSource) {
-							item { pos ->
-								var slowdown by rememberSourceBoolean(sourcePrefs, SourceSettings.KEY_SLOWDOWN, false)
-								SwitchSettingsItem(
-									title = stringResource(R.string.download_slowdown),
-									subtitle = stringResource(R.string.download_slowdown_summary),
-									checked = slowdown,
-									onCheckedChange = { slowdown = it },
-									icon = R.drawable.ic_timelapse,
-									shape = pos.shape,
-								)
-							}
+							switchItem(slowdown, R.string.download_slowdown, R.drawable.ic_timelapse, R.string.download_slowdown_summary)
 						}
-						item { pos ->
-							var intercept by rememberSourceBoolean(sourcePrefs, SourceSettings.KEY_INTERCEPT_CLOUDFLARE, false)
-							SwitchSettingsItem(
-								title = stringResource(R.string.intercept_cloudflare),
-								subtitle = stringResource(R.string.intercept_cloudflare_summary),
-								checked = intercept,
-								onCheckedChange = { intercept = it },
-								icon = R.drawable.ic_lock,
-								shape = pos.shape,
-							)
-						}
+						switchItem(intercept, R.string.intercept_cloudflare, R.drawable.ic_lock, R.string.intercept_cloudflare_summary)
 					}
 					val browserUrl = variant.openBrowserUrl
 					if (browserUrl != null) {
@@ -477,7 +454,7 @@ private fun SourceSettingsScreen(
 				}
 			}
 		}
-		item { Spacer(Modifier.height(24.dp).fillMaxWidth()) }
+		gap(24.dp)
 	}
 }
 
@@ -613,37 +590,6 @@ private fun LanguageRadioGroup(
 					},
 				)
 			}
-		}
-	}
-}
-
-@Composable
-private fun rememberSourceBoolean(
-	prefs: SharedPreferences,
-	key: String,
-	default: Boolean,
-): androidx.compose.runtime.MutableState<Boolean> {
-	val state = remember(prefs, key) { mutableStateOf(prefs.getBoolean(key, default)) }
-	DisposableEffect(prefs, key) {
-		val listener = SharedPreferences.OnSharedPreferenceChangeListener { sp, changedKey ->
-			if (changedKey == key) state.value = sp.getBoolean(key, default)
-		}
-		prefs.registerOnSharedPreferenceChangeListener(listener)
-		onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
-	}
-	return remember(state, prefs) {
-		object : androidx.compose.runtime.MutableState<Boolean> {
-			override var value: Boolean
-				get() = state.value
-				set(newValue) {
-					if (state.value != newValue) {
-						state.value = newValue
-						prefs.edit().putBoolean(key, newValue).apply()
-					}
-				}
-
-			override fun component1() = value
-			override fun component2(): (Boolean) -> Unit = { value = it }
 		}
 	}
 }

@@ -22,6 +22,8 @@ import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.ListMode
 import org.koitharu.kotatsu.core.prefs.observeAsFlow
 import org.koitharu.kotatsu.core.prefs.observeAsStateFlow
+import org.koitharu.kotatsu.core.prefs.observeGridScale
+import org.koitharu.kotatsu.core.prefs.observeTitleTapToRead
 import org.koitharu.kotatsu.core.ui.BaseViewModel
 import org.koitharu.kotatsu.core.ui.util.ReversibleAction
 import org.koitharu.kotatsu.core.ui.util.ReversibleHandle
@@ -118,17 +120,9 @@ class FavouritesContainerViewModel @Inject constructor(
 		valueProducer = { favoritesListMode },
 	)
 
-	val gridScale: StateFlow<Float> = settings.observeAsStateFlow(
-		scope = viewModelScope + Dispatchers.Default,
-		key = AppSettings.KEY_GRID_SIZE,
-		valueProducer = { gridSize / 100f },
-	)
+	val gridScale = settings.observeGridScale(viewModelScope + Dispatchers.Default)
 
-	val isTitleTapToReadEnabled: StateFlow<Boolean> = settings.observeAsStateFlow(
-		scope = viewModelScope + Dispatchers.Default,
-		key = AppSettings.KEY_TITLE_TAP_TO_READ,
-		valueProducer = { isTitleTapToReadEnabled },
-	)
+	val isTitleTapToReadEnabled = settings.observeTitleTapToRead(viewModelScope + Dispatchers.Default)
 
 	val activeSortOrder: StateFlow<ListSortOrder?> = _activeCategoryId
 		.flatMapLatest { id -> if (id == null) flowOf(null) else pageController(id).sortOrder }

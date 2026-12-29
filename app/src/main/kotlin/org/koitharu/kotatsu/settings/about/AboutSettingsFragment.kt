@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -200,7 +199,7 @@ private fun AboutScreen(
 		// Hero header: app icon + name + version chip — gives the About screen a sense of place
 		// instead of being just another list of links.
 		item { AboutHero(appVersion = appVersion) }
-		item { Spacer(Modifier.height(16.dp).fillMaxWidth()) }
+		gap(16.dp)
 		item {
 			SettingsGroup(title = "Updates") {
 				item { pos ->
@@ -234,7 +233,7 @@ private fun AboutScreen(
 				}
 			}
 		}
-		item { Spacer(Modifier.height(8.dp).fillMaxWidth()) }
+		gap()
 		item {
 			SettingsGroup(title = "Links") {
 				item { pos ->
@@ -275,7 +274,7 @@ private fun AboutScreen(
 				}
 			}
 		}
-		item { Spacer(Modifier.height(8.dp).fillMaxWidth()) }
+		gap()
 		item {
 			SettingsGroup(title = "Diagnostics") {
 				item { pos ->
@@ -313,7 +312,7 @@ private fun AboutScreen(
 				}
 			}
 		}
-		item { Spacer(Modifier.height(24.dp).fillMaxWidth()) }
+		gap(24.dp)
 	}
 }
 

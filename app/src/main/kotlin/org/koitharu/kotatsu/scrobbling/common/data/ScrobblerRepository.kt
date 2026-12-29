@@ -2,8 +2,10 @@ package org.koitharu.kotatsu.scrobbling.common.data
 
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.json.JSONObject
 import org.jsoup.HttpStatusException
 import org.koitharu.kotatsu.parsers.util.await
+import org.koitharu.kotatsu.parsers.util.parseJson
 import java.net.HttpURLConnection
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerManga
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerMangaInfo
@@ -72,4 +74,14 @@ internal suspend fun OkHttpClient.deleteRemote(url: String) {
 			throw HttpStatusException(response.message, response.code, url)
 		}
 	}
+}
+
+/** Loads the `data` of the entry at [url], `null` when the service has no such entry (404). */
+internal suspend fun OkHttpClient.getEntryOrNull(url: String): JSONObject? {
+	val response = newCall(Request.Builder().url(url).get().build()).await()
+	if (response.code == HttpURLConnection.HTTP_NOT_FOUND) {
+		response.close()
+		return null
+	}
+	return response.parseJson().getJSONObject("data")
 }

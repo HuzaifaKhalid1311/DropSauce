@@ -3,14 +3,11 @@ package org.koitharu.kotatsu.download.ui.worker
 import android.annotation.SuppressLint
 import android.app.NotificationManager
 import android.content.Context
-import android.content.pm.ServiceInfo
-import android.os.Build
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.Data
-import androidx.work.ForegroundInfo
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
@@ -73,6 +70,7 @@ import org.koitharu.kotatsu.core.util.ext.trySetForeground
 import org.koitharu.kotatsu.core.util.ext.withTicker
 import org.koitharu.kotatsu.core.util.ext.writeAllCancellable
 import org.koitharu.kotatsu.core.util.progress.RealtimeEtaEstimator
+import org.koitharu.kotatsu.core.work.dataSyncForegroundInfo
 import org.koitharu.kotatsu.download.domain.DownloadProgress
 import org.koitharu.kotatsu.download.domain.DownloadState
 import org.koitharu.kotatsu.local.data.LocalMangaRepository
@@ -217,18 +215,8 @@ class DownloadWorker @AssistedInject constructor(
 			.onFailure(Throwable::printStackTraceDebug)
 	}
 
-	override suspend fun getForegroundInfo() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-		ForegroundInfo(
-			id.hashCode(),
-			notificationFactory.create(lastPublishedState),
-			ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
-		)
-	} else {
-		ForegroundInfo(
-			id.hashCode(),
-			notificationFactory.create(lastPublishedState),
-		)
-	}
+	override suspend fun getForegroundInfo() =
+		dataSyncForegroundInfo(id.hashCode(), notificationFactory.create(lastPublishedState))
 
 	private suspend fun downloadMangaImpl(
 		subject: Manga,

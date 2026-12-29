@@ -3,8 +3,6 @@ package org.koitharu.kotatsu.sync.work
 import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
-import android.content.pm.ServiceInfo
-import android.os.Build
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -26,8 +24,9 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.nav.AppRouter
-import org.koitharu.kotatsu.core.util.ext.awaitUniqueWorkInfoByName
 import org.koitharu.kotatsu.core.util.ext.checkNotificationPermission
+import org.koitharu.kotatsu.core.util.ext.isUniqueWorkActive
+import org.koitharu.kotatsu.core.work.dataSyncForegroundInfo
 import org.koitharu.kotatsu.settings.work.PeriodicWorkScheduler
 import org.koitharu.kotatsu.sync.data.SyncSettings
 import org.koitharu.kotatsu.sync.domain.GoogleDriveSyncRepository
@@ -61,12 +60,7 @@ class SyncWorker @AssistedInject constructor(
 
 	override suspend fun getForegroundInfo(): ForegroundInfo {
 		createNotificationChannel(applicationContext)
-		val notification = buildNotification()
-		return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-			ForegroundInfo(FOREGROUND_NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-		} else {
-			ForegroundInfo(FOREGROUND_NOTIFICATION_ID, notification)
-		}
+		return dataSyncForegroundInfo(FOREGROUND_NOTIFICATION_ID, buildNotification())
 	}
 
 	private fun showSignInRequiredNotification() {
@@ -133,8 +127,7 @@ class SyncWorker @AssistedInject constructor(
 			}
 		}
 
-		override suspend fun isScheduled(): Boolean =
-			workManagerProvider.get().awaitUniqueWorkInfoByName(TAG_PERIODIC).any { !it.state.isFinished }
+		override suspend fun isScheduled(): Boolean = workManagerProvider.get().isUniqueWorkActive(TAG_PERIODIC)
 
 		/** Runs a sync as soon as the network allows, surviving the app process being killed. */
 		fun syncSoon() {

@@ -11,6 +11,8 @@ import android.view.View
 import android.view.ViewGroup.MarginLayoutParams
 import androidx.activity.viewModels
 import androidx.appcompat.view.ActionMode
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.IntState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -19,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.graphics.Insets
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -321,12 +324,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 			ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed,
 		)
 		viewBinding.layoutSearch.setContent {
-			val density = LocalDensity.current
-			val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-			val leftDp = with(density) { topBarLeftInsetPx.intValue.toDp() }
-			val rightDp = with(density) { topBarRightInsetPx.intValue.toDp() }
-			val startDp = if (isRtl) rightDp else leftDp
-			val endDp = if (isRtl) leftDp else rightDp
+			val (startDp, endDp) = sideInsets(topBarLeftInsetPx, topBarRightInsetPx)
 
 			DropSauceTheme {
 				MainTopBar(
@@ -350,12 +348,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 			ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed,
 		)
 		viewBinding.topBanners.setContent {
-			val density = LocalDensity.current
-			val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-			val leftDp = with(density) { topBarLeftInsetPx.intValue.toDp() }
-			val rightDp = with(density) { topBarRightInsetPx.intValue.toDp() }
-			val startDp = if (isRtl) rightDp else leftDp
-			val endDp = if (isRtl) leftDp else rightDp
+			val (startDp, endDp) = sideInsets(topBarLeftInsetPx, topBarRightInsetPx)
 			val isIncognito by viewModel.isIncognitoModeEnabled.collectAsStateWithLifecycle()
 
 			DropSauceTheme {
@@ -380,6 +373,14 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 				)
 			}
 		}
+	}
+
+	/** The [left] and [right] insets as start and end, in the reading direction. */
+	@Composable
+	private fun sideInsets(left: IntState, right: IntState): Pair<Dp, Dp> = with(LocalDensity.current) {
+		val leftDp = left.intValue.toDp()
+		val rightDp = right.intValue.toDp()
+		if (LocalLayoutDirection.current == LayoutDirection.Rtl) rightDp to leftDp else leftDp to rightDp
 	}
 
 	private fun dismissWhatsNew() {
@@ -508,12 +509,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		}
 
 		viewBinding.searchOverlay.setContent {
-			val density = LocalDensity.current
-			val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-			val leftDp = with(density) { overlayLeftInsetPx.intValue.toDp() }
-			val rightDp = with(density) { overlayRightInsetPx.intValue.toDp() }
-			val startDp = if (isRtl) rightDp else leftDp
-			val endDp = if (isRtl) leftDp else rightDp
+			val (startDp, endDp) = sideInsets(overlayLeftInsetPx, overlayRightInsetPx)
 
 			val open by isSearchOpen.collectAsState()
 			val query by searchSuggestionViewModel.query.collectAsStateWithLifecycle()

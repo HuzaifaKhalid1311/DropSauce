@@ -83,11 +83,7 @@ private fun startOfDayMillis(now: Long): Long {
  */
 private fun startOfWeekMillis(now: Long): Long {
 	val cal = Calendar.getInstance()
-	cal.timeInMillis = now
-	cal.set(Calendar.HOUR_OF_DAY, 0)
-	cal.set(Calendar.MINUTE, 0)
-	cal.set(Calendar.SECOND, 0)
-	cal.set(Calendar.MILLISECOND, 0)
+	cal.timeInMillis = startOfDayMillis(now)
 	// Calendar weekdays: SUN=1, MON=2 … SAT=7. We want SUN→6, MON→0, TUE→1, …, SAT→5.
 	val daysFromMonday = (cal.get(Calendar.DAY_OF_WEEK) + 5) % 7
 	cal.add(Calendar.DAY_OF_YEAR, -daysFromMonday)

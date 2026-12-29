@@ -53,12 +53,12 @@ import org.koitharu.kotatsu.core.nav.ReaderIntent
 import org.koitharu.kotatsu.core.parser.MangaRepository
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.util.ext.asArrayList
-import org.koitharu.kotatsu.core.util.ext.awaitUniqueWorkInfoByName
 import org.koitharu.kotatsu.core.util.ext.awaitWorkInfosByTag
 import org.koitharu.kotatsu.core.util.ext.checkNotificationPermission
 import org.koitharu.kotatsu.core.util.ext.connectivityManager
 import org.koitharu.kotatsu.core.util.ext.flatten
 import org.koitharu.kotatsu.core.util.ext.getQuantityStringSafe
+import org.koitharu.kotatsu.core.util.ext.isUniqueWorkActive
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.core.util.ext.sanitize
@@ -419,11 +419,7 @@ class SuggestionsWorker @AssistedInject constructor(
 				.await()
 		}
 
-		override suspend fun isScheduled(): Boolean {
-			return workManagerProvider.get()
-				.awaitUniqueWorkInfoByName(TAG)
-				.any { !it.state.isFinished }
-		}
+		override suspend fun isScheduled(): Boolean = workManagerProvider.get().isUniqueWorkActive(TAG)
 
 		suspend fun startNow() {
 			val workManager = workManagerProvider.get()

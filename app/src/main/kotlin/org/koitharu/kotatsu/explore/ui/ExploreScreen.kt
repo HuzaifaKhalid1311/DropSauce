@@ -22,7 +22,6 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -134,6 +133,7 @@ import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.getSummary
 import org.koitharu.kotatsu.core.model.getTitle
+import org.koitharu.kotatsu.core.ui.compose.ChevronLink
 import org.koitharu.kotatsu.core.ui.compose.MovingContainerComposeHost
 import org.koitharu.kotatsu.core.ui.compose.RowActionButton
 import org.koitharu.kotatsu.core.ui.compose.drawGlidingPill
@@ -160,6 +160,7 @@ import org.koitharu.kotatsu.list.ui.compose.ExpressiveTipCard
 import org.koitharu.kotatsu.list.ui.compose.joinedGridShape
 import org.koitharu.kotatsu.list.ui.compose.mergedSelection
 import org.koitharu.kotatsu.list.ui.compose.pressedSeam
+import org.koitharu.kotatsu.list.ui.compose.rememberSelectionDip
 import org.koitharu.kotatsu.list.ui.compose.selectionMask
 import org.koitharu.kotatsu.list.ui.model.EmptyState
 import org.koitharu.kotatsu.list.ui.model.ListModel
@@ -489,28 +490,7 @@ private fun SuggestionsHeader(title: String, action: String, onAction: () -> Uni
 			color = MaterialTheme.colorScheme.onSurface,
 			modifier = Modifier.weight(1f),
 		)
-		Row(
-			modifier = Modifier
-				.height(36.dp)
-				.clip(CircleShape)
-				.clickable(onClick = onAction)
-				.padding(start = 10.dp, end = 4.dp),
-			verticalAlignment = Alignment.CenterVertically,
-			horizontalArrangement = Arrangement.spacedBy(2.dp),
-		) {
-			Text(
-				text = action,
-				style = MaterialTheme.typography.labelMedium,
-				fontWeight = FontWeight.SemiBold,
-				color = MaterialTheme.colorScheme.primary,
-			)
-			Icon(
-				painter = painterResource(R.drawable.ic_chevron_right),
-				contentDescription = null,
-				tint = MaterialTheme.colorScheme.primary,
-				modifier = Modifier.size(16.dp),
-			)
-		}
+		ChevronLink(text = action, onClick = onAction)
 	}
 }
 
@@ -1236,32 +1216,8 @@ private fun ManageExtensionsButton(
 	hasUpdates: Boolean,
 	onManage: () -> Unit,
 ) {
-	val colors = MaterialTheme.colorScheme
 	Box {
-		Row(
-			modifier = Modifier
-				.height(36.dp)
-				.clip(CircleShape)
-				.clickable(onClick = onManage)
-				.padding(start = 10.dp, end = 4.dp),
-			verticalAlignment = Alignment.CenterVertically,
-			horizontalArrangement = Arrangement.spacedBy(2.dp),
-		) {
-			Text(
-				text = stringResource(R.string.manage),
-				style = MaterialTheme.typography.labelMedium,
-				fontWeight = FontWeight.SemiBold,
-				color = colors.primary,
-				maxLines = 1,
-				softWrap = false,
-			)
-			Icon(
-				painter = painterResource(R.drawable.ic_chevron_right),
-				contentDescription = null,
-				tint = colors.primary,
-				modifier = Modifier.size(16.dp),
-			)
-		}
+		ChevronLink(text = stringResource(R.string.manage), onClick = onManage)
 		if (hasUpdates) {
 			UpdateDot(
 				Modifier
@@ -1467,16 +1423,7 @@ private fun Modifier.sourceItem(
 	interactionSource: MutableInteractionSource? = null,
 ): Modifier {
 	val isSelected = selection != 0
-	val scale = remember { Animatable(1f) }
-	val isFirst = remember { booleanArrayOf(true) }
-	LaunchedEffect(isSelected) {
-		if (isFirst[0]) {
-			isFirst[0] = false
-			return@LaunchedEffect
-		}
-		scale.animateTo(0.94f, spring(stiffness = Spring.StiffnessHigh))
-		scale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow))
-	}
+	val scale = rememberSelectionDip(isSelected)
 	val colors = MaterialTheme.colorScheme
 	val baseContainer = colors.surfaceContainer
 	val selectedContainer = lerp(baseContainer, colors.primary, 0.20f)

@@ -15,9 +15,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.koitharu.kotatsu.core.db.MangaDatabase
+import org.koitharu.kotatsu.core.db.dao.search
 import org.koitharu.kotatsu.core.db.entity.toEntity
 import org.koitharu.kotatsu.core.db.entity.toManga
-import org.koitharu.kotatsu.core.db.entity.hasAllTags
 import org.koitharu.kotatsu.core.db.entity.toMangaList
 import org.koitharu.kotatsu.core.db.entity.toMangaTags
 import org.koitharu.kotatsu.core.db.entity.toMangaTagsList
@@ -36,11 +36,9 @@ import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaChapter
 import org.koitharu.kotatsu.parsers.model.MangaTag
 import org.koitharu.kotatsu.parsers.util.findById
-import org.koitharu.kotatsu.parsers.util.levenshteinDistance
 import org.koitharu.kotatsu.scrobbling.common.domain.Scrobbler
 import org.koitharu.kotatsu.scrobbling.common.domain.tryScrobble
 import org.koitharu.kotatsu.search.domain.SearchKind
-import org.koitharu.kotatsu.search.domain.splitTagQuery
 import org.koitharu.kotatsu.tracker.domain.CheckNewChaptersUseCase
 import kotlin.math.ceil
 import javax.inject.Inject
@@ -64,22 +62,8 @@ class HistoryRepository @Inject constructor(
 		return entities.map { it.toManga() }
 	}
 
-	suspend fun search(query: String, kind: SearchKind, limit: Int): List<Manga> {
-		val dao = db.getHistoryDao()
-		val q = "%$query%"
-		val entities = when (kind) {
-			SearchKind.SIMPLE,
-			SearchKind.TITLE -> dao.searchByTitle(q, limit).sortedBy { it.manga.title.levenshteinDistance(query) }
-
-			SearchKind.AUTHOR -> dao.searchByAuthor(q, limit)
-			SearchKind.TAG -> {
-				// shortcut: the limit applies before the other genres are checked; fine for a results row
-				val genres = splitTagQuery(query)
-				dao.searchByTag("%${genres.firstOrNull().orEmpty()}%", limit).filter { it.hasAllTags(genres) }
-			}
-		}
-		return entities.toMangaList()
-	}
+	suspend fun search(query: String, kind: SearchKind, limit: Int): List<Manga> =
+		db.getHistoryDao().search(query, kind, limit).toMangaList()
 
 	suspend fun getLastOrNull(): Manga? {
 		val entity = db.getHistoryDao().findAll(0, 1).firstOrNull() ?: return null

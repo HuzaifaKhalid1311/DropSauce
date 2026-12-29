@@ -20,6 +20,7 @@ import org.koitharu.kotatsu.scrobbling.common.data.ScrobblerStorage
 import org.koitharu.kotatsu.scrobbling.common.data.ScrobblingEntity
 import org.koitharu.kotatsu.scrobbling.common.data.base64Url
 import org.koitharu.kotatsu.scrobbling.common.data.deleteRemote
+import org.koitharu.kotatsu.scrobbling.common.data.getEntryOrNull
 import org.koitharu.kotatsu.scrobbling.common.data.randomBase64Url
 import org.koitharu.kotatsu.scrobbling.common.data.toS256Challenge
 import org.koitharu.kotatsu.scrobbling.common.domain.isTitleMatch
@@ -29,7 +30,6 @@ import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerMangaType
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerService
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerType
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerUser
-import java.net.HttpURLConnection
 import java.util.Base64
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -216,15 +216,8 @@ class ComickRepository @Inject constructor(
 	}
 
 	/** `null` when the title is not in the user's library yet. */
-	private suspend fun libraryEntry(targetId: Long): JSONObject? {
-		val request = Request.Builder().url("$API_URL/me/library/${targetId.toHid()}").get().build()
-		val response = okHttp.newCall(request).await()
-		if (response.code == HttpURLConnection.HTTP_NOT_FOUND) {
-			response.close()
-			return null
-		}
-		return response.parseJson().getJSONObject("data")
-	}
+	private suspend fun libraryEntry(targetId: Long): JSONObject? =
+		okHttp.getEntryOrNull("$API_URL/me/library/${targetId.toHid()}")
 
 	private suspend fun saveLibraryEntry(
 		mangaId: Long,

@@ -1,7 +1,6 @@
 package org.koitharu.kotatsu.details.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,10 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -24,12 +20,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.ui.compose.ChevronLink
 
 /** In line with the top bar's buttons (`top_bar_navigation_button_margin_start`). */
 internal val SCREEN_PADDING = 16.dp
@@ -84,28 +80,7 @@ internal fun SectionHeader(title: String, action: String, accent: Color, onActio
 			color = MaterialTheme.colorScheme.onSurface,
 			modifier = Modifier.weight(1f),
 		)
-		Row(
-			modifier = Modifier
-				.height(34.dp)
-				.clip(CircleShape)
-				.clickable(onClick = onAction)
-				.padding(start = 10.dp, end = 4.dp),
-			verticalAlignment = Alignment.CenterVertically,
-			horizontalArrangement = Arrangement.spacedBy(2.dp),
-		) {
-			Text(
-				text = action,
-				style = MaterialTheme.typography.labelMedium,
-				fontWeight = FontWeight.SemiBold,
-				color = accent,
-			)
-			Icon(
-				painter = painterResource(R.drawable.ic_chevron_right),
-				contentDescription = null,
-				tint = accent,
-				modifier = Modifier.size(16.dp),
-			)
-		}
+		ChevronLink(text = action, onClick = onAction, color = accent, height = 34.dp)
 	}
 	Spacer(Modifier.height(12.dp))
 }

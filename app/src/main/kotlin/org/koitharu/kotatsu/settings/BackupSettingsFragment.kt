@@ -5,13 +5,9 @@ import android.os.Bundle
 import android.view.View
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationChannelCompat
@@ -248,7 +244,6 @@ private fun BackupScreen(
 						title = stringResource(R.string.create_backup),
 						subtitle = stringResource(R.string.create_backup_summary),
 						icon = R.drawable.ic_save,
-						
 						shape = pos.shape,
 						onClick = onCreateBackup,
 					)
@@ -258,7 +253,6 @@ private fun BackupScreen(
 						title = stringResource(R.string.restore_backup),
 						subtitle = stringResource(R.string.restore_summary),
 						icon = R.drawable.ic_revert,
-						
 						shape = pos.shape,
 						onClick = onRestoreLocal,
 					)
@@ -268,14 +262,13 @@ private fun BackupScreen(
 						title = stringResource(R.string.periodic_backups),
 						subtitle = stringResource(R.string.periodic_backups_summary),
 						icon = R.drawable.ic_backup_restore,
-						
 						shape = pos.shape,
 						onClick = onOpenPeriodic,
 					)
 				}
 			}
 		}
-		item { Spacer(Modifier.height(8.dp).fillMaxWidth()) }
+		gap()
 		item {
 			SettingsGroup(title = stringResource(R.string.other_apps)) {
 				item { pos ->
@@ -283,7 +276,6 @@ private fun BackupScreen(
 						title = stringResource(R.string.restore_from_tachiyomi),
 						subtitle = stringResource(R.string.restore_tachiyomi_summary),
 						icon = R.drawable.ic_revert,
-
 						shape = pos.shape,
 						onClick = onRestoreFromTachiyomi,
 					)
@@ -293,7 +285,6 @@ private fun BackupScreen(
 						title = stringResource(R.string.migrate_from_kotatsu),
 						subtitle = migrationSubtitle,
 						icon = R.drawable.ic_backup_restore,
-
 						shape = pos.shape,
 						onClick = onMigrateFromKotatsu,
 					)
@@ -303,13 +294,12 @@ private fun BackupScreen(
 						title = stringResource(R.string.export_to_mihon),
 						subtitle = stringResource(R.string.export_to_mihon_summary),
 						icon = R.drawable.ic_upload_file,
-
 						shape = pos.shape,
 						onClick = onExportToMihon,
 					)
 				}
 			}
 		}
-		item { Spacer(Modifier.height(24.dp).fillMaxWidth()) }
+		gap(24.dp)
 	}
 }

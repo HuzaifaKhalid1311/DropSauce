@@ -1,27 +1,19 @@
 package org.koitharu.kotatsu.reader.ui
 
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.dialog.DialogButtonSpec
 import org.koitharu.kotatsu.core.ui.dialog.DialogCornerAction
 import org.koitharu.kotatsu.core.ui.dialog.ExpressiveButtonGrid
+import org.koitharu.kotatsu.core.ui.dialog.ExpressiveChoiceRow
 import org.koitharu.kotatsu.core.ui.dialog.ExpressiveDialogCard
-import org.koitharu.kotatsu.core.ui.dialog.ExpressiveOptionGroupItem
 import org.koitharu.kotatsu.core.ui.dialog.showComposeDialog
 
 /**
@@ -54,7 +46,6 @@ private fun IncognitoContent(
 	onCancel: () -> Unit,
 ) {
 	var dontAskAgain by remember { mutableStateOf(false) }
-	val colors = MaterialTheme.colorScheme
 	ExpressiveDialogCard(
 		icon = painterResource(R.drawable.ic_incognito),
 		title = stringResource(R.string.incognito_mode),
@@ -82,20 +73,13 @@ private fun IncognitoContent(
 			)
 		},
 	) {
-		ExpressiveOptionGroupItem(
+		ExpressiveChoiceRow(
 			index = 0,
 			count = 1,
+			text = stringResource(R.string.dont_ask_again),
+			isSelected = dontAskAgain,
+			isMulti = true,
 			onClick = { dontAskAgain = !dontAskAgain },
-		) {
-			Checkbox(checked = dontAskAgain, onCheckedChange = null)
-			Spacer(Modifier.width(12.dp))
-			Text(
-				text = stringResource(R.string.dont_ask_again),
-				style = MaterialTheme.typography.bodyLarge,
-				fontWeight = if (dontAskAgain) FontWeight.Medium else FontWeight.Normal,
-				color = if (dontAskAgain) colors.primary else colors.onSurface,
-				modifier = Modifier.weight(1f),
-			)
-		}
+		)
 	}
 }

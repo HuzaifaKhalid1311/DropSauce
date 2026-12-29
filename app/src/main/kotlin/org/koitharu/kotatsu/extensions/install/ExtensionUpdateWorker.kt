@@ -32,8 +32,8 @@ import okhttp3.Request
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.network.BaseHttpClient
 import org.koitharu.kotatsu.core.prefs.AppSettings
-import org.koitharu.kotatsu.core.util.ext.awaitUniqueWorkInfoByName
 import org.koitharu.kotatsu.core.util.ext.checkNotificationPermission
+import org.koitharu.kotatsu.core.util.ext.isUniqueWorkActive
 import org.koitharu.kotatsu.extensions.install.ShizukuExtensionInstaller.InstallResult
 import org.koitharu.kotatsu.lnreader.LnPluginManager
 import org.koitharu.kotatsu.mihon.MihonExtensionLoader
@@ -306,9 +306,7 @@ class ExtensionUpdateWorker @AssistedInject constructor(
 			workManager.cancelUniqueWork(IMMEDIATE_WORK_NAME).await()
 		}
 
-		override suspend fun isScheduled(): Boolean = workManagerProvider.get()
-			.awaitUniqueWorkInfoByName(PERIODIC_WORK_NAME)
-			.any { !it.state.isFinished }
+		override suspend fun isScheduled(): Boolean = workManagerProvider.get().isUniqueWorkActive(PERIODIC_WORK_NAME)
 
 		suspend fun startNow() {
 			val request = OneTimeWorkRequestBuilder<ExtensionUpdateWorker>()

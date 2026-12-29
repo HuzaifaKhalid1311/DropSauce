@@ -6,9 +6,7 @@ import android.os.Bundle
 import android.widget.ArrayAdapter
 import android.widget.Filter
 import android.widget.MultiAutoCompleteTextView
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -103,12 +101,12 @@ private fun SuggestionsScreen(
 	tagsProvider: TagsAutoCompleteProvider,
 	sourcesRepository: MangaSourcesRepository,
 ) {
-	var enabled by rememberBooleanPref(AppSettings.KEY_SUGGESTIONS, false)
-	var wifiOnly by rememberBooleanPref(AppSettings.KEY_SUGGESTIONS_WIFI_ONLY, false)
-	var notifications by rememberBooleanPref(AppSettings.KEY_SUGGESTIONS_NOTIFICATIONS, false)
+	val enabled = rememberBooleanPref(AppSettings.KEY_SUGGESTIONS, false)
+	val wifiOnly = rememberBooleanPref(AppSettings.KEY_SUGGESTIONS_WIFI_ONLY, false)
+	val notifications = rememberBooleanPref(AppSettings.KEY_SUGGESTIONS_NOTIFICATIONS, false)
 	var excludeTags by rememberStringPref(AppSettings.KEY_SUGGESTIONS_EXCLUDE_TAGS, "")
 	var excludeNsfw by rememberBooleanPref(AppSettings.KEY_SUGGESTIONS_EXCLUDE_NSFW, false)
-	var excludeNovels by rememberBooleanPref(AppSettings.KEY_SUGGESTIONS_EXCLUDE_NOVELS, true)
+	val excludeNovels = rememberBooleanPref(AppSettings.KEY_SUGGESTIONS_EXCLUDE_NOVELS, true)
 	val hasSafeSources by remember {
 		sourcesRepository.observeEnabledSources().map { sources -> sources.any { it.isSafe() } }
 	}.collectAsState(initial = true)
@@ -118,42 +116,14 @@ private fun SuggestionsScreen(
 	SettingsScaffold {
 		item {
 			SettingsGroup {
-				item { pos ->
-					SwitchSettingsItem(
-						title = stringResource(R.string.suggestions_enable),
-						checked = enabled,
-						onCheckedChange = { enabled = it },
-						icon = R.drawable.ic_suggestion,
-						main = true,
-					)
-				}
+				switchItem(enabled, R.string.suggestions_enable, R.drawable.ic_suggestion, main = true)
 			}
 		}
-		item { Spacer(Modifier.height(8.dp).fillMaxWidth()) }
+		gap()
 		item {
 			SettingsGroup {
-				item { pos ->
-					SwitchSettingsItem(
-						title = stringResource(R.string.only_using_wifi),
-						subtitle = stringResource(R.string.suggestions_wifi_only_summary),
-						checked = wifiOnly,
-						onCheckedChange = { wifiOnly = it },
-						icon = R.drawable.ic_network_cellular,
-						shape = pos.shape,
-						enabled = enabled,
-					)
-				}
-				item { pos ->
-					SwitchSettingsItem(
-						title = stringResource(R.string.notifications_enable),
-						subtitle = stringResource(R.string.suggestions_notifications_summary),
-						checked = notifications,
-						onCheckedChange = { notifications = it },
-						icon = R.drawable.ic_notification,
-						shape = pos.shape,
-						enabled = enabled,
-					)
-				}
+				switchItem(wifiOnly, R.string.only_using_wifi, R.drawable.ic_network_cellular, R.string.suggestions_wifi_only_summary, enabled.value)
+				switchItem(notifications, R.string.notifications_enable, R.drawable.ic_notification, R.string.suggestions_notifications_summary, enabled.value)
 				item { pos ->
 					ActionSettingsItem(
 						title = stringResource(R.string.suggestions_excluded_genres),
@@ -162,7 +132,7 @@ private fun SuggestionsScreen(
 						},
 						icon = R.drawable.ic_tag,
 						shape = pos.shape,
-						enabled = enabled,
+						enabled = enabled.value,
 						onClick = { showTagsDialog = true },
 					)
 				}
@@ -180,20 +150,10 @@ private fun SuggestionsScreen(
 						onCheckedChange = { excludeNsfw = it },
 						icon = R.drawable.ic_nsfw,
 						shape = pos.shape,
-						enabled = enabled && hasSafeSources,
+						enabled = enabled.value && hasSafeSources,
 					)
 				}
-				item { pos ->
-					SwitchSettingsItem(
-						title = stringResource(R.string.exclude_novels_from_suggestions),
-						subtitle = stringResource(R.string.exclude_novels_from_suggestions_summary),
-						checked = excludeNovels,
-						onCheckedChange = { excludeNovels = it },
-						icon = R.drawable.ic_auto_stories,
-						shape = pos.shape,
-						enabled = enabled,
-					)
-				}
+				switchItem(excludeNovels, R.string.exclude_novels_from_suggestions, R.drawable.ic_auto_stories, R.string.exclude_novels_from_suggestions_summary, enabled.value)
 			}
 		}
 		item {
@@ -202,7 +162,7 @@ private fun SuggestionsScreen(
 				icon = R.drawable.ic_info_outline,
 			)
 		}
-		item { Spacer(Modifier.height(24.dp).fillMaxWidth()) }
+		gap(24.dp)
 	}
 
 	if (showTagsDialog) {

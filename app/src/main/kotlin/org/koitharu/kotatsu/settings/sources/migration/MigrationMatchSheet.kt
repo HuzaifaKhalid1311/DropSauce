@@ -35,7 +35,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.updatePadding
 import androidx.fragment.app.viewModels
 import android.view.View
 import coil3.ImageLoader
@@ -46,7 +45,7 @@ import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.ui.sheet.BaseAdaptiveSheet
 import org.koitharu.kotatsu.core.ui.sheet.SheetContentPadding
-import org.koitharu.kotatsu.core.util.ext.consume
+import org.koitharu.kotatsu.core.util.ext.padSheetContent
 import org.koitharu.kotatsu.databinding.SheetDuplicatesBinding
 import org.koitharu.kotatsu.favourites.ui.duplicates.MangaChoiceCard
 import org.koitharu.kotatsu.favourites.ui.duplicates.expandExpressively
@@ -99,11 +98,7 @@ class MigrationMatchSheet : BaseAdaptiveSheet<SheetDuplicatesBinding>() {
 		expandExpressively()
 	}
 
-	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
-		val typeMask = WindowInsetsCompat.Type.systemBars()
-		viewBinding?.root?.updatePadding(bottom = insets.getInsets(typeMask).bottom)
-		return insets.consume(v, typeMask, bottom = true)
-	}
+	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat) = insets.padSheetContent(v, viewBinding?.root)
 
 	companion object {
 

@@ -1,5 +1,8 @@
 package org.koitharu.kotatsu.settings.compose
 
+import androidx.annotation.ArrayRes
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -8,8 +11,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -31,6 +37,48 @@ class SettingsGroupScope {
 	internal val items = mutableListOf<@Composable (GroupItemPosition) -> Unit>()
 	fun item(content: @Composable (GroupItemPosition) -> Unit) {
 		items += content
+	}
+
+	/** The usual on/off row: shows the setting held by [state] and flips it. */
+	fun switchItem(
+		state: MutableState<Boolean>,
+		@StringRes title: Int,
+		@DrawableRes icon: Int,
+		@StringRes subtitle: Int? = null,
+		enabled: Boolean = true,
+		main: Boolean = false,
+	) = item { pos ->
+		SwitchSettingsItem(
+			title = stringResource(title),
+			subtitle = subtitle?.let { stringResource(it) },
+			checked = state.value,
+			onCheckedChange = { state.value = it },
+			icon = icon,
+			shape = pos.shape,
+			enabled = enabled,
+			main = main,
+		)
+	}
+
+	/** The usual row that opens a popup to pick one of [entries], stored as the matching one of [values]. */
+	fun listItem(
+		state: MutableState<String>,
+		@StringRes title: Int,
+		@DrawableRes icon: Int,
+		@ArrayRes entries: Int,
+		values: List<String>,
+		enabled: Boolean = true,
+	) = item { pos ->
+		ListSettingsItem(
+			title = stringResource(title),
+			entries = stringArrayResource(entries).toList(),
+			entryValues = values,
+			selectedValue = state.value,
+			onValueChange = { state.value = it },
+			icon = icon,
+			shape = pos.shape,
+			enabled = enabled,
+		)
 	}
 }
 

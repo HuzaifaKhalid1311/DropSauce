@@ -7,15 +7,12 @@ import android.speech.tts.Voice
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,15 +27,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.dialog.DialogCornerAction
+import org.koitharu.kotatsu.core.ui.dialog.ExpressiveChoiceRow
 import org.koitharu.kotatsu.core.ui.dialog.ExpressiveDialogCard
-import org.koitharu.kotatsu.core.ui.dialog.ExpressiveOptionGroupItem
 import org.koitharu.kotatsu.core.ui.dialog.ExpressivePillButton
 import org.koitharu.kotatsu.core.ui.dialog.showComposeDialog
 import org.koitharu.kotatsu.core.util.ext.findActivity
@@ -164,20 +160,13 @@ private fun VoiceRow(
 	onPreview: (() -> Unit)?,
 ) {
 	val colors = MaterialTheme.colorScheme
-	ExpressiveOptionGroupItem(
+	ExpressiveChoiceRow(
 		index = index,
 		count = count,
+		text = title,
+		isSelected = isSelected,
 		onClick = onClick,
 	) {
-		RadioButton(selected = isSelected, onClick = null)
-		Spacer(Modifier.width(12.dp))
-		Text(
-			text = title,
-			style = MaterialTheme.typography.bodyLarge,
-			fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal,
-			color = if (isSelected) colors.primary else colors.onSurface,
-			modifier = Modifier.weight(1f),
-		)
 		if (onPreview != null) {
 			IconButton(onClick = onPreview) {
 				Icon(

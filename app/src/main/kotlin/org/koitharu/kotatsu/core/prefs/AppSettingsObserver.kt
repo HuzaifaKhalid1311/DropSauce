@@ -45,6 +45,14 @@ fun <T> AppSettings.observeAsStateFlow(
 	}
 }.stateIn(scope, SharingStarted.Eagerly, valueProducer())
 
+/** How big the covers of the title grids are, 1 being the default. */
+fun AppSettings.observeGridScale(scope: CoroutineScope): StateFlow<Float> =
+	observeAsStateFlow(scope, AppSettings.KEY_GRID_SIZE) { gridSize / 100f }
+
+/** Whether tapping a title's name opens the reader instead of its details. */
+fun AppSettings.observeTitleTapToRead(scope: CoroutineScope): StateFlow<Boolean> =
+	observeAsStateFlow(scope, AppSettings.KEY_TITLE_TAP_TO_READ) { isTitleTapToReadEnabled }
+
 /** Emits at the start and again whenever a setting that changes how titles look in the lists is changed. */
 fun AppSettings.observeListLook(): Flow<String?> = observeChanges()
 	.filter { it in LIST_LOOK_KEYS }

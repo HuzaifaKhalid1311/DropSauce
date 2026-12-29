@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -201,7 +200,7 @@ private fun SyncScreen(
 
 		if (state.isSignedIn) {
 			if (state.isLegacyDeviceActive) {
-				item { Spacer(Modifier.height(8.dp).fillMaxWidth()) }
+				gap()
 				item {
 					PlainInfoSettingsItem(
 						text = stringResource(R.string.sync_legacy_device),
@@ -210,7 +209,7 @@ private fun SyncScreen(
 				}
 			}
 
-			item { Spacer(Modifier.height(8.dp).fillMaxWidth()) }
+			gap()
 			// Sync: keeps every device the same, all by itself. The status row doubles as "sync now".
 			item {
 				SettingsGroup(title = stringResource(R.string.sync_section_sync)) {
@@ -261,7 +260,7 @@ private fun SyncScreen(
 				)
 			}
 
-			item { Spacer(Modifier.height(8.dp).fillMaxWidth()) }
+			gap()
 			// Things that already happen by themselves — only for people who want control.
 			item {
 				SettingsGroup(title = stringResource(R.string.advanced)) {
@@ -298,7 +297,7 @@ private fun SyncScreen(
 				}
 			}
 		}
-		item { Spacer(Modifier.height(24.dp).fillMaxWidth()) }
+		gap(24.dp)
 	}
 
 	if (showDeleteConfirm) {

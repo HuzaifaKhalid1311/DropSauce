@@ -236,20 +236,21 @@ internal fun parseRepoInfo(repoUrl: String, body: String): ExternalRepoInfo? {
 			)
 		}
 	// Newer store: { "name", "badgeLabel", "signingKey", ... }
-	runCatching { repoJsonParser.decodeFromString<NetworkExtensionStore>(body) }.getOrNull()
-		?.takeIf { it.name.isNotBlank() && it.signingKey.isNotBlank() }
-		?.let {
-			return ExternalRepoInfo(
-				url = repoUrl,
-				name = it.name,
-				shortName = it.badgeLabel.ifBlank { null },
-				fingerprint = it.signingKey,
-				website = it.contact?.website?.takeIf(String::isNotBlank),
-				discord = it.contact?.discord?.takeIf(String::isNotBlank),
-				iconUrl = it.iconUrl?.takeIf(String::isNotBlank),
-			)
-		}
-	return null
+	return runCatching { repoJsonParser.decodeFromString<NetworkExtensionStore>(body) }.getOrNull()?.toRepoInfo(repoUrl)
+}
+
+/** `null` when it lacks the name or the signing key a store must have. */
+internal fun NetworkExtensionStore.toRepoInfo(repoUrl: String): ExternalRepoInfo? {
+	if (name.isBlank() || signingKey.isBlank()) return null
+	return ExternalRepoInfo(
+		url = repoUrl,
+		name = name,
+		shortName = badgeLabel.ifBlank { null },
+		fingerprint = signingKey,
+		website = contact?.website?.takeIf(String::isNotBlank),
+		discord = contact?.discord?.takeIf(String::isNotBlank),
+		iconUrl = iconUrl?.takeIf(String::isNotBlank),
+	)
 }
 
 @Serializable

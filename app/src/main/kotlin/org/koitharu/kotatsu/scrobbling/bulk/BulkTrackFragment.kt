@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,8 +27,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -38,7 +35,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -59,7 +55,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.view.MenuProvider
-import androidx.core.view.updatePadding
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
@@ -67,7 +62,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
-import com.google.android.material.appbar.AppBarLayout
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -87,7 +81,6 @@ import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.explore.ui.PagerSwitcherPill
 import org.koitharu.kotatsu.main.ui.nav.rememberAnyDrawablePainter
-import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
 import org.koitharu.kotatsu.scrobbling.bulk.BulkTrackItem.LinkState
 import org.koitharu.kotatsu.scrobbling.bulk.BulkTrackItem.Match
 import org.koitharu.kotatsu.scrobbling.bulk.BulkTrackState.Phase
@@ -95,6 +88,7 @@ import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerService
 import org.koitharu.kotatsu.scrobbling.common.ui.ScrobblerAuthHelper
 import org.koitharu.kotatsu.scrobbling.common.ui.showUnlinkTrackerDialog
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
+import org.koitharu.kotatsu.settings.compose.BottomActionBar
 import org.koitharu.kotatsu.settings.sources.migration.SourceDivider
 import org.koitharu.kotatsu.settings.sources.migration.SourceSectionHeader
 import javax.inject.Inject
@@ -148,19 +142,9 @@ class BulkTrackFragment : BaseComposeSettingsFragment(R.string.bulk_track) {
 
 	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
 		super.onViewCreated(view, savedInstanceState)
-		// Same as Migrate extensions: keep the bottom button on screen while the appbar is expanded
-		val appBar = (requireActivity() as AppBarOwner).appBar
-		val offsetListener = AppBarLayout.OnOffsetChangedListener { bar, verticalOffset ->
-			view.updatePadding(bottom = bar.totalScrollRange + verticalOffset)
-			// Moved mid-layout (snapping back, the list resizing), the new padding would otherwise wait for the
-			// next scroll, leaving the bottom button pushed partly off screen
-			if (view.isInLayout) view.post { view.requestLayout() }
-		}
-		appBar.addOnOffsetChangedListener(offsetListener)
+		keepBottomOnScreen(view)
 		viewLifecycleOwner.lifecycle.addObserver(object : DefaultLifecycleObserver {
 			override fun onResume(owner: LifecycleOwner) = viewModel.onResume()
-
-			override fun onDestroy(owner: LifecycleOwner) = appBar.removeOnOffsetChangedListener(offsetListener)
 		})
 		viewModel.onOpenSheet.observeEvent(viewLifecycleOwner) { (manga, service) ->
 			router.showScrobblingSelectorSheet(manga, service, isBulkPick = true)
@@ -693,32 +677,10 @@ private fun BottomBar(state: BulkTrackUiState, actions: BulkTrackActions) {
 		linkCount > 0 -> pluralStringResource(R.plurals.bulk_track_link_button, linkCount, linkCount)
 		else -> stringResource(R.string.done)
 	}
-	val isEnabled = !state.isSetup || (state.selectedTracker?.toLink ?: 0) > 0
-	Surface(
-		tonalElevation = 3.dp,
-		shadowElevation = 6.dp,
-		color = MaterialTheme.colorScheme.surfaceContainer,
-	) {
-		Column(modifier = Modifier.navigationBarsPadding()) {
-			HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-			Button(
-				onClick = actions::primaryAction,
-				enabled = isEnabled,
-				colors = if (isStop) {
-					ButtonDefaults.buttonColors(
-						containerColor = MaterialTheme.colorScheme.error,
-						contentColor = MaterialTheme.colorScheme.onError,
-					)
-				} else {
-					ButtonDefaults.buttonColors()
-				},
-				modifier = Modifier
-					.fillMaxWidth()
-					.padding(horizontal = 16.dp, vertical = 12.dp)
-					.height(52.dp),
-			) {
-				Text(label)
-			}
-		}
-	}
+	BottomActionBar(
+		label = label,
+		onClick = actions::primaryAction,
+		enabled = !state.isSetup || (state.selectedTracker?.toLink ?: 0) > 0,
+		isStop = isStop,
+	)
 }

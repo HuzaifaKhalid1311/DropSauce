@@ -61,6 +61,10 @@ suspend fun WorkManager.awaitUniqueWorkInfoByName(name: String): List<WorkInfo> 
 	return getWorkInfosForUniqueWork(name).await()
 }
 
+/** Whether the unique work called [name] is running or waiting to run. */
+suspend fun WorkManager.isUniqueWorkActive(name: String): Boolean =
+	awaitUniqueWorkInfoByName(name).any { !it.state.isFinished }
+
 @SuppressLint("RestrictedApi")
 suspend fun WorkManager.awaitUpdateWork(request: WorkRequest): WorkManager.UpdateResult {
 	return updateWork(request).await()

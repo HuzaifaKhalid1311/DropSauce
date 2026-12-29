@@ -2,9 +2,7 @@ package org.koitharu.kotatsu.backup.local.ui.periodical
 
 import android.app.Notification
 import android.content.Context
-import android.content.pm.ServiceInfo
 import android.net.Uri
-import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.PendingIntentCompat
@@ -29,12 +27,13 @@ import org.koitharu.kotatsu.backup.local.domain.ExternalBackupStorage
 import org.koitharu.kotatsu.backup.local.ui.BaseBackupRestoreService
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.prefs.AppSettings
-import org.koitharu.kotatsu.core.util.ext.awaitUniqueWorkInfoByName
 import org.koitharu.kotatsu.core.util.ext.checkNotificationPermission
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
+import org.koitharu.kotatsu.core.util.ext.isUniqueWorkActive
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.core.util.ext.trySetForeground
 import org.koitharu.kotatsu.core.util.progress.Progress
+import org.koitharu.kotatsu.core.work.dataSyncForegroundInfo
 import org.koitharu.kotatsu.settings.work.PeriodicWorkScheduler
 import java.util.concurrent.TimeUnit
 import java.util.zip.ZipOutputStream
@@ -78,16 +77,7 @@ class PeriodicalBackupWorker @AssistedInject constructor(
 
 	override suspend fun getForegroundInfo(): ForegroundInfo {
 		BaseBackupRestoreService.createNotificationChannel(applicationContext)
-		val notification = buildOngoingNotification()
-		return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-			ForegroundInfo(
-				FOREGROUND_NOTIFICATION_ID,
-				notification,
-				ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
-			)
-		} else {
-			ForegroundInfo(FOREGROUND_NOTIFICATION_ID, notification)
-		}
+		return dataSyncForegroundInfo(FOREGROUND_NOTIFICATION_ID, buildOngoingNotification())
 	}
 
 	private fun buildOngoingNotification(): Notification {
@@ -169,9 +159,7 @@ class PeriodicalBackupWorker @AssistedInject constructor(
 			workManagerProvider.get().cancelUniqueWork(TAG).await()
 		}
 
-		override suspend fun isScheduled(): Boolean {
-			return workManagerProvider.get().awaitUniqueWorkInfoByName(TAG).any { !it.state.isFinished }
-		}
+		override suspend fun isScheduled(): Boolean = workManagerProvider.get().isUniqueWorkActive(TAG)
 	}
 
 	companion object {

@@ -2,15 +2,11 @@ package org.koitharu.kotatsu.settings.sources
 
 import android.content.pm.PackageManager
 import android.widget.Toast
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -163,9 +159,6 @@ private fun ExtensionsScreen(
 		SourcesSortOrder.entries.map { ctx.getString(it.titleResId) }
 	}
 	val sortValues = remember { SourcesSortOrder.entries.names().toList() }
-	val incognitoEntries = remember {
-		ctx.resources.getStringArray(R.array.incognito_nsfw_options).toList()
-	}
 	val incognitoValues = remember {
 		ctx.resources.getStringArray(R.array.incognito_nsfw_values).toList()
 	}
@@ -181,17 +174,17 @@ private fun ExtensionsScreen(
 	val contentFilterLabels = contentFilterLevels.map { stringResource(it.filterTitleResId) }
 	// Seeded from AppSettings so the old "Disable NSFW" choice shows until this is first changed.
 	var contentFilterName by rememberStringPref(AppSettings.KEY_CONTENT_FILTER, contentFilter.name)
-	var incognitoNsfw by rememberStringPref(AppSettings.KEY_INCOGNITO_NSFW, "ASK")
+	val incognitoNsfw = rememberStringPref(AppSettings.KEY_INCOGNITO_NSFW, "ASK")
 	val shizukuEnabled by rememberBooleanPref(AppSettings.KEY_SHIZUKU_INSTALLER, false)
 	var privateEnabled by rememberBooleanPref(AppSettings.KEY_PRIVATE_INSTALLER, false)
 	// F-Droid only allows updates that install by themselves when the user turns them on; elsewhere they always do.
 	val isFdroid = BuildConfig.FLAVOR == "fdroid"
-	var autoUpdateExtensions by rememberBooleanPref(AppSettings.KEY_AUTO_UPDATE_EXTENSIONS, false)
+	val autoUpdateExtensions = rememberBooleanPref(AppSettings.KEY_AUTO_UPDATE_EXTENSIONS, false)
 	var browseSort by remember { mutableStateOf(browseSortOrder) }
 	val browseSortOptions = remember { listOf(SortOrder.POPULARITY, SortOrder.UPDATED) }
 	// "Latest" rather than titleRes' "Updated": it is the name the extensions' own browse tab uses.
 	val browseSortLabels = listOf(stringResource(R.string.popular), stringResource(R.string.latest))
-	var updateNotifications by rememberBooleanPref(AppSettings.KEY_EXTENSION_UPDATE_NOTIFICATIONS, true)
+	val updateNotifications = rememberBooleanPref(AppSettings.KEY_EXTENSION_UPDATE_NOTIFICATIONS, true)
 
 	SettingsScaffold {
 		item {
@@ -201,7 +194,6 @@ private fun ExtensionsScreen(
 						title = stringResource(R.string.manage_extensions),
 						subtitle = stringResource(R.string.manage_extensions_summary),
 						icon = R.drawable.ic_download,
-						
 						shape = pos.shape,
 						onClick = onOpenCatalog,
 					)
@@ -239,7 +231,7 @@ private fun ExtensionsScreen(
 				}
 			}
 		}
-		item { Spacer(Modifier.height(8.dp).fillMaxWidth()) }
+		gap()
 		item {
 			SettingsGroup(title = stringResource(R.string.appearance)) {
 				item { pos ->
@@ -251,7 +243,6 @@ private fun ExtensionsScreen(
 						selectedValue = sortOrder.takeIf { it in sortValues } ?: SourcesSortOrder.ALPHABETIC.name,
 						onValueChange = { sortOrder = it },
 						icon = R.drawable.ic_sort_asc,
-						
 						shape = pos.shape,
 					)
 				}
@@ -278,7 +269,7 @@ private fun ExtensionsScreen(
 				}
 			}
 		}
-		item { Spacer(Modifier.height(8.dp).fillMaxWidth()) }
+		gap()
 		item {
 			SettingsGroup(title = stringResource(R.string.filter)) {
 				item { pos ->
@@ -306,21 +297,10 @@ private fun ExtensionsScreen(
 						shape = pos.shape,
 					)
 				}
-				item { pos ->
-					ListSettingsItem(
-						title = stringResource(R.string.incognito_for_nsfw),
-						entries = incognitoEntries,
-						entryValues = incognitoValues,
-						selectedValue = incognitoNsfw,
-						onValueChange = { incognitoNsfw = it },
-						icon = R.drawable.ic_incognito,
-						
-						shape = pos.shape,
-					)
-				}
+				listItem(incognitoNsfw, R.string.incognito_for_nsfw, R.drawable.ic_incognito, R.array.incognito_nsfw_options, incognitoValues)
 			}
 		}
-		item { Spacer(Modifier.height(8.dp).fillMaxWidth()) }
+		gap()
 		item {
 			SettingsGroup(title = stringResource(R.string.auto_update)) {
 				item { pos ->
@@ -334,27 +314,16 @@ private fun ExtensionsScreen(
 						enabled = !privateEnabled,
 					)
 				}
-				if (isFdroid) item { pos ->
-					SwitchSettingsItem(
-						title = stringResource(R.string.ext_auto_update_title),
-						subtitle = stringResource(R.string.ext_auto_update_summary),
-						checked = autoUpdateExtensions,
-						onCheckedChange = { autoUpdateExtensions = it },
-						icon = R.drawable.ic_updated,
-						shape = pos.shape,
-					)
+				if (isFdroid) {
+					switchItem(autoUpdateExtensions, R.string.ext_auto_update_title, R.drawable.ic_updated, R.string.ext_auto_update_summary)
 				}
-				item { pos ->
-					SwitchSettingsItem(
-						title = stringResource(R.string.ext_update_notifications_title),
-						subtitle = stringResource(R.string.ext_update_notifications_summary),
-						checked = updateNotifications,
-						onCheckedChange = { updateNotifications = it },
-						icon = R.drawable.ic_updated,
-						shape = pos.shape,
-						enabled = !privateEnabled || isFdroid,
-					)
-				}
+				switchItem(
+					updateNotifications,
+					R.string.ext_update_notifications_title,
+					R.drawable.ic_updated,
+					R.string.ext_update_notifications_summary,
+					enabled = !privateEnabled || isFdroid,
+				)
 			}
 		}
 		if (privateEnabled && !isFdroid) {
@@ -365,6 +334,6 @@ private fun ExtensionsScreen(
 				)
 			}
 		}
-		item { Spacer(Modifier.height(24.dp).fillMaxWidth()) }
+		gap(24.dp)
 	}
 }

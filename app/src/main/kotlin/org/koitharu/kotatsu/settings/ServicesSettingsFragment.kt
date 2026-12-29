@@ -4,7 +4,6 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import org.koitharu.kotatsu.settings.compose.SettingsSwitch
@@ -47,7 +46,6 @@ import org.koitharu.kotatsu.settings.compose.NavigationSettingsItem
 import org.koitharu.kotatsu.settings.compose.SettingsGroup
 import org.koitharu.kotatsu.settings.compose.SettingsItem
 import org.koitharu.kotatsu.settings.compose.SettingsScaffold
-import org.koitharu.kotatsu.settings.compose.SwitchSettingsItem
 import org.koitharu.kotatsu.settings.compose.rememberBooleanPref
 import org.koitharu.kotatsu.settings.compose.rememberIntPref
 import org.koitharu.kotatsu.settings.compose.rememberStringPref
@@ -156,11 +154,11 @@ private fun ServicesScreen(
 	onScrobblerClick: (ScrobblerService) -> Unit,
 	discordSettings: @Composable () -> Unit,
 ) {
-	var suggestionsEnabled by rememberBooleanPref(AppSettings.KEY_SUGGESTIONS, false)
-	var relatedManga by rememberBooleanPref(AppSettings.KEY_RELATED_MANGA, true)
+	val suggestionsEnabled by rememberBooleanPref(AppSettings.KEY_SUGGESTIONS, false)
+	val relatedManga = rememberBooleanPref(AppSettings.KEY_RELATED_MANGA, true)
 	var statsEnabled by rememberBooleanPref(AppSettings.KEY_STATS_ENABLED, true)
-	var readingTime by rememberBooleanPref(AppSettings.KEY_READING_TIME, true)
-	var syncTrackingProgress by rememberBooleanPref(AppSettings.KEY_SCROBBLING_PROGRESS_SYNC, true)
+	val readingTime = rememberBooleanPref(AppSettings.KEY_READING_TIME, true)
+	val syncTrackingProgress = rememberBooleanPref(AppSettings.KEY_SCROBBLING_PROGRESS_SYNC, true)
 	var trackerTitleLanguage by rememberStringPref(
 		AppSettings.KEY_TRACKER_TITLE_LANGUAGE,
 		TrackerTitleLanguage.ENGLISH.name,
@@ -200,22 +198,11 @@ private fun ServicesScreen(
 						title = stringResource(R.string.suggestions),
 						subtitle = if (suggestionsEnabled) enabledLabel else disabledLabel,
 						icon = R.drawable.ic_suggestion,
-						
 						shape = pos.shape,
 						onClick = onOpenSuggestions,
 					)
 				}
-				item { pos ->
-					SwitchSettingsItem(
-						title = stringResource(R.string.related_manga),
-						subtitle = stringResource(R.string.related_manga_summary),
-						checked = relatedManga,
-						onCheckedChange = { relatedManga = it },
-						icon = R.drawable.ic_heart_outline,
-						
-						shape = pos.shape,
-					)
-				}
+				switchItem(relatedManga, R.string.related_manga, R.drawable.ic_heart_outline, R.string.related_manga_summary)
 				item { pos ->
 					// Combined row: tapping the row opens the statistics page, the trailing
 					// switch (split off by a divider) toggles collection on/off.
@@ -225,29 +212,10 @@ private fun ServicesScreen(
 						icon = R.drawable.ic_timelapse,
 						shape = pos.shape,
 						onClick = onOpenStatistics,
-						trailing = {
-							Row(verticalAlignment = Alignment.CenterVertically) {
-								VerticalDivider(modifier = Modifier.height(32.dp))
-								Spacer(Modifier.width(14.dp))
-								SettingsSwitch(
-									checked = statsEnabled,
-									onCheckedChange = { statsEnabled = it },
-								)
-							}
-						},
+						trailing = { SplitSwitch(statsEnabled) { statsEnabled = it } },
 					)
 				}
-				item { pos ->
-					SwitchSettingsItem(
-						title = stringResource(R.string.reading_time_estimation),
-						subtitle = stringResource(R.string.reading_time_estimation_summary),
-						checked = readingTime,
-						onCheckedChange = { readingTime = it },
-						icon = R.drawable.ic_timer,
-
-						shape = pos.shape,
-					)
-				}
+				switchItem(readingTime, R.string.reading_time_estimation, R.drawable.ic_timer, R.string.reading_time_estimation_summary)
 				item { pos ->
 					// Same split row as reading stats: the row picks the interval, the switch toggles.
 					SettingsItem(
@@ -260,36 +228,18 @@ private fun ServicesScreen(
 						icon = R.drawable.ic_eye_tracking,
 						shape = pos.shape,
 						onClick = { showIntervalDialog = true },
-						trailing = {
-							Row(verticalAlignment = Alignment.CenterVertically) {
-								VerticalDivider(modifier = Modifier.height(32.dp))
-								Spacer(Modifier.width(14.dp))
-								SettingsSwitch(
-									checked = eyeReminder,
-									onCheckedChange = { eyeReminder = it },
-								)
-							}
-						},
+						trailing = { SplitSwitch(eyeReminder) { eyeReminder = it } },
 					)
 				}
 			}
 		}
-		item { Spacer(Modifier.height(8.dp).fillMaxWidth()) }
+		gap()
 		item {
 			Column {
 				SettingsGroup(title = stringResource(R.string.tracking)) {
-					item { pos ->
-						SwitchSettingsItem(
-							title = stringResource(R.string.sync_progress_from_tracking),
-							subtitle = stringResource(R.string.sync_progress_from_tracking_summary),
-							checked = syncTrackingProgress,
-							onCheckedChange = { syncTrackingProgress = it },
-							icon = R.drawable.ic_sync_alt,
-							main = true,
-						)
-					}
+					switchItem(syncTrackingProgress, R.string.sync_progress_from_tracking, R.drawable.ic_sync_alt, R.string.sync_progress_from_tracking_summary, main = true)
 				}
-				Spacer(Modifier.height(8.dp).fillMaxWidth())
+				Spacer(Modifier.height(8.dp))
 				SettingsGroup {
 					item { pos ->
 						NavigationSettingsItem(
@@ -313,7 +263,7 @@ private fun ServicesScreen(
 						)
 					}
 				}
-				Spacer(Modifier.height(8.dp).fillMaxWidth())
+				Spacer(Modifier.height(8.dp))
 				val services = listOf(
 					ScrobblerService.ANILIST to R.drawable.ic_anilist,
 					ScrobblerService.COMICK to R.drawable.ic_comick,
@@ -338,9 +288,19 @@ private fun ServicesScreen(
 				}
 			}
 		}
-		item { Spacer(Modifier.height(8.dp).fillMaxWidth()) }
+		gap()
 		item { discordSettings() }
-		item { Spacer(Modifier.height(24.dp).fillMaxWidth()) }
+		gap(24.dp)
+	}
+}
+
+/** A switch split off by a divider, for a row that opens something itself. */
+@Composable
+private fun SplitSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+	Row(verticalAlignment = Alignment.CenterVertically) {
+		VerticalDivider(modifier = Modifier.height(32.dp))
+		Spacer(Modifier.width(14.dp))
+		SettingsSwitch(checked = checked, onCheckedChange = onCheckedChange)
 	}
 }
 
@@ -349,47 +309,28 @@ private fun DiscordSettings(
 	@StringRes appProblem: Int?,
 	onOpenStore: (() -> Unit)?,
 ) {
-	var rpcEnabled by rememberBooleanPref(AppSettings.KEY_DISCORD_RPC, false)
-	var skipNsfw by rememberBooleanPref(AppSettings.KEY_DISCORD_RPC_SKIP_NSFW, false)
+	val rpcEnabled = rememberBooleanPref(AppSettings.KEY_DISCORD_RPC, false)
+	val skipNsfw = rememberBooleanPref(AppSettings.KEY_DISCORD_RPC_SKIP_NSFW, false)
 
 	Column {
 		SettingsGroup(title = stringResource(R.string.discord)) {
-			item {
-				SwitchSettingsItem(
-					title = stringResource(R.string.discord_rpc),
-					subtitle = stringResource(R.string.discord_rpc_summary),
-					checked = rpcEnabled,
-					onCheckedChange = { rpcEnabled = it },
-					icon = R.drawable.ic_discord,
-					main = true,
-				)
-			}
+			switchItem(rpcEnabled, R.string.discord_rpc, R.drawable.ic_discord, R.string.discord_rpc_summary, main = true)
 		}
-		Spacer(Modifier.height(8.dp).fillMaxWidth())
+		Spacer(Modifier.height(8.dp))
 		SettingsGroup {
 			item { pos ->
 				SettingsItem(
 					title = stringResource(R.string.discord_connection),
 					subtitle = stringResource(
-						if (rpcEnabled) appProblem ?: R.string.discord_app_active else R.string.disabled,
+						if (rpcEnabled.value) appProblem ?: R.string.discord_app_active else R.string.disabled,
 					),
 					icon = R.drawable.ic_cable,
 					shape = pos.shape,
-					enabled = rpcEnabled,
+					enabled = rpcEnabled.value,
 					onClick = onOpenStore,
 				)
 			}
-			item { pos ->
-				SwitchSettingsItem(
-					title = stringResource(R.string.disable_nsfw),
-					subtitle = stringResource(R.string.rpc_skip_nsfw_summary),
-					checked = skipNsfw,
-					onCheckedChange = { skipNsfw = it },
-					icon = R.drawable.ic_nsfw,
-					shape = pos.shape,
-					enabled = rpcEnabled,
-				)
-			}
+			switchItem(skipNsfw, R.string.disable_nsfw, R.drawable.ic_nsfw, R.string.rpc_skip_nsfw_summary, enabled = rpcEnabled.value)
 		}
 	}
 }

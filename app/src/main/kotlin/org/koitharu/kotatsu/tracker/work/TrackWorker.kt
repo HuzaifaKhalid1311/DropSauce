@@ -2,8 +2,6 @@ package org.koitharu.kotatsu.tracker.work
 
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ServiceInfo
-import android.os.Build
 import android.provider.Settings
 import androidx.annotation.CheckResult
 import androidx.core.app.NotificationChannelCompat
@@ -50,9 +48,11 @@ import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.TriStateOption
 import org.koitharu.kotatsu.core.util.ext.awaitUniqueWorkInfoByName
 import org.koitharu.kotatsu.core.util.ext.checkNotificationPermission
+import org.koitharu.kotatsu.core.util.ext.isUniqueWorkActive
 import org.koitharu.kotatsu.core.util.ext.onEachIndexed
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.core.util.ext.trySetForeground
+import org.koitharu.kotatsu.core.work.dataSyncForegroundInfo
 import org.koitharu.kotatsu.download.ui.worker.DownloadTask
 import org.koitharu.kotatsu.download.ui.worker.DownloadWorker
 import org.koitharu.kotatsu.favourites.domain.FavouritesRepository
@@ -243,12 +243,7 @@ class TrackWorker @AssistedInject constructor(
 			.build()
 		notificationManager.createNotificationChannel(channel)
 
-		val notification = createWorkerNotification(0, 0)
-		return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-			ForegroundInfo(WORKER_NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-		} else {
-			ForegroundInfo(WORKER_NOTIFICATION_ID, notification)
-		}
+		return dataSyncForegroundInfo(WORKER_NOTIFICATION_ID, createWorkerNotification(0, 0))
 	}
 
 	private fun createWorkerNotification(max: Int, progress: Int) = NotificationCompat.Builder(
@@ -340,11 +335,7 @@ class TrackWorker @AssistedInject constructor(
 				.await()
 		}
 
-		override suspend fun isScheduled(): Boolean {
-			return workManagerProvider.get()
-				.awaitUniqueWorkInfoByName(TAG)
-				.any { !it.state.isFinished }
-		}
+		override suspend fun isScheduled(): Boolean = workManagerProvider.get().isUniqueWorkActive(TAG)
 
 		fun startNow() {
 			enqueueOneShot(workData = null)
@@ -354,11 +345,7 @@ class TrackWorker @AssistedInject constructor(
 			enqueueOneShot(workData = workDataOf(DATA_CATEGORY_ID to categoryId))
 		}
 
-		suspend fun isOneShotRunning(): Boolean {
-			return workManagerProvider.get()
-				.awaitUniqueWorkInfoByName(TAG_ONESHOT)
-				.any { !it.state.isFinished }
-		}
+		suspend fun isOneShotRunning(): Boolean = workManagerProvider.get().isUniqueWorkActive(TAG_ONESHOT)
 
 		private fun enqueueOneShot(workData: androidx.work.Data?) {
 			val constraints = Constraints.Builder()

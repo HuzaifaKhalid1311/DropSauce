@@ -13,21 +13,15 @@ import android.view.View
 import android.widget.TextView
 import androidx.activity.viewModels
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.unit.dp
 import androidx.core.graphics.ColorUtils
 import androidx.core.text.bold
 import androidx.core.text.buildSpannedString
@@ -39,8 +33,8 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.ui.BaseActivity
 import org.koitharu.kotatsu.core.ui.dialog.DialogCornerAction
+import org.koitharu.kotatsu.core.ui.dialog.ExpressiveChoiceRow
 import org.koitharu.kotatsu.core.ui.dialog.ExpressiveDialogCard
-import org.koitharu.kotatsu.core.ui.dialog.ExpressiveOptionGroupItem
 import org.koitharu.kotatsu.core.ui.dialog.showComposeDialog
 import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
 import org.koitharu.kotatsu.core.util.ext.consumeAllSystemBarsInsets
@@ -294,7 +288,6 @@ private fun showInstantChoiceDialog(
 	onSelect: (Int) -> Unit,
 ) {
 	showComposeDialog(context) { dismiss ->
-		val colors = MaterialTheme.colorScheme
 		ExpressiveDialogCard(
 			icon = painterResource(icon),
 			title = title,
@@ -305,25 +298,16 @@ private fun showInstantChoiceDialog(
 			),
 		) {
 			options.forEachIndexed { index, option ->
-				val isSelected = index == selectedIndex
-				ExpressiveOptionGroupItem(
+				ExpressiveChoiceRow(
 					index = index,
 					count = options.size,
+					text = option,
+					isSelected = index == selectedIndex,
 					onClick = {
 						dismiss()
 						onSelect(index)
 					},
-				) {
-					RadioButton(selected = isSelected, onClick = null)
-					Spacer(Modifier.width(12.dp))
-					Text(
-						text = option,
-						style = MaterialTheme.typography.bodyLarge,
-						fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal,
-						color = if (isSelected) colors.primary else colors.onSurface,
-						modifier = Modifier.weight(1f),
-					)
-				}
+				)
 			}
 		}
 	}

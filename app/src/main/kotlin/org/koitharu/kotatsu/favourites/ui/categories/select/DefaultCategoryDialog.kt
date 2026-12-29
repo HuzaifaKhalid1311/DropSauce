@@ -2,9 +2,7 @@ package org.koitharu.kotatsu.favourites.ui.categories.select
 
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.os.bundleOf
 import androidx.fragment.app.setFragmentResult
@@ -25,6 +22,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.ComposeAlertDialogFragment
 import org.koitharu.kotatsu.core.ui.dialog.DialogCornerAction
+import org.koitharu.kotatsu.core.ui.dialog.ExpressiveChoiceRow
 import org.koitharu.kotatsu.core.ui.dialog.ExpressiveDialogCard
 import org.koitharu.kotatsu.core.ui.dialog.ExpressiveOptionGroupItem
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
@@ -70,47 +68,21 @@ class DefaultCategoryDialog : ComposeAlertDialogFragment() {
 			}
 			Spacer(Modifier.height(12.dp))
 			categories.forEachIndexed { index, category ->
-				Option(
-					text = category.title,
-					isSelected = isEnabled && category.id == repository.defaultCategoryId,
-					isEnabled = isEnabled,
+				ExpressiveChoiceRow(
 					index = index,
 					count = categories.size,
-				) {
-					haptic(HapticEffect.CONFIRM)
-					repository.defaultCategoryId = category.id
-					setFragmentResult(REQUEST_KEY, bundleOf())
-					dismiss()
-				}
+					text = category.title,
+					isSelected = isEnabled && category.id == repository.defaultCategoryId,
+					modifier = Modifier.alpha(if (isEnabled) 1f else 0.38f),
+					enabled = isEnabled,
+					onClick = {
+						haptic(HapticEffect.CONFIRM)
+						repository.defaultCategoryId = category.id
+						setFragmentResult(REQUEST_KEY, bundleOf())
+						dismiss()
+					},
+				)
 			}
-		}
-	}
-
-	@Composable
-	private fun Option(
-		text: String,
-		isSelected: Boolean,
-		isEnabled: Boolean,
-		index: Int,
-		count: Int,
-		onClick: () -> Unit,
-	) {
-		ExpressiveOptionGroupItem(
-			index = index,
-			count = count,
-			modifier = Modifier.alpha(if (isEnabled) 1f else 0.38f),
-			enabled = isEnabled,
-			onClick = onClick,
-		) {
-			RadioButton(selected = isSelected, onClick = null)
-			Spacer(Modifier.width(12.dp))
-			Text(
-				text = text,
-				style = MaterialTheme.typography.bodyLarge,
-				fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal,
-				color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-				modifier = Modifier.weight(1f),
-			)
 		}
 	}
 

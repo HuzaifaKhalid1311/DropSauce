@@ -11,7 +11,6 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -74,13 +73,10 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -104,7 +100,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
@@ -142,11 +137,15 @@ import org.koitharu.kotatsu.list.ui.compose.ExpressiveEmptyState
 import org.koitharu.kotatsu.list.ui.compose.ExpressiveErrorState
 import org.koitharu.kotatsu.list.ui.compose.ExpressiveQuickFilterRow
 import org.koitharu.kotatsu.list.ui.compose.ExpressiveTipCard
+import org.koitharu.kotatsu.list.ui.compose.ItemFadeInSpec
+import org.koitharu.kotatsu.list.ui.compose.ItemFadeOutSpec
 import org.koitharu.kotatsu.list.ui.compose.SectionLabel
 import org.koitharu.kotatsu.list.ui.compose.SectionTopGap
-import org.koitharu.kotatsu.list.ui.compose.addMergedRowStroke
+import org.koitharu.kotatsu.list.ui.compose.mergedRowSelection
 import org.koitharu.kotatsu.list.ui.compose.pressedSeam
 import org.koitharu.kotatsu.list.ui.compose.rememberFilterChipHeightPx
+import org.koitharu.kotatsu.list.ui.compose.rememberRowPlacementSpec
+import org.koitharu.kotatsu.list.ui.compose.rememberSelectionDip
 import org.koitharu.kotatsu.list.ui.model.CategoryFilter
 import org.koitharu.kotatsu.list.ui.model.EmptyState
 import org.koitharu.kotatsu.list.ui.model.ErrorState
@@ -187,14 +186,6 @@ private val SwipeDisabledIconTint = Color(0xFFE0E0E0)
 
 private const val SWIPE_COMMIT_THRESHOLD = 0.38f
 private const val SWIPE_REJECT_RUBBER_LIMIT = 0.18f
-
-private val FeedPlacementSpec = spring<IntOffset>(
-	dampingRatio = Spring.DampingRatioNoBouncy,
-	stiffness = 620f,
-	visibilityThreshold = IntOffset.VisibilityThreshold,
-)
-private val FeedFadeInSpec = spring<Float>(stiffness = Spring.StiffnessMedium)
-private val FeedFadeOutSpec = tween<Float>(durationMillis = 120)
 
 @Composable
 fun FeedScreen(
@@ -297,29 +288,13 @@ fun FeedScreen(
 	}
 
 	val hasFeedEntries = remember(items) { items.any { it is FeedItem || it is FeedSlot } }
-	// Suppress LazyColumn placement springs only while an existing row is expanding/collapsing its
-	// chapters (so AnimatedVisibility moves siblings in lockstep), keeping full rearrangement animations
-	// for additions, removals, swipes, and filtering.
-	val currentFeedIds = remember(items) { items.mapNotNullTo(HashSet()) { (it as? FeedItem)?.id } }
-	val expandedFeedIds = remember(items) {
-		items.mapNotNullTo(HashSet()) { (it as? FeedItem)?.takeIf { f -> f.isExpanded }?.id }
-	}
-	var lastExpandedFeedIds by remember { mutableStateOf(expandedFeedIds) }
-	var isExpandAnimating by remember { mutableStateOf(false) }
-	if (expandedFeedIds != lastExpandedFeedIds) {
-		val toggled = (expandedFeedIds - lastExpandedFeedIds) + (lastExpandedFeedIds - expandedFeedIds)
-		lastExpandedFeedIds = expandedFeedIds
-		if (toggled.any { it in currentFeedIds }) {
-			isExpandAnimating = true
-		}
-	}
-	LaunchedEffect(expandedFeedIds) {
-		if (isExpandAnimating) {
-			delay(380L)
-			isExpandAnimating = false
-		}
-	}
-	val activePlacementSpec = if (isExpandAnimating) null else FeedPlacementSpec
+	val placementSpec = rememberRowPlacementSpec(
+		ids = remember(items) { items.mapNotNullTo(HashSet()) { (it as? FeedItem)?.id } },
+		unfoldedIds = remember(items) {
+			items.mapNotNullTo(HashSet()) { (it as? FeedItem)?.takeIf { f -> f.isExpanded }?.id }
+		},
+		foldMillis = 380L,
+	)
 
 	fun isAfterUpdatedBar(index: Int) = items.getOrNull(index - 1) is FeedUpdatedBar
 	val sections = remember(items) {
@@ -373,7 +348,7 @@ fun FeedScreen(
 							tip = model,
 							onDismiss = actions::onTipDismiss,
 							modifier = Modifier
-								.animateItem(FeedFadeInSpec, activePlacementSpec, FeedFadeOutSpec)
+								.animateItem(ItemFadeInSpec, placementSpec, ItemFadeOutSpec)
 								.padding(start = startPad, end = endPad, bottom = 8.dp),
 						)
 
@@ -387,12 +362,12 @@ fun FeedScreen(
 							topPadding = 2.dp,
 							bottomPadding = 6.dp,
 							chipHeightPx = chipHeightPx,
-							modifier = Modifier.animateItem(FeedFadeInSpec, activePlacementSpec, FeedFadeOutSpec),
+							modifier = Modifier.animateItem(ItemFadeInSpec, placementSpec, ItemFadeOutSpec),
 						)
 
 						is FeedUpdatedBar -> Box(
 							modifier = Modifier
-								.animateItem(FeedFadeInSpec, activePlacementSpec, FeedFadeOutSpec)
+								.animateItem(ItemFadeInSpec, placementSpec, ItemFadeOutSpec)
 								.fillMaxWidth()
 								.padding(start = startPad, end = endPad, top = 2.dp),
 							contentAlignment = Alignment.Center,
@@ -407,13 +382,13 @@ fun FeedScreen(
 							section = model,
 							topPadding = if (isAfterUpdatedBar(index)) FirstDateHeaderTopPadding else DateHeaderPadding,
 							modifier = Modifier
-								.animateItem(FeedFadeInSpec, activePlacementSpec, FeedFadeOutSpec)
+								.animateItem(ItemFadeInSpec, placementSpec, ItemFadeOutSpec)
 								.padding(start = startPad, end = endPad),
 						)
 
 						is FeedSlot -> Spacer(
 							Modifier
-								.animateItem(FeedFadeInSpec, activePlacementSpec, FeedFadeOutSpec)
+								.animateItem(ItemFadeInSpec, placementSpec, ItemFadeOutSpec)
 								.fillMaxWidth()
 								.padding(start = startPad, end = endPad, bottom = CardJoinedGap)
 								.height(80.dp)
@@ -444,11 +419,7 @@ fun FeedScreen(
 								imageLoader = imageLoader,
 								actions = actions,
 								modifier = Modifier
-									.animateItem(
-										fadeInSpec = FeedFadeInSpec,
-										placementSpec = activePlacementSpec,
-										fadeOutSpec = FeedFadeOutSpec,
-									)
+									.animateItem(ItemFadeInSpec, placementSpec, ItemFadeOutSpec)
 									.padding(start = startPad, end = endPad, bottom = bottomGap),
 							)
 						}
@@ -727,17 +698,7 @@ private fun FeedEntryRow(
 		Color(context.getThemeColor(appcompatR.attr.colorError))
 	}
 
-	// Tactile dip when selection toggles
-	val selectDip = remember { Animatable(1f) }
-	val isFirstSelectPass = remember { booleanArrayOf(true) }
-	LaunchedEffect(isSelected) {
-		if (isFirstSelectPass[0]) {
-			isFirstSelectPass[0] = false
-			return@LaunchedEffect
-		}
-		selectDip.animateTo(0.95f, spring(stiffness = Spring.StiffnessHigh))
-		selectDip.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow))
-	}
+	val selectDip = rememberSelectionDip(isSelected, depth = 0.95f)
 
 	// Horizontal swipe state with crisp exit tween (zero spring-tail lag), cancel safety, and Undo slide-back
 	var rowWidthPx by remember { mutableIntStateOf(0) }
@@ -866,14 +827,12 @@ private fun FeedEntryRow(
 	)
 
 	val selectorCorner = dimensionResource(R.dimen.list_selector_corner)
-	val selectionStrokeWidth = dimensionResource(R.dimen.selection_stroke_width)
 	val selectionFill = lerp(colors.surfaceContainer, colors.primary, 0.20f)
 	val rowFill by animateColorAsState(
 		targetValue = if (isSelected) selectionFill else colors.surfaceContainer,
 		animationSpec = motion.fastEffectsSpec(),
 		label = "rowFill",
 	)
-	val selectionStrokeColor = colors.primary
 
 	Box(
 		modifier = modifier
@@ -1066,9 +1025,6 @@ private fun FeedEntryRow(
 				},
 			),
 	) {
-		val selectionFillPath = remember { Path() }
-		val selectionStrokePath = remember { Path() }
-
 		Row(
 			modifier = Modifier
 				.fillMaxWidth()
@@ -1087,41 +1043,21 @@ private fun FeedEntryRow(
 					scaleY = combinedScale
 					alpha = if (isDismissed) 0f else 1f
 				}
-				.drawWithContent {
-					drawContent()
+				.then(
 					if (isSelected) {
-						val bridgePx = if (hasSelectedBelow) bottomGap.toPx() else 0f
-						val strokePx = selectionStrokeWidth.toPx()
-						val halfStroke = strokePx / 2f
-						val topR = when {
-							hasSelectedAbove -> 0f
-							safeTopCorner >= CardOuterCorner -> (safeTopCorner.toPx() - halfStroke).coerceAtLeast(0f)
-							else -> (selectorCorner.toPx() - halfStroke).coerceAtLeast(0f)
-						}
-						val bottomR = when {
-							hasSelectedBelow -> 0f
-							safeBottomCorner >= CardOuterCorner -> (safeBottomCorner.toPx() - halfStroke).coerceAtLeast(0f)
-							else -> (selectorCorner.toPx() - halfStroke).coerceAtLeast(0f)
-						}
-						val boxTop = if (hasSelectedAbove) 0f else halfStroke
-						val boxBottom = if (hasSelectedBelow) size.height + bridgePx else size.height - halfStroke
-
-						if (hasSelectedBelow && bridgePx > 0f) {
-							selectionFillPath.rewind()
-							selectionFillPath.addRect(Rect(0f, size.height, size.width, size.height + bridgePx))
-							drawPath(selectionFillPath, color = selectionFill)
-						}
-
-						selectionStrokePath.rewind()
-						val bounds = Rect(halfStroke, boxTop, (size.width - halfStroke).coerceAtLeast(halfStroke), boxBottom)
-						selectionStrokePath.addMergedRowStroke(bounds, topR, bottomR, hasSelectedAbove, hasSelectedBelow)
-						drawPath(
-							path = selectionStrokePath,
-							color = selectionStrokeColor,
-							style = Stroke(width = strokePx),
+						Modifier.mergedRowSelection(
+							hasSelectedAbove = hasSelectedAbove,
+							hasSelectedBelow = hasSelectedBelow,
+							topCorner = if (safeTopCorner >= CardOuterCorner) safeTopCorner else selectorCorner,
+							bottomCorner = if (safeBottomCorner >= CardOuterCorner) safeBottomCorner else selectorCorner,
+							gap = bottomGap,
+							fill = selectionFill,
+							stroke = colors.primary,
 						)
-					}
-				}
+					} else {
+						Modifier
+					},
+				)
 				.clip(rowShape)
 				.background(rowFill)
 				.combinedClickable(

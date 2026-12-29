@@ -24,10 +24,13 @@ import okio.buffer
 import okio.openZip
 import okio.sink
 import okio.source
+import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.bookmarks.domain.Bookmark
 import org.koitharu.kotatsu.core.LocalizedAppContext
 import org.koitharu.kotatsu.core.image.BitmapDecoderCompat
 import org.koitharu.kotatsu.core.os.OpenDocumentTreeHelper
 import org.koitharu.kotatsu.core.prefs.AppSettings
+import org.koitharu.kotatsu.core.ui.util.ReversibleAction
 import org.koitharu.kotatsu.core.util.MimeTypes
 import org.koitharu.kotatsu.core.util.ext.isFileUri
 import org.koitharu.kotatsu.core.util.ext.isPdfUri
@@ -35,6 +38,7 @@ import org.koitharu.kotatsu.core.util.ext.isZipUri
 import org.koitharu.kotatsu.core.util.ext.toFileNameSafe
 import org.koitharu.kotatsu.core.util.ext.toFileOrNull
 import org.koitharu.kotatsu.core.util.ext.writeAllCancellable
+import org.koitharu.kotatsu.list.ui.model.ListModel
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaPage
 import org.koitharu.kotatsu.reader.domain.PageLoader
@@ -70,6 +74,20 @@ class PageSaveHelper @AssistedInject constructor(
 		0 -> emptySet()
 		1 -> setOf(saveImpl(tasks.first()))
 		else -> saveImpl(tasks)
+	}
+
+	/** Saves the pages of the bookmarks in [items] that are in [pageIds]. Returns the message for it. */
+	suspend fun saveBookmarks(items: List<ListModel>, pageIds: Set<Long>, mangaOf: (Bookmark) -> Manga): ReversibleAction {
+		val tasks = items.mapNotNull {
+			if (it !is Bookmark || it.pageId !in pageIds) return@mapNotNull null
+			Task(
+				manga = mangaOf(it),
+				chapterId = it.chapterId,
+				pageNumber = it.page + 1,
+				page = it.toMangaPage(),
+			)
+		}
+		return ReversibleAction(if (save(tasks).size == 1) R.string.page_saved else R.string.pages_saved, null)
 	}
 
 	suspend fun saveToTempFile(task: Task): File {

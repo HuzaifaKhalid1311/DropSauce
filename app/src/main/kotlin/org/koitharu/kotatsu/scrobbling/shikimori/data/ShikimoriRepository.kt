@@ -32,6 +32,7 @@ import javax.inject.Singleton
 private const val DOMAIN = "shikimori.one"
 private const val REDIRECT_URI = "kotatsu://shikimori-auth"
 private const val BASE_URL = "https://$DOMAIN/"
+private const val USER_RATES_URL = "${BASE_URL}api/v2/user_rates"
 private const val MANGA_PAGE_SIZE = 10
 
 @Singleton
@@ -61,7 +62,7 @@ class ShikimoriRepository @Inject constructor(
 	}
 
 	override suspend fun deleteRate(entity: ScrobblingEntity) {
-		okHttp.deleteRemote("${BASE_URL}api/v2/user_rates/${entity.id}")
+		okHttp.deleteRemote("$USER_RATES_URL/${entity.id}")
 	}
 
 	/**
@@ -91,23 +92,14 @@ class ShikimoriRepository @Inject constructor(
 			saveRate(it, mangaId)
 			return true
 		}
-		val payload = JSONObject()
-		payload.put(
-			"user_rate",
-			JSONObject().apply {
+		val request = Request.Builder().url(USER_RATES_URL).post(
+			userRateBody {
 				put("target_id", scrobblerMangaId)
 				put("target_type", "Manga")
 				put("user_id", user.id)
 			},
-		)
-		val url = BASE_URL.toHttpUrl().newBuilder()
-			.addPathSegment("api")
-			.addPathSegment("v2")
-			.addPathSegment("user_rates")
-			.build()
-		val request = Request.Builder().url(url).post(payload.toRequestBody()).build()
-		val response = okHttp.newCall(request).await().parseJson()
-		saveRate(response, mangaId)
+		).build()
+		saveRate(okHttp.newCall(request).await().parseJson(), mangaId)
 		return false
 	}
 
@@ -121,10 +113,7 @@ class ShikimoriRepository @Inject constructor(
 
 	/** `null` when the user has no rate for this manga yet. */
 	private suspend fun findExistingRate(userId: Long, scrobblerMangaId: Long): JSONObject? {
-		val url = BASE_URL.toHttpUrl().newBuilder()
-			.addPathSegment("api")
-			.addPathSegment("v2")
-			.addPathSegment("user_rates")
+		val url = USER_RATES_URL.toHttpUrl().newBuilder()
 			.addQueryParameter("user_id", userId.toString())
 			.addQueryParameter("target_id", scrobblerMangaId.toString())
 			.addQueryParameter("target_type", "Manga")
@@ -133,24 +122,8 @@ class ShikimoriRepository @Inject constructor(
 		return response.optJSONObject(0)
 	}
 
-	override suspend fun updateRate(rateId: Int, mangaId: Long, chapter: Int) {
-		val payload = JSONObject()
-		payload.put(
-			"user_rate",
-			JSONObject().apply {
-				put("chapters", chapter)
-			},
-		)
-		val url = BASE_URL.toHttpUrl().newBuilder()
-			.addPathSegment("api")
-			.addPathSegment("v2")
-			.addPathSegment("user_rates")
-			.addPathSegment(rateId.toString())
-			.build()
-		val request = Request.Builder().url(url).patch(payload.toRequestBody()).build()
-		val response = okHttp.newCall(request).await().parseJson()
-		saveRate(response, mangaId)
-	}
+	override suspend fun updateRate(rateId: Int, mangaId: Long, chapter: Int) =
+		patchRate(rateId, mangaId) { put("chapters", chapter) }
 
 	/** [setStartDate] is ignored: a Shikimori user rate has no editable reading date. */
 	override suspend fun updateRate(
@@ -161,33 +134,26 @@ class ShikimoriRepository @Inject constructor(
 		comment: String?,
 		setStartDate: Boolean,
 		chapter: Int?,
-	) {
-		val payload = JSONObject()
-		payload.put(
-			"user_rate",
-			JSONObject().apply {
-				put("score", rating.toString())
-				if (comment != null) {
-					put("text", comment)
-				}
-				if (status != null) {
-					put("status", status)
-				}
-				if (chapter != null) {
-					put("chapters", chapter)
-				}
-			},
-		)
-		val url = BASE_URL.toHttpUrl().newBuilder()
-			.addPathSegment("api")
-			.addPathSegment("v2")
-			.addPathSegment("user_rates")
-			.addPathSegment(rateId.toString())
-			.build()
-		val request = Request.Builder().url(url).patch(payload.toRequestBody()).build()
-		val response = okHttp.newCall(request).await().parseJson()
-		saveRate(response, mangaId)
+	) = patchRate(rateId, mangaId) {
+		put("score", rating.toString())
+		if (comment != null) {
+			put("text", comment)
+		}
+		if (status != null) {
+			put("status", status)
+		}
+		if (chapter != null) {
+			put("chapters", chapter)
+		}
 	}
+
+	private suspend fun patchRate(rateId: Int, mangaId: Long, fields: JSONObject.() -> Unit) {
+		val request = Request.Builder().url("$USER_RATES_URL/$rateId").patch(userRateBody(fields)).build()
+		saveRate(okHttp.newCall(request).await().parseJson(), mangaId)
+	}
+
+	private fun userRateBody(fields: JSONObject.() -> Unit) =
+		JSONObject().put("user_rate", JSONObject().apply(fields)).toRequestBody()
 
 	override suspend fun getMangaInfo(id: Long): ScrobblerMangaInfo {
 		val request = Request.Builder()

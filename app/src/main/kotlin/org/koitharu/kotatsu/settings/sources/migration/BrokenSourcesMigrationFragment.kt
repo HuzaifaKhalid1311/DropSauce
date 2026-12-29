@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -27,7 +26,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import org.koitharu.kotatsu.parsers.model.Manga
@@ -38,7 +36,6 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.res.colorResource
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -66,10 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.core.view.MenuProvider
-import androidx.core.view.updatePadding
 import androidx.fragment.app.viewModels
-import com.google.android.material.appbar.AppBarLayout
-import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
 import dagger.hilt.android.AndroidEntryPoint
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
@@ -94,6 +88,7 @@ import org.koitharu.kotatsu.core.ui.list.rememberPinnedHeaderState
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.main.ui.nav.DrawablePainter
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
+import org.koitharu.kotatsu.settings.compose.BottomActionBar
 import androidx.activity.addCallback
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
@@ -107,8 +102,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.zIndex
-import androidx.lifecycle.DefaultLifecycleObserver
-import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.core.model.chaptersCount
@@ -189,20 +182,7 @@ class BrokenSourcesMigrationFragment :
 
 	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
 		super.onViewCreated(view, savedInstanceState)
-		// The fragment container is laid out for the collapsed appbar (ScrollingViewBehavior), so
-		// while the appbar is expanded the bottom of this view is pushed off-screen. Compensate
-		// with bottom padding equal to the appbar's current expansion so the Fix bar stays visible.
-		val appBar = (requireActivity() as AppBarOwner).appBar
-		val offsetListener = AppBarLayout.OnOffsetChangedListener { bar, verticalOffset ->
-			view.updatePadding(bottom = bar.totalScrollRange + verticalOffset)
-			// Moved mid-layout (snapping back, the list resizing), the new padding would otherwise wait for the
-			// next scroll, leaving the bottom button pushed partly off screen
-			if (view.isInLayout) view.post { view.requestLayout() }
-		}
-		appBar.addOnOffsetChangedListener(offsetListener)
-		viewLifecycleOwner.lifecycle.addObserver(object : DefaultLifecycleObserver {
-			override fun onDestroy(owner: LifecycleOwner) = appBar.removeOnOffsetChangedListener(offsetListener)
-		})
+		keepBottomOnScreen(view)
 		// Back walks the steps before it leaves the screen.
 		val backCallback = requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner) {
 			viewModel.back()
@@ -420,45 +400,22 @@ private fun BrokenSourcesMigrationScreen(
 		}
 
 		val chosenCount = state.review.count { it.choice != null }
-		Surface(
-			tonalElevation = 3.dp,
-			shadowElevation = 6.dp,
-			color = MaterialTheme.colorScheme.surfaceContainer,
-		) {
-			Column(modifier = Modifier.navigationBarsPadding()) {
-				HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-				Button(
-					onClick = if (isBusy) onCancel else onConfirm,
-					enabled = isBusy || when (state.step) {
-						MigrationStep.SOURCES -> state.hasScopedSelection
-						MigrationStep.TARGETS -> state.checkedTargets.isNotEmpty()
-						MigrationStep.REVIEW -> !state.isReviewSearching && !state.isMigrating && chosenCount > 0
-					},
-					colors = if (isBusy) {
-						ButtonDefaults.buttonColors(
-							containerColor = MaterialTheme.colorScheme.error,
-							contentColor = MaterialTheme.colorScheme.onError,
-						)
-					} else {
-						ButtonDefaults.buttonColors()
-					},
-					modifier = Modifier
-						.fillMaxWidth()
-						.padding(horizontal = 16.dp, vertical = 12.dp)
-						.height(52.dp),
-				) {
-					Text(
-						when {
-							isBusy -> stringResource(android.R.string.cancel)
-							state.step == MigrationStep.SOURCES -> stringResource(R.string.next)
-							state.step == MigrationStep.TARGETS && state.isManualReview -> stringResource(R.string.search)
-							state.step == MigrationStep.TARGETS -> stringResource(R.string.migrate)
-							else -> pluralStringResource(R.plurals.migrate_manga, chosenCount, chosenCount)
-						},
-					)
-				}
-			}
-		}
+		BottomActionBar(
+			label = when {
+				isBusy -> stringResource(android.R.string.cancel)
+				state.step == MigrationStep.SOURCES -> stringResource(R.string.next)
+				state.step == MigrationStep.TARGETS && state.isManualReview -> stringResource(R.string.search)
+				state.step == MigrationStep.TARGETS -> stringResource(R.string.migrate)
+				else -> pluralStringResource(R.plurals.migrate_manga, chosenCount, chosenCount)
+			},
+			onClick = if (isBusy) onCancel else onConfirm,
+			enabled = isBusy || when (state.step) {
+				MigrationStep.SOURCES -> state.hasScopedSelection
+				MigrationStep.TARGETS -> state.checkedTargets.isNotEmpty()
+				MigrationStep.REVIEW -> !state.isReviewSearching && !state.isMigrating && chosenCount > 0
+			},
+			isStop = isBusy,
+		)
 	}
 }
 

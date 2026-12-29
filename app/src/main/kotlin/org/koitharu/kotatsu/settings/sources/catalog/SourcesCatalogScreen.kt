@@ -3,12 +3,9 @@ package org.koitharu.kotatsu.settings.sources.catalog
 import android.view.Menu
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.TargetBasedAnimation
 import androidx.compose.animation.core.VectorConverter
-import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -75,7 +72,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -111,6 +107,9 @@ import org.koitharu.kotatsu.favourites.ui.container.FavouriteTabModel
 import org.koitharu.kotatsu.favourites.ui.container.FavouritesCategoryTabStrip
 import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.list.ui.compose.ExpressiveQuickFilterRow
+import org.koitharu.kotatsu.list.ui.compose.ItemFadeInSpec
+import org.koitharu.kotatsu.list.ui.compose.ItemFadeOutSpec
+import org.koitharu.kotatsu.list.ui.compose.ItemPlacementSpec
 import org.koitharu.kotatsu.list.ui.model.ListHeader
 import org.koitharu.kotatsu.list.ui.model.LoadingState
 
@@ -337,7 +336,7 @@ private fun CatalogList(
 					.clipBelowPinnedHeader(pinnedHeader, radius = 24.dp, ListMarginStart, ListMarginEnd),
 			) {
 				itemsIndexed(rows, key = { index, _ -> content.keys[index] }, contentType = { _, row -> row::class }) { index, row ->
-					val itemAnim = Modifier.animateItem(CatalogFadeInSpec, CatalogPlacementSpec, CatalogFadeOutSpec)
+					val itemAnim = Modifier.animateItem(ItemFadeInSpec, ItemPlacementSpec, ItemFadeOutSpec)
 					when (row) {
 						is SourceCatalogItem.Extension -> ExtensionRow(
 							item = row,
@@ -465,14 +464,6 @@ private fun CatalogHint(hint: SourceCatalogItem.Hint, modifier: Modifier = Modif
 }
 
 private const val SCROLL_TO_TOP_DURATION_MS = 600
-
-private val CatalogPlacementSpec = spring<IntOffset>(
-	dampingRatio = Spring.DampingRatioNoBouncy,
-	stiffness = 620f,
-	visibilityThreshold = IntOffset.VisibilityThreshold,
-)
-private val CatalogFadeInSpec = spring<Float>(stiffness = Spring.StiffnessMedium)
-private val CatalogFadeOutSpec = tween<Float>(durationMillis = 120)
 
 private suspend fun LazyListState.smoothScrollToTop(animated: Boolean) {
 	if (!animated) {

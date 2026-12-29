@@ -100,7 +100,7 @@ private fun ReaderBarScreen(
 	}
 	SettingsScaffold {
 		item { BottomBarPreview() }
-		item { Spacer(Modifier.height(16.dp).fillMaxWidth()) }
+		gap(16.dp)
 		item { ControlList(layout = layout, onChange = apply) }
 		item {
 			val buttons = layout.count { (control, isShown) -> isShown && control != ReaderControl.SLIDER }

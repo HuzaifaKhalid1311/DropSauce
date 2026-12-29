@@ -2,14 +2,12 @@ package org.koitharu.kotatsu.settings.userdata.storage
 
 import android.os.Bundle
 import android.view.View
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -32,8 +30,8 @@ import org.koitharu.kotatsu.settings.compose.ActionSettingsItem
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
 import org.koitharu.kotatsu.settings.compose.SegmentedSettingsItem
 import org.koitharu.kotatsu.settings.compose.SettingsGroup
+import org.koitharu.kotatsu.settings.compose.SettingsGroupScope
 import org.koitharu.kotatsu.settings.compose.SettingsScaffold
-import org.koitharu.kotatsu.settings.compose.SwitchSettingsItem
 import org.koitharu.kotatsu.settings.compose.rememberBooleanPref
 import org.koitharu.kotatsu.settings.compose.rememberIntPref
 
@@ -146,120 +144,42 @@ private fun DataCleanupScreen(
 		ctx.resources.getQuantityStringSafe(R.plurals.items, count, count)
 	}
 
+	/** Clears what [key] stands for; greyed out while that is still running. */
+	fun SettingsGroupScope.clearItem(key: String, @StringRes title: Int, subtitle: String, @DrawableRes icon: Int) = item { pos ->
+		ActionSettingsItem(
+			title = stringResource(title),
+			subtitle = subtitle,
+			icon = icon,
+			shape = pos.shape,
+			enabled = key !in loading,
+			onClick = { onAction(key) },
+		)
+	}
+
 	SettingsScaffold {
 		item {
 			SettingsGroup {
-				item { pos ->
-					ActionSettingsItem(
-						title = stringResource(R.string.clear_search_history),
-						subtitle = countText(searchCount),
-						icon = R.drawable.ic_history,
-						shape = pos.shape,
-						enabled = AppSettings.KEY_SEARCH_HISTORY_CLEAR !in loading,
-						onClick = { onAction(AppSettings.KEY_SEARCH_HISTORY_CLEAR) },
-					)
-				}
-				item { pos ->
-					ActionSettingsItem(
-						title = stringResource(R.string.clear_updates_feed),
-						subtitle = countText(feedCount),
-						icon = R.drawable.ic_feed,
-						shape = pos.shape,
-						enabled = AppSettings.KEY_UPDATES_FEED_CLEAR !in loading,
-						onClick = { onAction(AppSettings.KEY_UPDATES_FEED_CLEAR) },
-					)
-				}
-				item { pos ->
-					ActionSettingsItem(
-						title = stringResource(R.string.clear_thumbs_cache),
-						subtitle = sizeText(thumbsSize),
-						icon = R.drawable.ic_images,
-						shape = pos.shape,
-						enabled = AppSettings.KEY_THUMBS_CACHE_CLEAR !in loading,
-						onClick = { onAction(AppSettings.KEY_THUMBS_CACHE_CLEAR) },
-					)
-				}
-				item { pos ->
-					ActionSettingsItem(
-						title = stringResource(R.string.clear_pages_cache),
-						subtitle = sizeText(pagesSize),
-						icon = R.drawable.ic_book_page,
-						shape = pos.shape,
-						enabled = AppSettings.KEY_PAGES_CACHE_CLEAR !in loading,
-						onClick = { onAction(AppSettings.KEY_PAGES_CACHE_CLEAR) },
-					)
-				}
-				item { pos ->
-					ActionSettingsItem(
-						title = stringResource(R.string.clear_network_cache),
-						subtitle = sizeText(httpSize),
-						icon = R.drawable.ic_web,
-						shape = pos.shape,
-						enabled = AppSettings.KEY_HTTP_CACHE_CLEAR !in loading,
-						onClick = { onAction(AppSettings.KEY_HTTP_CACHE_CLEAR) },
-					)
-				}
-				item { pos ->
-					ActionSettingsItem(
-						title = stringResource(R.string.clear_database),
-						subtitle = stringResource(R.string.clear_database_summary),
-						icon = R.drawable.ic_delete_all,
-						shape = pos.shape,
-						enabled = AppSettings.KEY_CLEAR_MANGA_DATA !in loading,
-						onClick = { onAction(AppSettings.KEY_CLEAR_MANGA_DATA) },
-					)
-				}
-				item { pos ->
-					ActionSettingsItem(
-						title = stringResource(R.string.clear_cookies),
-						subtitle = stringResource(R.string.clear_cookies_summary),
-						icon = R.drawable.ic_data_privacy,
-						shape = pos.shape,
-						enabled = AppSettings.KEY_COOKIES_CLEAR !in loading,
-						onClick = { onAction(AppSettings.KEY_COOKIES_CLEAR) },
-					)
-				}
+				clearItem(AppSettings.KEY_SEARCH_HISTORY_CLEAR, R.string.clear_search_history, countText(searchCount), R.drawable.ic_history)
+				clearItem(AppSettings.KEY_UPDATES_FEED_CLEAR, R.string.clear_updates_feed, countText(feedCount), R.drawable.ic_feed)
+				clearItem(AppSettings.KEY_THUMBS_CACHE_CLEAR, R.string.clear_thumbs_cache, sizeText(thumbsSize), R.drawable.ic_images)
+				clearItem(AppSettings.KEY_PAGES_CACHE_CLEAR, R.string.clear_pages_cache, sizeText(pagesSize), R.drawable.ic_book_page)
+				clearItem(AppSettings.KEY_HTTP_CACHE_CLEAR, R.string.clear_network_cache, sizeText(httpSize), R.drawable.ic_web)
+				clearItem(AppSettings.KEY_CLEAR_MANGA_DATA, R.string.clear_database, ctx.getString(R.string.clear_database_summary), R.drawable.ic_delete_all)
+				clearItem(AppSettings.KEY_COOKIES_CLEAR, R.string.clear_cookies, ctx.getString(R.string.clear_cookies_summary), R.drawable.ic_data_privacy)
 				if (isBrowserCleanupEnabled) {
-					item { pos ->
-						ActionSettingsItem(
-							title = stringResource(R.string.clear_browser_data),
-							subtitle = stringResource(R.string.clear_browser_data_summary),
-							icon = R.drawable.ic_open_external,
-							shape = pos.shape,
-							enabled = AppSettings.KEY_WEBVIEW_CLEAR !in loading,
-							onClick = { onAction(AppSettings.KEY_WEBVIEW_CLEAR) },
-						)
-					}
+					clearItem(AppSettings.KEY_WEBVIEW_CLEAR, R.string.clear_browser_data, ctx.getString(R.string.clear_browser_data_summary), R.drawable.ic_open_external)
 				}
 			}
 		}
-		item { Spacer(Modifier.height(8.dp).fillMaxWidth()) }
+		gap()
 		item {
 			// The safety margin only has any effect while the automatic cleanup is on, so it
 			// lives right under that switch and greys out with it — hoisted here because the
 			// SettingsGroup content lambda is not composable.
-			var auto by rememberBooleanPref(AppSettings.KEY_CHAPTERS_CLEAR_AUTO, false)
+			val auto = rememberBooleanPref(AppSettings.KEY_CHAPTERS_CLEAR_AUTO, false)
 			SettingsGroup(title = stringResource(R.string.delete_read_chapters)) {
-				item { pos ->
-					ActionSettingsItem(
-						title = stringResource(R.string.delete_read_chapters),
-						subtitle = stringResource(R.string.delete_read_chapters_summary),
-						icon = R.drawable.ic_delete,
-						shape = pos.shape,
-						enabled = AppSettings.KEY_CHAPTERS_CLEAR !in loading,
-						onClick = { onAction(AppSettings.KEY_CHAPTERS_CLEAR) },
-					)
-				}
-				item { pos ->
-					SwitchSettingsItem(
-						title = stringResource(R.string.delete_read_chapters_auto),
-						subtitle = stringResource(R.string.delete_read_chapters_auto_summary),
-						checked = auto,
-						onCheckedChange = { auto = it },
-						icon = R.drawable.ic_timer_run,
-						shape = pos.shape,
-					)
-				}
+				clearItem(AppSettings.KEY_CHAPTERS_CLEAR, R.string.delete_read_chapters, ctx.getString(R.string.delete_read_chapters_summary), R.drawable.ic_delete)
+				switchItem(auto, R.string.delete_read_chapters_auto, R.drawable.ic_timer_run, R.string.delete_read_chapters_auto_summary)
 				item { pos ->
 					var keep by rememberIntPref(AppSettings.KEY_CHAPTERS_CLEAR_KEEP, 2)
 					SegmentedSettingsItem(
@@ -274,11 +194,11 @@ private fun DataCleanupScreen(
 						onSelected = { keep = it },
 						icon = R.drawable.ic_chapter_stack,
 						shape = pos.shape,
-						enabled = auto,
+						enabled = auto.value,
 					)
 				}
 			}
 		}
-		item { Spacer(Modifier.height(24.dp).fillMaxWidth()) }
+		gap(24.dp)
 	}
 }

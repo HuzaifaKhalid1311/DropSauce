@@ -2,16 +2,11 @@ package org.koitharu.kotatsu.settings
 
 import android.os.Bundle
 import android.view.View
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.viewModels
@@ -24,12 +19,12 @@ import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.parsers.util.names
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
 import org.koitharu.kotatsu.settings.compose.EditTextSettingsItem
-import org.koitharu.kotatsu.settings.compose.ListSettingsItem
 import org.koitharu.kotatsu.settings.compose.NavigationSettingsItem
 import org.koitharu.kotatsu.settings.compose.StorageUsageRow
 import org.koitharu.kotatsu.settings.compose.SettingsGroup
 import org.koitharu.kotatsu.settings.compose.SettingsScaffold
 import org.koitharu.kotatsu.settings.compose.SwitchSettingsItem
+import org.koitharu.kotatsu.settings.compose.groupItemShape
 import org.koitharu.kotatsu.settings.compose.rememberBooleanPref
 import org.koitharu.kotatsu.settings.compose.rememberStringPref
 import org.koitharu.kotatsu.settings.userdata.storage.DataCleanupSettingsFragment
@@ -91,100 +86,49 @@ private fun StorageNetworkScreen(
 	proxySummary: String,
 	onSslRestartHint: () -> Unit,
 ) {
-	val ctx = LocalContext.current
+	val networkPolicyValues = stringArrayResource(R.array.values_network_policy).toList()
+	val imageProxyValues = stringArrayResource(R.array.values_image_proxies).toList()
 
-	val networkPolicyEntries = remember {
-		ctx.resources.getStringArray(R.array.network_policy).toList()
-	}
-	val networkPolicyValues = remember {
-		ctx.resources.getStringArray(R.array.values_network_policy).toList()
-	}
-	val dohEntries = remember { ctx.resources.getStringArray(R.array.doh_providers).toList() }
-	val dohValues = remember { DoHProvider.entries.names().toList() }
-	val imageProxyEntries = remember {
-		ctx.resources.getStringArray(R.array.image_proxies).toList()
-	}
-	val imageProxyValues = remember {
-		ctx.resources.getStringArray(R.array.values_image_proxies).toList()
-	}
-
-	var prefetchContent by rememberStringPref(AppSettings.KEY_PREFETCH_CONTENT, "1")
-	var doh by rememberStringPref(AppSettings.KEY_DOH, DoHProvider.NONE.name)
+	val prefetchContent = rememberStringPref(AppSettings.KEY_PREFETCH_CONTENT, "1")
+	val doh = rememberStringPref(AppSettings.KEY_DOH, DoHProvider.NONE.name)
 	// Blank = use the device WebView UA (kept in sync with Cloudflare challenge solving).
 	var userAgent by rememberStringPref(AppSettings.KEY_MIHON_USER_AGENT, "")
-	var imageProxy by rememberStringPref(AppSettings.KEY_IMAGES_PROXY, "-1")
+	val imageProxy = rememberStringPref(AppSettings.KEY_IMAGES_PROXY, "-1")
 	var sslBypass by rememberBooleanPref(AppSettings.KEY_SSL_BYPASS, false)
-	var noOffline by rememberBooleanPref(AppSettings.KEY_OFFLINE_DISABLED, false)
-	var adblock by rememberBooleanPref(AppSettings.KEY_ADBLOCK, false)
+	val noOffline = rememberBooleanPref(AppSettings.KEY_OFFLINE_DISABLED, false)
+	val adblock = rememberBooleanPref(AppSettings.KEY_ADBLOCK, false)
 
 	SettingsScaffold {
 		// Inline storage chart + legend (segmented bar). Replaces the simple Info row.
 		item {
 			StorageUsageRow(
 				usage = usage,
-				shape = androidx.compose.foundation.shape.RoundedCornerShape(
-					topStart = 24.dp,
-					topEnd = 24.dp,
-					bottomStart = 4.dp,
-					bottomEnd = 4.dp,
-				),
+				shape = groupItemShape(0, 2),
 			)
 		}
-		item { Spacer(Modifier.height(2.dp).fillMaxWidth()) }
+		gap(2.dp)
 		item {
-			SettingsGroup {
-				item { pos ->
-					NavigationSettingsItem(
-						title = stringResource(R.string.data_removal),
-						icon = R.drawable.ic_delete,
-						shape = androidx.compose.foundation.shape.RoundedCornerShape(
-							topStart = 4.dp,
-							topEnd = 4.dp,
-							bottomStart = 24.dp,
-							bottomEnd = 24.dp,
-						),
-						onClick = onDataRemoval,
-					)
-				}
-			}
+			NavigationSettingsItem(
+				title = stringResource(R.string.data_removal),
+				icon = R.drawable.ic_delete,
+				shape = groupItemShape(1, 2),
+				onClick = onDataRemoval,
+			)
 		}
-		item { Spacer(Modifier.height(8.dp).fillMaxWidth()) }
+		gap()
 		item {
 			SettingsGroup(title = "Network") {
-				item { pos ->
-					ListSettingsItem(
-						title = stringResource(R.string.prefetch_content),
-						entries = networkPolicyEntries,
-						entryValues = networkPolicyValues,
-						selectedValue = prefetchContent,
-						onValueChange = { prefetchContent = it },
-						icon = R.drawable.ic_downloading,
-						
-						shape = pos.shape,
-					)
-				}
+				listItem(prefetchContent, R.string.prefetch_content, R.drawable.ic_downloading, R.array.network_policy, networkPolicyValues)
 				item { pos ->
 					NavigationSettingsItem(
 						title = stringResource(R.string.proxy),
 						subtitle = proxySummary,
 						icon = R.drawable.ic_plug_large,
-						
 						shape = pos.shape,
 						onClick = onOpenProxy,
 					)
 				}
-				item { pos ->
-					ListSettingsItem(
-						title = stringResource(R.string.dns_over_https),
-						entries = dohEntries,
-						entryValues = dohValues,
-						selectedValue = doh,
-						onValueChange = { doh = it },
-						icon = R.drawable.ic_web,
-
-						shape = pos.shape,
-					)
-				}
+				listItem(doh, R.string.dns_over_https, R.drawable.ic_web, R.array.doh_providers, DoHProvider.entries.names().toList())
 				item { pos ->
 					EditTextSettingsItem(
 						title = stringResource(R.string.user_agent),
@@ -196,18 +140,7 @@ private fun StorageNetworkScreen(
 						shape = pos.shape,
 					)
 				}
-				item { pos ->
-					ListSettingsItem(
-						title = stringResource(R.string.images_proxy_title),
-						entries = imageProxyEntries,
-						entryValues = imageProxyValues,
-						selectedValue = imageProxy,
-						onValueChange = { imageProxy = it },
-						icon = R.drawable.ic_images,
-						
-						shape = pos.shape,
-					)
-				}
+				listItem(imageProxy, R.string.images_proxy_title, R.drawable.ic_images, R.array.image_proxies, imageProxyValues)
 				item { pos ->
 					SwitchSettingsItem(
 						title = stringResource(R.string.ignore_ssl_errors),
@@ -218,34 +151,13 @@ private fun StorageNetworkScreen(
 							onSslRestartHint()
 						},
 						icon = R.drawable.ic_lock,
-						
 						shape = pos.shape,
 					)
 				}
-				item { pos ->
-					SwitchSettingsItem(
-						title = stringResource(R.string.disable_connectivity_check),
-						subtitle = stringResource(R.string.disable_connectivity_check_summary),
-						checked = noOffline,
-						onCheckedChange = { noOffline = it },
-						icon = R.drawable.ic_offline,
-						
-						shape = pos.shape,
-					)
-				}
-				item { pos ->
-					SwitchSettingsItem(
-						title = stringResource(R.string.adblock),
-						subtitle = stringResource(R.string.adblock_summary),
-						checked = adblock,
-						onCheckedChange = { adblock = it },
-						icon = R.drawable.ic_disable,
-						
-						shape = pos.shape,
-					)
-				}
+				switchItem(noOffline, R.string.disable_connectivity_check, R.drawable.ic_offline, R.string.disable_connectivity_check_summary)
+				switchItem(adblock, R.string.adblock, R.drawable.ic_disable, R.string.adblock_summary)
 			}
 		}
-		item { Spacer(Modifier.height(24.dp).fillMaxWidth()) }
+		gap(24.dp)
 	}
 }

@@ -355,6 +355,43 @@ fun FavouritesPageContent(
 				return@LazyVerticalGrid
 			}
 
+			/** One joined block of [count] titles. */
+			fun titles(count: Int, keyAt: (Int) -> Any, idAt: (Int) -> Long) = items(
+				count = count,
+				key = keyAt,
+				span = { i -> mangaSpan(i, count, grid) },
+				contentType = { listMode.name },
+			) { index ->
+				val item = loaded[idAt(index)]
+				if (item == null) {
+					MangaPlaceholder(listMode, gridSample, grid.isCompactCover)
+					return@items
+				}
+				val isSelected = isSelecting && item.id in selectedIds
+				val mask = if (!isSelected || grid.isGrid) {
+					0
+				} else {
+					selectionMask(count, index, grid.joinedColumns, selectedIds, hasWideEnd(count, grid.joinedColumns), idAt)
+				}
+				MangaListCell(
+					host = host,
+					item = item,
+					index = index,
+					sectionCount = count,
+					columns = grid.columns,
+					gridCoverWidthPx = grid.coverWidthPx,
+					isCompactCover = grid.isCompactCover,
+					isSelected = isSelected,
+					selectionMask = mask,
+					isSelecting = isSelecting,
+					canDragSelected = canDragSelected,
+					isTitleTapToReadEnabled = isTitleTapToReadEnabled,
+					imageLoader = imageLoader,
+					actions = actions,
+					modifier = Modifier.animateItem(ItemFadeInSpec, ItemPlacementSpec, ItemFadeOutSpec),
+				)
+			}
+
 			if (hasPinned) {
 				item(key = "pinned_header", span = { GridItemSpan(maxLineSpan) }, contentType = "pinned_header") {
 					pinnedSectionHeader(
@@ -364,42 +401,8 @@ fun FavouritesPageContent(
 				}
 
 				if (!state.isPinnedCollapsed) {
-					items(
-						count = state.pins.size,
-						// Shared Long ID key across pinned & regular sections so pin/unpin glides smoothly.
-						key = { i -> state.pins[i].id },
-						span = { i -> mangaSpan(i, state.pins.size, grid) },
-						contentType = { listMode.name },
-					) { index ->
-						val item = loaded[state.pins[index].id]
-						if (item == null) {
-							MangaPlaceholder(listMode, gridSample, grid.isCompactCover)
-							return@items
-						}
-						val isSelected = isSelecting && item.id in selectedIds
-						val mask = if (!isSelected || grid.isGrid) {
-							0
-						} else {
-							selectionMask(state.pins.size, index, grid.joinedColumns, selectedIds, hasWideEnd(state.pins.size, grid.joinedColumns)) { state.pins[it].id }
-						}
-						MangaListCell(
-							host = host,
-							item = item,
-							index = index,
-							sectionCount = state.pins.size,
-							columns = grid.columns,
-							gridCoverWidthPx = grid.coverWidthPx,
-							isCompactCover = grid.isCompactCover,
-							isSelected = isSelected,
-							selectionMask = mask,
-							isSelecting = isSelecting,
-							canDragSelected = canDragSelected,
-							isTitleTapToReadEnabled = isTitleTapToReadEnabled,
-							imageLoader = imageLoader,
-							actions = actions,
-							modifier = Modifier.animateItem(ItemFadeInSpec, ItemPlacementSpec, ItemFadeOutSpec),
-						)
-					}
+					// Shared Long ID key across pinned & regular sections so pin/unpin glides smoothly.
+					titles(state.pins.size, keyAt = { state.pins[it].id }, idAt = { state.pins[it].id })
 				}
 
 				if (hasRegular) {
@@ -433,42 +436,12 @@ fun FavouritesPageContent(
 						)
 					}
 				}
-				items(
+				titles(
 					count = count,
 					// The same title can be in several groups, e.g. history and a favourite category.
-					key = { i -> state.regular[start + i].id.let { if (header == null) it else "$section:$it" } },
-					span = { i -> mangaSpan(i, count, grid) },
-					contentType = { listMode.name },
-				) { index ->
-					val item = loaded[state.regular[start + index].id]
-					if (item == null) {
-						MangaPlaceholder(listMode, gridSample, grid.isCompactCover)
-						return@items
-					}
-					val isSelected = isSelecting && item.id in selectedIds
-					val mask = if (!isSelected || grid.isGrid) {
-						0
-					} else {
-						selectionMask(count, index, grid.joinedColumns, selectedIds, hasWideEnd(count, grid.joinedColumns)) { state.regular[start + it].id }
-					}
-					MangaListCell(
-						host = host,
-						item = item,
-						index = index,
-						sectionCount = count,
-						columns = grid.columns,
-						gridCoverWidthPx = grid.coverWidthPx,
-						isCompactCover = grid.isCompactCover,
-						isSelected = isSelected,
-						selectionMask = mask,
-						isSelecting = isSelecting,
-						canDragSelected = canDragSelected,
-						isTitleTapToReadEnabled = isTitleTapToReadEnabled,
-						imageLoader = imageLoader,
-						actions = actions,
-						modifier = Modifier.animateItem(ItemFadeInSpec, ItemPlacementSpec, ItemFadeOutSpec),
-					)
-				}
+					keyAt = { i -> state.regular[start + i].id.let { if (header == null) it else "$section:$it" } },
+					idAt = { state.regular[start + it].id },
+				)
 			}
 
 			state.footer?.let { footer ->

@@ -14,11 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -29,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.view.MenuProvider
 import org.koitharu.kotatsu.R
@@ -37,8 +32,8 @@ import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.ui.dialog.DialogButtonSpec
 import org.koitharu.kotatsu.core.ui.dialog.DialogCornerAction
 import org.koitharu.kotatsu.core.ui.dialog.ExpressiveButtonGrid
+import org.koitharu.kotatsu.core.ui.dialog.ExpressiveChoiceRow
 import org.koitharu.kotatsu.core.ui.dialog.ExpressiveDialogCard
-import org.koitharu.kotatsu.core.ui.dialog.ExpressiveOptionGroupItem
 import org.koitharu.kotatsu.core.ui.dialog.showComposeDialog
 
 class FeedMenuProvider(
@@ -106,7 +101,6 @@ class FeedMenuProvider(
 		showComposeDialog(context) { dismiss ->
 			var scope by remember { mutableIntStateOf(defaultScope) }
 			var clearCounters by remember { mutableStateOf(true) }
-			val colors = MaterialTheme.colorScheme
 			val motion = MaterialTheme.motionScheme
 
 			ExpressiveDialogCard(
@@ -145,22 +139,13 @@ class FeedMenuProvider(
 						stringResource(R.string.feed_clear_everything),
 					)
 					scopeLabels.forEachIndexed { index, label ->
-						val selected = scope == index
-						ExpressiveOptionGroupItem(
+						ExpressiveChoiceRow(
 							index = index,
 							count = scopeLabels.size,
+							text = label,
+							isSelected = scope == index,
 							onClick = { scope = index },
-						) {
-							RadioButton(selected = selected, onClick = null)
-							Spacer(Modifier.width(12.dp))
-							Text(
-								text = label,
-								style = MaterialTheme.typography.bodyLarge,
-								fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
-								color = if (selected) colors.primary else colors.onSurface,
-								modifier = Modifier.weight(1f),
-							)
-						}
+						)
 					}
 
 					AnimatedVisibility(
@@ -183,24 +168,14 @@ class FeedMenuProvider(
 	}
 
 	@Composable
-	private fun ClearCountersOption(isChecked: Boolean, onClick: () -> Unit) {
-		val colors = MaterialTheme.colorScheme
-		ExpressiveOptionGroupItem(
-			index = 0,
-			count = 1,
-			onClick = onClick,
-		) {
-			Checkbox(checked = isChecked, onCheckedChange = null)
-			Spacer(Modifier.width(12.dp))
-			Text(
-				text = stringResource(R.string.clear_new_chapters_counters),
-				style = MaterialTheme.typography.bodyLarge,
-				fontWeight = if (isChecked) FontWeight.Medium else FontWeight.Normal,
-				color = if (isChecked) colors.primary else colors.onSurface,
-				modifier = Modifier.weight(1f),
-			)
-		}
-	}
+	private fun ClearCountersOption(isChecked: Boolean, onClick: () -> Unit) = ExpressiveChoiceRow(
+		index = 0,
+		count = 1,
+		text = stringResource(R.string.clear_new_chapters_counters),
+		isSelected = isChecked,
+		isMulti = true,
+		onClick = onClick,
+	)
 
 	private companion object {
 		const val SCOPE_READ_ONLY = 0

@@ -1,17 +1,28 @@
 package org.koitharu.kotatsu.list.ui.compose
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
@@ -21,8 +32,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 
 internal val CardOuterCorner = 24.dp
 internal val CardInnerCorner = 4.dp
@@ -47,6 +60,46 @@ internal fun joinedRowShape(hasAbove: Boolean, hasBelow: Boolean, interactionSou
 	val top = if (hasAbove) seam else CardOuterCorner
 	val bottom = if (hasBelow) seam else CardOuterCorner
 	return RoundedCornerShape(topStart = top, topEnd = top, bottomEnd = bottom, bottomStart = bottom)
+}
+
+/** An item's scale: it dips to [depth] and springs back whenever it is picked or dropped. */
+@Composable
+internal fun rememberSelectionDip(isSelected: Boolean, depth: Float = 0.94f): State<Float> {
+	val scale = remember { Animatable(1f) }
+	val isFirst = remember { booleanArrayOf(true) }
+	LaunchedEffect(isSelected) {
+		if (isFirst[0]) {
+			isFirst[0] = false
+			return@LaunchedEffect
+		}
+		scale.animateTo(depth, spring(stiffness = Spring.StiffnessHigh))
+		scale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow))
+	}
+	return scale.asState()
+}
+
+/**
+ * How rows move to a new place, or `null` for [foldMillis] after one of them folds or unfolds: the rows
+ * below then move along with its own animation instead of overlapping it.
+ */
+@Composable
+internal fun rememberRowPlacementSpec(ids: Set<Any>, unfoldedIds: Set<Any>, foldMillis: Long): FiniteAnimationSpec<IntOffset>? {
+	var lastUnfoldedIds by remember { mutableStateOf(unfoldedIds) }
+	var isFolding by remember { mutableStateOf(false) }
+	if (unfoldedIds != lastUnfoldedIds) {
+		val toggled = (unfoldedIds - lastUnfoldedIds) + (lastUnfoldedIds - unfoldedIds)
+		lastUnfoldedIds = unfoldedIds
+		if (toggled.any { it in ids }) {
+			isFolding = true
+		}
+	}
+	LaunchedEffect(unfoldedIds) {
+		if (isFolding) {
+			delay(foldMillis)
+			isFolding = false
+		}
+	}
+	return if (isFolding) null else ItemPlacementSpec
 }
 
 /** Whether the last item of a group in the compact list is alone in its row, which it then fills. */
@@ -183,8 +236,45 @@ internal fun Modifier.mergedSelection(
 	}
 }
 
+/**
+ * [mergedSelection] for full-width rows of different heights. Each draws its own part of the shared
+ * outline and fills the [gap] to a selected row below it.
+ */
+internal fun Modifier.mergedRowSelection(
+	hasSelectedAbove: Boolean,
+	hasSelectedBelow: Boolean,
+	topCorner: Dp,
+	bottomCorner: Dp,
+	gap: Dp,
+	fill: Color,
+	stroke: Color,
+) = drawWithCache {
+	val strokeWidth = 2.dp.toPx()
+	val half = strokeWidth / 2f
+	val gapPx = if (hasSelectedBelow) gap.toPx() else 0f
+	val outline = Path().apply {
+		addMergedRowStroke(
+			bounds = Rect(
+				left = half,
+				top = if (hasSelectedAbove) 0f else half,
+				right = (size.width - half).coerceAtLeast(half),
+				bottom = if (hasSelectedBelow) size.height + gapPx else size.height - half,
+			),
+			topRadius = if (hasSelectedAbove) 0f else (topCorner.toPx() - half).coerceAtLeast(0f),
+			bottomRadius = if (hasSelectedBelow) 0f else (bottomCorner.toPx() - half).coerceAtLeast(0f),
+			hasSelectedAbove = hasSelectedAbove,
+			hasSelectedBelow = hasSelectedBelow,
+		)
+	}
+	onDrawWithContent {
+		drawContent()
+		if (gapPx > 0f) drawRect(fill, Offset(0f, size.height), Size(size.width, gapPx))
+		drawPath(outline, stroke, style = Stroke(strokeWidth))
+	}
+}
+
 /** One row's part of the outline around selected rows of different heights: open where it runs on into a selected neighbour. */
-internal fun Path.addMergedRowStroke(
+private fun Path.addMergedRowStroke(
 	bounds: Rect,
 	topRadius: Float,
 	bottomRadius: Float,

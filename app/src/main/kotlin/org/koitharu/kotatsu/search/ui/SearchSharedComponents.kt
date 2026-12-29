@@ -66,6 +66,8 @@ import org.koitharu.kotatsu.core.model.isNovelSource
 import org.koitharu.kotatsu.core.parser.favicon.faviconUri
 import org.koitharu.kotatsu.core.ui.compose.topBarIconColor
 import org.koitharu.kotatsu.core.ui.image.FaviconDrawable
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
+import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginStart
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.main.ui.nav.DrawablePainter
 import org.koitharu.kotatsu.parsers.model.MangaSource
@@ -281,6 +283,7 @@ fun SearchSectionHeader(
 	val motion = MaterialTheme.motionScheme
 	Row(
 		modifier = modifier
+			.padding(start = ListMarginStart, end = ListMarginEnd, top = 2.dp, bottom = 8.dp)
 			.fillMaxWidth()
 			.heightIn(min = 32.dp),
 		verticalAlignment = Alignment.CenterVertically,
