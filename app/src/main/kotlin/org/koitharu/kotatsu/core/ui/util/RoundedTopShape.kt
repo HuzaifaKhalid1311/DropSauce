@@ -15,8 +15,6 @@ import androidx.compose.ui.unit.dp
  * the toolbar is cut with the same radius as the content's own cards instead of a flat line.
  * [startInset] and [endInset] pull the rounded edges in independently on each side (for asymmetric
  * landscape system-bar insets), and the shape runs past the bottom edge to keep it square.
- *
- * The View equivalent is `View.roundTopCorners`.
  */
 class RoundedTopShape(
 	private val radius: Dp,

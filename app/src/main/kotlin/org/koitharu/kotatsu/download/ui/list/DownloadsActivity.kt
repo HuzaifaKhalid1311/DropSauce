@@ -117,7 +117,7 @@ class DownloadsActivity : CollapsingComposeActivity(),
 	}
 
 	override fun onItemLongClick(item: DownloadItemModel) {
-		if (selectionController.onItemLongClick(null, item.id.mostSignificantBits)) {
+		if (selectionController.startSelection(item.id.mostSignificantBits)) {
 			viewBinding.composeView.hapticFeedback(HapticEffect.LONG_PRESS)
 		}
 	}
@@ -129,7 +129,7 @@ class DownloadsActivity : CollapsingComposeActivity(),
 	}
 
 	private fun toggleIfSelecting(id: Long): Boolean {
-		if (!selectionController.onItemClick(null, id)) return false
+		if (!selectionController.onItemClick(id)) return false
 		val isChecked = id in selectionController.peekCheckedIds()
 		viewBinding.composeView.hapticFeedback(if (isChecked) HapticEffect.LIGHT_CLICK else HapticEffect.DESELECT)
 		return true

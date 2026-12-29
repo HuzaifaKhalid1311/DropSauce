@@ -18,9 +18,7 @@
 	<attr name="textAppearanceExpandedTitle" format="reference" />
 	<attr name="textAppearanceExpandedTitleLarge" format="reference" />
 
-	<attr name="listItemTextViewStyle" />
 	<attr name="fastScrollerStyle" />
-	<attr name="tipViewStyle" />
 	<attr name="coverImageViewStyle" />
 
 	<declare-styleable name="CoilImageView">
@@ -36,22 +34,6 @@
 		<attr name="aspectRationHeight" format="integer" />
 		<attr name="aspectRationWidth" format="integer" />
 		<attr name="trimImage" format="boolean" />
-	</declare-styleable>
-
-	<declare-styleable name="CoverStackView">
-		<attr name="coverSize" format="dimension" />
-	</declare-styleable>
-
-	<declare-styleable name="ListItemTextView">
-		<attr name="shapeAppearance" />
-		<attr name="shapeAppearanceOverlay" />
-		<attr name="backgroundFillColor" format="color" />
-		<attr name="checkedDrawableStart" format="reference" />
-		<attr name="checkedDrawableEnd" format="reference" />
-		<attr name="android:insetTop" />
-		<attr name="android:insetBottom" />
-		<attr name="android:insetLeft" />
-		<attr name="android:insetRight" />
 	</declare-styleable>
 
 	<declare-styleable name="FastScrollRecyclerView">
@@ -75,20 +57,6 @@
 		<attr name="title" />
 	</declare-styleable>
 
-	<declare-styleable name="TipView">
-		<attr name="icon" />
-		<attr name="title" />
-		<attr name="android:text" />
-		<attr name="primaryButtonText" format="string" />
-		<attr name="secondaryButtonText" format="string" />
-		<attr name="shapeAppearance" />
-		<attr name="shapeAppearanceOverlay" />
-		<attr name="cardBackgroundColor" />
-		<attr name="strokeWidth" />
-		<attr name="strokeColor" />
-		<attr name="elevation" />
-	</declare-styleable>
-
 	<declare-styleable name="FaviconFallbackDrawable">
 		<attr name="backgroundColor" />
 		<attr name="strokeColor" />
@@ -100,10 +68,6 @@
 	<declare-styleable name="ReaderInfoBarView">
 		<attr name="android:textSize" />
 		<attr name="android:strokeWidth" />
-	</declare-styleable>
-
-	<declare-styleable name="IconsView">
-		<attr name="iconSpacing" format="dimension" />
 	</declare-styleable>
 
 </resources>

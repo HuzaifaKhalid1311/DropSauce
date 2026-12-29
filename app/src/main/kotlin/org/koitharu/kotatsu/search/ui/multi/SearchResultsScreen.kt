@@ -547,10 +547,11 @@ private fun showSearchFilterMenu(
 
 /**
  * Single-select M3 Expressive connected button group matching Settings > Extensions > Default browse order.
+ * Also used by the sheet that links a title to a tracker.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun SearchScopeButtonGroup(
+internal fun SearchScopeButtonGroup(
 	isNovelScope: Boolean,
 	enabled: Boolean,
 	onScopeSelected: (Boolean) -> Unit,

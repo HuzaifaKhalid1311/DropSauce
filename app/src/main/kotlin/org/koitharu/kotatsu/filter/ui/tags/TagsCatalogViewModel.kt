@@ -28,11 +28,14 @@ import org.koitharu.kotatsu.parsers.model.MangaTag
 @HiltViewModel(assistedFactory = TagsCatalogViewModel.Factory::class)
 class TagsCatalogViewModel @AssistedInject constructor(
 	@Assisted private val filter: FilterCoordinator,
-	@Assisted private val isExcluded: Boolean,
+	@Assisted val isExcluded: Boolean,
 	private val mangaDataRepository: MangaDataRepository,
 ) : BaseViewModel() {
 
 	val searchQuery = MutableStateFlow("")
+
+	val isMultiChoice: Boolean
+		get() = filter.capabilities.isMultipleTagsSupported
 
 	private val filterProperty: StateFlow<FilterProperty<MangaTag>>
 		get() = if (isExcluded) filter.tagsExcluded else filter.tags

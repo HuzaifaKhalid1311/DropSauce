@@ -191,7 +191,7 @@ abstract class Scrobbler(
 				coroutineScope {
 					entities.map {
 						async {
-							it.toScrobblingInfo()
+							it.toScrobblingInfo() ?: it.toLibraryInfo()
 						}
 					}.awaitAll()
 				}.filterNotNull()
@@ -242,6 +242,26 @@ abstract class Scrobbler(
 			coverUrl = mangaInfo.cover,
 			description = mangaInfo.descriptionHtml.parseAsHtml().sanitize(),
 			externalUrl = mangaInfo.url,
+		)
+	}
+
+	/** For when the tracker doesn't answer (offline, too many requests): what the library knows about the title. */
+	private suspend fun ScrobblingEntity.toLibraryInfo(): ScrobblingInfo? {
+		val manga = db.getMangaDao().find(mangaId)?.manga ?: return null
+		return ScrobblingInfo(
+			scrobbler = scrobblerService,
+			mangaId = mangaId,
+			targetId = targetId,
+			status = statuses.findKeyByValue(status),
+			supportedStatuses = statuses.keys,
+			chapter = chapter,
+			totalChapters = 0,
+			comment = comment,
+			rating = rating,
+			title = manga.title,
+			coverUrl = manga.coverUrl,
+			description = null,
+			externalUrl = "",
 		)
 	}
 }

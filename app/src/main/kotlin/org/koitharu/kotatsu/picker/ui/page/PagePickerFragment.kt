@@ -62,7 +62,7 @@ class PagePickerFragment :
 			// The pages already have some space around them.
 			scrollbarMargin = resources.getDimensionPixelOffset(R.dimen.list_margin_end) -
 				resources.getDimensionPixelOffset(R.dimen.list_spacing_normal)
-			addItemDecoration(TypedListSpacingDecoration(context, false))
+			addItemDecoration(TypedListSpacingDecoration(context))
 			adapter = thumbnailsAdapter
 			setHasFixedSize(true)
 			PagerNestedScrollHelper(this).bind(viewLifecycleOwner)

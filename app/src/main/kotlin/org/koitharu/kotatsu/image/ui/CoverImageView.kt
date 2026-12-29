@@ -176,17 +176,6 @@ class CoverImageView @JvmOverloads constructor(
 				}
 			}
 		}
-
-		private fun Throwable.getShortMessage(): String? = when (this) {
-			is HttpException -> response.code.toString()
-			is HttpStatusException -> statusCode.toString()
-			is FileNotFoundException -> "404"
-
-			is TooManyRequestExceptions -> "429"
-			is UnsupportedSourceException -> "X"
-			is CloudFlareProtectedException -> "?"
-			else -> cause?.getShortMessage()
-		}
 	}
 
 	private class CoverSizeResolver(
@@ -283,4 +272,16 @@ class CoverImageView @JvmOverloads constructor(
 			}
 		}
 	}
+}
+
+/** What a cover that failed to load shows in its place: usually the HTTP status. */
+internal fun Throwable.getShortMessage(): String? = when (this) {
+	is HttpException -> response.code.toString()
+	is HttpStatusException -> statusCode.toString()
+	is FileNotFoundException -> "404"
+
+	is TooManyRequestExceptions -> "429"
+	is UnsupportedSourceException -> "X"
+	is CloudFlareProtectedException -> "?"
+	else -> cause?.getShortMessage()
 }

@@ -68,8 +68,7 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@id/foldHingeSpacer"
-        app:layout_constraintTop_toBottomOf="@id/textView_header"
-        tools:layout="@layout/fragment_settings_sources" />
+        app:layout_constraintTop_toBottomOf="@id/textView_header" />
 
     <View
         android:layout_width="1dp"

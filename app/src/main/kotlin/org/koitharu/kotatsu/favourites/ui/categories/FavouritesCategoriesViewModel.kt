@@ -7,7 +7,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.mapLatest
@@ -24,9 +23,6 @@ import org.koitharu.kotatsu.core.util.ext.requireValue
 import org.koitharu.kotatsu.favourites.domain.FavouritesRepository
 import org.koitharu.kotatsu.favourites.domain.model.CategoriesOrder
 import org.koitharu.kotatsu.favourites.domain.model.Cover
-import org.koitharu.kotatsu.favourites.ui.categories.adapter.AllCategoriesListModel
-import org.koitharu.kotatsu.favourites.ui.categories.adapter.CategoriesSortListModel
-import org.koitharu.kotatsu.favourites.ui.categories.adapter.CategoryListModel
 import org.koitharu.kotatsu.list.domain.ListSortOrder
 import org.koitharu.kotatsu.list.ui.model.EmptyState
 import org.koitharu.kotatsu.list.ui.model.ListModel
@@ -42,16 +38,14 @@ class FavouritesCategoriesViewModel @Inject constructor(
 	private var commitJob: Job? = null
 
 	val onCategoriesOrderReset = MutableEventFlow<Unit>()
-	private val isActionsEnabled = MutableStateFlow(true)
 
 	val content = combine(
 		repository.observeCategoriesWithCovers(coversLimit = 3),
 		observeAllCategories(),
 		settings.observeAsFlow(AppSettings.KEY_ALL_FAVOURITES_VISIBLE) { isAllFavouritesVisible },
-		isActionsEnabled,
 		settings.observeAsFlow(AppSettings.KEY_CATEGORY_DEFAULT_ORDER) { defaultCategorySortOrder },
-	) { cats, all, showAll, hasActions, mangaSort ->
-		cats.toUiList(all, showAll, hasActions, mangaSort)
+	) { cats, all, showAll, mangaSort ->
+		cats.toUiList(all, showAll, mangaSort)
 	}.withErrorHandling()
 		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, listOf(LoadingState))
 
@@ -91,10 +85,6 @@ class FavouritesCategoriesViewModel @Inject constructor(
 		}
 	}
 
-	fun setActionsEnabled(value: Boolean) {
-		isActionsEnabled.value = value
-	}
-
 	fun getCategories(ids: LongSet): ArrayList<FavouriteCategory> {
 		val items = content.requireValue()
 		return items.mapNotNullTo(ArrayList(ids.size)) { item ->
@@ -105,7 +95,6 @@ class FavouritesCategoriesViewModel @Inject constructor(
 	private fun List<FavouritesRepository.FavouriteCategoryCovers>.toUiList(
 		allFavorites: Pair<Int, List<Cover>>,
 		showAll: Boolean,
-		hasActions: Boolean,
 		mangaSort: ListSortOrder,
 	): List<ListModel> {
 		if (isEmpty()) {
@@ -125,17 +114,13 @@ class FavouritesCategoriesViewModel @Inject constructor(
 				mangaCount = allFavorites.first,
 				covers = allFavorites.second,
 				isVisible = showAll,
-				isActionsEnabled = hasActions,
 			),
 		)
-		val isTrackerActive = settings.isTrackerEnabled && AppSettings.TRACK_FAVOURITES in settings.trackSources
 		mapTo(result) { (category, mangaCount, covers) ->
 			CategoryListModel(
 				mangaCount = mangaCount,
 				covers = covers,
 				category = category,
-				isActionsEnabled = hasActions,
-				isTrackerEnabled = isTrackerActive,
 			)
 		}
 		return result

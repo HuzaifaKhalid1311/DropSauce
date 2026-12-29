@@ -11,18 +11,10 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.backup.local.ui.periodical.PeriodicalBackupSettingsFragment
 import org.koitharu.kotatsu.core.LocalizedAppContext
 import org.koitharu.kotatsu.core.prefs.AppSettings
-import org.koitharu.kotatsu.settings.AppearanceSettingsFragment
-import org.koitharu.kotatsu.settings.BackupSettingsFragment
-import org.koitharu.kotatsu.settings.DownloadsSettingsFragment
 import org.koitharu.kotatsu.settings.ProxySettingsFragment
-import org.koitharu.kotatsu.settings.ReaderSettingsFragment
-import org.koitharu.kotatsu.settings.ServicesSettingsFragment
-import org.koitharu.kotatsu.settings.StorageAndNetworkSettingsFragment
+import org.koitharu.kotatsu.settings.SettingsSection
 import org.koitharu.kotatsu.settings.SuggestionsSettingsFragment
-import org.koitharu.kotatsu.settings.about.AboutSettingsFragment
 import org.koitharu.kotatsu.settings.appearance.PreviewSettingsFragment
-import org.koitharu.kotatsu.settings.sources.ExtensionsSettingsFragment
-import org.koitharu.kotatsu.settings.tracker.TrackerSettingsFragment
 import org.koitharu.kotatsu.settings.userdata.storage.DataCleanupSettingsFragment
 import org.koitharu.kotatsu.sync.SyncFeature
 import javax.inject.Inject
@@ -37,10 +29,12 @@ class SettingsSearchHelper @Inject constructor(
 	fun inflatePreferences(): List<SettingsItem> {
 		val result = ArrayList<SettingsItem>()
 
-		fun section(@StringRes titleRes: Int, page: Class<out Fragment>, block: Section.() -> Unit) =
-			Section(result, listOf(context.getString(titleRes)), page).block()
+		fun section(section: SettingsSection, block: Section.() -> Unit) {
+			val page = section.fragmentClass ?: return
+			Section(result, section, listOf(context.getString(section.titleRes)), page).block()
+		}
 
-		section(R.string.appearance, AppearanceSettingsFragment::class.java) {
+		section(SettingsSection.APPEARANCE) {
 			group("Theme") {
 				item(AppSettings.KEY_COLOR_THEME, R.string.color_theme)
 				item(AppSettings.KEY_THEME, R.string.theme, words = listOf(R.string.black_dark_theme, R.string.black_dark_theme_summary), array = R.array.themes)
@@ -89,35 +83,33 @@ class SettingsSearchHelper @Inject constructor(
 			}
 		}
 
-		SyncFeature.settingsFragmentClass?.let { sync ->
-			section(R.string.google_drive_sync, sync) {
-				if (!SyncFeature.IS_AVAILABLE) {
-					item("sync_fdroid", R.string.google_drive_sync, R.string.sync_fdroid_summary)
-					return@section
-				}
-				group(R.string.sync_account) {
-					item("sync_sign_in", R.string.sync_sign_in, R.string.sync_sign_in_summary)
-					item("sync_sign_out", R.string.sync_sign_out)
-					item("sync_account", R.string.sync_account, words = listOf(R.string.sync_hide_email, R.string.sync_show_email))
-				}
-				group(R.string.sync_section_sync) {
-					item("sync_now", R.string.sync_now, words = listOf(R.string.sync_up_to_date, R.string.sync_never, R.string.sync_syncing), text = listOf("last synced"))
-					item(
-						"sync_what",
-						R.string.sync_what,
-						words = listOf(R.string.sync_content_favourites, R.string.sync_content_history, R.string.sync_content_bookmarks, R.string.sync_content_feed, R.string.sync_content_tracking, R.string.sync_content_stats, R.string.sync_content_settings, R.string.sync_content_covers),
-						text = listOf("extension stores", "repositories", "pinned sources"),
-					)
-				}
-				group(R.string.advanced) {
-					item("sync_frequency", R.string.sync_frequency, words = listOf(R.string.sync_freq_off, R.string.sync_freq_6h, R.string.sync_freq_12h, R.string.sync_freq_daily, R.string.sync_freq_weekly))
-					item("sync_wifi_only", R.string.sync_wifi_only)
-					item("sync_delete_data", R.string.sync_delete_data, R.string.sync_delete_data_summary)
-				}
+		section(SettingsSection.SYNC) {
+			if (!SyncFeature.IS_AVAILABLE) {
+				item("sync_fdroid", R.string.google_drive_sync, R.string.sync_fdroid_summary)
+				return@section
+			}
+			group(R.string.sync_account) {
+				item("sync_sign_in", R.string.sync_sign_in, R.string.sync_sign_in_summary)
+				item("sync_sign_out", R.string.sync_sign_out)
+				item("sync_account", R.string.sync_account, words = listOf(R.string.sync_hide_email, R.string.sync_show_email))
+			}
+			group(R.string.sync_section_sync) {
+				item("sync_now", R.string.sync_now, words = listOf(R.string.sync_up_to_date, R.string.sync_never, R.string.sync_syncing), text = listOf("last synced"))
+				item(
+					"sync_what",
+					R.string.sync_what,
+					words = listOf(R.string.sync_content_favourites, R.string.sync_content_history, R.string.sync_content_bookmarks, R.string.sync_content_feed, R.string.sync_content_tracking, R.string.sync_content_stats, R.string.sync_content_settings, R.string.sync_content_covers),
+					text = listOf("extension stores", "repositories", "pinned sources"),
+				)
+			}
+			group(R.string.advanced) {
+				item("sync_frequency", R.string.sync_frequency, words = listOf(R.string.sync_freq_off, R.string.sync_freq_6h, R.string.sync_freq_12h, R.string.sync_freq_daily, R.string.sync_freq_weekly))
+				item("sync_wifi_only", R.string.sync_wifi_only)
+				item("sync_delete_data", R.string.sync_delete_data, R.string.sync_delete_data_summary)
 			}
 		}
 
-		section(R.string.extensions, ExtensionsSettingsFragment::class.java) {
+		section(SettingsSection.EXTENSIONS) {
 			group(R.string.auto_update) {
 				item(AppSettings.KEY_SHIZUKU_INSTALLER, R.string.shizuku_title, R.string.shizuku_summary)
 				if (BuildConfig.FLAVOR == "fdroid") {
@@ -143,7 +135,7 @@ class SettingsSearchHelper @Inject constructor(
 			}
 		}
 
-		section(R.string.reader_settings, ReaderSettingsFragment::class.java) {
+		section(SettingsSection.READER) {
 			group("Mode") {
 				item(AppSettings.KEY_READER_MODE, R.string.default_mode, array = R.array.reader_modes)
 				item(AppSettings.KEY_READER_MODE_DETECT, R.string.detect_reader_mode, R.string.detect_reader_mode_summary)
@@ -203,7 +195,7 @@ class SettingsSearchHelper @Inject constructor(
 			}
 		}
 
-		section(R.string.storage_and_network, StorageAndNetworkSettingsFragment::class.java) {
+		section(SettingsSection.STORAGE) {
 			group(R.string.storage_usage) {
 				item("data_removal", R.string.data_removal, page = DataCleanupSettingsFragment::class.java)
 				group(R.string.data_removal, DataCleanupSettingsFragment::class.java) {
@@ -240,7 +232,7 @@ class SettingsSearchHelper @Inject constructor(
 			}
 		}
 
-		section(R.string.downloads, DownloadsSettingsFragment::class.java) {
+		section(SettingsSection.DOWNLOADS) {
 			group("General") {
 				item(AppSettings.KEY_LOCAL_MANGA_DIRS, R.string.local_manga_directories)
 				item(AppSettings.KEY_LOCAL_STORAGE, R.string.manga_save_location)
@@ -255,7 +247,7 @@ class SettingsSearchHelper @Inject constructor(
 			}
 		}
 
-		section(R.string.backup_restore, BackupSettingsFragment::class.java) {
+		section(SettingsSection.BACKUP) {
 			group(R.string.backup_restore) {
 				item("create_backup", R.string.create_backup, R.string.create_backup_summary)
 				item("restore_local_backup", R.string.restore_backup, R.string.restore_summary)
@@ -275,7 +267,7 @@ class SettingsSearchHelper @Inject constructor(
 			}
 		}
 
-		section(R.string.check_for_new_chapters, TrackerSettingsFragment::class.java) {
+		section(SettingsSection.TRACKER) {
 			group("Tracker") {
 				item(AppSettings.KEY_TRACKER_ENABLED, R.string.check_new_chapters_title)
 				item(AppSettings.KEY_TRACKER_WIFI_ONLY, R.string.only_using_wifi, R.string.tracker_wifi_only_summary)
@@ -297,7 +289,7 @@ class SettingsSearchHelper @Inject constructor(
 			}
 		}
 
-		section(R.string.services, ServicesSettingsFragment::class.java) {
+		section(SettingsSection.SERVICES) {
 			group("General") {
 				item("suggestions_screen", R.string.suggestions, page = SuggestionsSettingsFragment::class.java)
 				group(R.string.suggestions, SuggestionsSettingsFragment::class.java) {
@@ -331,7 +323,7 @@ class SettingsSearchHelper @Inject constructor(
 			}
 		}
 
-		section(R.string.about, AboutSettingsFragment::class.java) {
+		section(SettingsSection.ABOUT) {
 			group("Updates") {
 				item("app_version", R.string.check_for_updates)
 				if (BuildConfig.FLAVOR != "fdroid") {
@@ -356,12 +348,13 @@ class SettingsSearchHelper @Inject constructor(
 	/** A part of the settings: its options are found under [breadcrumbs] and open [page]. */
 	private inner class Section(
 		private val result: MutableList<SettingsItem>,
+		private val section: SettingsSection,
 		private val breadcrumbs: List<String>,
 		private val page: Class<out Fragment>,
 	) {
 
 		fun group(title: String, page: Class<out Fragment> = this.page, block: Section.() -> Unit) =
-			Section(result, breadcrumbs + title, page).block()
+			Section(result, section, breadcrumbs + title, page).block()
 
 		fun group(@StringRes titleRes: Int, page: Class<out Fragment> = this.page, block: Section.() -> Unit) =
 			group(context.getString(titleRes), page, block)
@@ -382,6 +375,7 @@ class SettingsSearchHelper @Inject constructor(
 			result += SettingsItem(
 				key = key,
 				title = title,
+				section = section,
 				breadcrumbs = breadcrumbs,
 				searchText = (listOf(title, key, summary) + breadcrumbs + keywords).filter { it.isNotBlank() }.joinToString(" "),
 				fragmentClass = page,

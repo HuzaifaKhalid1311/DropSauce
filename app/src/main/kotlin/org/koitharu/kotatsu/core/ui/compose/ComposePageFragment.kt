@@ -144,14 +144,14 @@ abstract class ComposePageFragment :
 	/** While selecting, a tap picks or drops the item. Returns false when it should open the item instead. */
 	protected fun toggleSelection(id: Long): Boolean {
 		val controller = selectionController ?: return true
-		if (!controller.onItemClick(null, id)) return false
+		if (!controller.onItemClick(id)) return false
 		val isChecked = id in controller.peekCheckedIds()
 		view?.hapticFeedback(if (isChecked) HapticEffect.LIGHT_CLICK else HapticEffect.DESELECT)
 		return true
 	}
 
 	protected fun startSelection(id: Long) {
-		if (selectionController?.onItemLongClick(null, id) == true) {
+		if (selectionController?.startSelection(id) == true) {
 			view?.hapticFeedback(HapticEffect.LONG_PRESS)
 		}
 	}

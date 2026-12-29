@@ -1,6 +1,5 @@
 package org.koitharu.kotatsu.core.util.ext
 
-import android.graphics.drawable.Drawable
 import android.widget.TextView
 import androidx.annotation.AttrRes
 import androidx.annotation.StringRes
@@ -12,13 +11,6 @@ var TextView.textAndVisible: CharSequence?
 	set(value) {
 		text = value
 		isGone = value.isNullOrEmpty()
-	}
-
-var TextView.drawableStart: Drawable?
-	inline get() = compoundDrawablesRelative[0]
-	set(value) {
-		val dr = compoundDrawablesRelative
-		setCompoundDrawablesRelativeWithIntrinsicBounds(value, dr[1], dr[2], dr[3])
 	}
 
 fun TextView.setTextAndVisible(@StringRes textResId: Int) {

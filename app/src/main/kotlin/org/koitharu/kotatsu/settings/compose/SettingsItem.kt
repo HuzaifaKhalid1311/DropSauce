@@ -323,10 +323,10 @@ fun SettingsSwitch(
 }
 
 @Composable
-private fun SettingsIconBubble(
+internal fun SettingsIconBubble(
 	@DrawableRes iconRes: Int,
 	colors: CategoryIconColors,
-	enabled: Boolean,
+	enabled: Boolean = true,
 ) {
 	val containerAlpha = if (enabled) 1f else 0.4f
 	val contentAlpha = if (enabled) 1f else 0.5f

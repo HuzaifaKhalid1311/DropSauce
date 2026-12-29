@@ -3,37 +3,31 @@ package org.koitharu.kotatsu.scrobbling.common.ui.config
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import android.view.View
+import android.view.Gravity
 import androidx.activity.viewModels
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.updatePadding
+import androidx.appcompat.widget.Toolbar
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.ImageLoader
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.util.ext.roundTopCorners
 import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
 import org.koitharu.kotatsu.core.nav.router
-import org.koitharu.kotatsu.core.ui.BaseActivity
+import org.koitharu.kotatsu.core.ui.compose.CollapsingComposeActivity
 import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
-import org.koitharu.kotatsu.core.ui.list.OnListItemClickListener
-import org.koitharu.kotatsu.core.util.ext.consumeAllSystemBarsInsets
-import org.koitharu.kotatsu.core.util.ext.end
-import org.koitharu.kotatsu.core.util.ext.start
-import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
-import org.koitharu.kotatsu.core.util.ext.showOrHide
-import org.koitharu.kotatsu.core.util.ext.systemBarsInsets
-import org.koitharu.kotatsu.databinding.ActivityScrobblerConfigBinding
-import org.koitharu.kotatsu.list.ui.adapter.TypedListSpacingDecoration
+import org.koitharu.kotatsu.core.util.ext.resolveDp
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerService
-import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerUser
-import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblingInfo
-import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblingStatus
-import org.koitharu.kotatsu.scrobbling.common.ui.config.adapter.ScrobblingMangaAdapter
-import androidx.appcompat.R as appcompatR
+import org.koitharu.kotatsu.settings.compose.DropSauceTheme
+import javax.inject.Inject
 
 @AndroidEntryPoint
-class ScrobblerConfigActivity : BaseActivity<ActivityScrobblerConfigBinding>(),
-	OnListItemClickListener<ScrobblingInfo>, View.OnClickListener {
+class ScrobblerConfigActivity : CollapsingComposeActivity() {
+
+	@Inject
+	lateinit var imageLoader: ImageLoader
 
 	private val viewModel: ScrobblerConfigViewModel by viewModels()
 
@@ -44,30 +38,21 @@ class ScrobblerConfigActivity : BaseActivity<ActivityScrobblerConfigBinding>(),
 			finish()
 			return
 		}
-		setContentView(ActivityScrobblerConfigBinding.inflate(layoutInflater))
 		setTitle(viewModel.titleResId)
-		setDisplayHomeAsUp(isEnabled = true, showUpAsClose = false)
-
-		val listAdapter = ScrobblingMangaAdapter(this)
-		with(viewBinding.recyclerView) {
-			roundTopCorners(resources.getDimension(R.dimen.list_selector_corner))
-			scrollbarMargin = resources.getDimensionPixelOffset(R.dimen.list_margin_end)
-			adapter = listAdapter
-			val statuses = resources.getStringArray(R.array.scrobbling_statuses)
-			fastScroller.setSectionIndexer { _, position ->
-				(position downTo 0).firstNotNullOfOrNull { listAdapter.items.getOrNull(it) as? ScrobblingStatus }
-					?.let { statuses.getOrNull(it.ordinal) }
-			}
-			setHasFixedSize(true)
-			val decoration = TypedListSpacingDecoration(context, false)
-			addItemDecoration(decoration)
+		addAvatar()
+		setPageContent { bottomInset ->
+			val items by viewModel.content.collectAsStateWithLifecycle()
+			val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
+			ScrobblerConfigScreen(
+				items = items,
+				isLoading = isLoading,
+				bottomInset = bottomInset,
+				imageLoader = imageLoader,
+				onItemClick = { router.openDetails(it.mangaId) },
+			)
 		}
-		viewBinding.imageViewAvatar.setOnClickListener(this)
 
-		viewModel.content.observe(this, listAdapter)
-		viewModel.user.observe(this, this::onUserChanged)
-		viewModel.isLoading.observe(this, this::onLoadingStateChanged)
-		viewModel.onError.observeEvent(this, SnackbarErrorObserver(viewBinding.recyclerView, null))
+		viewModel.onError.observeEvent(this, SnackbarErrorObserver(viewBinding.composeView, null))
 		viewModel.onLoggedOut.observeEvent(this) {
 			finishAfterTransition()
 		}
@@ -81,33 +66,6 @@ class ScrobblerConfigActivity : BaseActivity<ActivityScrobblerConfigBinding>(),
 		processIntent(intent)
 	}
 
-	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
-		val barsInsets = insets.systemBarsInsets
-		val basePadding = v.resources.getDimensionPixelOffset(R.dimen.list_spacing_normal)
-		viewBinding.appbar.updatePadding(
-			top = barsInsets.top,
-			left = barsInsets.left,
-			right = barsInsets.right,
-		)
-		viewBinding.recyclerView.setPaddingRelative(
-			barsInsets.start(v) + basePadding,
-			basePadding,
-			barsInsets.end(v) + viewBinding.recyclerView.scrollbarMargin,
-			barsInsets.bottom + basePadding,
-		)
-		return insets.consumeAllSystemBarsInsets()
-	}
-
-	override fun onItemClick(item: ScrobblingInfo, view: View) {
-		router.openDetails(item.mangaId)
-	}
-
-	override fun onClick(v: View) {
-		when (v.id) {
-			R.id.imageView_avatar -> showUserDialog()
-		}
-	}
-
 	private fun processIntent(intent: Intent) {
 		if (intent.action == Intent.ACTION_VIEW) {
 			val uri = intent.data ?: return
@@ -118,17 +76,18 @@ class ScrobblerConfigActivity : BaseActivity<ActivityScrobblerConfigBinding>(),
 		}
 	}
 
-	private fun onUserChanged(user: ScrobblerUser?) {
-		if (user == null) {
-			viewBinding.imageViewAvatar.disposeImage()
-			viewBinding.imageViewAvatar.setImageResource(appcompatR.drawable.abc_ic_menu_overflow_material)
-			return
+	private fun addAvatar() {
+		val avatar = ComposeView(this).apply {
+			setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+			setContent {
+				DropSauceTheme {
+					val user by viewModel.user.collectAsStateWithLifecycle()
+					ScrobblerAvatar(user, imageLoader, onClick = ::showUserDialog)
+				}
+			}
 		}
-		viewBinding.imageViewAvatar.setImageAsync(user.avatar)
-	}
-
-	private fun onLoadingStateChanged(isLoading: Boolean) {
-		viewBinding.progressBar.showOrHide(isLoading)
+		val size = resources.resolveDp(48)
+		viewBinding.toolbar.addView(avatar, Toolbar.LayoutParams(size, size, Gravity.CENTER_VERTICAL or Gravity.END))
 	}
 
 	private fun showUserDialog() {

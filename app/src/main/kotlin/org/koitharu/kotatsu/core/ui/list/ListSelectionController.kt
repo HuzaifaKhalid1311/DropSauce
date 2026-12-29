@@ -4,24 +4,17 @@ import android.os.Bundle
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
-import android.view.View
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.view.ActionMode
-import org.koitharu.kotatsu.core.ui.menu.MenuPopup
 import androidx.collection.LongSet
-import androidx.collection.longSetOf
+import androidx.collection.MutableLongSet
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
-import androidx.recyclerview.widget.RecyclerView
 import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryOwner
 import kotlinx.coroutines.Dispatchers
-import org.koitharu.kotatsu.core.ui.list.decor.AbstractSelectionItemDecoration
 import org.koitharu.kotatsu.core.ui.util.applySelectionActionLimit
-import org.koitharu.kotatsu.core.util.ext.HapticEffect
-import org.koitharu.kotatsu.core.util.ext.adjustPopupMenuIcons
-import org.koitharu.kotatsu.core.util.ext.hapticFeedback
 import org.koitharu.kotatsu.core.util.ext.setOptionalIconsVisibleCompat
 import org.koitharu.kotatsu.core.util.ext.toLongArray
 import org.koitharu.kotatsu.core.util.ext.toSet
@@ -30,36 +23,29 @@ import kotlin.coroutines.EmptyCoroutineContext
 private const val KEY_SELECTION = "selection"
 private const val PROVIDER_NAME = "selection_decoration"
 
-/** Only holds the picked ids: Compose items draw their own selected look. */
-private class SelectionHolder : AbstractSelectionItemDecoration() {
-	override fun getItemId(parent: RecyclerView, child: View) = RecyclerView.NO_ID
-}
-
+/** Holds the picked ids and runs the action mode; the items draw their own selected look. */
 class ListSelectionController(
 	private val appCompatDelegate: AppCompatDelegate,
-	private val decoration: AbstractSelectionItemDecoration = SelectionHolder(),
 	private val registryOwner: SavedStateRegistryOwner,
 	private val callback: Callback,
 ) : ActionMode.Callback, SavedStateRegistry.SavedStateProvider {
 
 	private var actionMode: ActionMode? = null
-	private var focusedItemId: LongSet? = null
+	private val selection = MutableLongSet()
 
 	val count: Int
-		get() = if (focusedItemId != null) 1 else decoration.checkedItemsCount
+		get() = selection.size
 
 	init {
 		registryOwner.lifecycle.addObserver(StateEventObserver())
 	}
 
-	fun snapshot(): Set<Long> = (focusedItemId ?: peekCheckedIds()).toSet()
+	fun snapshot(): Set<Long> = selection.toSet()
 
-	fun peekCheckedIds(): LongSet {
-		return focusedItemId ?: decoration.checkedItemsIds
-	}
+	fun peekCheckedIds(): LongSet = selection
 
 	fun clear() {
-		decoration.clearSelection()
+		selection.clear()
 		notifySelectionChanged()
 	}
 
@@ -70,10 +56,10 @@ class ListSelectionController(
 
 	/** Drops any selected ids that disappeared from the backing list, finishing action mode if none remain. */
 	fun retainAll(validIds: Set<Long>) {
-		if (decoration.checkedItemsCount == 0) return
-		val stale = peekCheckedIds().toSet().filterNot { it in validIds }
+		if (selection.isEmpty()) return
+		val stale = selection.toSet().filterNot { it in validIds }
 		if (stale.isEmpty()) return
-		stale.forEach { decoration.setItemIsChecked(it, false) }
+		stale.forEach { selection.remove(it) }
 		notifySelectionChanged()
 	}
 
@@ -82,12 +68,8 @@ class ListSelectionController(
 			return
 		}
 		startActionMode()
-		decoration.checkAll(ids)
+		ids.forEach { selection.add(it) }
 		notifySelectionChanged()
-	}
-
-	fun attachToRecyclerView(recyclerView: RecyclerView) {
-		recyclerView.addItemDecoration(decoration)
 	}
 
 	override fun saveState(): Bundle {
@@ -96,13 +78,12 @@ class ListSelectionController(
 		return bundle
 	}
 
-	fun onItemClick(view: View?, id: Long): Boolean {
-		if (decoration.checkedItemsCount != 0) {
-			decoration.toggleItemChecked(id)
-			val isChecked = id in decoration.checkedItemsIds
-			view?.playSelectionPressAnimation(if (isChecked) SelectionPress.SELECT else SelectionPress.DESELECT)
-			view?.hapticFeedback(if (isChecked) HapticEffect.LIGHT_CLICK else HapticEffect.DESELECT)
-			if (decoration.checkedItemsCount == 0) {
+	fun onItemClick(id: Long): Boolean {
+		if (selection.isNotEmpty()) {
+			if (!selection.remove(id)) {
+				selection.add(id)
+			}
+			if (selection.isEmpty()) {
 				actionMode?.finish()
 			} else {
 				actionMode?.invalidate()
@@ -113,46 +94,12 @@ class ListSelectionController(
 		return false
 	}
 
-	/** [view] null (Compose items) skips the press animation, haptics and the context menu fallback. */
-	fun onItemLongClick(view: View?, id: Long): Boolean {
-		val isFirstSelection = actionMode == null
-		val handled = startSelection(id)
-		if (handled) {
-			view?.playSelectionPressAnimation(if (isFirstSelection) SelectionPress.ENTER else SelectionPress.SELECT)
-			view?.hapticFeedback(HapticEffect.LONG_PRESS)
-		}
-		return handled
-	}
-
-	fun onItemContextClick(view: View, id: Long): Boolean {
-		focusedItemId = longSetOf(id)
-		val menu = MenuPopup(view)
-		enableMenuIcons(menu.menu)
-		callback.onCreateActionMode(this, menu.menuInflater, menu.menu)
-		callback.onPrepareActionMode(this, null, menu.menu)
-		menu.menu.adjustPopupMenuIcons(view.resources)
-		menu.setForceShowIcon(true)
-		if (menu.menu.hasVisibleItems()) {
-			menu.setOnMenuItemClickListener { menuItem ->
-				callback.onActionItemClicked(this, null, menuItem)
-			}
-			menu.setOnDismissListener {
-				focusedItemId = null
-			}
-			menu.show()
-			return true
-		} else {
-			focusedItemId = null
-			return false
-		}
-	}
-
 	private fun enableMenuIcons(menu: Menu) {
 		menu.setOptionalIconsVisibleCompat(true)
 	}
 
 	fun startSelection(id: Long): Boolean = startActionMode()?.also {
-		decoration.setItemIsChecked(id, true)
+		selection.add(id)
 		notifySelectionChanged()
 	} != null
 
@@ -179,14 +126,13 @@ class ListSelectionController(
 	}
 
 	private fun startActionMode(): ActionMode? {
-		focusedItemId = null
 		return actionMode ?: appCompatDelegate.startSupportActionMode(this).also {
 			actionMode = it
 		}
 	}
 
 	private fun notifySelectionChanged() {
-		val count = decoration.checkedItemsCount
+		val count = selection.size
 		callback.onSelectionChanged(this, count)
 		if (count == 0) {
 			actionMode?.finish()
@@ -196,10 +142,10 @@ class ListSelectionController(
 	}
 
 	private fun restoreState(ids: Collection<Long>) {
-		if (ids.isEmpty() || decoration.checkedItemsCount != 0) {
+		if (ids.isEmpty() || selection.isNotEmpty()) {
 			return
 		}
-		decoration.checkAll(ids)
+		ids.forEach { selection.add(it) }
 		startActionMode()
 		notifySelectionChanged()
 	}

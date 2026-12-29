@@ -1,112 +1,54 @@
 package org.koitharu.kotatsu.settings.nav
 
-import android.os.Bundle
-import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewGroup
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.viewModels
-import androidx.recyclerview.widget.ItemTouchHelper
-import androidx.recyclerview.widget.RecyclerView
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.util.ext.roundTopCorners
-import org.koitharu.kotatsu.core.prefs.NavItem
-import org.koitharu.kotatsu.core.ui.BaseFragment
-import org.koitharu.kotatsu.core.ui.BaseListAdapter
 import org.koitharu.kotatsu.core.ui.dialog.DialogCornerAction
 import org.koitharu.kotatsu.core.ui.dialog.ExpressiveDialogCard
 import org.koitharu.kotatsu.core.ui.dialog.ExpressiveOptionGroupItem
 import org.koitharu.kotatsu.core.ui.dialog.showComposeDialog
-import org.koitharu.kotatsu.core.ui.list.OnListItemClickListener
-import org.koitharu.kotatsu.core.util.ext.consumeAllSystemBarsInsets
-import org.koitharu.kotatsu.settings.SettingsActivity
-import org.koitharu.kotatsu.core.util.ext.end
-import org.koitharu.kotatsu.core.util.ext.observe
-import org.koitharu.kotatsu.core.util.ext.start
-import org.koitharu.kotatsu.core.util.ext.systemBarsInsets
-import org.koitharu.kotatsu.databinding.FragmentSettingsSourcesBinding
 import org.koitharu.kotatsu.main.ui.nav.rememberAnyDrawablePainter
-import org.koitharu.kotatsu.core.ui.widgets.TipView
-import org.koitharu.kotatsu.list.ui.adapter.ListItemType
-import org.koitharu.kotatsu.list.ui.adapter.tipAD
-import org.koitharu.kotatsu.list.ui.model.ListModel
-import org.koitharu.kotatsu.settings.nav.adapter.navAddAD
-import org.koitharu.kotatsu.settings.nav.adapter.navConfigAD
+import org.koitharu.kotatsu.settings.SettingsActivity
+import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
 
 @AndroidEntryPoint
-class NavConfigFragment : BaseFragment<FragmentSettingsSourcesBinding>(),
-	OnListItemClickListener<NavItem>, View.OnClickListener {
+class NavConfigFragment : BaseComposeSettingsFragment(R.string.main_screen_sections) {
 
-	private var reorderHelper: ItemTouchHelper? = null
 	private val viewModel by viewModels<NavConfigViewModel>()
 
-	override fun onCreateViewBinding(
-		inflater: LayoutInflater,
-		container: ViewGroup?,
-	): FragmentSettingsSourcesBinding {
-		return FragmentSettingsSourcesBinding.inflate(inflater, container, false)
-	}
-
-	override fun onViewBindingCreated(
-		binding: FragmentSettingsSourcesBinding,
-		savedInstanceState: Bundle?,
-	) {
-		super.onViewBindingCreated(binding, savedInstanceState)
-		val navConfigAdapter = BaseListAdapter<ListModel>()
-			.addDelegate(ListItemType.NAV_ITEM, navConfigAD(this))
-			.addDelegate(ListItemType.FOOTER_LOADING, navAddAD(this))
-			.addDelegate(ListItemType.TIP, tipAD(NoopTipButtonListener))
-		with(binding.recyclerView) {
-			roundTopCorners(
-				radius = resources.getDimension(R.dimen.tile_corner),
-				startInset = resources.getDimensionPixelOffset(R.dimen.list_margin_start),
-				endInset = resources.getDimensionPixelOffset(R.dimen.list_margin_end),
+	@Composable
+	override fun Content() {
+		val listState = rememberLazyListState()
+		LaunchedEffect(Unit) {
+			(activity as? SettingsActivity)?.onPageShown(
+				isScrolled = listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0,
 			)
-			setHasFixedSize(true)
-			adapter = navConfigAdapter
-			reorderHelper = ItemTouchHelper(ReorderCallback()).also {
-				it.attachToRecyclerView(this)
-			}
 		}
-		viewModel.content.observe(viewLifecycleOwner, navConfigAdapter)
-	}
-
-	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
-		val barsInsets = insets.systemBarsInsets
-		val isDetail = activity?.findViewById<View>(R.id.container_master) != null
-		viewBinding?.recyclerView?.setPaddingRelative(
-			if (isDetail) 0 else barsInsets.start(v),
-			0,
-			barsInsets.end(v),
-			barsInsets.bottom,
+		NavConfigScreen(
+			viewModel = viewModel,
+			listState = listState,
+			isDetail = requireActivity().findViewById<View>(R.id.container_master) != null,
+			onAddClick = ::showAddDialog,
 		)
-		return insets.consumeAllSystemBarsInsets()
-	}
-
-	override fun onResume() {
-		super.onResume()
-		(activity as? SettingsActivity)?.setSectionTitle(getText(R.string.main_screen_sections))
-	}
-
-	override fun onDestroyView() {
-		reorderHelper = null
-		super.onDestroyView()
 	}
 
 	// Instant picker: tapping a section adds it, the same grouped rows as the app's other pickers.
-	override fun onClick(v: View) {
+	private fun showAddDialog() {
 		val items = viewModel.availableItems
-		showComposeDialog(v.context) { dismiss ->
+		showComposeDialog(requireContext()) { dismiss ->
 			ExpressiveDialogCard(
 				icon = painterResource(R.drawable.ic_add),
 				title = stringResource(R.string.add),
@@ -141,49 +83,5 @@ class NavConfigFragment : BaseFragment<FragmentSettingsSourcesBinding>(),
 				}
 			}
 		}
-	}
-
-	override fun onItemClick(item: NavItem, view: View) {
-		viewModel.removeItem(item)
-	}
-
-	override fun onItemLongClick(item: NavItem, view: View): Boolean {
-		val holder = viewBinding?.recyclerView?.findContainingViewHolder(view) ?: return false
-		reorderHelper?.startDrag(holder)
-		return true
-	}
-
-	private inner class ReorderCallback : ItemTouchHelper.SimpleCallback(
-		ItemTouchHelper.DOWN or ItemTouchHelper.UP,
-		0,
-	) {
-
-		override fun onMove(
-			recyclerView: RecyclerView,
-			viewHolder: RecyclerView.ViewHolder,
-			target: RecyclerView.ViewHolder,
-		): Boolean = target.itemViewType == ListItemType.NAV_ITEM.ordinal
-
-		override fun onMoved(
-			recyclerView: RecyclerView,
-			viewHolder: RecyclerView.ViewHolder,
-			fromPos: Int,
-			target: RecyclerView.ViewHolder,
-			toPos: Int,
-			x: Int,
-			y: Int,
-		) {
-			super.onMoved(recyclerView, viewHolder, fromPos, target, toPos, x, y)
-			viewModel.reorder(fromPos, toPos)
-		}
-
-		override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) = Unit
-
-		override fun isLongPressDragEnabled() = false
-	}
-
-	private object NoopTipButtonListener : TipView.OnButtonClickListener {
-		override fun onPrimaryButtonClick(tipView: TipView) = Unit
-		override fun onSecondaryButtonClick(tipView: TipView) = Unit
 	}
 }

@@ -892,6 +892,7 @@
 			android:name="org.koitharu.kotatsu.scrobbling.kitsu.ui.KitsuAuthActivity"
 			android:exported="false"
 			android:label="@string/kitsu"
+			android:windowSoftInputMode="adjustResize"
 			tools:ignore="AppLinkUrlError">
 			<intent-filter>
 				<action android:name="android.intent.action.VIEW" />

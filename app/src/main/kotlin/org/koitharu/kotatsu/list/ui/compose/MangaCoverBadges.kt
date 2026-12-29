@@ -39,7 +39,7 @@ import kotlin.math.roundToInt
 private val FrostedScrim = Color(0x99000000)
 
 /**
- * Mirrors `CoverCornersLayout`: places the favourite/saved pill at top-start and the end stack
+ * Places the favourite/saved pill at top-start and the end stack
  * (progress / new-chapters counter) at top-end when they fit side by side, and drops the status
  * pill below the end column on narrow covers so badges never collide.
  */
@@ -113,7 +113,7 @@ fun CoverTopOverlays(
 }
 
 /**
- * Mirrors `IconsView`: frosted capsule matching [ReadingProgressPill] height, holding the
+ * Frosted capsule matching [ReadingProgressPill] height, holding the
  * favourite heart and/or saved storage icon. Stays a clean circle when only one icon is shown.
  */
 @Composable

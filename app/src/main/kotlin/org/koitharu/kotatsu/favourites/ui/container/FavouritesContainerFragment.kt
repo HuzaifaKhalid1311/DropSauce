@@ -337,8 +337,9 @@ class FavouritesContainerFragment :
 							}
 							val isSelectionOwner = !isSelecting || selectionCategoryId == tab.id
 
-							LaunchedEffect(pageState, isSelectionOwner) {
-								if (isSelectionOwner) onPageChanged(pageController, pageState)
+							LaunchedEffect(pageState) {
+								// Not isSelectionOwner: a restored selection can arrive between composition and this
+								if (selectionCategoryId == tab.id) onPageChanged(pageController, pageState)
 							}
 
 							FavouritesPageContent(

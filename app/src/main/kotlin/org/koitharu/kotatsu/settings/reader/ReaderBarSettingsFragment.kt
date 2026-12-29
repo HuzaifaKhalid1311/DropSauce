@@ -54,7 +54,6 @@ import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.ReaderControl
-import org.koitharu.kotatsu.core.ui.widgets.TipView
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
 import org.koitharu.kotatsu.main.ui.nav.rememberAnyDrawablePainter
@@ -63,6 +62,7 @@ import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
 import org.koitharu.kotatsu.settings.compose.ConfirmDialog
 import org.koitharu.kotatsu.settings.compose.SettingsItem
 import org.koitharu.kotatsu.settings.compose.SettingsScaffold
+import org.koitharu.kotatsu.settings.compose.SettingsWarningTip
 import org.koitharu.kotatsu.settings.compose.groupItemShape
 import javax.inject.Inject
 import kotlin.math.roundToInt
@@ -115,18 +115,7 @@ private fun TooManyButtonsWarning(isVisible: Boolean) {
 	AnimatedVisibility(visible = isVisible, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
 		Column {
 			Spacer(Modifier.height(16.dp).fillMaxWidth())
-			AndroidView(
-				modifier = Modifier.fillMaxWidth(),
-				factory = { ctx ->
-					(LayoutInflater.from(ctx).inflate(R.layout.item_tip2, null) as TipView).apply {
-						setTitle(R.string.reader_bar_many_title)
-						setText(R.string.reader_bar_many_text)
-						setIcon(R.drawable.ic_alert_outline)
-						setPrimaryButtonText(0)
-						setSecondaryButtonText(0)
-					}
-				},
-			)
+			SettingsWarningTip(R.string.reader_bar_many_title, R.string.reader_bar_many_text)
 		}
 	}
 }

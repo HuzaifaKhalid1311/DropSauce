@@ -19,9 +19,9 @@ import org.koitharu.kotatsu.core.util.ext.hapticFeedback
 import org.koitharu.kotatsu.main.ui.MainActivity
 
 // Same as the popups' corner button: 1.3x on M3 Expressive's fast spatial spring.
-private const val PRESSED_SCALE = 1.3f
-private const val SPRING_DAMPING = 0.6f
-private const val SPRING_STIFFNESS = 800f
+internal const val PRESSED_SCALE = 1.3f
+internal const val SPRING_DAMPING = 0.6f
+internal const val SPRING_STIFFNESS = 800f
 
 /**
  * Every top bar's back button magnifies while pressed, like the popups' corner button. Holding it for
@@ -151,7 +151,7 @@ private fun View.pointInView(x: Float, y: Float) = x >= 0 && y >= 0 && x <= widt
  * Back to the home screen. Everything stacked above it is finished; when home *is* the current
  * activity only its fragment back stack needs clearing, which `CLEAR_TOP` alone would leave behind.
  */
-private fun View.goHome() {
+internal fun View.goHome() {
 	val activity = context.findActivity() ?: return
 	if (activity is MainActivity) {
 		activity.supportFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)

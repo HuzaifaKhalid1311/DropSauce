@@ -93,7 +93,7 @@ class AllBookmarksFragment :
 
 	// The card itself plays the long-press haptic.
 	override fun onBookmarkLongClick(item: Bookmark) {
-		selectionController?.onItemLongClick(null, item.pageId)
+		selectionController?.startSelection(item.pageId)
 	}
 
 	/** Opens the title, or while selecting, picks (or drops) all of its bookmarks. */

@@ -7,60 +7,13 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.RecyclerView.ItemDecoration
 import org.koitharu.kotatsu.R
 
-class TypedListSpacingDecoration(
-	context: Context,
-	private val addHorizontalPadding: Boolean,
-) : ItemDecoration() {
+/** Space around the page thumbnails, none around their headers. */
+class TypedListSpacingDecoration(context: Context) : ItemDecoration() {
 
-	private val spacingNormal =
-		context.resources.getDimensionPixelOffset(R.dimen.list_spacing_normal)
+	private val spacing = context.resources.getDimensionPixelOffset(R.dimen.list_spacing_normal)
 
-	override fun getItemOffsets(
-		outRect: Rect,
-		view: View,
-		parent: RecyclerView,
-		state: RecyclerView.State,
-	) {
-		val itemType = parent.getChildViewHolder(view)?.itemViewType?.let {
-			ListItemType.entries.getOrNull(it)
-		}
-		when (itemType) {
-			ListItemType.FILTER_TAG,
-			ListItemType.HEADER,
-			ListItemType.FEED,
-			ListItemType.MANGA_SCROBBLING,
-				-> outRect.set(0)
-
-			ListItemType.HINT_EMPTY,
-			ListItemType.MANGA_LIST_DETAILED,
-				-> outRect.set(spacingNormal)
-
-			ListItemType.PAGE_THUMB -> outRect.set(spacingNormal)
-
-			ListItemType.FOOTER_LOADING,
-			ListItemType.FOOTER_ERROR,
-			ListItemType.STATE_LOADING,
-			ListItemType.STATE_ERROR,
-			ListItemType.STATE_EMPTY,
-			ListItemType.CATEGORY_LARGE,
-			ListItemType.CATEGORY_SORT,
-			ListItemType.NAV_ITEM,
-			null,
-				-> outRect.set(0)
-
-			ListItemType.TIP -> outRect.set(0) // TODO
-		}
-		if (addHorizontalPadding && !itemType.isEdgeToEdge()) {
-			outRect.set(
-				outRect.left + spacingNormal,
-				outRect.top,
-				outRect.right + spacingNormal,
-				outRect.bottom,
-			)
-		}
+	override fun getItemOffsets(outRect: Rect, view: View, parent: RecyclerView, state: RecyclerView.State) {
+		val isThumbnail = parent.getChildViewHolder(view).itemViewType == ListItemType.PAGE_THUMB.ordinal
+		if (isThumbnail) outRect.set(spacing, spacing, spacing, spacing) else outRect.setEmpty()
 	}
-
-	private fun Rect.set(spacing: Int) = set(spacing, spacing, spacing, spacing)
-
-	private fun ListItemType?.isEdgeToEdge() = this == ListItemType.FILTER_TAG
 }

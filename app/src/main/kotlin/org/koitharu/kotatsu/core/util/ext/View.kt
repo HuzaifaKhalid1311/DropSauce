@@ -13,44 +13,19 @@ import android.widget.Checkable
 import android.widget.TextView
 import androidx.annotation.StringRes
 import androidx.core.view.children
-import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.RecyclerView.ViewHolder
-import androidx.swiperefreshlayout.widget.CircularProgressDrawable
 import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.appbar.CollapsingToolbarLayout
-import com.google.android.material.button.MaterialButton
 import com.google.android.material.loadingindicator.LoadingIndicator
 import com.google.android.material.progressindicator.BaseProgressIndicator
 import com.google.android.material.slider.Slider
-import com.google.android.material.tabs.TabLayout
 import kotlin.math.roundToInt
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.widgets.FitTitleCollapsingToolbarLayout
 import com.google.android.material.R as materialR
-
-/**
- * Sizes an empty-state view so its centered content lands on the middle of the display no matter how far
- * down the screen its host starts (plain app bar, Favourites' category tabs, Explore's header). Without
- * this every tab puts the mascot at a slightly different height.
- */
-fun View.centerContentOnDisplay() {
-	doOnLayout {
-		val top = IntArray(2).also(::getLocationOnScreen)[1]
-		val available = resources.displayMetrics.heightPixels - top * 2
-		// Not enough room left to center in — let the content size itself instead of clipping it.
-		val height = if (available >= resources.getDimensionPixelSize(R.dimen.empty_state_min_height)) {
-			available
-		} else {
-			ViewGroup.LayoutParams.WRAP_CONTENT
-		}
-		if (layoutParams?.height != height) {
-			updateLayoutParams { this.height = height }
-		}
-	}
-}
 
 fun View.hasGlobalPoint(x: Int, y: Int): Boolean {
 	if (visibility != View.VISIBLE) {
@@ -179,12 +154,6 @@ var View.isRtl: Boolean
 		layoutDirection = if (value) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
 	}
 
-fun TabLayout.setTabsEnabled(enabled: Boolean) {
-	for (i in 0 until tabCount) {
-		getTabAt(i)?.view?.isEnabled = enabled
-	}
-}
-
 fun BaseProgressIndicator<*>.showOrHide(value: Boolean) {
 	if (value) {
 		show()
@@ -206,15 +175,6 @@ fun View.setTooltipCompat(tooltip: CharSequence?) {
 }
 
 fun View.setTooltipCompat(@StringRes tooltipResId: Int) = setTooltipCompat(context.getString(tooltipResId))
-
-fun MaterialButton.setProgressIcon() {
-	val progressDrawable = CircularProgressDrawable(context)
-	progressDrawable.strokeWidth = resources.resolveDp(2f)
-	progressDrawable.setColorSchemeColors(currentTextColor)
-	progressDrawable.setTintList(textColors)
-	icon = progressDrawable
-	progressDrawable.start()
-}
 
 fun View.setContentDescriptionAndTooltip(@StringRes resId: Int) {
 	val text = resources.getString(resId)

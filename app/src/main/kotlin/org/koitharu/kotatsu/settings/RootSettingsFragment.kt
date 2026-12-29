@@ -88,7 +88,7 @@ class RootSettingsFragment : BaseComposeSettingsFragment(R.string.settings) {
 	}
 }
 
-private enum class SettingsSection(
+enum class SettingsSection(
 	val titleRes: Int,
 	val iconRes: Int,
 	val paletteKey: String,
