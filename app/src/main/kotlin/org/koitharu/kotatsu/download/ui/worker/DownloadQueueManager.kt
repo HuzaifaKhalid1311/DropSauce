@@ -71,12 +71,35 @@ class DownloadQueueManager @Inject constructor(
 		val gate: CompletableDeferred<Boolean>,
 	)
 
-	private class ActiveSnapshot(
-		var activeTotal: Int,
-		var liveWorkCount: Int,
-		val activeCountBySource: HashMap<String, Int>,
-		val activeMangaIds: HashSet<Long>,
-	)
+	/** The downloads that take up a slot right now. */
+	internal class ActiveSnapshot(
+		var activeTotal: Int = 0,
+		var liveWorkCount: Int = 0,
+		val activeCountBySource: HashMap<String, Int> = HashMap(),
+		val activeMangaIds: HashSet<Long> = HashSet(),
+	) {
+
+		fun takeSlot(sourceName: String): Boolean {
+			val sourceActive = activeCountBySource[sourceName] ?: 0
+			if (activeTotal >= MAX_CONCURRENT_DOWNLOADS || sourceActive >= MAX_CONCURRENT_PER_SOURCE) {
+				return false
+			}
+			activeTotal++
+			activeCountBySource[sourceName] = sourceActive + 1
+			return true
+		}
+
+		/** Takes slots for the titles of [queue] that can start now, first come first served. */
+		fun takeNext(queue: List<QueuedDownload>): List<QueuedDownload> = queue.filter { entry ->
+			val canStart = liveWorkCount < MAX_LIVE_WORKERS && !entry.task.isPaused &&
+				entry.task.mangaId !in activeMangaIds && takeSlot(entry.sourceName)
+			if (canStart) {
+				liveWorkCount++
+				activeMangaIds.add(entry.task.mangaId)
+			}
+			canStart
+		}
+	}
 
 	private val queueFile = File(context.filesDir, QUEUE_FILE_NAME)
 	// Chapter lists too long for WorkManager, one file per work id
@@ -317,8 +340,7 @@ class DownloadQueueManager @Inject constructor(
 			workManager.awaitWorkInfosByTag(DownloadWorker.TAG),
 			excludeId = workId,
 		)
-		val sourceActive = snapshot.activeCountBySource[sourceName] ?: 0
-		if (snapshot.activeTotal >= MAX_CONCURRENT_DOWNLOADS || sourceActive >= MAX_CONCURRENT_PER_SOURCE) {
+		if (!snapshot.takeSlot(sourceName)) {
 			return false
 		}
 		grantLocked(workId)
@@ -433,14 +455,11 @@ class DownloadQueueManager @Inject constructor(
 		// Wake paused workers waiting to resume before starting brand-new queued titles.
 		if (waitingResumes.isNotEmpty()) {
 			val iter = waitingResumes.values.iterator()
-			while (iter.hasNext() && snapshot.activeTotal < MAX_CONCURRENT_DOWNLOADS) {
+			while (iter.hasNext()) {
 				val waiter = iter.next()
-				val sourceActive = snapshot.activeCountBySource[waiter.sourceName] ?: 0
-				if (sourceActive < MAX_CONCURRENT_PER_SOURCE) {
+				if (snapshot.takeSlot(waiter.sourceName)) {
 					iter.remove()
 					grantLocked(waiter.id)
-					snapshot.activeTotal++
-					snapshot.activeCountBySource[waiter.sourceName] = sourceActive + 1
 					waiter.gate.complete(true)
 				}
 			}
@@ -451,20 +470,7 @@ class DownloadQueueManager @Inject constructor(
 			return
 		}
 
-		val toPromote = ArrayList<QueuedDownload>()
-		for (entry in queue) {
-			if (snapshot.activeTotal >= MAX_CONCURRENT_DOWNLOADS || snapshot.liveWorkCount >= MAX_LIVE_WORKERS) break
-			if (entry.task.isPaused || entry.task.mangaId in snapshot.activeMangaIds) continue
-			val sourceActive = snapshot.activeCountBySource[entry.sourceName] ?: 0
-			if (sourceActive < MAX_CONCURRENT_PER_SOURCE) {
-				toPromote.add(entry)
-				snapshot.activeTotal++
-				snapshot.liveWorkCount++
-				snapshot.activeCountBySource[entry.sourceName] = sourceActive + 1
-				snapshot.activeMangaIds.add(entry.task.mangaId)
-			}
-		}
-
+		val toPromote = snapshot.takeNext(queue)
 		if (toPromote.isNotEmpty()) {
 			val requests = toPromote.map { createRequest(it) }
 			workManager.enqueue(requests).await()
@@ -663,7 +669,7 @@ class DownloadQueueManager @Inject constructor(
 		const val MAX_CONCURRENT_PER_SOURCE = 2
 		// Keep a ceiling on total unfinished WorkManager workers (active + paused) well below
 		// WorkManager's default 20-worker scheduler limit.
-		private const val MAX_LIVE_WORKERS = 12
+		const val MAX_LIVE_WORKERS = 12
 
 		private const val QUEUE_FILE_NAME = "download_queue.json"
 		private const val SOURCE_TAG_PREFIX = "download_src:"

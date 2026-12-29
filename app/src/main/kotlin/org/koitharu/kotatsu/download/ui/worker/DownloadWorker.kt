@@ -482,17 +482,9 @@ class DownloadWorker @AssistedInject constructor(
 			} catch (e: CancellationException) {
 				throw e
 			} catch (e: Exception) {
-				val retryDelay = if (e is TooManyRequestExceptions) {
-					e.getRetryDelay()
-				} else {
-					DOWNLOAD_ERROR_DELAY
-				}
-				if (e is CloudFlareProtectedException || countDown <= 0 || retryDelay < 0 || retryDelay > MAX_RETRY_DELAY) {
-					// Only wait for the user when every other chapter would hit the same wall: a captcha,
-					// a rate limit or no connection.
-					val isBlocked = e is CloudFlareException || e is TooManyRequestExceptions ||
-						(e is IOException && !networkState.isOnline())
-					if (!isBlocked) {
+				val retryDelay = getRetryDelay(e, countDown)
+				if (retryDelay == null) {
+					if (!isBlockedForAll(e, networkState.isOnline())) {
 						throw e
 					}
 					val pausingHandle = PausingHandle.current()
@@ -872,5 +864,18 @@ class DownloadWorker @AssistedInject constructor(
 		private const val DOWNLOAD_ERROR_DELAY = 2_000L
 		private const val MAX_RETRY_DELAY = 7_200_000L // 2 hours
 		internal const val TAG = "download"
+
+		/** How long to wait before trying again, or null when that is no use. */
+		internal fun getRetryDelay(e: Exception, attemptsLeft: Int): Long? {
+			val delay = if (e is TooManyRequestExceptions) e.getRetryDelay() else DOWNLOAD_ERROR_DELAY
+			return delay.takeIf { e !is CloudFlareProtectedException && attemptsLeft > 0 && it in 0..MAX_RETRY_DELAY }
+		}
+
+		/**
+		 * Only wait for the user when every other chapter would hit the same wall: a captcha,
+		 * a rate limit or no connection.
+		 */
+		internal fun isBlockedForAll(e: Exception, isOnline: Boolean) =
+			e is CloudFlareException || e is TooManyRequestExceptions || (e is IOException && !isOnline)
 	}
 }

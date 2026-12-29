@@ -1,6 +1,5 @@
 package org.koitharu.kotatsu.core.ui.list.decor
 
-import android.animation.ValueAnimator
 import android.graphics.Canvas
 import android.graphics.Rect
 import android.graphics.RectF
@@ -14,6 +13,7 @@ import androidx.interpolator.view.animation.LinearOutSlowInInterpolator
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.RecyclerView.NO_ID
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.util.ext.animatorDurationScale
 
 private const val FADE_DURATION = 150L
 private const val NO_FADE = Long.MIN_VALUE / 2
@@ -27,6 +27,7 @@ abstract class AbstractSelectionItemDecoration : RecyclerView.ItemDecoration() {
 
 	/** Item id -> start time of its overlay fading in (if selected) or out (if not). */
 	private val fades = MutableLongLongMap()
+	private var fadeDuration = FADE_DURATION
 	private val fadeInterpolator = LinearOutSlowInInterpolator()
 
 	protected var hasForeground: Boolean = false
@@ -67,24 +68,21 @@ abstract class AbstractSelectionItemDecoration : RecyclerView.ItemDecoration() {
 
 	/** Reversing mid-fade continues from the current opacity instead of jumping. */
 	private fun startFade(id: Long) {
-		val duration = fadeDuration()
-		if (duration <= 0L) {
+		if (fadeDuration <= 0L) {
 			return
 		}
 		val now = AnimationUtils.currentAnimationTimeMillis()
 		val elapsed = now - fades.getOrDefault(id, NO_FADE)
-		fades[id] = if (elapsed < duration) now - (duration - elapsed) else now
+		fades[id] = if (elapsed < fadeDuration) now - (fadeDuration - elapsed) else now
 	}
 
-	private fun fadeDuration() = (FADE_DURATION * ValueAnimator.getDurationScale()).toLong()
-
-	private fun overlayAlpha(id: Long, now: Long, duration: Long): Float {
+	private fun overlayAlpha(id: Long, now: Long): Float {
 		val isSelected = id in selection
 		val start = fades.getOrDefault(id, NO_FADE)
-		if (now - start >= duration) {
+		if (now - start >= fadeDuration) {
 			return if (isSelected) 1f else 0f
 		}
-		val progress = fadeInterpolator.getInterpolation((now - start).toFloat() / duration)
+		val progress = fadeInterpolator.getInterpolation((now - start).toFloat() / fadeDuration)
 		return if (isSelected) progress else 1f - progress
 	}
 
@@ -106,10 +104,10 @@ abstract class AbstractSelectionItemDecoration : RecyclerView.ItemDecoration() {
 		}
 
 		val now = AnimationUtils.currentAnimationTimeMillis()
-		val duration = fadeDuration()
+		fadeDuration = (FADE_DURATION * parent.context.animatorDurationScale).toLong()
 		for (child in parent.children) {
 			val itemId = getItemId(parent, child)
-			val alpha = if (itemId == NO_ID) 0f else overlayAlpha(itemId, now, duration)
+			val alpha = if (itemId == NO_ID) 0f else overlayAlpha(itemId, now)
 			if (alpha > 0f) {
 				if (isIncludeDecorAndMargins) {
 					parent.getDecoratedBoundsWithMargins(child, bounds)
@@ -139,7 +137,7 @@ abstract class AbstractSelectionItemDecoration : RecyclerView.ItemDecoration() {
 			}
 		}
 		canvas.restoreToCount(checkpoint)
-		fades.removeIf { _, start -> now - start >= duration }
+		fades.removeIf { _, start -> now - start >= fadeDuration }
 		if (fades.isNotEmpty()) {
 			parent.postInvalidateOnAnimation()
 		}

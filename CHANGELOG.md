@@ -2,7 +2,13 @@
 
 ## Unreleased
 
+### Improved
+- Android's backup to your Google account no longer includes tracker logins or the app lock (sign in again after restoring)
+
 ### Fixed
+- Wrong pages after adding chapters to a single CBZ download (if a title already has this, delete and download it again)
+- App closing when switching between light and dark on Android 8
+- Selection handles sitting beside the word in novels
 - Other small bug fixes
 
 ## 1.3.0 (2026-12-28)

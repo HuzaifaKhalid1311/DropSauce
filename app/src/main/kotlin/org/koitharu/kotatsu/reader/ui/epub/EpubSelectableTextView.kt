@@ -11,19 +11,25 @@ import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.text.Layout
+import android.text.SpanWatcher
+import android.text.Spannable
 import android.text.Spanned
 import android.text.StaticLayout
 import android.text.TextDirectionHeuristics
+import android.text.TextPaint
 import android.text.style.LeadingMarginSpan
+import android.text.style.MetricAffectingSpan
 import android.view.ContextThemeWrapper
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.View
+import androidx.annotation.RequiresApi
 import androidx.appcompat.widget.AppCompatTextView
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.withClip
 import androidx.core.graphics.withTranslation
 import org.koitharu.kotatsu.R
+import kotlin.math.abs
 
 /** The text of a chapter or page: draws its own selection, boxes and, where Android can't, justified lines. */
 internal class EpubSelectableTextView(context: Context) : AppCompatTextView(
@@ -40,6 +46,9 @@ internal class EpubSelectableTextView(context: Context) : AppCompatTextView(
 	private val boxRect = RectF()
 	private val boxPath = Path()
 	private val selectionClipRect = Rect()
+
+	/** Off for line breaks and drawing: [WordSpacingSpan]s only count when Android asks where a selected character is. */
+	private var isWordSpacingOn = true
 	private val doubleTapDetector = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
 		override fun onDown(e: MotionEvent): Boolean = true
 
@@ -72,7 +81,84 @@ internal class EpubSelectableTextView(context: Context) : AppCompatTextView(
 
 	fun activeLayout(): Layout? = compatJustifiedLayout() ?: layout
 
-	override fun onDraw(canvas: Canvas) {
+	override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) = withoutWordSpacing {
+		super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+	}
+
+	override fun performLongClick(x: Float, y: Float): Boolean {
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) addWordSpacing()
+		return super.performLongClick(x, y)
+	}
+
+	/** Which word a press selects. Android looks for it in the unjustified line, so undo the justification first. */
+	override fun getOffsetForPosition(x: Float, y: Float): Int = withoutWordSpacing {
+		var offset = super.getOffsetForPosition(x, y)
+		val textLayout = layout
+		if (textLayout != null) {
+			repeat(2) {
+				val line = textLayout.getLineForOffset(offset)
+				offset = super.getOffsetForPosition(x - justifiedShift(textLayout, offset, line), y)
+			}
+		}
+		offset
+	}
+
+	/**
+	 * Android places the selection handles where the words would be without justification. Spans that widen the spaces
+	 * of each line by what justification adds put them right. They go in before a selection starts, not while it
+	 * changes: that loops (issue #206). A scrolled chapter is one long text, so only what is around the screen gets them.
+	 */
+	@RequiresApi(Build.VERSION_CODES.Q)
+	private fun addWordSpacing() = withoutWordSpacing {
+		val spannable = text as? Spannable
+		val textLayout = layout
+		if (spannable == null || textLayout == null || !getLocalVisibleRect(selectionClipRect)) return@withoutWordSpacing
+		// Without its watchers Android doesn't lay out the paragraph again for every span, which took seconds.
+		// It has no need to: these spans change neither the line breaks nor the drawing.
+		val watchers = spannable.getSpans(0, spannable.length, SpanWatcher::class.java)
+			.map { Triple(it, spannable.getSpanStart(it)..spannable.getSpanEnd(it), spannable.getSpanFlags(it)) }
+		watchers.forEach { spannable.removeSpan(it.first) }
+		spannable.getSpans(0, spannable.length, WordSpacingSpan::class.java).forEach(spannable::removeSpan)
+		val margin = selectionClipRect.height()
+		val firstLine = textLayout.getLineForVertical(selectionClipRect.top - margin)
+		val lastLine = textLayout.getLineForVertical(selectionClipRect.bottom + margin)
+		for (line in firstLine..lastLine) {
+			val spacing = extraPerSpace(textLayout, line)
+			if (spacing != 0f) {
+				spannable.setSpan(
+					WordSpacingSpan(spacing),
+					textLayout.getLineStart(line),
+					textLayout.getLineEnd(line),
+					Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+				)
+			}
+		}
+		for ((watcher, range, flags) in watchers) {
+			spannable.setSpan(watcher, range.first, range.last, flags)
+		}
+	}
+
+	private inline fun <T> withoutWordSpacing(block: () -> T): T {
+		val wasOn = isWordSpacingOn
+		isWordSpacingOn = false
+		try {
+			return block()
+		} finally {
+			isWordSpacingOn = wasOn
+		}
+	}
+
+	@RequiresApi(Build.VERSION_CODES.Q)
+	private inner class WordSpacingSpan(private val spacing: Float) : MetricAffectingSpan() {
+
+		override fun updateMeasureState(textPaint: TextPaint) = updateDrawState(textPaint)
+
+		override fun updateDrawState(textPaint: TextPaint) {
+			if (isWordSpacingOn && hasSelection()) textPaint.wordSpacing = spacing
+		}
+	}
+
+	override fun onDraw(canvas: Canvas) = withoutWordSpacing {
 		val justified = compatJustifiedLayout()
 		val activeLayout = justified ?: layout
 		if (activeLayout != null) {
@@ -200,22 +286,44 @@ internal class EpubSelectableTextView(context: Context) : AppCompatTextView(
 		invalidate()
 	}
 
-	fun correctedHorizontal(offset: Int, line: Int): Float {
+	fun correctedHorizontal(offset: Int, line: Int): Float = withoutWordSpacing {
 		val textLayout = layout ?: return 0f
 		if (line !in 0 until textLayout.lineCount) return 0f
-		val horizontal = textLayout.getPrimaryHorizontal(offset)
-		if (Build.VERSION.SDK_INT < 26 || justificationMode != Layout.JUSTIFICATION_MODE_INTER_WORD) return horizontal
+		textLayout.getPrimaryHorizontal(offset) + justifiedShift(textLayout, offset, line)
+	}
+
+	/** How far justification moves the character at [offset]. */
+	private fun justifiedShift(textLayout: Layout, offset: Int, line: Int): Float {
+		val extraPerSpace = extraPerSpace(textLayout, line)
+		if (extraPerSpace == 0f) return 0f
+		val end = offset.coerceAtMost(visibleLineEnd(textLayout, line))
+		val spacesBefore = (textLayout.getLineStart(line) until end).count { text[it] == ' ' }
+		return textLayout.getParagraphDirection(line) * extraPerSpace * spacesBefore
+	}
+
+	private fun visibleLineEnd(textLayout: Layout, line: Int): Int {
+		val lineStart = textLayout.getLineStart(line)
+		var end = textLayout.getLineEnd(line)
+		while (end > lineStart && text[end - 1].isWhitespace()) end--
+		return end
+	}
+
+	/** What justification adds to every space of [line]. */
+	private fun extraPerSpace(textLayout: Layout, line: Int): Float {
+		if (justificationMode != Layout.JUSTIFICATION_MODE_INTER_WORD) return 0f
 		val lineStart = textLayout.getLineStart(line)
 		val lineEnd = textLayout.getLineEnd(line)
-		if (lineEnd >= text.length || text[lineEnd - 1] == '\n') return horizontal
-		var visibleEnd = lineEnd
-		while (visibleEnd > lineStart && text[visibleEnd - 1].isWhitespace()) visibleEnd--
+		if (lineEnd >= text.length || lineEnd <= lineStart || text[lineEnd - 1] == '\n') return 0f
+		val visibleEnd = visibleLineEnd(textLayout, line)
 		val spaces = (lineStart until visibleEnd).count { text[it] == ' ' }
-		if (spaces == 0) return horizontal
+		if (spaces == 0) return 0f
 		val availableWidth = (textLayout.width - lineLeadingMargin(textLayout, line)).coerceAtLeast(0)
-		val extraPerSpace = (availableWidth - paint.measureText(text, lineStart, visibleEnd)) / spaces
-		val spacesBefore = (lineStart until offset.coerceAtMost(visibleEnd)).count { text[it] == ' ' }
-		return horizontal + textLayout.getParagraphDirection(line) * extraPerSpace * spacesBefore
+		// Not Paint.measureText(): that ignores bold and other styles inside the line
+		// After a dash there is no space and the next offset is on the next line, so the last character is added apart
+		val measuredEnd = if (visibleEnd < lineEnd) visibleEnd else Character.offsetByCodePoints(text, visibleEnd, -1)
+		val width = abs(textLayout.getPrimaryHorizontal(measuredEnd) - textLayout.getPrimaryHorizontal(lineStart)) +
+			paint.measureText(text, measuredEnd, visibleEnd)
+		return (availableWidth - width) / spaces
 	}
 
 	private fun lineLeadingMargin(textLayout: Layout, line: Int): Int {

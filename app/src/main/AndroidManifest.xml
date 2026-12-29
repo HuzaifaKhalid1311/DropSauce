@@ -56,8 +56,10 @@
 	<application
 		android:name="org.koitharu.kotatsu.KotatsuApp"
 		android:allowBackup="true"
+		android:backupAgent="org.koitharu.kotatsu.backup.local.CloudBackupAgent"
 		android:banner="@drawable/tv_banner"
 		android:enableOnBackInvokedCallback="@bool/is_predictive_back_enabled"
+		android:fullBackupOnly="true"
 		android:hasFragileUserData="true"
 		android:restoreAnyVersion="true"
 		android:icon="@mipmap/ic_launcher"

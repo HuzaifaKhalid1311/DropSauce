@@ -294,9 +294,11 @@ dependencies {
 
 	testImplementation libs.junit
 	testImplementation libs.kotlinx.coroutines.test
+	testImplementation libs.json
 
 	androidTestImplementation libs.androidx.runner
 	androidTestImplementation libs.androidx.junit
+	androidTestImplementation libs.androidx.room.testing
 
 	androidTestImplementation libs.kotlinx.coroutines.test
 

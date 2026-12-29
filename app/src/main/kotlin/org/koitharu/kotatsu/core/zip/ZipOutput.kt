@@ -51,9 +51,9 @@ class ZipOutput(
 	}
 
 	@Blocking
-	fun copyEntryFrom(other: ZipFile, entry: ZipEntry): Boolean {
-		return if (entryNames.add(entry.name)) {
-			val zipEntry = ZipEntry(entry.name)
+	fun copyEntryFrom(other: ZipFile, entry: ZipEntry, name: String = entry.name): Boolean {
+		return if (entryNames.add(name)) {
+			val zipEntry = ZipEntry(name)
 			withOutput { output ->
 				output.putNextEntry(zipEntry)
 				try {

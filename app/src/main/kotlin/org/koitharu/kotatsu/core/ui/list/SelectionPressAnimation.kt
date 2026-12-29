@@ -1,6 +1,5 @@
 package org.koitharu.kotatsu.core.ui.list
 
-import android.animation.ValueAnimator
 import android.view.View
 import android.view.ViewGroup
 import androidx.dynamicanimation.animation.DynamicAnimation
@@ -9,6 +8,7 @@ import androidx.dynamicanimation.animation.SpringAnimation
 import androidx.dynamicanimation.animation.SpringForce
 import androidx.recyclerview.widget.RecyclerView
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.util.ext.isAnimationsEnabled
 import kotlin.math.max
 
 /** The pressed scale is the aim; the release takes over this far into the dip, carrying its momentum. */
@@ -46,7 +46,7 @@ fun View.playSelectionPressAnimation(press: SelectionPress) {
 	cancelRipple()
 	val item = itemViewOrSelf()
 	item.cancelRipple()
-	if (ValueAnimator.getDurationScale() == 0f) {
+	if (!context.isAnimationsEnabled) {
 		return
 	}
 	val spring = item.getTag(R.id.selection_spring) as? SelectionSpring

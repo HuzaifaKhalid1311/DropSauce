@@ -112,10 +112,37 @@ class MangaIndex(source: String?) {
 			jo.put(KEY_UPLOAD_DATE, chapter.value.uploadDate)
 			jo.put(KEY_SCANLATOR, chapter.value.scanlator)
 			jo.put(KEY_BRANCH, chapter.value.branch)
-			jo.put(KEY_ENTRIES, "%08d_%04d\\d{4}".format(chapter.value.branch.hashCode(), chapter.index + 1))
+			jo.put(KEY_ENTRIES, "%08d_%04d".format(chapter.value.branch.hashCode(), chapter.index + 1) + PAGE_NUMBER_REGEX)
 			jo.put(KEY_FILE, filename)
 			chapters.put(chapter.value.id.toString(), jo)
 		}
+	}
+
+	/**
+	 * Carries over the chapters of an earlier download that this one doesn't have, with the page names they were saved
+	 * under. Names starting with one of [takenPrefixes] belong to other pages now: returns a new prefix for each of those,
+	 * one that isn't in [oldPrefixes], the ones of all pages in the earlier download.
+	 */
+	fun addChaptersFrom(other: MangaIndex, takenPrefixes: Set<String>, oldPrefixes: Set<String>): Map<String, String> {
+		val chapters = json.getJSONObject(KEY_CHAPTERS)
+		val otherChapters = other.json.optJSONObject(KEY_CHAPTERS) ?: return emptyMap()
+		val ids = otherChapters.keys().asSequence().filterNot { chapters.has(it) }.toList()
+		val prefixes = ids.associateWith { otherChapters.getJSONObject(it).getString(KEY_ENTRIES).removeSuffix(PAGE_NUMBER_REGEX) }
+		val renamed = HashMap<String, String>()
+		for ((id, prefix) in prefixes) {
+			val chapter = otherChapters.getJSONObject(id)
+			if (prefix in takenPrefixes) {
+				val newPrefix = renamed.getOrPut(prefix) {
+					// From the end, where the source's next chapters won't need the name soon
+					(9999 downTo 1).asSequence()
+						.map { prefix.substringBefore('_') + "_%04d".format(it) }
+						.first { it !in takenPrefixes && it !in oldPrefixes && it !in renamed.values }
+				}
+				chapter.put(KEY_ENTRIES, newPrefix + PAGE_NUMBER_REGEX)
+			}
+			chapters.put(id, chapter)
+		}
+		return renamed
 	}
 
 	fun removeChapter(id: Long): Boolean {
@@ -180,6 +207,7 @@ class MangaIndex(source: String?) {
 
 	companion object {
 
+		private const val PAGE_NUMBER_REGEX = "\\d{4}"
 		private const val KEY_ID = "id"
 		private const val KEY_TITLE = "title"
 		private const val KEY_TITLE_ALT = "title_alt"

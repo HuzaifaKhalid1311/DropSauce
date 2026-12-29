@@ -29,6 +29,8 @@ class LocalMangaZipOutput(
 
 	/** Pages are added one by one, so a chapter is only indexed once [flushChapter] confirms it is complete. */
 	private val pendingChapters = HashMap<Long, IndexedValue<MangaChapter>>()
+	private val writtenPrefixes = HashSet<String>()
+	private val renamedPrefixes = HashMap<String, String>()
 	private var completedChapters = 0
 	private var isFinished = false
 
@@ -56,8 +58,10 @@ class LocalMangaZipOutput(
 
 	override suspend fun addPage(chapter: IndexedValue<MangaChapter>, file: File, pageNumber: Int, type: MimeType?) =
 		mutex.withLock {
+			val name = pageEntryName(chapter, pageNumber, type)
+			writtenPrefixes.add(chapterPrefix(name))
 			runInterruptible(Dispatchers.IO) {
-				output.put(pageEntryName(chapter, pageNumber, type), file)
+				output.put(name, file)
 			}
 			pendingChapters[chapter.value.id] = chapter
 		}
@@ -110,26 +114,29 @@ class LocalMangaZipOutput(
 
 	@WorkerThread
 	private fun mergeWith(other: File) {
-		var otherIndex: MangaIndex? = null
 		ZipFile(other).use { zip ->
+			val otherIndex = zip.getEntry(ENTRY_NAME_INDEX)?.let { MangaIndex(zip.readText(it)) }
+			// Page names come from the chapter's place in the source's list, and that moves when the source adds
+			// chapters: an old chapter whose names are taken by a new one gets others instead of losing its pages.
+			if (otherIndex != null) {
+				val oldPrefixes = zip.entries().asSequence().mapTo(HashSet()) { chapterPrefix(it.name) }
+				renamedPrefixes += index.addChaptersFrom(otherIndex, writtenPrefixes, oldPrefixes)
+			}
 			for (entry in zip.entries()) {
-				if (entry.name == ENTRY_NAME_INDEX) {
-					otherIndex = MangaIndex(
-						zip.getInputStream(entry).use {
-							it.reader().readText()
-						},
-					)
-				} else {
+				if (entry.name == ENTRY_NAME_INDEX) continue
+				val prefix = chapterPrefix(entry.name)
+				val newPrefix = renamedPrefixes[prefix]
+				if (newPrefix != null) {
+					output.copyEntryFrom(zip, entry, newPrefix + entry.name.removePrefix(prefix))
+				} else if (prefix !in writtenPrefixes) {
 					output.copyEntryFrom(zip, entry)
 				}
 			}
 		}
-		otherIndex?.getMangaInfo()?.chapters?.withIndex()?.let { chapters ->
-			for (chapter in chapters) {
-				index.addChapter(chapter, null)
-			}
-		}
 	}
+
+	/** What the names of all pages of one chapter start with, see [PAGE_NAME_PATTERN]. */
+	private fun chapterPrefix(pageName: String) = pageName.substringBefore('.').dropLast(4)
 
 	companion object {
 
