@@ -1,9 +1,7 @@
 package org.koitharu.kotatsu.settings.userdata.storage
 
 import android.os.Bundle
-import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewGroup
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -12,9 +10,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -31,9 +27,9 @@ import org.koitharu.kotatsu.core.util.FileSize
 import org.koitharu.kotatsu.core.util.ext.getQuantityStringSafe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.local.data.CacheDir
+import org.koitharu.kotatsu.local.ui.info.getDeletedChaptersText
 import org.koitharu.kotatsu.settings.compose.ActionSettingsItem
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import org.koitharu.kotatsu.settings.compose.SegmentedSettingsItem
 import org.koitharu.kotatsu.settings.compose.SettingsGroup
 import org.koitharu.kotatsu.settings.compose.SettingsScaffold
@@ -46,27 +42,17 @@ class DataCleanupSettingsFragment : BaseComposeSettingsFragment(R.string.data_re
 
 	private val viewModel by viewModels<DataCleanupSettingsViewModel>()
 
-	override fun onCreateView(
-		inflater: LayoutInflater,
-		container: ViewGroup?,
-		savedInstanceState: Bundle?,
-	): View = ComposeView(requireContext()).apply {
-		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-		setContent {
-			DropSauceTheme {
-				DataCleanupScreen(
-					searchHistoryCount = viewModel.searchHistoryCount,
-					feedItemsCount = viewModel.feedItemsCount,
-					httpCacheSize = viewModel.httpCacheSize,
-					thumbsCacheSize = checkNotNull(viewModel.cacheSizes[CacheDir.THUMBS]),
-					pagesCacheSize = checkNotNull(viewModel.cacheSizes[CacheDir.PAGES]),
-					loadingKeys = viewModel.loadingKeys,
-					isBrowserCleanupEnabled = viewModel.isBrowserDataCleanupEnabled,
-					onAction = ::onAction,
-				)
-			}
-		}
-	}
+	@Composable
+	override fun Content() = DataCleanupScreen(
+		searchHistoryCount = viewModel.searchHistoryCount,
+		feedItemsCount = viewModel.feedItemsCount,
+		httpCacheSize = viewModel.httpCacheSize,
+		thumbsCacheSize = checkNotNull(viewModel.cacheSizes[CacheDir.THUMBS]),
+		pagesCacheSize = checkNotNull(viewModel.cacheSizes[CacheDir.PAGES]),
+		loadingKeys = viewModel.loadingKeys,
+		isBrowserCleanupEnabled = viewModel.isBrowserDataCleanupEnabled,
+		onAction = ::onAction,
+	)
 
 	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
 		super.onViewCreated(view, savedInstanceState)
@@ -91,16 +77,7 @@ class DataCleanupSettingsFragment : BaseComposeSettingsFragment(R.string.data_re
 
 	private fun onChaptersCleanedUp(result: Pair<Int, Long>) {
 		val c = context ?: return
-		val text = if (result.first == 0 && result.second == 0L) {
-			c.getString(R.string.no_chapters_deleted)
-		} else {
-			c.getString(
-				R.string.chapters_deleted_pattern,
-				c.resources.getQuantityStringSafe(R.plurals.chapters, result.first, result.first),
-				FileSize.BYTES.format(c, result.second),
-			)
-		}
-		Snackbar.make(requireView(), text, Snackbar.LENGTH_SHORT).show()
+		Snackbar.make(requireView(), c.getDeletedChaptersText(result), Snackbar.LENGTH_SHORT).show()
 	}
 
 	private fun clearSearchHistory() {

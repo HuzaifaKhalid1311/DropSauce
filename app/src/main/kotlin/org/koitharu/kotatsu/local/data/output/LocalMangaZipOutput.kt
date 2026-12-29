@@ -7,7 +7,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import okhttp3.internal.closeQuietly
 import org.koitharu.kotatsu.core.model.isLocal
-import org.koitharu.kotatsu.core.util.MimeTypes
 import org.koitharu.kotatsu.core.util.ext.MimeType
 import org.koitharu.kotatsu.core.util.ext.deleteAwait
 import org.koitharu.kotatsu.core.util.ext.readText
@@ -48,13 +47,7 @@ class LocalMangaZipOutput(
 	}
 
 	override suspend fun addCover(file: File, type: MimeType?) = mutex.withLock {
-		val name = buildString {
-			append(FILENAME_PATTERN.format(0, 0, 0))
-			MimeTypes.getExtension(type)?.let { ext ->
-				append('.')
-				append(ext)
-			}
-		}
+		val name = withExtension(PAGE_NAME_PATTERN.format(0, 0, 0), type)
 		runInterruptible(Dispatchers.IO) {
 			output.put(name, file)
 		}
@@ -63,15 +56,8 @@ class LocalMangaZipOutput(
 
 	override suspend fun addPage(chapter: IndexedValue<MangaChapter>, file: File, pageNumber: Int, type: MimeType?) =
 		mutex.withLock {
-			val name = buildString {
-				append(FILENAME_PATTERN.format(chapter.value.branch.hashCode(), chapter.index + 1, pageNumber))
-				MimeTypes.getExtension(type)?.let { ext ->
-					append('.')
-					append(ext)
-				}
-			}
 			runInterruptible(Dispatchers.IO) {
-				output.put(name, file)
+				output.put(pageEntryName(chapter, pageNumber, type), file)
 			}
 			pendingChapters[chapter.value.id] = chapter
 		}
@@ -146,8 +132,6 @@ class LocalMangaZipOutput(
 	}
 
 	companion object {
-
-		private const val FILENAME_PATTERN = "%08d_%04d%04d"
 
 		suspend fun filterChapters(file: File, manga: Manga, idsToRemove: Set<Long>) =
 			runInterruptible(Dispatchers.IO) {

@@ -1,9 +1,7 @@
 package org.koitharu.kotatsu.settings
 
 import android.os.Bundle
-import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewGroup
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -13,9 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.viewModels
@@ -28,7 +24,6 @@ import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.parsers.util.names
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
 import org.koitharu.kotatsu.settings.compose.EditTextSettingsItem
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import org.koitharu.kotatsu.settings.compose.ListSettingsItem
 import org.koitharu.kotatsu.settings.compose.NavigationSettingsItem
 import org.koitharu.kotatsu.settings.compose.StorageUsageRow
@@ -49,42 +44,23 @@ class StorageAndNetworkSettingsFragment : BaseComposeSettingsFragment(R.string.s
 	lateinit var settings: AppSettings
 
 	private val viewModel by viewModels<StorageAndNetworkSettingsViewModel>()
-	override fun onCreateView(
-		inflater: LayoutInflater,
-		container: ViewGroup?,
-		savedInstanceState: Bundle?,
-	): View = ComposeView(requireContext()).apply {
-		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-		setContent {
-			DropSauceTheme {
-				val usage by viewModel.storageUsage.collectAsState(null)
-				StorageNetworkScreen(
-					usage = usage,
-					onDataRemoval = {
-						(activity as? SettingsActivity)?.openFragment(
-							DataCleanupSettingsFragment::class.java,
-							null,
-							isFromRoot = false,
-						)
-					},
-					onOpenProxy = {
-						(activity as? SettingsActivity)?.openFragment(
-							ProxySettingsFragment::class.java,
-							null,
-							isFromRoot = false,
-						)
-					},
-					proxySummary = buildProxySummary(),
-					onSslRestartHint = {
-						Snackbar.make(
-							requireView(),
-							R.string.settings_apply_restart_required,
-							Snackbar.LENGTH_INDEFINITE,
-						).show()
-					},
-				)
-			}
-		}
+
+	@Composable
+	override fun Content() {
+		val usage by viewModel.storageUsage.collectAsState(null)
+		StorageNetworkScreen(
+			usage = usage,
+			onDataRemoval = { openPage(DataCleanupSettingsFragment::class.java) },
+			onOpenProxy = { openPage(ProxySettingsFragment::class.java) },
+			proxySummary = buildProxySummary(),
+			onSslRestartHint = {
+				Snackbar.make(
+					requireView(),
+					R.string.settings_apply_restart_required,
+					Snackbar.LENGTH_INDEFINITE,
+				).show()
+			},
+		)
 	}
 
 	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {

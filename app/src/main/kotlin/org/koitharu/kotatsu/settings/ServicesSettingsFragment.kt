@@ -1,9 +1,5 @@
 package org.koitharu.kotatsu.settings
 
-import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,8 +18,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
@@ -37,7 +31,6 @@ import kotlinx.coroutines.withContext
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.prefs.AppSettings
-import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.scrobbling.bulk.BulkTrackFragment
@@ -49,7 +42,6 @@ import org.koitharu.kotatsu.reader.ui.eyeReminderDuration
 import org.koitharu.kotatsu.settings.compose.ActionSettingsItem
 import org.koitharu.kotatsu.settings.compose.ChoiceDialog
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import org.koitharu.kotatsu.settings.compose.ListSettingsItem
 import org.koitharu.kotatsu.settings.compose.NavigationSettingsItem
 import org.koitharu.kotatsu.settings.compose.SettingsGroup
@@ -75,45 +67,25 @@ class ServicesSettingsFragment : BaseComposeSettingsFragment(R.string.services) 
 
 	private val scrobblerSummary = MutableStateFlow<Map<ScrobblerService, String?>>(emptyMap())
 
-	override fun onCreateView(
-		inflater: LayoutInflater,
-		container: ViewGroup?,
-		savedInstanceState: Bundle?,
-	): View = ComposeView(requireContext()).apply {
-		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-		setContent {
-			DropSauceTheme {
-				val summaries by scrobblerSummary.asStateFlow().collectAsState()
-				ServicesScreen(
-					scrobblerSummaries = summaries,
-					onOpenBulkTrack = {
-						(activity as? SettingsActivity)?.openFragment(
-							BulkTrackFragment::class.java,
-							null,
-							isFromRoot = false,
-						)
-					},
-					onOpenSuggestions = {
-						(activity as? SettingsActivity)?.openFragment(
-							SuggestionsSettingsFragment::class.java,
-							null,
-							isFromRoot = false,
-						)
-					},
-					onOpenStatistics = router::openStatistic,
-					onScrobblerClick = ::handleScrobblerClick,
-					discordSettings = {
-						val storeProblem by discordStoreProblem.collectAsState()
-						val isFailing by discordAppClient.isFailing.collectAsState()
-						DiscordSettings(
-							appProblem = storeProblem ?: R.string.discord_app_unavailable.takeIf { isFailing },
-							onOpenStore = { router.openExternalBrowser(getString(R.string.url_discord_store)); Unit }
-								.takeIf { storeProblem != null },
-						)
-					},
+	@Composable
+	override fun Content() {
+		val summaries by scrobblerSummary.asStateFlow().collectAsState()
+		ServicesScreen(
+			scrobblerSummaries = summaries,
+			onOpenBulkTrack = { openPage(BulkTrackFragment::class.java) },
+			onOpenSuggestions = { openPage(SuggestionsSettingsFragment::class.java) },
+			onOpenStatistics = router::openStatistic,
+			onScrobblerClick = ::handleScrobblerClick,
+			discordSettings = {
+				val storeProblem by discordStoreProblem.collectAsState()
+				val isFailing by discordAppClient.isFailing.collectAsState()
+				DiscordSettings(
+					appProblem = storeProblem ?: R.string.discord_app_unavailable.takeIf { isFailing },
+					onOpenStore = { router.openExternalBrowser(getString(R.string.url_discord_store)); Unit }
+						.takeIf { storeProblem != null },
 				)
-			}
-		}
+			},
+		)
 	}
 
 	override fun onResume() {
@@ -169,21 +141,8 @@ class ServicesSettingsFragment : BaseComposeSettingsFragment(R.string.services) 
 
 	private fun confirmScrobblerAuth(service: ScrobblerService) {
 		val context = context ?: return
-		showConfirmDialog(
-			context = context,
-			// The popup tints its icon, which would flatten a bitmap logo into a blob.
-			icon = if (service.isBitmapIcon) R.drawable.ic_sync else service.iconResId,
-			title = context.getString(service.titleResId),
-			message = context.getString(R.string.scrobbler_auth_intro, context.getString(service.titleResId)),
-			confirmLabel = context.getString(R.string.sign_in),
-		) {
-			scrobblerAuthHelper.startAuth(context, service).onFailure {
-				Snackbar.make(
-					requireView(),
-					it.getDisplayMessage(resources),
-					Snackbar.LENGTH_LONG,
-				).show()
-			}
+		scrobblerAuthHelper.confirmAuth(context, service) {
+			Snackbar.make(requireView(), it.getDisplayMessage(resources), Snackbar.LENGTH_LONG).show()
 		}
 	}
 }

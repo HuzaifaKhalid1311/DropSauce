@@ -6,21 +6,15 @@ import android.os.Bundle
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
-import android.view.View
 import androidx.activity.viewModels
 import androidx.appcompat.view.ActionMode
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.net.toUri
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.updatePadding
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.ImageLoader
-import com.google.android.material.appbar.AppBarLayout
 import dagger.hilt.android.AndroidEntryPoint
 import okhttp3.Headers
 import org.koitharu.kotatsu.R
@@ -30,29 +24,24 @@ import org.koitharu.kotatsu.core.model.MangaSource
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.network.CommonHeaders
-import org.koitharu.kotatsu.core.ui.BaseActivity
+import org.koitharu.kotatsu.core.ui.compose.CollapsingComposeActivity
 import org.koitharu.kotatsu.core.ui.list.ListSelectionController
 import org.koitharu.kotatsu.core.ui.util.MenuInvalidator
 import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.hapticFeedback
 import org.koitharu.kotatsu.core.util.ext.isAnimationsEnabled
-import org.koitharu.kotatsu.core.util.ext.listInsets
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.core.util.ext.toSet
-import org.koitharu.kotatsu.databinding.ActivityStatsBinding
 import org.koitharu.kotatsu.download.ui.worker.DownloadWorker
-import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import java.util.UUID
 import javax.inject.Inject
 
 @AndroidEntryPoint
-class DownloadsActivity : BaseActivity<ActivityStatsBinding>(),
+class DownloadsActivity : CollapsingComposeActivity(),
 	DownloadActions,
-	ListSelectionController.Callback,
-	AppBarOwner {
+	ListSelectionController.Callback {
 
 	@Inject
 	lateinit var scheduler: DownloadWorker.Scheduler
@@ -60,14 +49,10 @@ class DownloadsActivity : BaseActivity<ActivityStatsBinding>(),
 	@Inject
 	lateinit var imageLoader: ImageLoader
 
-	override val appBar: AppBarLayout get() = viewBinding.appbar
-
 	private val viewModel by viewModels<DownloadsViewModel>()
 	private lateinit var selectionController: ListSelectionController
 	private val selectedIds = mutableStateOf(emptySet<Long>())
 	private val currentTab = mutableIntStateOf(0)
-	private val bottomInset = mutableIntStateOf(0)
-	private val expandedHeight = mutableIntStateOf(0)
 	private val cloudflareLauncher = registerForActivityResult(CloudFlareActivity.Contract()) { resolved ->
 		viewModel.onCaptchaResolved(resolved)
 	}
@@ -77,12 +62,6 @@ class DownloadsActivity : BaseActivity<ActivityStatsBinding>(),
 		if (savedInstanceState != null) {
 			currentTab.intValue = savedInstanceState.getInt(KEY_CURRENT_TAB, 0)
 		}
-		setContentView(ActivityStatsBinding.inflate(layoutInflater))
-		setDisplayHomeAsUp(isEnabled = true, showUpAsClose = false)
-		if (resources.configuration.screenHeightDp < 480) appBar.setExpanded(false, false)
-		appBar.addOnOffsetChangedListener(AppBarLayout.OnOffsetChangedListener { bar, offset ->
-			expandedHeight.intValue = (bar.totalScrollRange + offset).coerceAtLeast(0)
-		})
 
 		selectionController = ListSelectionController(
 			appCompatDelegate = delegate,
@@ -90,21 +69,17 @@ class DownloadsActivity : BaseActivity<ActivityStatsBinding>(),
 			callback = this,
 		)
 
-		viewBinding.composeView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-		viewBinding.composeView.setContent {
-			DropSauceTheme {
-				val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-				val bottom = with(LocalDensity.current) { (bottomInset.intValue + expandedHeight.intValue).toDp() }
-				DownloadsScreen(
-					uiState = uiState,
-					selectedIds = selectedIds.value,
-					imageLoader = imageLoader,
-					bottomInset = bottom,
-					actions = this,
-					onTabChanged = { currentTab.intValue = it },
-					onScrollToTop = { appBar.setExpanded(true, isAnimationsEnabled) },
-				)
-			}
+		setPageContent { bottomInset ->
+			val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+			DownloadsScreen(
+				uiState = uiState,
+				selectedIds = selectedIds.value,
+				imageLoader = imageLoader,
+				bottomInset = bottomInset,
+				actions = this,
+				onTabChanged = { currentTab.intValue = it },
+				onScrollToTop = { appBar.setExpanded(true, isAnimationsEnabled) },
+			)
 		}
 
 		addMenuProvider(DownloadsMenuProvider(this, viewModel))
@@ -134,15 +109,6 @@ class DownloadsActivity : BaseActivity<ActivityStatsBinding>(),
 		super.onNewIntent(intent)
 		setIntent(intent)
 		handleSolveCaptchaIntent(intent)
-	}
-
-	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
-		val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-			.listInsets(resources)
-		appBar.updatePadding(left = bars.left, top = bars.top, right = bars.right)
-		viewBinding.composeView.updatePadding(left = bars.left, right = bars.right)
-		bottomInset.intValue = maxOf(bars.bottom, insets.getInsets(WindowInsetsCompat.Type.ime()).bottom)
-		return insets
 	}
 
 	override fun onItemClick(item: DownloadItemModel) {

@@ -4,6 +4,8 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import androidx.core.net.toUri
+import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
 import org.koitharu.kotatsu.scrobbling.common.domain.ScrobblerRepositoryMap
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerService
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerUser
@@ -22,6 +24,18 @@ class ScrobblerAuthHelper @Inject constructor(
 
 	suspend fun getUser(scrobbler: ScrobblerService): ScrobblerUser {
 		return repositoriesMap[scrobbler].loadUser()
+	}
+
+	/** Says what signing in to the tracker does, then opens its sign-in page. */
+	fun confirmAuth(context: Context, service: ScrobblerService, onFailure: (Throwable) -> Unit) = showConfirmDialog(
+		context = context,
+		// The popup tints its icon, which would flatten a bitmap logo into a blob.
+		icon = if (service.isBitmapIcon) R.drawable.ic_sync else service.iconResId,
+		title = context.getString(service.titleResId),
+		message = context.getString(R.string.scrobbler_auth_intro, context.getString(service.titleResId)),
+		confirmLabel = context.getString(R.string.sign_in),
+	) {
+		startAuth(context, service).onFailure(onFailure)
 	}
 
 	@SuppressLint("UnsafeImplicitIntentLaunch")

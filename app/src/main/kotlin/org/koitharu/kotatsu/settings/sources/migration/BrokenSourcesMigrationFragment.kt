@@ -1,12 +1,10 @@
 package org.koitharu.kotatsu.settings.sources.migration
 
 import android.os.Bundle
-import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
-import android.view.ViewGroup
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
@@ -59,9 +57,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -97,9 +93,7 @@ import org.koitharu.kotatsu.core.ui.list.fastscroll.ScrollbarBox
 import org.koitharu.kotatsu.core.ui.list.rememberPinnedHeaderState
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.main.ui.nav.DrawablePainter
-import org.koitharu.kotatsu.settings.SettingsActivity
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import androidx.activity.addCallback
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
@@ -138,44 +132,32 @@ class BrokenSourcesMigrationFragment :
 	@Inject
 	lateinit var imageLoader: ImageLoader
 
-	override fun onCreateView(
-		inflater: LayoutInflater,
-		container: ViewGroup?,
-		savedInstanceState: Bundle?,
-	): View = ComposeView(requireContext()).apply {
-		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-		setContent {
-			DropSauceTheme {
-				val state by viewModel.state.collectAsState()
-				val progress by AutoFixService.progress.collectAsStateWithLifecycle()
-				BrokenSourcesMigrationScreen(
-					state = state,
-					progress = progress,
-					imageLoader = imageLoader,
-					onToggle = viewModel::toggle,
-					onToggleRecommended = {
-						viewModel.toggleAll(state.scopedSources.filter { it.isUnavailable }.map { it.key })
-					},
-					onNovelScopeChange = viewModel::setNovelScope,
-					onOpenSource = { source ->
-						(requireActivity() as SettingsActivity).openFragment(
-							SourceMangaListFragment::class.java,
-							SourceMangaListFragment.args(source.sourceKeys, source.title),
-							isFromRoot = false,
-						)
-					},
-					onToggleTarget = viewModel::toggleTarget,
-					onToggleAllTargets = viewModel::toggleAllTargets,
-					onMoveTarget = viewModel::moveTarget,
-					onManualReviewChange = viewModel::setManualReview,
-					onPickReplacement = ::showReplacementPicker,
-					onPreviewReplacement = { router.openDetails(it) },
-					onSkipReplacement = { viewModel.chooseReplacement(it.seed.id, null) },
-					onCancel = AutoFixService::cancel,
-					onConfirm = ::onConfirm,
-				)
-			}
-		}
+	@Composable
+	override fun Content() {
+		val state by viewModel.state.collectAsState()
+		val progress by AutoFixService.progress.collectAsStateWithLifecycle()
+		BrokenSourcesMigrationScreen(
+			state = state,
+			progress = progress,
+			imageLoader = imageLoader,
+			onToggle = viewModel::toggle,
+			onToggleRecommended = {
+				viewModel.toggleAll(state.scopedSources.filter { it.isUnavailable }.map { it.key })
+			},
+			onNovelScopeChange = viewModel::setNovelScope,
+			onOpenSource = { source ->
+				openPage(SourceMangaListFragment::class.java, SourceMangaListFragment.args(source.sourceKeys, source.title))
+			},
+			onToggleTarget = viewModel::toggleTarget,
+			onToggleAllTargets = viewModel::toggleAllTargets,
+			onMoveTarget = viewModel::moveTarget,
+			onManualReviewChange = viewModel::setManualReview,
+			onPickReplacement = ::showReplacementPicker,
+			onPreviewReplacement = { router.openDetails(it) },
+			onSkipReplacement = { viewModel.chooseReplacement(it.seed.id, null) },
+			onCancel = AutoFixService::cancel,
+			onConfirm = ::onConfirm,
+		)
 	}
 
 	private fun onConfirm() {

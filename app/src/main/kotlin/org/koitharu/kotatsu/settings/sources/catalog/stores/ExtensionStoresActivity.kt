@@ -30,16 +30,16 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.nav.router
+import org.koitharu.kotatsu.core.ui.compose.CollapsingComposeActivity
 import org.koitharu.kotatsu.core.ui.dialog.DialogCornerAction
 import org.koitharu.kotatsu.core.ui.dialog.ExpressiveDialogCard
 import org.koitharu.kotatsu.core.ui.dialog.showComposeDialog
 import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
-import org.koitharu.kotatsu.settings.sources.catalog.CatalogActivity
 import org.koitharu.kotatsu.settings.sources.catalog.ExtensionStoreState
 import javax.inject.Inject
 
 @AndroidEntryPoint
-class ExtensionStoresActivity : CatalogActivity() {
+class ExtensionStoresActivity : CollapsingComposeActivity() {
 
 	@Inject
 	lateinit var imageLoader: ImageLoader
@@ -48,7 +48,7 @@ class ExtensionStoresActivity : CatalogActivity() {
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
-		setCatalogContent { bottomInset ->
+		setPageContent { bottomInset ->
 			ExtensionStoresScreen(
 				viewModel = viewModel,
 				imageLoader = imageLoader,

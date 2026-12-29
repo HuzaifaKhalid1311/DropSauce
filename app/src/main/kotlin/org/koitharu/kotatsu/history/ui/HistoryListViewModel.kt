@@ -19,6 +19,7 @@ import org.koitharu.kotatsu.core.parser.MangaDataRepository
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.observeAsFlow
 import org.koitharu.kotatsu.core.prefs.observeAsStateFlow
+import org.koitharu.kotatsu.core.prefs.observeContentFilterOptions
 import org.koitharu.kotatsu.core.ui.util.ReversibleAction
 import org.koitharu.kotatsu.core.util.ext.call
 import org.koitharu.kotatsu.core.util.ext.flattenLatest
@@ -224,10 +225,7 @@ class HistoryListViewModel @Inject constructor(
 	private fun observeHistory() = combine(
 		sortOrder,
 		quickFilter.appliedOptions,
-		combine(
-			settings.observeAsFlow(AppSettings.KEY_CONTENT_FILTER) { contentFilter },
-			settings.observeAsFlow(AppSettings.KEY_MIXED_SOURCE_NAMES) { mixedSourceNames },
-		) { filter, mixed -> settings.effectiveContentFilterOptions(filter, mixed) },
+		settings.observeContentFilterOptions(),
 		// Query again once extensions are loaded: entries read before that carry an unresolved source.
 		mihonExtensionManager.isReady,
 	) { order, userFilters, globalSfw, _ ->

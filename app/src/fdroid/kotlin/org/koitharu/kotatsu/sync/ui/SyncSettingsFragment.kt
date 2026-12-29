@@ -2,10 +2,6 @@ package org.koitharu.kotatsu.sync.ui
 
 import android.content.Intent
 import android.net.Uri
-import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,16 +25,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 
 /**
  * F-Droid version placeholder for Google Drive Sync: explains why Drive sync is omitted due to
@@ -46,18 +39,8 @@ import org.koitharu.kotatsu.settings.compose.DropSauceTheme
  */
 class SyncSettingsFragment : BaseComposeSettingsFragment(R.string.google_drive_sync) {
 
-	override fun onCreateView(
-		inflater: LayoutInflater,
-		container: ViewGroup?,
-		savedInstanceState: Bundle?,
-	): View = ComposeView(requireContext()).apply {
-		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-		setContent {
-			DropSauceTheme {
-				SyncFdroidInfoScreen()
-			}
-		}
-	}
+	@Composable
+	override fun Content() = SyncFdroidInfoScreen()
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

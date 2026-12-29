@@ -1,12 +1,10 @@
 package org.koitharu.kotatsu.scrobbling.bulk
 
 import android.os.Bundle
-import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
-import android.view.ViewGroup
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -51,9 +49,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
@@ -99,7 +95,6 @@ import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerService
 import org.koitharu.kotatsu.scrobbling.common.ui.ScrobblerAuthHelper
 import org.koitharu.kotatsu.scrobbling.common.ui.showUnlinkTrackerDialog
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import org.koitharu.kotatsu.settings.sources.migration.SourceDivider
 import org.koitharu.kotatsu.settings.sources.migration.SourceSectionHeader
 import javax.inject.Inject
@@ -119,44 +114,36 @@ class BulkTrackFragment : BaseComposeSettingsFragment(R.string.bulk_track) {
 	@Inject
 	lateinit var scrobblerAuthHelper: ScrobblerAuthHelper
 
-	override fun onCreateView(
-		inflater: LayoutInflater,
-		container: ViewGroup?,
-		savedInstanceState: Bundle?,
-	): View = ComposeView(requireContext()).apply {
-		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-		setContent {
-			DropSauceTheme {
-				val state by viewModel.state.collectAsStateWithLifecycle()
-				val isInfoVisible by viewModel.isInfoVisible.collectAsStateWithLifecycle()
-				BulkTrackScreen(
-					state = state,
-					isInfoVisible = isInfoVisible,
-					imageLoader = imageLoader,
-					actions = object : BulkTrackActions {
-						override fun toggleCategory(id: Long) = viewModel.toggleCategory(id)
-						override fun toggleAllCategories() = viewModel.toggleAllCategories()
-						override fun pickTracker(service: ScrobblerService) = viewModel.selectService(service)
+	@Composable
+	override fun Content() {
+		val state by viewModel.state.collectAsStateWithLifecycle()
+		val isInfoVisible by viewModel.isInfoVisible.collectAsStateWithLifecycle()
+		BulkTrackScreen(
+			state = state,
+			isInfoVisible = isInfoVisible,
+			imageLoader = imageLoader,
+			actions = object : BulkTrackActions {
+				override fun toggleCategory(id: Long) = viewModel.toggleCategory(id)
+				override fun toggleAllCategories() = viewModel.toggleAllCategories()
+				override fun pickTracker(service: ScrobblerService) = viewModel.selectService(service)
 
-						override fun toggleItem(item: BulkTrackItem) {
-							viewModel.toggleItem(item)
-						}
+				override fun toggleItem(item: BulkTrackItem) {
+					viewModel.toggleItem(item)
+				}
 
-						override fun openItem(item: BulkTrackItem) {
-							viewModel.openItem(item)
-						}
+				override fun openItem(item: BulkTrackItem) {
+					viewModel.openItem(item)
+				}
 
-						override fun unlinkItem(item: BulkTrackItem, service: ScrobblerService) {
-							showUnlinkTrackerDialog(requireContext(), service, removeByDefault = item.isNew) {
-								viewModel.unlink(item, removeFromList = it)
-							}
-						}
+				override fun unlinkItem(item: BulkTrackItem, service: ScrobblerService) {
+					showUnlinkTrackerDialog(requireContext(), service, removeByDefault = item.isNew) {
+						viewModel.unlink(item, removeFromList = it)
+					}
+				}
 
-						override fun primaryAction() = onPrimaryAction()
-					},
-				)
-			}
-		}
+				override fun primaryAction() = onPrimaryAction()
+			},
+		)
 	}
 
 	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -243,16 +230,8 @@ class BulkTrackFragment : BaseComposeSettingsFragment(R.string.bulk_track) {
 	/** Only for a session whose tracker was signed out halfway: new sessions just list signed-in trackers. */
 	private fun signIn(service: ScrobblerService) {
 		val context = context ?: return
-		showConfirmDialog(
-			context = context,
-			icon = if (service.isBitmapIcon) R.drawable.ic_sync else service.iconResId,
-			title = context.getString(service.titleResId),
-			message = context.getString(R.string.scrobbler_auth_intro, context.getString(service.titleResId)),
-			confirmLabel = context.getString(R.string.sign_in),
-		) {
-			scrobblerAuthHelper.startAuth(context, service).onFailure {
-				Toast.makeText(context, it.getDisplayMessage(resources), Toast.LENGTH_LONG).show()
-			}
+		scrobblerAuthHelper.confirmAuth(context, service) {
+			Toast.makeText(context, it.getDisplayMessage(resources), Toast.LENGTH_LONG).show()
 		}
 	}
 

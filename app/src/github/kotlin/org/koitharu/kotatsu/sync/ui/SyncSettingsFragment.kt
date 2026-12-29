@@ -6,9 +6,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.os.Bundle
 import android.text.format.DateUtils
-import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewGroup
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -40,8 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,7 +54,6 @@ import org.koitharu.kotatsu.settings.compose.ActionSettingsItem
 import org.koitharu.kotatsu.settings.compose.CategoryPalette
 import org.koitharu.kotatsu.settings.compose.ConfirmDialog
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import org.koitharu.kotatsu.settings.compose.ListSettingsItem
 import org.koitharu.kotatsu.settings.compose.MultiSelectSettingsItem
 import org.koitharu.kotatsu.settings.compose.PlainInfoSettingsItem
@@ -82,33 +77,25 @@ class SyncSettingsFragment : BaseComposeSettingsFragment(R.string.google_drive_s
 		if (result.resultCode == Activity.RESULT_OK) viewModel.onSignInResult(result.data)
 	}
 
-	override fun onCreateView(
-		inflater: LayoutInflater,
-		container: ViewGroup?,
-		savedInstanceState: Bundle?,
-	): View = ComposeView(requireContext()).apply {
-		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-		setContent {
-			DropSauceTheme {
-				val state by viewModel.uiState.collectAsState()
-				val isSyncing by viewModel.isSyncing.collectAsState()
-				val isLoading by viewModel.isLoading.collectAsState()
-				SyncScreen(
-					state = state,
-					isSyncing = isSyncing,
-					isLoading = isLoading,
-					imageLoader = coilImageLoader,
-					onSignIn = viewModel::signIn,
-					onSignOut = viewModel::signOut,
-					onSyncNow = viewModel::syncNow,
-					onIntervalChange = viewModel::setInterval,
-					onWifiOnlyChange = viewModel::setWifiOnly,
-					onContentChange = viewModel::setEnabledContent,
-					onToggleEmailHidden = viewModel::setEmailHidden,
-					onDeleteData = viewModel::deleteAllData,
-				)
-			}
-		}
+	@Composable
+	override fun Content() {
+		val state by viewModel.uiState.collectAsState()
+		val isSyncing by viewModel.isSyncing.collectAsState()
+		val isLoading by viewModel.isLoading.collectAsState()
+		SyncScreen(
+			state = state,
+			isSyncing = isSyncing,
+			isLoading = isLoading,
+			imageLoader = coilImageLoader,
+			onSignIn = viewModel::signIn,
+			onSignOut = viewModel::signOut,
+			onSyncNow = viewModel::syncNow,
+			onIntervalChange = viewModel::setInterval,
+			onWifiOnlyChange = viewModel::setWifiOnly,
+			onContentChange = viewModel::setEnabledContent,
+			onToggleEmailHidden = viewModel::setEmailHidden,
+			onDeleteData = viewModel::deleteAllData,
+		)
 	}
 
 	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {

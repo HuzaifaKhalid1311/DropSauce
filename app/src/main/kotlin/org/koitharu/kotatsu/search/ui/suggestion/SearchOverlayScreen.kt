@@ -8,10 +8,8 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -33,10 +31,7 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -63,7 +58,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -71,7 +65,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -101,27 +94,21 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
@@ -134,10 +121,6 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -148,14 +131,12 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.lerp as lerpDp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp as lerpFloat
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
@@ -174,12 +155,13 @@ import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
 import org.koitharu.kotatsu.core.util.ext.stableMangaCoverKey
 import org.koitharu.kotatsu.core.prefs.NavItem
+import org.koitharu.kotatsu.core.ui.widgets.ChipsView
 import org.koitharu.kotatsu.list.ui.compose.CardJoinedGap
+import org.koitharu.kotatsu.list.ui.compose.ExpressiveQuickFilterRow
 import org.koitharu.kotatsu.list.ui.compose.MangaCompactCard
 import org.koitharu.kotatsu.list.ui.compose.MangaDetailedCard
 import org.koitharu.kotatsu.list.ui.compose.MangaItemActions
 import org.koitharu.kotatsu.list.ui.compose.joinedRowShape
-import org.koitharu.kotatsu.list.ui.compose.rememberFilterChipHeightPx
 import org.koitharu.kotatsu.list.ui.model.MangaCompactListModel
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.parsers.model.Manga
@@ -189,7 +171,6 @@ import org.koitharu.kotatsu.search.ui.IncognitoTextInput
 import org.koitharu.kotatsu.search.ui.ActiveSearchBarHeight
 import org.koitharu.kotatsu.search.ui.SearchSectionHeader
 import org.koitharu.kotatsu.search.ui.SourceFavicon
-import kotlin.math.max
 import kotlin.math.roundToInt
 
 private val SearchOverlayMaxWidth = 840.dp
@@ -200,31 +181,6 @@ private val JoinedListRowMinHeight = 56.dp
 // Emphasized curves for in-overlay state transitions (empty <-> typing, trailing icons).
 private val EmphasizedDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1.0f)
 private val EmphasizedAccelerate = CubicBezierEasing(0.3f, 0.0f, 0.8f, 0.15f)
-
-// Exact filter-chip motion constants matching ExpressiveQuickFilterRow on the 4 home screens.
-private val GenreChipSpacing = 8.dp
-private val GenreUnselectedCorner = 12.dp
-private val GenrePressedCorner = 8.dp
-private val GenreMinChipWidth = 48.dp
-private val GenreLeadingSlot = 24.dp
-private val GenreClickExpandWidth = 10.dp
-private val GenreExpandSpring = spring<Float>(
-	dampingRatio = 0.84f,
-	stiffness = 520f,
-	visibilityThreshold = 0.002f,
-)
-private val GenreQuickPeakSpring = spring<Float>(
-	dampingRatio = Spring.DampingRatioNoBouncy,
-	stiffness = 620f,
-	visibilityThreshold = 0.04f,
-)
-private val GenreSettleSpring = spring<Float>(
-	dampingRatio = 0.76f,
-	stiffness = 420f,
-	visibilityThreshold = 0.002f,
-)
-private fun <T> genreMorphSpring() = spring<T>(dampingRatio = 0.80f, stiffness = 480f)
-private val GenreChipColorSpec = spring<Color>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 700f)
 
 @Stable
 interface SearchOverlayActions {
@@ -828,15 +784,10 @@ private fun EmptySuggestionsList(
 				QuickGenresSection(
 					tags = uiState.quickTags,
 					selectedTags = uiState.selectedTags,
+					imageLoader = imageLoader,
 					onToggleTag = onToggleTag,
-					onLongClickTag = { tag ->
-						haptic(HapticEffect.LONG_PRESS)
-						onRemoveTagClick(tag)
-					},
-					onAddTagClick = {
-						haptic(HapticEffect.LIGHT_CLICK)
-						onAddTagClick()
-					},
+					onLongClickTag = onRemoveTagClick,
+					onAddTagClick = onAddTagClick,
 					onClearTags = {
 						haptic(HapticEffect.TOGGLE_OFF)
 						onClearTags()
@@ -1460,29 +1411,21 @@ private fun DirectLinkBanner(
 	}
 }
 
-/**
- * Quick genres strip using the exact visual styling, height, border/fill colors, M3E corner morph,
- * and press-expand neighbor-push spring of `ExpressiveQuickFilterRow` on the 4 main screens.
- */
 @Composable
 private fun QuickGenresSection(
 	tags: List<String>,
 	selectedTags: List<String>,
+	imageLoader: ImageLoader,
 	onToggleTag: (String) -> Unit,
 	onLongClickTag: (String) -> Unit,
 	onAddTagClick: () -> Unit,
 	onClearTags: () -> Unit,
 	modifier: Modifier = Modifier,
 ) {
-	val density = LocalDensity.current
-	val haptic = rememberHapticEffect()
-	val chipHeightPx = rememberFilterChipHeightPx()
-	val chipHeight = with(density) { chipHeightPx.toDp() }
-	val scrollState = rememberScrollState()
-	val pulses = remember { LinkedHashMap<String, Animatable<Float, AnimationVector1D>>() }
-	val chipKeys = remember(tags) { tags.map { "genre_$it" } + "add_genre" }
-	pulses.keys.retainAll(chipKeys.toSet())
-
+	val chips = remember(tags, selectedTags) {
+		tags.map { ChipsView.ChipModel(title = it, isChecked = it in selectedTags, data = it) } +
+			ChipsView.ChipModel(titleResId = R.string.add, icon = R.drawable.ic_quick_tag_add)
+	}
 	Column(modifier = modifier.fillMaxWidth()) {
 		SearchSectionHeader(
 			title = stringResource(R.string.genres),
@@ -1492,270 +1435,16 @@ private fun QuickGenresSection(
 			modifier = Modifier.padding(start = ListMarginStart, end = ListMarginEnd, top = 2.dp, bottom = 8.dp),
 		)
 
-		val startPadPx = with(density) { ListMarginStart.roundToPx() }
-		val endPadPx = with(density) { ListMarginEnd.roundToPx() }
-		val spacingPx = with(density) { GenreChipSpacing.roundToPx() }
-		val expandPx = with(density) { GenreClickExpandWidth.toPx() }
-
-		Layout(
-			content = {
-				tags.forEach { tag ->
-					val chipKey = "genre_$tag"
-					key(chipKey) {
-						val pulse = remember { Animatable(0f).also { pulses[chipKey] = it } }
-						pulses[chipKey] = pulse
-						val isSelected = tag in selectedTags
-						HomeStyleFilterChip(
-							label = tag,
-							checked = isSelected,
-							leadingIcon = 0,
-							chipHeight = chipHeight,
-							pulse = pulse,
-							onClick = {
-								haptic(if (isSelected) HapticEffect.TOGGLE_OFF else HapticEffect.TOGGLE_ON)
-								onToggleTag(tag)
-							},
-							onLongClick = { onLongClickTag(tag) },
-						)
-					}
-				}
-				key("add_genre") {
-					val pulse = remember { Animatable(0f).also { pulses["add_genre"] = it } }
-					pulses["add_genre"] = pulse
-					HomeStyleFilterChip(
-						label = stringResource(R.string.add),
-						checked = false,
-						leadingIcon = R.drawable.ic_quick_tag_add,
-						chipHeight = chipHeight,
-						pulse = pulse,
-						onClick = onAddTagClick,
-						onLongClick = null,
-					)
-				}
-			},
-			modifier = Modifier
-				.fillMaxWidth()
-				.height(chipHeight + 4.dp)
-				.horizontalScroll(scrollState),
-		) { measurables, constraints ->
-			val topPadPx = 2.dp.roundToPx()
-			val childConstraints = constraints.copy(
-				minWidth = 0,
-				maxWidth = Constraints.Infinity,
-				minHeight = chipHeightPx,
-				maxHeight = chipHeightPx,
-			)
-			val placeables = measurables.map { it.measure(childConstraints) }
-			var leftShift = 0
-			val lastIndex = chipKeys.lastIndex
-			chipKeys.forEachIndexed { index, k ->
-				val p = pulses[k]?.value ?: 0f
-				if (p != 0f && lastIndex > 0) {
-					val extraPx = (expandPx * p).roundToInt()
-					leftShift += when (index) {
-						0 -> 0
-						lastIndex -> extraPx
-						else -> extraPx / 2
-					}
-				}
-			}
-			val originX = (startPadPx - leftShift).coerceAtLeast(-scrollState.value)
-			val contentWidth = if (placeables.isEmpty()) {
-				0
-			} else {
-				originX + placeables.sumOf { it.width } + spacingPx * (placeables.size - 1) + endPadPx
-			}
-			val width = max(contentWidth, constraints.minWidth)
-			val height = chipHeightPx + topPadPx * 2
-			layout(width, height) {
-				var x = originX
-				placeables.forEach { placeable ->
-					placeable.placeRelative(x, topPadPx)
-					x += placeable.width + spacingPx
-				}
-			}
-		}
-	}
-}
-
-@Composable
-private fun HomeStyleFilterChip(
-	label: String,
-	checked: Boolean,
-	leadingIcon: Int,
-	chipHeight: Dp,
-	pulse: Animatable<Float, AnimationVector1D>,
-	onClick: () -> Unit,
-	onLongClick: (() -> Unit)?,
-) {
-	val colors = MaterialTheme.colorScheme
-	val interactionSource = remember { MutableInteractionSource() }
-	val isPressed by interactionSource.collectIsPressedAsState()
-
-	LaunchedEffect(interactionSource) {
-		val presses = ArrayList<PressInteraction.Press>(2)
-		var animJob: Job? = null
-		interactionSource.interactions.collect { interaction ->
-			when (interaction) {
-				is PressInteraction.Press -> {
-					presses.add(interaction)
-					animJob?.cancel()
-					animJob = launch { pulse.animateTo(1f, GenreExpandSpring) }
-				}
-
-				is PressInteraction.Release -> {
-					presses.remove(interaction.press)
-					if (presses.isEmpty()) {
-						animJob?.cancel()
-						animJob = launch {
-							if (pulse.value < 0.82f) {
-								pulse.animateTo(1f, GenreQuickPeakSpring)
-							}
-							pulse.animateTo(0f, GenreSettleSpring)
-						}
-					}
-				}
-
-				is PressInteraction.Cancel -> {
-					presses.remove(interaction.press)
-					if (presses.isEmpty()) {
-						animJob?.cancel()
-						animJob = launch { pulse.animateTo(0f, GenreSettleSpring) }
-					}
-				}
-			}
-		}
-	}
-
-	val hasIcon = leadingIcon != 0
-	val pulseValue = pulse.value
-	val check by animateFloatAsState(
-		targetValue = if (checked) 1f else 0f,
-		animationSpec = genreMorphSpring(),
-		label = "genreCheck",
-	)
-	val pillCorner = chipHeight / 2
-	val corner by animateDpAsState(
-		targetValue = when {
-			isPressed -> GenrePressedCorner
-			checked -> pillCorner
-			else -> GenreUnselectedCorner
-		},
-		animationSpec = genreMorphSpring(),
-		label = "genreCorner",
-	)
-	val container by animateColorAsState(
-		targetValue = if (checked) colors.secondaryContainer else colors.surface,
-		animationSpec = GenreChipColorSpec,
-		label = "genreContainer",
-	)
-	val stroke by animateColorAsState(
-		targetValue = if (checked) colors.outlineVariant.copy(alpha = 0f) else colors.outlineVariant,
-		animationSpec = GenreChipColorSpec,
-		label = "genreStroke",
-	)
-	val contentColor = if (checked) colors.onSecondaryContainer else colors.onSurface
-	val clipShapePath = remember { Path() }
-
-	Box(
-		modifier = Modifier
-			.height(chipHeight)
-			.widthIn(min = GenreMinChipWidth)
-			.drawWithContent {
-				if (pulseValue.isNaN() || check.isNaN()) return@drawWithContent
-				val r = corner.toPx().coerceIn(0f, size.minDimension / 2f)
-				clipShapePath.rewind()
-				clipShapePath.addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(r, r)))
-				clipPath(clipShapePath) {
-					drawRoundRect(color = container, cornerRadius = CornerRadius(r, r))
-					this@drawWithContent.drawContent()
-				}
-				if (stroke.alpha > 0f) {
-					val sw = 1.dp.toPx()
-					val half = sw / 2f
-					val sr = (r - half).coerceAtLeast(0f)
-					drawRoundRect(
-						color = stroke,
-						topLeft = Offset(half, half),
-						size = Size((size.width - sw).coerceAtLeast(0f), (size.height - sw).coerceAtLeast(0f)),
-						cornerRadius = CornerRadius(sr, sr),
-						style = Stroke(sw),
-					)
-				}
-			}
-			.combinedClickable(
-				interactionSource = interactionSource,
-				indication = ripple(),
-				hapticFeedbackEnabled = false,
-				role = if (onLongClick != null) Role.Checkbox else Role.Button,
-				onClick = onClick,
-				onLongClick = onLongClick,
-			)
-			.then(
-				if (onLongClick != null) {
-					Modifier.semantics { toggleableState = ToggleableState(checked) }
-				} else {
-					Modifier
-				},
-			),
-		contentAlignment = Alignment.Center,
-	) {
-		Row(
-			modifier = Modifier.layout { measurable, constraints ->
-				val placeable = measurable.measure(constraints)
-				val extraPx = (GenreClickExpandWidth.toPx() * pulseValue).roundToInt()
-				val totalWidth = (placeable.width + extraPx).coerceAtLeast(0)
-				layout(totalWidth, placeable.height) {
-					placeable.placeRelative(extraPx / 2, 0)
-				}
-			},
-			verticalAlignment = Alignment.CenterVertically,
-		) {
-			val leadingProgress = if (hasIcon) 1f else check.coerceIn(0f, 1f)
-			val startPad = lerpDp(16.dp, 8.dp, leadingProgress).coerceAtLeast(2.dp)
-			val slotWidth = if (hasIcon) GenreLeadingSlot else (GenreLeadingSlot * check).coerceAtLeast(0.dp)
-			val endPad = 16.dp
-
-			Spacer(Modifier.width(startPad))
-			Box(
-				modifier = Modifier.layout { measurable, constraints ->
-					val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = Constraints.Infinity))
-					val w = slotWidth.roundToPx().coerceAtLeast(0)
-					layout(w, placeable.height) { placeable.placeRelative(0, 0) }
-				},
-				contentAlignment = Alignment.CenterStart,
-			) {
-				if (hasIcon) {
-					Icon(
-						painter = painterResource(leadingIcon),
-						contentDescription = null,
-						tint = contentColor,
-						modifier = Modifier.size(18.dp),
-					)
-				} else {
-					val checkAlpha = check.coerceIn(0f, 1f)
-					if (checkAlpha > 0.001f) {
-						val checkScale = check.coerceAtLeast(0f)
-						Icon(
-							painter = painterResource(R.drawable.ic_check),
-							contentDescription = null,
-							tint = contentColor.copy(alpha = contentColor.alpha * checkAlpha),
-							modifier = Modifier
-								.size(18.dp)
-								.drawWithContent { scale(checkScale, checkScale) { this@drawWithContent.drawContent() } },
-						)
-					}
-				}
-			}
-			Text(
-				text = label,
-				style = MaterialTheme.typography.labelLarge,
-				color = contentColor,
-				maxLines = 1,
-				softWrap = false,
-			)
-			Spacer(Modifier.width(endPad))
-		}
+		ExpressiveQuickFilterRow(
+			chips = chips,
+			imageLoader = imageLoader,
+			onFilterOptionClick = {},
+			onOtherChipClick = { chip, _ -> (chip.data as? String)?.let(onToggleTag) ?: onAddTagClick() },
+			onOtherChipLongClick = { chip -> (chip.data as? String)?.let(onLongClickTag) ?: onAddTagClick() },
+			startPadding = ListMarginStart,
+			endPadding = ListMarginEnd,
+			bottomPadding = 2.dp,
+		)
 	}
 }
 

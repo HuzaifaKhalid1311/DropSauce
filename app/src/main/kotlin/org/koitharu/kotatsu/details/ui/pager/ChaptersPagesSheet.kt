@@ -842,6 +842,11 @@ class ChaptersPagesSheet : BaseAdaptiveSheet<SheetChaptersPagesBinding>(),
 		} else {
 			ReaderState(item.chapter.id, 0, 0)
 		}
+		openReaderAt(state)
+	}
+
+	/** Opens the reader, asking first when that would move the reading progress. */
+	private fun openReaderAt(state: ReaderState) {
 		val manga = viewModel.getMangaOrNull() ?: return
 		val context = requireContext()
 		viewLifecycleOwner.lifecycleScope.launch {
@@ -855,7 +860,7 @@ class ChaptersPagesSheet : BaseAdaptiveSheet<SheetChaptersPagesBinding>(),
 				)
 				dismissWhenCovered()
 			}
-			when (viewModel.getChapterOpenMode(item.chapter.id)) {
+			when (viewModel.getChapterOpenMode(state.chapterId)) {
 				ChaptersPagesViewModel.ChapterOpenMode.NORMAL -> openReader(false)
 				ChaptersPagesViewModel.ChapterOpenMode.ASK -> showChapterJumpDialog(
 					activity = requireActivity(),
@@ -1014,29 +1019,7 @@ class ChaptersPagesSheet : BaseAdaptiveSheet<SheetChaptersPagesBinding>(),
 			if (dialog != null) dismiss()
 			return
 		}
-		val manga = viewModel.getMangaOrNull() ?: return
-		val context = requireContext()
-		viewLifecycleOwner.lifecycleScope.launch {
-			val openReader = { peek: Boolean ->
-				router.openReader(
-					ReaderIntent.Builder(context)
-						.manga(manga)
-						.state(ReaderState(item.page.chapterId, item.page.index, 0))
-						.apply { if (peek) peek() }
-						.build(),
-				)
-				dismissWhenCovered()
-			}
-			when (viewModel.getChapterOpenMode(item.page.chapterId)) {
-				ChaptersPagesViewModel.ChapterOpenMode.NORMAL -> openReader(false)
-				ChaptersPagesViewModel.ChapterOpenMode.ASK -> showChapterJumpDialog(
-					activity = requireActivity(),
-					onPeek = { openReader(true) },
-					onMoveProgress = { openReader(false) },
-					onDisable = { viewModel.disableChapterJumpDialog() },
-				)
-			}
-		}
+		openReaderAt(ReaderState(item.page.chapterId, item.page.index, 0))
 	}
 
 	private fun onPageLongClick(item: PageThumbnail) {

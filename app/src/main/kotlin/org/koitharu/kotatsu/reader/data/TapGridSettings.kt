@@ -47,11 +47,7 @@ class TapGridSettings @Inject constructor(@ApplicationContext context: Context) 
 	fun applyPreset(preset: TapGridPreset) {
 		prefs.edit {
 			clear()
-			when (preset) {
-				TapGridPreset.LTR -> initDefaultActions(this)
-				TapGridPreset.RTL -> initRtlActions(this)
-				TapGridPreset.WEBTOON -> initWebtoonActions(this)
-			}
+			putPreset(preset)
 			putBoolean(KEY_INIT, true)
 		}
 	}
@@ -76,7 +72,7 @@ class TapGridSettings @Inject constructor(@ApplicationContext context: Context) 
 		prefs.edit {
 			clear()
 			if (withDefaultValues) {
-				initDefaultActions(this)
+				putPreset(TapGridPreset.LTR)
 			}
 			putBoolean(KEY_INIT, true)
 		}
@@ -88,54 +84,36 @@ class TapGridSettings @Inject constructor(@ApplicationContext context: Context) 
 		area.name
 	}
 
-	private fun initDefaultActions(editor: SharedPreferences.Editor) {
-		editor.putEnumValue(getPrefKey(TapGridArea.TOP_LEFT, false), TapAction.PAGE_PREV)
-		editor.putEnumValue(getPrefKey(TapGridArea.TOP_CENTER, false), TapAction.PAGE_PREV)
-		editor.putEnumValue(getPrefKey(TapGridArea.CENTER_LEFT, false), TapAction.PAGE_PREV)
-		editor.putEnumValue(getPrefKey(TapGridArea.BOTTOM_LEFT, false), TapAction.PAGE_PREV)
-
-		editor.putEnumValue(getPrefKey(TapGridArea.CENTER, false), TapAction.TOGGLE_UI)
-		editor.putEnumValue(getPrefKey(TapGridArea.CENTER, true), TapAction.SHOW_MENU)
-
-		editor.putEnumValue(getPrefKey(TapGridArea.TOP_RIGHT, false), TapAction.PAGE_NEXT)
-		editor.putEnumValue(getPrefKey(TapGridArea.CENTER_RIGHT, false), TapAction.PAGE_NEXT)
-		editor.putEnumValue(getPrefKey(TapGridArea.BOTTOM_CENTER, false), TapAction.PAGE_NEXT)
-		editor.putEnumValue(getPrefKey(TapGridArea.BOTTOM_RIGHT, false), TapAction.PAGE_NEXT)
+	private fun SharedPreferences.Editor.putPreset(preset: TapGridPreset) {
+		TapGridArea.entries.forEachIndexed { index, area ->
+			putEnumValue(getPrefKey(area, false), preset.actions[index])
+		}
+		putEnumValue(getPrefKey(TapGridArea.CENTER, true), TapAction.SHOW_MENU)
 	}
 
-	/** The default, mirrored: the left side goes forward. */
-	private fun initRtlActions(editor: SharedPreferences.Editor) {
-		editor.putEnumValue(getPrefKey(TapGridArea.TOP_LEFT, false), TapAction.PAGE_NEXT)
-		editor.putEnumValue(getPrefKey(TapGridArea.CENTER_LEFT, false), TapAction.PAGE_NEXT)
-		editor.putEnumValue(getPrefKey(TapGridArea.BOTTOM_LEFT, false), TapAction.PAGE_NEXT)
-		editor.putEnumValue(getPrefKey(TapGridArea.BOTTOM_CENTER, false), TapAction.PAGE_NEXT)
+	/** [actions] has what a tap does in every [TapGridArea], laid out like the screen. */
+	enum class TapGridPreset(internal vararg val actions: TapAction) {
 
-		editor.putEnumValue(getPrefKey(TapGridArea.CENTER, false), TapAction.TOGGLE_UI)
-		editor.putEnumValue(getPrefKey(TapGridArea.CENTER, true), TapAction.SHOW_MENU)
+		LTR(
+			TapAction.PAGE_PREV, TapAction.PAGE_PREV, TapAction.PAGE_NEXT,
+			TapAction.PAGE_PREV, TapAction.TOGGLE_UI, TapAction.PAGE_NEXT,
+			TapAction.PAGE_PREV, TapAction.PAGE_NEXT, TapAction.PAGE_NEXT,
+		),
 
-		editor.putEnumValue(getPrefKey(TapGridArea.TOP_CENTER, false), TapAction.PAGE_PREV)
-		editor.putEnumValue(getPrefKey(TapGridArea.TOP_RIGHT, false), TapAction.PAGE_PREV)
-		editor.putEnumValue(getPrefKey(TapGridArea.CENTER_RIGHT, false), TapAction.PAGE_PREV)
-		editor.putEnumValue(getPrefKey(TapGridArea.BOTTOM_RIGHT, false), TapAction.PAGE_PREV)
+		/** [LTR] mirrored: the left side goes forward. */
+		RTL(
+			TapAction.PAGE_NEXT, TapAction.PAGE_PREV, TapAction.PAGE_PREV,
+			TapAction.PAGE_NEXT, TapAction.TOGGLE_UI, TapAction.PAGE_PREV,
+			TapAction.PAGE_NEXT, TapAction.PAGE_NEXT, TapAction.PAGE_PREV,
+		),
+
+		/** Top row back, bottom row forward, middle sides change chapter. */
+		WEBTOON(
+			TapAction.PAGE_PREV, TapAction.PAGE_PREV, TapAction.PAGE_PREV,
+			TapAction.CHAPTER_PREV, TapAction.TOGGLE_UI, TapAction.CHAPTER_NEXT,
+			TapAction.PAGE_NEXT, TapAction.PAGE_NEXT, TapAction.PAGE_NEXT,
+		),
 	}
-
-	/** Top row back, bottom row forward, middle sides change chapter. */
-	private fun initWebtoonActions(editor: SharedPreferences.Editor) {
-		editor.putEnumValue(getPrefKey(TapGridArea.TOP_LEFT, false), TapAction.PAGE_PREV)
-		editor.putEnumValue(getPrefKey(TapGridArea.TOP_CENTER, false), TapAction.PAGE_PREV)
-		editor.putEnumValue(getPrefKey(TapGridArea.TOP_RIGHT, false), TapAction.PAGE_PREV)
-
-		editor.putEnumValue(getPrefKey(TapGridArea.CENTER_LEFT, false), TapAction.CHAPTER_PREV)
-		editor.putEnumValue(getPrefKey(TapGridArea.CENTER, false), TapAction.TOGGLE_UI)
-		editor.putEnumValue(getPrefKey(TapGridArea.CENTER, true), TapAction.SHOW_MENU)
-		editor.putEnumValue(getPrefKey(TapGridArea.CENTER_RIGHT, false), TapAction.CHAPTER_NEXT)
-
-		editor.putEnumValue(getPrefKey(TapGridArea.BOTTOM_LEFT, false), TapAction.PAGE_NEXT)
-		editor.putEnumValue(getPrefKey(TapGridArea.BOTTOM_CENTER, false), TapAction.PAGE_NEXT)
-		editor.putEnumValue(getPrefKey(TapGridArea.BOTTOM_RIGHT, false), TapAction.PAGE_NEXT)
-	}
-
-	enum class TapGridPreset { LTR, RTL, WEBTOON }
 
 	private companion object {
 

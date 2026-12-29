@@ -1,11 +1,16 @@
 package org.koitharu.kotatsu.settings.compose
 
 import android.os.Bundle
+import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
+import android.view.ViewGroup
 import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.view.MenuProvider
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
@@ -15,7 +20,7 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.settings.SettingsActivity
 
 /**
- * Common base for any Compose-hosted settings screen.
+ * Common base for any Compose-hosted settings screen: subclasses only draw their [Content].
  *
  * - Pushes the screen's title up to the host activity's MaterialToolbar in `onCreate`/`onStart`/
  *   `onResume`, synchronously — no SideEffect race.
@@ -31,6 +36,23 @@ abstract class BaseComposeSettingsFragment(
 		updateTitle()
 	}
 
+	final override fun onCreateView(
+		inflater: LayoutInflater,
+		container: ViewGroup?,
+		savedInstanceState: Bundle?,
+	): View = ComposeView(requireContext()).apply {
+		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+		setContent {
+			DropSauceTheme {
+				// A plain `Content()` here would be the ComposeView's own and recurse forever.
+				this@BaseComposeSettingsFragment.Content()
+			}
+		}
+	}
+
+	@Composable
+	protected abstract fun Content()
+
 	override fun onStart() {
 		super.onStart()
 		updateTitle()
@@ -39,6 +61,11 @@ abstract class BaseComposeSettingsFragment(
 	override fun onResume() {
 		super.onResume()
 		updateTitle()
+	}
+
+	/** Opens another settings page on top of this one. */
+	protected fun openPage(fragmentClass: Class<out Fragment>, args: Bundle? = null) {
+		(activity as? SettingsActivity)?.openFragment(fragmentClass, args, isFromRoot = false)
 	}
 
 	/**

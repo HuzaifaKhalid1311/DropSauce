@@ -30,6 +30,7 @@ import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.network.BaseHttpClient
 import org.koitharu.kotatsu.core.prefs.AppSettings
+import org.koitharu.kotatsu.core.ui.compose.CollapsingComposeActivity
 import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
 import org.koitharu.kotatsu.core.util.ext.downloadTo
 import org.koitharu.kotatsu.core.util.ext.isAnimationsEnabled
@@ -48,7 +49,7 @@ import javax.inject.Inject
 internal const val EXTENSION_APK_PREFIX = "extension_"
 
 @AndroidEntryPoint
-class SourcesCatalogActivity : CatalogActivity() {
+class SourcesCatalogActivity : CollapsingComposeActivity() {
 
 	@Inject
 	lateinit var imageLoader: ImageLoader
@@ -137,7 +138,7 @@ class SourcesCatalogActivity : CatalogActivity() {
 		super.onCreate(savedInstanceState)
 		clearOldApks()
 		val catalogRouter = router
-		setCatalogContent { bottomInset ->
+		setPageContent { bottomInset ->
 			SourcesCatalogScreen(
 				viewModel = viewModel,
 				imageLoader = imageLoader,

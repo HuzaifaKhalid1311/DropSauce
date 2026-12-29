@@ -2,9 +2,7 @@ package org.koitharu.kotatsu.settings
 
 import android.net.Uri
 import android.os.Bundle
-import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Spacer
@@ -14,8 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationChannelCompat
@@ -44,7 +40,6 @@ import org.koitharu.kotatsu.kotatsumigration.ui.showExtensionInstallPromptDialog
 import org.koitharu.kotatsu.kotatsumigration.ui.showKotatsuMigrationCompleteDialog
 import org.koitharu.kotatsu.settings.compose.ActionSettingsItem
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import org.koitharu.kotatsu.settings.compose.NavigationSettingsItem
 import org.koitharu.kotatsu.settings.compose.SettingsGroup
 import org.koitharu.kotatsu.settings.compose.SettingsScaffold
@@ -94,59 +89,41 @@ class BackupSettingsFragment : BaseComposeSettingsFragment(R.string.backup_resto
 		}
 	}
 
-	override fun onCreateView(
-		inflater: LayoutInflater,
-		container: ViewGroup?,
-		savedInstanceState: Bundle?,
-	): View = ComposeView(requireContext()).apply {
-		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-		setContent {
-			DropSauceTheme {
-				val migrationState by migrationManager.state.collectAsState()
-				val migrationSubtitle = when (val s = migrationState) {
-					is MigrationState.Running -> stringResource(
-						R.string.kotatsu_migration_progress,
-						s.done,
-						s.total,
-					)
+	@Composable
+	override fun Content() {
+		val migrationState by migrationManager.state.collectAsState()
+		val migrationSubtitle = when (val s = migrationState) {
+			is MigrationState.Running -> stringResource(
+				R.string.kotatsu_migration_progress,
+				s.done,
+				s.total,
+			)
 
-					is MigrationState.Finished -> stringResource(
-						R.string.kotatsu_migration_result,
-						s.summary.converted,
-						s.summary.total,
-					)
+			is MigrationState.Finished -> stringResource(
+				R.string.kotatsu_migration_result,
+				s.summary.converted,
+				s.summary.total,
+			)
 
-					MigrationState.Idle -> stringResource(R.string.migrate_from_kotatsu_summary)
-				}
-				BackupScreen(
-					onCreateBackup = {
-						createLocalBackupLauncher.launch(
-							BackupUtils.generateFileName(requireContext()),
-						)
-					},
-					onRestoreLocal = {
-						restoreLocalBackupLauncher.launch(
-							arrayOf(BackupUtils.MIME_TYPE, "application/*", "*/*"),
-						)
-					},
-					onOpenPeriodic = {
-						(activity as? SettingsActivity)?.openFragment(
-							PeriodicalBackupSettingsFragment::class.java,
-							null,
-							isFromRoot = false,
-						)
-					},
-					onRestoreFromTachiyomi = {
-						restoreMihonBackupLauncher.launch(arrayOf("application/*", "*/*"))
-					},
-					migrationSubtitle = migrationSubtitle,
-					onMigrateFromKotatsu = ::confirmAndStartKotatsuMigration,
-					onExportToMihon = {
-						exportMihonBackupLauncher.launch(MihonBackupExporter.generateFileName())
-					},
-				)
-			}
+			MigrationState.Idle -> stringResource(R.string.migrate_from_kotatsu_summary)
 		}
+		BackupScreen(
+			onCreateBackup = {
+				createLocalBackupLauncher.launch(BackupUtils.generateFileName(requireContext()))
+			},
+			onRestoreLocal = {
+				restoreLocalBackupLauncher.launch(arrayOf(BackupUtils.MIME_TYPE, "application/*", "*/*"))
+			},
+			onOpenPeriodic = { openPage(PeriodicalBackupSettingsFragment::class.java) },
+			onRestoreFromTachiyomi = {
+				restoreMihonBackupLauncher.launch(arrayOf("application/*", "*/*"))
+			},
+			migrationSubtitle = migrationSubtitle,
+			onMigrateFromKotatsu = ::confirmAndStartKotatsuMigration,
+			onExportToMihon = {
+				exportMihonBackupLauncher.launch(MihonBackupExporter.generateFileName())
+			},
+		)
 	}
 
 	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {

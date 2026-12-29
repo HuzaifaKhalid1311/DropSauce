@@ -7,6 +7,7 @@ import kotlinx.coroutines.withContext
 import okio.Closeable
 import org.koitharu.kotatsu.core.model.isNovelSource
 import org.koitharu.kotatsu.core.prefs.DownloadFormat
+import org.koitharu.kotatsu.core.util.MimeTypes
 import org.koitharu.kotatsu.core.util.ext.MimeType
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.core.util.ext.toFileNameSafe
@@ -40,6 +41,12 @@ sealed class LocalMangaOutput(
 
 	abstract suspend fun cleanup()
 
+	protected fun pageEntryName(chapter: IndexedValue<MangaChapter>, pageNumber: Int, type: MimeType?): String =
+		withExtension(PAGE_NAME_PATTERN.format(chapter.value.branch.hashCode(), chapter.index + 1, pageNumber), type)
+
+	protected fun withExtension(name: String, type: MimeType?): String =
+		MimeTypes.getExtension(type)?.let { "$name.$it" } ?: name
+
 	/**
 	 * Puts the freshly written [temp] archive in place of [rootFile]. The previous download is only
 	 * dropped once the new one is actually in place: deleting first and ignoring the rename result
@@ -68,6 +75,9 @@ sealed class LocalMangaOutput(
 
 		const val ENTRY_NAME_INDEX = "index.json"
 		const val SUFFIX_TMP = ".tmp"
+
+		/** Branch, chapter and page of an image in the archive. */
+		const val PAGE_NAME_PATTERN = "%08d_%04d%04d"
 		private val mutex = Mutex()
 
 		suspend fun getOrCreate(

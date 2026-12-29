@@ -6,6 +6,7 @@ import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.reader.ui.ReaderState
 import org.koitharu.kotatsu.reader.ui.pager.BasePagerReaderFragment
 import org.koitharu.kotatsu.reader.ui.pager.ReaderPage
+import org.koitharu.kotatsu.reader.ui.pager.standard.PageAnimTransformer
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -14,7 +15,7 @@ class ReversedReaderFragment : BasePagerReaderFragment() {
 	@Inject
 	lateinit var settings: AppSettings
 
-	override fun onCreateAdvancedTransformer(): ViewPager2.PageTransformer = ReversedPageAnimTransformer()
+	override fun onCreateAdvancedTransformer(): ViewPager2.PageTransformer = PageAnimTransformer(isReversed = true)
 
 	override fun onCreateAdapter() = ReversedPagesAdapter(
 		lifecycleOwner = viewLifecycleOwner,

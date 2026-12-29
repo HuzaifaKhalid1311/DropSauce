@@ -1,10 +1,6 @@
 package org.koitharu.kotatsu.settings.appearance
 
 import android.os.Build
-import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
@@ -56,9 +52,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
@@ -84,7 +78,6 @@ import org.koitharu.kotatsu.details.ui.SectionCard
 import org.koitharu.kotatsu.details.ui.luminanceIsLight
 import org.koitharu.kotatsu.parsers.model.MangaState
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import org.koitharu.kotatsu.settings.compose.SettingsGroup
 import org.koitharu.kotatsu.settings.compose.SettingsScaffold
 import org.koitharu.kotatsu.settings.compose.SettingsSearchHighlight
@@ -97,18 +90,8 @@ import org.koitharu.kotatsu.settings.compose.rememberStringPref
 @AndroidEntryPoint
 class PreviewSettingsFragment : BaseComposeSettingsFragment(R.string.details_appearance) {
 
-	override fun onCreateView(
-		inflater: LayoutInflater,
-		container: ViewGroup?,
-		savedInstanceState: Bundle?,
-	): View = ComposeView(requireContext()).apply {
-		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-		setContent {
-			DropSauceTheme {
-				DetailsAppearanceScreen()
-			}
-		}
-	}
+	@Composable
+	override fun Content() = DetailsAppearanceScreen()
 }
 
 @Composable

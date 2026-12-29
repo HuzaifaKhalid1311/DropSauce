@@ -1,10 +1,6 @@
 package org.koitharu.kotatsu.settings
 
 import android.content.pm.ActivityInfo
-import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,9 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -38,7 +32,6 @@ import org.koitharu.kotatsu.parsers.util.names
 import org.koitharu.kotatsu.settings.reader.ReaderBarSettingsFragment
 import org.koitharu.kotatsu.settings.compose.ActionSettingsItem
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import org.koitharu.kotatsu.settings.compose.ListSettingsItem
 import org.koitharu.kotatsu.settings.compose.NavigationSettingsItem
 import org.koitharu.kotatsu.settings.compose.MultiSelectSettingsItem
@@ -59,29 +52,12 @@ import org.koitharu.kotatsu.settings.compose.rememberStringSetPref
 @AndroidEntryPoint
 class ReaderSettingsFragment : BaseComposeSettingsFragment(R.string.reader_settings) {
 
-	override fun onCreateView(
-		inflater: LayoutInflater,
-		container: ViewGroup?,
-		savedInstanceState: Bundle?,
-	): View = ComposeView(requireContext()).apply {
-		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-		setContent {
-			DropSauceTheme {
-				ReaderScreen(
-					onTapActions = router::openReaderTapGridSettings,
-					onOpenCategories = router::openFavoriteCategories,
-					onReaderBar = {
-						(activity as? SettingsActivity)?.openFragment(
-							ReaderBarSettingsFragment::class.java,
-							null,
-							isFromRoot = false,
-						)
-					},
-				)
-			}
-		}
-	}
-
+	@Composable
+	override fun Content() = ReaderScreen(
+		onTapActions = router::openReaderTapGridSettings,
+		onOpenCategories = router::openFavoriteCategories,
+		onReaderBar = { openPage(ReaderBarSettingsFragment::class.java) },
+	)
 }
 
 @Composable

@@ -2,11 +2,7 @@ package org.koitharu.kotatsu.settings.tracker
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.os.Bundle
 import android.provider.Settings as SystemSettings
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,9 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.viewModels
@@ -34,7 +28,6 @@ import org.koitharu.kotatsu.core.os.requestIgnoreDoze
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.settings.compose.ActionSettingsItem
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import org.koitharu.kotatsu.settings.compose.ListSettingsItem
 import org.koitharu.kotatsu.settings.compose.MultiSelectSettingsItem
 import org.koitharu.kotatsu.settings.compose.PlainInfoSettingsItem
@@ -65,31 +58,23 @@ class TrackerSettingsFragment : BaseComposeSettingsFragment(R.string.check_for_n
 		dozeAvailableState.value = context?.isDozeIgnoreAvailable() == true
 	}
 
-	override fun onCreateView(
-		inflater: LayoutInflater,
-		container: ViewGroup?,
-		savedInstanceState: Bundle?,
-	): View = ComposeView(requireContext()).apply {
-		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-		setContent {
-			DropSauceTheme {
-				val notificationsEnabled by notificationsEnabledState.asStateFlow().collectAsState()
-				val categories by viewModel.categories.collectAsState()
-				val dozeAvailable by dozeAvailableState.asStateFlow().collectAsState()
-				TrackerScreen(
-					notificationsEnabled = notificationsEnabled,
-					categories = categories,
-					dozeAvailable = dozeAvailable,
-					onTrackCategoriesChange = viewModel::setTrackingCategories,
-					onDownloadCategoriesChange = viewModel::setNewChaptersDownloadCategories,
-					onNotificationsSettings = ::openNotificationsSettings,
-					onTrackerDebug = {
-						startActivity(Intent(requireContext(), TrackerDebugActivity::class.java))
-					},
-					onIgnoreDoze = ::startIgnoreDozeActivity,
-				)
-			}
-		}
+	@Composable
+	override fun Content() {
+		val notificationsEnabled by notificationsEnabledState.asStateFlow().collectAsState()
+		val categories by viewModel.categories.collectAsState()
+		val dozeAvailable by dozeAvailableState.asStateFlow().collectAsState()
+		TrackerScreen(
+			notificationsEnabled = notificationsEnabled,
+			categories = categories,
+			dozeAvailable = dozeAvailable,
+			onTrackCategoriesChange = viewModel::setTrackingCategories,
+			onDownloadCategoriesChange = viewModel::setNewChaptersDownloadCategories,
+			onNotificationsSettings = ::openNotificationsSettings,
+			onTrackerDebug = {
+				startActivity(Intent(requireContext(), TrackerDebugActivity::class.java))
+			},
+			onIgnoreDoze = ::startIgnoreDozeActivity,
+		)
 	}
 
 	override fun onResume() {

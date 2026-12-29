@@ -410,7 +410,8 @@ private fun QuickFilterChip(
 ) {
 	val colors = MaterialTheme.colorScheme
 	val haptic = rememberHapticEffect()
-	val isPopupChip = model.isDropdown || model.data is ExtensionFilter || model.data is CategoryFilter
+	// A chip without data has nothing to switch on: it only opens something
+	val isPopupChip = model.data == null || model.isDropdown || model.data is ExtensionFilter || model.data is CategoryFilter
 	val isSingleChoiceChip = model.data is ListFilterOption.Branch
 	val interactionSource = remember { MutableInteractionSource() }
 	val isPressed by interactionSource.collectIsPressedAsState()
@@ -457,7 +458,7 @@ private fun QuickFilterChip(
 	val isChecked = model.isChecked
 	val isLockedSelected = isSingleChoiceChip && isChecked
 	val showCheck = isChecked && model.isCheckedIconVisible && !model.isDropdown
-	val hasIcon = model.isLoading || model.iconData != null || model.icon != 0
+	val hasIcon = model.hasIcon
 	val pulseValue = pulse.value
 	val chipAlpha by animateFloatAsState(
 		targetValue = if (isEnabled) 1f else 0.38f,
@@ -541,7 +542,13 @@ private fun QuickFilterChip(
 				}
 			}
 			.combinedClickable(
-				onLongClick = onLongClick,
+				onLongClick = onLongClick?.let {
+					{
+						haptic(HapticEffect.LONG_PRESS)
+						it()
+					}
+				},
+				hapticFeedbackEnabled = false,
 				enabled = isEnabled && !isLockedSelected,
 				interactionSource = interactionSource,
 				indication = ripple(),
@@ -572,22 +579,7 @@ private fun QuickFilterChip(
 		contentAlignment = Alignment.Center,
 	) {
 		if (model.isIconOnly) {
-			val iconProgress = (1f - check).coerceIn(0f, 1f)
-			if (iconProgress > 0.001f && hasIcon) {
-				ChipIcon(model, imageLoader, iconTint, scale = iconProgress, alpha = iconProgress)
-			}
-			val checkAlpha = check.coerceIn(0f, 1f)
-			if (checkAlpha > 0.001f) {
-				val checkScale = check.coerceAtLeast(0f)
-				Icon(
-					painter = painterResource(R.drawable.ic_check),
-					contentDescription = null,
-					tint = textColor.copy(alpha = textColor.alpha * checkAlpha),
-					modifier = Modifier
-						.size(18.dp)
-						.drawWithContent { scale(checkScale, checkScale) { this@drawWithContent.drawContent() } },
-				)
-			}
+			ChipLeadingIcon(model, imageLoader, iconTint, checkTint = textColor, check = check)
 		} else {
 			Row(
 				modifier = Modifier.layout { measurable, constraints ->
@@ -618,32 +610,7 @@ private fun QuickFilterChip(
 					},
 					contentAlignment = Alignment.CenterStart,
 				) {
-					if (hasIcon) {
-						val iconProgress = (1f - check).coerceIn(0f, 1f)
-						if (iconProgress > 0.001f) {
-							ChipIcon(
-								model = model,
-								imageLoader = imageLoader,
-								tint = iconTint,
-								scale = iconProgress,
-								alpha = iconProgress,
-							)
-						}
-					}
-					val checkAlpha = check.coerceIn(0f, 1f)
-					if (checkAlpha > 0.001f) {
-						val checkScale = check.coerceAtLeast(0f)
-						Icon(
-							painter = painterResource(R.drawable.ic_check),
-							contentDescription = null,
-							tint = textColor.copy(alpha = textColor.alpha * checkAlpha),
-							modifier = Modifier
-								.size(18.dp)
-								.drawWithContent {
-									scale(checkScale, checkScale) { this@drawWithContent.drawContent() }
-								},
-						)
-					}
+					ChipLeadingIcon(model, imageLoader, iconTint, checkTint = textColor, check = check)
 				}
 				Text(
 					text = if (model.counter > 0) {
@@ -675,6 +642,36 @@ private fun QuickFilterChip(
 				Spacer(Modifier.width(endPad))
 			}
 		}
+	}
+}
+
+private val ChipsView.ChipModel.hasIcon: Boolean
+	get() = isLoading || iconData != null || icon != 0
+
+/** The chip's own icon, turning into a check mark while [check] goes from 0 to 1. */
+@Composable
+private fun ChipLeadingIcon(
+	model: ChipsView.ChipModel,
+	imageLoader: ImageLoader,
+	iconTint: Color,
+	checkTint: Color,
+	check: Float,
+) {
+	val iconProgress = (1f - check).coerceIn(0f, 1f)
+	if (iconProgress > 0.001f && model.hasIcon) {
+		ChipIcon(model, imageLoader, iconTint, scale = iconProgress, alpha = iconProgress)
+	}
+	val checkAlpha = check.coerceIn(0f, 1f)
+	if (checkAlpha > 0.001f) {
+		val checkScale = check.coerceAtLeast(0f)
+		Icon(
+			painter = painterResource(R.drawable.ic_check),
+			contentDescription = null,
+			tint = checkTint.copy(alpha = checkTint.alpha * checkAlpha),
+			modifier = Modifier
+				.size(18.dp)
+				.drawWithContent { scale(checkScale, checkScale) { this@drawWithContent.drawContent() } },
+		)
 	}
 }
 

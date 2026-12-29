@@ -1,11 +1,9 @@
 package org.koitharu.kotatsu.settings.sources.migration
 
 import android.os.Bundle
-import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
-import android.view.ViewGroup
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.view.ActionMode
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -42,9 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.viewModels
@@ -69,7 +65,6 @@ import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -81,29 +76,21 @@ class SourceMangaListFragment : BaseComposeSettingsFragment(0) {
 	private val viewModel by viewModels<SourceMangaListViewModel>()
 	private var actionMode: ActionMode? = null
 
-	override fun onCreateView(
-		inflater: LayoutInflater,
-		container: ViewGroup?,
-		savedInstanceState: Bundle?,
-	): View = ComposeView(requireContext()).apply {
-		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-		setContent {
-			DropSauceTheme {
-				val state by viewModel.state.collectAsState()
-				SourceMangaListScreen(
-					state = state,
-					imageLoader = imageLoader,
-					onMangaClick = { manga ->
-						if (state.selectedIds.isEmpty()) {
-							router.openDetails(manga)
-						} else {
-							viewModel.toggleSelection(manga.id)
-						}
-					},
-					onMangaLongClick = { viewModel.toggleSelection(it.id) },
-				)
-			}
-		}
+	@Composable
+	override fun Content() {
+		val state by viewModel.state.collectAsState()
+		SourceMangaListScreen(
+			state = state,
+			imageLoader = imageLoader,
+			onMangaClick = { manga ->
+				if (state.selectedIds.isEmpty()) {
+					router.openDetails(manga)
+				} else {
+					viewModel.toggleSelection(manga.id)
+				}
+			},
+			onMangaLongClick = { viewModel.toggleSelection(it.id) },
+		)
 	}
 
 	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {

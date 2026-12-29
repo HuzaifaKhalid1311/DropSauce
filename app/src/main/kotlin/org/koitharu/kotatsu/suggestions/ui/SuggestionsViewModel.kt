@@ -14,6 +14,7 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.parser.MangaDataRepository
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.observeAsFlow
+import org.koitharu.kotatsu.core.prefs.withContentFilter
 import org.koitharu.kotatsu.core.util.ext.onFirst
 import org.koitharu.kotatsu.list.domain.MangaListMapper
 import org.koitharu.kotatsu.list.domain.QuickFilterListener
@@ -43,7 +44,7 @@ class SuggestionsViewModel @Inject constructor(
 		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, settings.suggestionsListMode)
 
 	override val content = combine(
-		quickFilter.appliedOptions.combineWithSettings().flatMapLatest { repository.observeAll(0, it) },
+		quickFilter.appliedOptions.withContentFilter(settings).flatMapLatest { repository.observeAll(0, it) },
 		observeListModeWithTriggers(),
 	) { list, mode ->
 		// Read here rather than combined in: the query above already re-runs on every filter change, and

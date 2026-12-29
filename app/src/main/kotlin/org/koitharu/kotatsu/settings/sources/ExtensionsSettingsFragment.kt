@@ -1,10 +1,6 @@
 package org.koitharu.kotatsu.settings.sources
 
 import android.content.pm.PackageManager
-import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
 import android.widget.Toast
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,9 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
@@ -33,10 +27,8 @@ import org.koitharu.kotatsu.explore.data.ExtensionLayout
 import org.koitharu.kotatsu.explore.data.SourcesSortOrder
 import org.koitharu.kotatsu.extensions.install.ShizukuExtensionInstaller
 import org.koitharu.kotatsu.parsers.util.names
-import org.koitharu.kotatsu.settings.SettingsActivity
 import org.koitharu.kotatsu.settings.compose.ActionSettingsItem
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import org.koitharu.kotatsu.settings.compose.PlainInfoSettingsItem
 import org.koitharu.kotatsu.settings.compose.ListSettingsItem
 import org.koitharu.kotatsu.settings.compose.SegmentedSettingsItem
@@ -77,33 +69,17 @@ class ExtensionsSettingsFragment : BaseComposeSettingsFragment(R.string.extensio
 		}
 	}
 
-	override fun onCreateView(
-		inflater: LayoutInflater,
-		container: ViewGroup?,
-		savedInstanceState: Bundle?,
-	): View = ComposeView(requireContext()).apply {
-		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-		setContent {
-			DropSauceTheme {
-				ExtensionsScreen(
-					onOpenCatalog = { router.openSourcesCatalog() },
-					onOpenStores = router::openExtensionStores,
-					onOpenBrokenSourcesMigration = {
-						(requireActivity() as SettingsActivity).openFragment(
-							BrokenSourcesMigrationFragment::class.java,
-							args = null,
-							isFromRoot = false,
-						)
-					},
-					onShizukuChanged = ::setShizukuEnabled,
-					onSandboxEnabled = ::onSandboxEnabled,
-					browseSortOrder = settings.defaultBrowseSortOrder,
-					onBrowseSortOrderChanged = ::setDefaultBrowseSortOrder,
-					contentFilter = settings.contentFilter,
-				)
-			}
-		}
-	}
+	@Composable
+	override fun Content() = ExtensionsScreen(
+		onOpenCatalog = { router.openSourcesCatalog() },
+		onOpenStores = router::openExtensionStores,
+		onOpenBrokenSourcesMigration = { openPage(BrokenSourcesMigrationFragment::class.java) },
+		onShizukuChanged = ::setShizukuEnabled,
+		onSandboxEnabled = ::onSandboxEnabled,
+		browseSortOrder = settings.defaultBrowseSortOrder,
+		onBrowseSortOrderChanged = ::setDefaultBrowseSortOrder,
+		contentFilter = settings.contentFilter,
+	)
 
 	override fun onDestroy() {
 		runCatching { Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener) }

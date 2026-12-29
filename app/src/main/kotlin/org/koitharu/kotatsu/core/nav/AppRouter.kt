@@ -432,20 +432,8 @@ class AppRouter private constructor(
      * whatever is left over to [showFavoriteCategoriesDialog]. The sheet stays invisible and gets out
      * of the way immediately when nothing clashes, which is the usual case.
      */
-    fun showFavoriteDialog(manga: Collection<Manga>, accentColor: Int? = null) {
-        if (manga.isEmpty()) {
-            return
-        }
-        DuplicatesSheet().withArgs(1) {
-            putParcelableArrayList(
-                KEY_MANGA_LIST,
-                manga.mapTo(ArrayList(manga.size)) { ParcelableManga(it, withDescription = false) },
-            )
-            if (accentColor != null) {
-                putInt(KEY_ACCENT_COLOR, accentColor)
-            }
-        }.showDistinct()
-    }
+    fun showFavoriteDialog(manga: Collection<Manga>, accentColor: Int? = null) =
+        DuplicatesSheet().showForManga(manga, accentColor)
 
     /** Picks the category the quick-add button uses; [DefaultCategoryDialog.REQUEST_KEY] reports a pick. */
     fun showDefaultCategoryDialog() {
@@ -453,11 +441,14 @@ class AppRouter private constructor(
     }
 
     /** The category picker itself, after duplicates have been dealt with. */
-    fun showFavoriteCategoriesDialog(manga: Collection<Manga>, accentColor: Int? = null) {
+    fun showFavoriteCategoriesDialog(manga: Collection<Manga>, accentColor: Int? = null) =
+        FavoriteDialog().showForManga(manga, accentColor)
+
+    private fun DialogFragment.showForManga(manga: Collection<Manga>, accentColor: Int?) {
         if (manga.isEmpty()) {
             return
         }
-        FavoriteDialog().withArgs(1) {
+        withArgs(2) {
             putParcelableArrayList(
                 KEY_MANGA_LIST,
                 manga.mapTo(ArrayList(manga.size)) { ParcelableManga(it, withDescription = false) },

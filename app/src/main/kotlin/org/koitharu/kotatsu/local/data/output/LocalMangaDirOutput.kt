@@ -8,7 +8,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import okhttp3.internal.closeQuietly
 import org.koitharu.kotatsu.core.model.isLocal
-import org.koitharu.kotatsu.core.util.MimeTypes
 import org.koitharu.kotatsu.core.util.ext.MimeType
 import org.koitharu.kotatsu.core.util.ext.deleteAwait
 import org.koitharu.kotatsu.core.util.ext.takeIfReadable
@@ -40,13 +39,7 @@ class LocalMangaDirOutput(
 	override suspend fun mergeWithExisting() = Unit
 
 	override suspend fun addCover(file: File, type: MimeType?) = mutex.withLock {
-		val name = buildString {
-			append("cover")
-			MimeTypes.getExtension(type)?.let { ext ->
-				append('.')
-				append(ext)
-			}
-		}
+		val name = withExtension("cover", type)
 		runInterruptible(Dispatchers.IO) {
 			file.copyTo(File(rootFile, name), overwrite = true)
 		}
@@ -59,15 +52,8 @@ class LocalMangaDirOutput(
 			val output = chaptersOutput.getOrPut(chapter.value) {
 				ZipOutput(File(rootFile, chapterFileName(chapter) + SUFFIX_TMP))
 			}
-			val name = buildString {
-				append(FILENAME_PATTERN.format(chapter.value.branch.hashCode(), chapter.index + 1, pageNumber))
-				MimeTypes.getExtension(type)?.let { ext ->
-					append('.')
-					append(ext)
-				}
-			}
 			runInterruptible(Dispatchers.IO) {
-				output.put(name, file)
+				output.put(pageEntryName(chapter, pageNumber, type), file)
 			}
 			index.addChapter(chapter, chapterFileName(chapter))
 		}
@@ -200,6 +186,5 @@ class LocalMangaDirOutput(
 	companion object {
 
 		private const val MAX_TITLE_BYTES = 80
-		private const val FILENAME_PATTERN = "%08d_%04d%04d"
 	}
 }

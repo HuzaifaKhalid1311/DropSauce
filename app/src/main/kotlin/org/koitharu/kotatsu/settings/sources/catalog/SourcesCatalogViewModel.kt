@@ -41,7 +41,6 @@ import org.koitharu.kotatsu.mihon.MihonExtensionLoader
 import org.koitharu.kotatsu.mihon.model.MihonExtensionInfo
 import org.koitharu.kotatsu.mihon.model.MihonMangaSource
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
-import java.util.Comparator
 import java.util.LinkedHashSet
 import javax.inject.Inject
 import org.koitharu.kotatsu.core.model.ContentWarning
@@ -147,11 +146,7 @@ class SourcesCatalogViewModel @Inject constructor(
 				CatalogPageContent(ExtensionCatalogPage.Available.id, available, q, f, rating),
 			)
 			for (storeState in storeStates) {
-				val items = if (mode == ExtensionInstallMode.SANDBOX) {
-					buildPrivateExtensionsList(f, q, storeState, libraryExternalSources)
-				} else {
-					buildExtensionsList(f, q, storeState, libraryExternalSources)
-				}
+				val items = buildStorePage(storeState, mode, f, q, libraryExternalSources)
 				put(storeState.store.id, CatalogPageContent(storeState.store.id, items, q, f, rating))
 			}
 		}
@@ -568,15 +563,21 @@ class SourcesCatalogViewModel @Inject constructor(
 		)
 	}
 
-	private fun buildExtensionsList(
+	/** The page of one store: what the library needs, what is installed from it and what else it offers. */
+	private fun buildStorePage(
+		storeState: ExtensionStoreState,
+		mode: ExtensionInstallMode,
 		filter: SourcesCatalogFilter,
 		query: String?,
-		storeState: ExtensionStoreState,
 		libraryExternalSources: List<String>,
 	): List<ListModel> {
-		val repoUrl = storeState.store.indexUrl
-		val available = storeState.catalog
-		val installedList = mihonExtensionLoader.getInstalledExtensions(appContext)
+		val isPrivateMode = mode == ExtensionInstallMode.SANDBOX
+		val installAction = if (isPrivateMode) {
+			SourceCatalogItem.Extension.Action.ENABLE
+		} else {
+			SourceCatalogItem.Extension.Action.INSTALL
+		}
+		val installedList = mihonExtensionLoader.getInstalledExtensions(appContext, isPrivateMode)
 		val installed = installedList.associateBy { it.pkgName }
 		val installedSourcesByPkg = mihonSources.value.groupBy { it.pkgName }
 		val allInstalledSourcesByPkg = allMihonSources.value.groupBy { it.pkgName }
@@ -586,22 +587,19 @@ class SourcesCatalogViewModel @Inject constructor(
 		val q = query?.takeIf { it.isNotBlank() }
 		val inProgressPackages = installingPackages.value
 
-		val installedIds = allMihonSources.value.mapTo(HashSet()) { it.sourceId }
 		val recommended = computeRecommendedExtensions(
 			libraryExternalSources = libraryExternalSources,
 			installedPkgs = installed.keys,
-			installedIds = installedIds,
+			installedIds = allMihonSources.value.mapTo(HashSet()) { it.sourceId },
 			inProgress = inProgressPackages,
 			query = q,
-			repoUrl = repoUrl,
-			storeId = storeState.store.id,
-			action = SourceCatalogItem.Extension.Action.INSTALL,
-			isPrivateMode = false,
+			action = installAction,
+			isPrivateMode = isPrivateMode,
 			storeState = storeState,
 		)
 		val recommendedPackages = recommended.mapTo(HashSet(recommended.size)) { it.packageName }
 		val installedItems = buildStoreInstalledItems(
-			mode = ExtensionInstallMode.SYSTEM,
+			mode = mode,
 			storeState = storeState,
 			installed = installedList,
 			sourcesByPackage = allInstalledSourcesByPkg,
@@ -609,43 +607,42 @@ class SourcesCatalogViewModel @Inject constructor(
 			query = q,
 		)
 
-		for (entry in available) {
+		for (entry in storeState.catalog) {
 			if (entry.packageName in recommendedPackages) continue // surfaced in the Recommended section
 			if (entry.contentWarning > contentFilter.value) continue
 			if (locale != null && entry.lang != locale) continue
 			if (!matchesExtensionQuery(q, entry.name, entry.packageName)) continue
 
+			// Novel plugins are never package installs, so private mode does not change how they load.
 			if (entry.isLnPlugin) {
 				availableLnItem(entry, storeState, inProgressPackages)?.let { availableItems += it }
 				continue
 			}
 
 			val local = installed[entry.packageName]
-			val localOwner = local?.let { storeManager.owner(ExtensionInstallMode.SYSTEM, it) }
+			val localOwner = local?.let { storeManager.owner(mode, it) }
 			if (!isStoreInstallCandidate(local != null, localOwner?.id, storeState.store.id)) continue
 			val pkgSources = allInstalledSourcesByPkg[entry.packageName] ?: installedSourcesByPkg[entry.packageName]
 			val source = pkgSources?.firstOrNull { it.language == entry.lang } ?: pkgSources?.firstOrNull()
-			val subtitle = buildString {
-				append(getExternalExtensionLanguageDisplayName(entry.lang.orEmpty()))
-				append(" • ")
-				append(entry.versionName)
-			}
-			val iconUrl = entry.iconUrl ?: externalRepoRepository.resolveIconUrl(repoUrl, entry.packageName)
 			availableItems += SourceCatalogItem.Extension(
 				packageName = entry.packageName,
 				title = extensionDisplayName(entry.name),
 				contentWarning = entry.contentWarning,
-				subtitle = subtitle,
-				action = SourceCatalogItem.Extension.Action.INSTALL,
+				subtitle = buildString {
+					append(getExternalExtensionLanguageDisplayName(entry.lang.orEmpty()))
+					append(" • ")
+					append(entry.versionName)
+				},
+				action = installAction,
 				isInProgress = entry.packageName in inProgressPackages,
-				iconUrl = iconUrl,
+				iconUrl = entry.iconUrl
+					?: externalRepoRepository.resolveIconUrl(storeState.store.indexUrl, entry.packageName),
 				sourceIconName = source?.name,
 				storeId = storeState.store.id,
+				isPrivateMode = isPrivateMode,
 			)
 		}
-
-		val titleComparator = Comparator<SourceCatalogItem.Extension> { a, b -> a.title.compareTo(b.title, ignoreCase = true) }
-		availableItems.sortWith(titleComparator)
+		availableItems.sortWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
 
 		return buildList {
 			// The "no repository" / error hint always stays pinned at the very top.
@@ -659,7 +656,7 @@ class SourcesCatalogViewModel @Inject constructor(
 				)
 			}
 			if (recommended.isNotEmpty()) {
-				add(org.koitharu.kotatsu.list.ui.model.ListHeader(R.string.recommended_to_install))
+				add(ListHeader(R.string.recommended_to_install))
 				addAll(recommended)
 			}
 			if (installedItems.isNotEmpty()) {
@@ -667,7 +664,7 @@ class SourcesCatalogViewModel @Inject constructor(
 				addAll(installedItems)
 			}
 			if (availableItems.isNotEmpty()) {
-				add(org.koitharu.kotatsu.list.ui.model.ListHeader(R.string.available_to_install))
+				add(ListHeader(R.string.available_to_install))
 				addAll(availableItems)
 			}
 			if (isEmpty()) {
@@ -692,13 +689,13 @@ class SourcesCatalogViewModel @Inject constructor(
 		installedIds: Set<Long>,
 		inProgress: Set<String>,
 		query: String?,
-		repoUrl: String?,
-		storeId: String,
 		action: SourceCatalogItem.Extension.Action,
 		isPrivateMode: Boolean,
 		storeState: ExtensionStoreState,
 	): List<SourceCatalogItem.Extension> {
 		if (libraryExternalSources.isEmpty()) return emptyList()
+		val storeId = storeState.store.id
+		val repoUrl = storeState.store.indexUrl
 		val out = ArrayList<SourceCatalogItem.Extension>()
 		// A novel plugin is never a package install, so it can't go through the id-based Mihon mapping
 		// below: the library stores the plugin id itself, which is exactly what the index is keyed by.
@@ -731,124 +728,13 @@ class SourcesCatalogViewModel @Inject constructor(
 				// Same resolution as the Available rows: the index's own icon url wins, the repo's
 				// conventional icon path is only a fallback.
 				iconUrl = catalogByPackage[pkg]?.iconUrl
-					?: repoUrl?.takeIf { it.isNotBlank() }?.let { externalRepoRepository.resolveIconUrl(it, pkg) },
+					?: repoUrl.takeIf { it.isNotBlank() }?.let { externalRepoRepository.resolveIconUrl(it, pkg) },
 				storeId = storeId,
 				isPrivateMode = isPrivateMode,
 			)
 		}
 		out.sortBy { it.title.lowercase() }
 		return out
-	}
-
-	private fun buildPrivateExtensionsList(
-		filter: SourcesCatalogFilter,
-		query: String?,
-		storeState: ExtensionStoreState,
-		libraryExternalSources: List<String>,
-	): List<ListModel> {
-		val repoUrl = storeState.store.indexUrl
-		val available = storeState.catalog
-
-		val installedList = mihonExtensionLoader.getInstalledExtensions(appContext, privateMode = true)
-		val installed = installedList.associateBy { it.pkgName }
-		val installedSourcesByPkg = mihonSources.value.groupBy { it.pkgName }
-		val allInstalledSourcesByPkg = allMihonSources.value.groupBy { it.pkgName }
-		val inProgressPackages = installingPackages.value
-		val locale = filter.locale
-		val q = query?.takeIf { it.isNotBlank() }
-
-		val installedIds = allMihonSources.value.mapTo(HashSet()) { it.sourceId }
-		val recommended = computeRecommendedExtensions(
-			libraryExternalSources = libraryExternalSources,
-			installedPkgs = installed.keys,
-			installedIds = installedIds,
-			inProgress = inProgressPackages,
-			query = q,
-			repoUrl = repoUrl,
-			storeId = storeState.store.id,
-			action = SourceCatalogItem.Extension.Action.ENABLE,
-			isPrivateMode = true,
-			storeState = storeState,
-		)
-		val recommendedPackages = recommended.mapTo(HashSet(recommended.size)) { it.packageName }
-		val installedItems = buildStoreInstalledItems(
-			mode = ExtensionInstallMode.SANDBOX,
-			storeState = storeState,
-			installed = installedList,
-			sourcesByPackage = allInstalledSourcesByPkg,
-			filter = filter,
-			query = q,
-		)
-
-		val disabledItems = ArrayList<SourceCatalogItem.Extension>()
-		for (entry in available) {
-			if (entry.packageName in recommendedPackages) continue
-			// Novel plugins are never package installs, so private mode does not change how they load.
-			if (entry.isLnPlugin) {
-				if (locale != null && entry.lang != locale) continue
-				if (!matchesExtensionQuery(q, entry.name, entry.packageName)) continue
-				availableLnItem(entry, storeState, inProgressPackages)?.let { disabledItems += it }
-				continue
-			}
-			val installedOwner = installed[entry.packageName]?.let {
-				storeManager.owner(ExtensionInstallMode.SANDBOX, it)
-			}
-			if (!isStoreInstallCandidate(
-					isInstalled = entry.packageName in installed,
-					ownerStoreId = installedOwner?.id,
-					currentStoreId = storeState.store.id,
-				)
-			) {
-				continue
-			}
-			if (entry.contentWarning > contentFilter.value) continue
-			if (locale != null && entry.lang != locale) continue
-			if (!matchesExtensionQuery(q, entry.name, entry.packageName)) continue
-			val pkgSources = allInstalledSourcesByPkg[entry.packageName] ?: installedSourcesByPkg[entry.packageName]
-			val source = pkgSources?.firstOrNull { it.language == entry.lang } ?: pkgSources?.firstOrNull()
-			val subtitle = buildString {
-				append(getExternalExtensionLanguageDisplayName(entry.lang.orEmpty()))
-				append(" • ")
-				append(entry.versionName)
-			}
-			val iconUrl = entry.iconUrl ?: externalRepoRepository.resolveIconUrl(repoUrl, entry.packageName)
-			disabledItems += SourceCatalogItem.Extension(
-				packageName = entry.packageName,
-				title = extensionDisplayName(entry.name),
-				contentWarning = entry.contentWarning,
-				subtitle = subtitle,
-				action = SourceCatalogItem.Extension.Action.ENABLE,
-				isInProgress = entry.packageName in inProgressPackages,
-				iconUrl = iconUrl,
-				sourceIconName = source?.name,
-				storeId = storeState.store.id,
-				isPrivateMode = true,
-			)
-		}
-
-		val titleComparator = Comparator<SourceCatalogItem.Extension> { a, b -> a.title.compareTo(b.title, ignoreCase = true) }
-		disabledItems.sortWith(titleComparator)
-
-		return buildList {
-			if (storeState.health == StoreHealth.UNAVAILABLE) {
-				add(SourceCatalogItem.Hint(R.drawable.ic_error_large, R.string.error, R.string.extensions_repo_load_error))
-			}
-			if (recommended.isNotEmpty()) {
-				add(org.koitharu.kotatsu.list.ui.model.ListHeader(R.string.recommended_to_install))
-				addAll(recommended)
-			}
-			if (installedItems.isNotEmpty()) {
-				add(ListHeader(R.string.installed))
-				addAll(installedItems)
-			}
-			if (disabledItems.isNotEmpty()) {
-				add(org.koitharu.kotatsu.list.ui.model.ListHeader(R.string.available_to_install))
-				addAll(disabledItems)
-			}
-			if (isEmpty()) {
-				add(SourceCatalogItem.Hint(R.drawable.ic_empty_feed, R.string.nothing_found, R.string.no_manga_sources_found))
-			}
-		}
 	}
 
 	private fun buildStoreInstalledItems(

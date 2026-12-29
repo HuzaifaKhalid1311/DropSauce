@@ -19,7 +19,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
@@ -32,6 +31,8 @@ import org.koitharu.kotatsu.core.parser.MangaDataRepository
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.ListMode
 import org.koitharu.kotatsu.core.prefs.observeAsFlow
+import org.koitharu.kotatsu.core.prefs.observeContentFilterOptions
+import org.koitharu.kotatsu.core.prefs.observeListLook
 import org.koitharu.kotatsu.core.ui.util.ReversibleAction
 import org.koitharu.kotatsu.core.util.ext.flattenLatest
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
@@ -353,24 +354,15 @@ class FavouritesPageController @AssistedInject constructor(
 			trackingRepository.observeTracksChanged().distinctUntilChanged(),
 			localStorageChanges.onStart { emit(null) },
 		),
-		settings.observeChanges().filter { key ->
-			key == AppSettings.KEY_PROGRESS_INDICATORS ||
-				key == AppSettings.KEY_TRACKER_ENABLED ||
-				key == AppSettings.KEY_QUICK_FILTER ||
-				key == AppSettings.KEY_MANGA_LIST_BADGES ||
-				key == AppSettings.KEY_TITLE_OVER_COVER ||
-				key == AppSettings.KEY_GRID_SPACING_INCREASED
-		}.onStart { emit("") },
+		settings.observeListLook(),
 	) { mode, _, _ ->
 		mode
 	}
 
 	private fun observeFilterPair(): Flow<Pair<Set<ListFilterOption>, Set<ListFilterOption>>> = combine(
 		quickFilter.appliedOptions,
-		settings.observeAsFlow(AppSettings.KEY_CONTENT_FILTER) { contentFilter },
-		settings.observeAsFlow(AppSettings.KEY_MIXED_SOURCE_NAMES) { mixedSourceNames },
-	) { applied, contentFilter, mixedSources ->
-		val global = settings.effectiveContentFilterOptions(contentFilter, mixedSources)
+		settings.observeContentFilterOptions(),
+	) { applied, global ->
 		applied to if (global.isEmpty()) applied else applied + global
 	}
 

@@ -1,4 +1,4 @@
-package org.koitharu.kotatsu.settings.sources.catalog
+package org.koitharu.kotatsu.core.ui.compose
 
 import android.os.Bundle
 import android.view.View
@@ -16,7 +16,8 @@ import org.koitharu.kotatsu.databinding.ActivityStatsBinding
 import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
 import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 
-abstract class CatalogActivity : BaseActivity<ActivityStatsBinding>(), AppBarOwner {
+/** A page of its own with the collapsing title bar on top of Compose content. */
+abstract class CollapsingComposeActivity : BaseActivity<ActivityStatsBinding>(), AppBarOwner {
 
 	final override val appBar: AppBarLayout get() = viewBinding.appbar
 	private val bottomInset = mutableIntStateOf(0)
@@ -35,7 +36,8 @@ abstract class CatalogActivity : BaseActivity<ActivityStatsBinding>(), AppBarOwn
 		viewBinding.composeView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
 	}
 
-	protected fun setCatalogContent(content: @Composable (Dp) -> Unit) {
+	/** [content] gets the space it has to keep free at the bottom. */
+	protected fun setPageContent(content: @Composable (Dp) -> Unit) {
 		viewBinding.composeView.setContent {
 			DropSauceTheme {
 				content(with(LocalDensity.current) { (bottomInset.intValue + expandedHeight.intValue).toDp() })

@@ -8,7 +8,6 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
@@ -20,12 +19,12 @@ import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.ListMode
 import org.koitharu.kotatsu.core.prefs.observeAsFlow
 import org.koitharu.kotatsu.core.prefs.observeAsStateFlow
+import org.koitharu.kotatsu.core.prefs.observeListLook
 import org.koitharu.kotatsu.core.ui.BaseViewModel
 import org.koitharu.kotatsu.core.ui.util.ReversibleAction
 import org.koitharu.kotatsu.core.util.ext.MutableEventFlow
 import org.koitharu.kotatsu.favourites.ui.list.FavouritesPageState
 import org.koitharu.kotatsu.favourites.ui.list.toPageState
-import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.list.domain.ListSortOrder
 import org.koitharu.kotatsu.list.ui.model.ListModel
 import org.koitharu.kotatsu.parsers.model.Manga
@@ -74,15 +73,6 @@ abstract class MangaListViewModel(
 		this
 	}
 
-	protected fun Flow<Set<ListFilterOption>>.combineWithSettings(): Flow<Set<ListFilterOption>> = combine(
-		this,
-		settings.observeAsFlow(AppSettings.KEY_CONTENT_FILTER) { contentFilter },
-		settings.observeAsFlow(AppSettings.KEY_MIXED_SOURCE_NAMES) { mixedSourceNames },
-	) { filters, contentFilter, mixedSources ->
-		val global = settings.effectiveContentFilterOptions(contentFilter, mixedSources)
-		if (global.isEmpty()) filters else filters + global
-	}
-
 	protected fun observeListModeWithTriggers(): Flow<ListMode> = combine(
 		listMode,
 		merge(
@@ -90,14 +80,7 @@ abstract class MangaListViewModel(
 			mangaDataRepository.observeFavoritesTrigger(emitInitialState = true),
 			localStorageChanges.onStart { emit(null) },
 		),
-		settings.observeChanges().filter { key ->
-			key == AppSettings.KEY_PROGRESS_INDICATORS
-				|| key == AppSettings.KEY_TRACKER_ENABLED
-				|| key == AppSettings.KEY_QUICK_FILTER
-				|| key == AppSettings.KEY_MANGA_LIST_BADGES
-				|| key == AppSettings.KEY_TITLE_OVER_COVER
-				|| key == AppSettings.KEY_GRID_SPACING_INCREASED
-		}.onStart { emit("") },
+		settings.observeListLook(),
 	) { mode, _, _ ->
 		mode
 	}

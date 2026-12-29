@@ -8,9 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
-import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewGroup
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,8 +21,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.viewModels
@@ -59,7 +55,6 @@ import org.koitharu.kotatsu.mihon.MihonMangaRepository
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.settings.compose.ActionSettingsItem
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import org.koitharu.kotatsu.settings.compose.EditTextSettingsItem
 import org.koitharu.kotatsu.settings.compose.InfoSettingsItem
 import org.koitharu.kotatsu.settings.compose.ListSettingsItem
@@ -91,12 +86,8 @@ class SourceSettingsFragment : BaseComposeSettingsFragment(0) {
 			?.setSectionTitle(viewModel.source.getTitle(ctx))
 	}
 
-	override fun onCreateView(
-		inflater: LayoutInflater,
-		container: ViewGroup?,
-		savedInstanceState: Bundle?,
-	): View = ComposeView(requireContext()).apply {
-		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+	@Composable
+	override fun Content() {
 		val repo = viewModel.repository
 		val isValidSource = repo !is EmptyMangaRepository
 		val mihonSource = (repo as? MihonMangaRepository)?.source
@@ -112,8 +103,9 @@ class SourceSettingsFragment : BaseComposeSettingsFragment(0) {
 		}
 
 		// Language variants of this logical source (same package + name). >1 => show radio picker.
-		val siblings = viewModel.getSiblingMihonSources()
-			.sortedBy { it.languageDisplayName.lowercase() }
+		val siblings = remember {
+			viewModel.getSiblingMihonSources().sortedBy { it.languageDisplayName.lowercase() }
+		}
 		val isMulti = siblings.size > 1
 		val languageOptions = if (isMulti) {
 			siblings.map { LanguageOption(it.language, it.languageDisplayName) }
@@ -143,26 +135,22 @@ class SourceSettingsFragment : BaseComposeSettingsFragment(0) {
 			}
 		}
 
-		setContent {
-			DropSauceTheme {
-				SourceSettingsScreen(
-					isValidSource = isValidSource,
-					languageOptions = languageOptions,
-					initialLang = initialLang,
-					variantProvider = variantProvider,
-					uninstallPkg = uninstallPkg,
-					novelPluginId = novelPluginId,
-					novelPluginLabel = novelPluginLabel,
-					isNovelSource = isNovelSource,
-					onOpenBrowser = { url -> openBrowser(url) },
-					onClearCookies = { url -> confirmClearCookies(url) },
-					onUninstall = { pkg -> uninstallExtension(pkg) },
-					onDeletePlugin = { id -> confirmDeletePlugin(id) },
-					onLanguageSelected = { lang -> viewModel.setActiveLanguage(lang) },
-					onPreferenceChanged = viewModel::onPreferenceChanged,
-				)
-			}
-		}
+		SourceSettingsScreen(
+			isValidSource = isValidSource,
+			languageOptions = languageOptions,
+			initialLang = initialLang,
+			variantProvider = variantProvider,
+			uninstallPkg = uninstallPkg,
+			novelPluginId = novelPluginId,
+			novelPluginLabel = novelPluginLabel,
+			isNovelSource = isNovelSource,
+			onOpenBrowser = { url -> openBrowser(url) },
+			onClearCookies = { url -> confirmClearCookies(url) },
+			onUninstall = { pkg -> uninstallExtension(pkg) },
+			onDeletePlugin = { id -> confirmDeletePlugin(id) },
+			onLanguageSelected = { lang -> viewModel.setActiveLanguage(lang) },
+			onPreferenceChanged = viewModel::onPreferenceChanged,
+		)
 	}
 
 	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -306,7 +294,7 @@ class SourceSettingsFragment : BaseComposeSettingsFragment(0) {
 	}
 
 	companion object {
-		private const val DEFAULT_VARIANT_KEY = " default"
+		private const val DEFAULT_VARIANT_KEY = "\u0000default"
 
 		fun newInstance(source: MangaSource) = SourceSettingsFragment().withArgs(1) {
 			putString(AppRouter.KEY_SOURCE, source.name)

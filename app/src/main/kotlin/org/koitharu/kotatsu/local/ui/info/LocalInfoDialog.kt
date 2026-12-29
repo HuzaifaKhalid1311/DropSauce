@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.local.ui.info
 
+import android.content.Context
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
@@ -203,15 +204,20 @@ class LocalInfoDialog : ComposeAlertDialogFragment() {
 
 	private fun onCleanedUp(result: Pair<Int, Long>) {
 		val c = context ?: return
-		val text = if (result.first == 0 && result.second == 0L) {
-			c.getString(R.string.no_chapters_deleted)
-		} else {
-			c.getString(
-				R.string.chapters_deleted_pattern,
-				c.resources.getQuantityStringSafe(R.plurals.chapters, result.first, result.first),
-				FileSize.BYTES.format(c, result.second),
-			)
-		}
-		Toast.makeText(c, text, Toast.LENGTH_SHORT).show()
+		Toast.makeText(c, c.getDeletedChaptersText(result), Toast.LENGTH_SHORT).show()
+	}
+}
+
+/** [result] is how many downloaded chapters were deleted and the space that freed. */
+internal fun Context.getDeletedChaptersText(result: Pair<Int, Long>): String {
+	val (count, size) = result
+	return if (count == 0 && size == 0L) {
+		getString(R.string.no_chapters_deleted)
+	} else {
+		getString(
+			R.string.chapters_deleted_pattern,
+			resources.getQuantityStringSafe(R.plurals.chapters, count, count),
+			FileSize.BYTES.format(this, size),
+		)
 	}
 }

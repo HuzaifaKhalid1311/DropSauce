@@ -523,56 +523,35 @@ class SearchViewModel @Inject constructor(
 		query: String,
 		kind: SearchKind,
 		isNovelScope: Boolean,
-	): SearchResultsListModel? = runCatchingCancellable {
+	): SearchResultsListModel? = librarySection(R.string.history, isNovelScope, MangaListMapper.DEFAULTS) {
 		historyRepository.search(query, kind, Int.MAX_VALUE)
-			.filter { it.source.isNovelSource == isNovelScope }
-			.distinctBy { it.id }
-	}.fold(
-		onSuccess = { result ->
-			if (result.isNotEmpty()) {
-				SearchResultsListModel(
-					titleResId = R.string.history,
-					source = UnknownMangaSource,
-					list = mangaListMapper.toListModelList(manga = result, mode = ListMode.GRID),
-					error = null,
-					listFilter = null,
-					sortOrder = null,
-				)
-			} else {
-				null
-			}
-		},
-		onFailure = { error ->
-			SearchResultsListModel(
-				titleResId = R.string.history,
-				source = UnknownMangaSource,
-				list = emptyList(),
-				error = error,
-				listFilter = null,
-				sortOrder = null,
-			)
-		},
-	)
+	}
 
 	private suspend fun searchFavorites(
 		query: String,
 		kind: SearchKind,
 		isNovelScope: Boolean,
-	): SearchResultsListModel? = runCatchingCancellable {
+	): SearchResultsListModel? = librarySection(R.string.favourites, isNovelScope, MangaListMapper.NO_FAVORITE) {
 		favouritesRepository.search(query, kind, Int.MAX_VALUE)
+	}
+
+	/** What [search] finds in the user's own library, or null when that is nothing. */
+	private suspend fun librarySection(
+		titleResId: Int,
+		isNovelScope: Boolean,
+		flags: Int,
+		search: suspend () -> List<Manga>,
+	): SearchResultsListModel? = runCatchingCancellable {
+		search()
 			.filter { it.source.isNovelSource == isNovelScope }
 			.distinctBy { it.id }
 	}.fold(
 		onSuccess = { result ->
 			if (result.isNotEmpty()) {
 				SearchResultsListModel(
-					titleResId = R.string.favourites,
+					titleResId = titleResId,
 					source = UnknownMangaSource,
-					list = mangaListMapper.toListModelList(
-						manga = result,
-						mode = ListMode.GRID,
-						flags = MangaListMapper.NO_FAVORITE,
-					),
+					list = mangaListMapper.toListModelList(manga = result, mode = ListMode.GRID, flags = flags),
 					error = null,
 					listFilter = null,
 					sortOrder = null,
@@ -583,7 +562,7 @@ class SearchViewModel @Inject constructor(
 		},
 		onFailure = { error ->
 			SearchResultsListModel(
-				titleResId = R.string.favourites,
+				titleResId = titleResId,
 				source = UnknownMangaSource,
 				list = emptyList(),
 				error = error,
