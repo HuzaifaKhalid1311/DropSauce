@@ -8,17 +8,18 @@ import okhttp3.HttpUrl
 
 class AndroidCookieJar : CookieJar {
 
-	private val manager = CookieManager.getInstance()
+	// Null without a WebView (turned off or missing): extensions then work without cookies instead of crashing the app
+	private val manager = runCatching { CookieManager.getInstance() }.getOrNull()
 
 	override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
 		val urlString = url.toString()
-		cookies.forEach { manager.setCookie(urlString, it.toString()) }
+		cookies.forEach { manager?.setCookie(urlString, it.toString()) }
 	}
 
 	override fun loadForRequest(url: HttpUrl): List<Cookie> = get(url)
 
 	fun get(url: HttpUrl): List<Cookie> {
-		val cookies = manager.getCookie(url.toString())
+		val cookies = manager?.getCookie(url.toString())
 		return if (cookies.isNullOrEmpty()) {
 			emptyList()
 		} else {
@@ -28,7 +29,7 @@ class AndroidCookieJar : CookieJar {
 
 	fun remove(url: HttpUrl, cookieNames: List<String>? = null, maxAge: Int = -1): Int {
 		val urlString = url.toString()
-		val cookies = manager.getCookie(urlString) ?: return 0
+		val cookies = manager?.getCookie(urlString) ?: return 0
 		return cookies.split(";")
 			.map { it.substringBefore("=").trim() }
 			.filter { cookieNames == null || it in cookieNames }
@@ -37,6 +38,6 @@ class AndroidCookieJar : CookieJar {
 	}
 
 	fun removeAll() {
-		manager.removeAllCookies {}
+		manager?.removeAllCookies {}
 	}
 }

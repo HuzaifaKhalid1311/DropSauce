@@ -12,9 +12,11 @@ import kotlinx.coroutines.runInterruptible
 import kotlinx.serialization.json.Json
 import org.koitharu.kotatsu.backup.local.data.model.BackupIndex
 import org.koitharu.kotatsu.backup.local.domain.BackupSection
+import org.koitharu.kotatsu.backup.local.domain.BackupUtils
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.ui.BaseViewModel
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
+import org.koitharu.kotatsu.core.util.ext.resolveName
 import org.koitharu.kotatsu.core.util.ext.toUriOrNull
 import java.io.FileNotFoundException
 import java.io.InputStream
@@ -22,6 +24,7 @@ import java.io.InputStreamReader
 import java.util.Date
 import java.util.EnumMap
 import java.util.EnumSet
+import java.util.zip.ZipException
 import java.util.zip.ZipInputStream
 import javax.inject.Inject
 
@@ -46,6 +49,9 @@ class RestoreViewModel @Inject constructor(
 	private suspend fun loadBackupInfo() {
 		val (sections, counts) = runInterruptible(Dispatchers.IO) {
 			val source = uri ?: throw FileNotFoundException()
+			val isComplete = (contentResolver.openInputStream(source) ?: throw FileNotFoundException())
+				.use(BackupUtils::isCompleteZip)
+			if (!isComplete) throw ZipException(contentResolver.resolveName(source))
 			ZipInputStream(contentResolver.openInputStream(source) ?: throw FileNotFoundException()).use { stream ->
 				val result = EnumSet.noneOf(BackupSection::class.java)
 				val itemCounts = EnumMap<BackupSection, Int>(BackupSection::class.java)

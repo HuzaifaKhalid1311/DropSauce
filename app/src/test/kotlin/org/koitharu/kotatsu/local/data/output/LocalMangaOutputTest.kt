@@ -16,6 +16,7 @@ import org.koitharu.kotatsu.local.data.MangaIndex
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaChapter
 import java.io.File
+import java.io.IOException
 import java.util.zip.ZipFile
 
 /** Writes downloads with made-up pages: every page's content names the chapter it belongs to. */
@@ -297,6 +298,69 @@ class LocalMangaOutputTest {
 		download(LocalNovelEpubOutput(epub, manga), chapter(1), pages = 1)
 		assertNovel(1, 5, 6)
 		assertNoLeftovers()
+	}
+
+	@Test
+	fun `a novel chapter the source inserted later does not replace an old one`() {
+		download(LocalNovelEpubOutput(epub, manga), chapter(1), chapter(3, position = 1), pages = 1)
+		download(LocalNovelEpubOutput(epub, manga), chapter(2, position = 1), pages = 1)
+		assertNovel(1, 2, 3)
+		download(LocalNovelEpubOutput(epub, manga), chapter(4, position = 1), pages = 1)
+		assertNovel(1, 2, 3, 4)
+		// Other apps read the chapters in the order of their names
+		val inOrder = ZipFile(epub).use { zip ->
+			zip.entries().asSequence().filter { it.name.endsWith(".xhtml") }.sortedBy { it.name }.map { zip.readText(it) }.toList()
+		}
+		assertEquals(listOf(1, 4, 2, 3), inOrder.map { text -> (1..4).single { "ch$it p0" in text } })
+	}
+
+	@Test
+	fun `a novel chapter that shares another one's text since version 1_3_0 can be downloaded again`() {
+		download(LocalNovelEpubOutput(epub, manga), chapter(1), chapter(2), pages = 1)
+		val damaged = File(folder.root, "damaged.epub")
+		ZipFile(epub).use { zip ->
+			val index = MangaIndex(zip.readText(zip.getEntry("index.json")))
+			index.addChapter(chapter(3), index.getChapterFileName(2L))
+			ZipOutput(damaged).use { output ->
+				zip.entries().asSequence().filter { it.name != "index.json" }.forEach { output.copyEntryFrom(zip, it) }
+				output.put("index.json", index.toString())
+				output.finish()
+			}
+		}
+		assertTrue(damaged.renameTo(epub))
+		download(LocalNovelEpubOutput(epub, manga), chapter(3), pages = 1)
+		assertNovel(1, 2, 3)
+	}
+
+	@Test
+	fun `old download stays when it cannot be read to the end`() {
+		for (file in listOf(cbz, epub)) {
+			val output = { if (file == cbz) LocalMangaZipOutput(cbz, manga) else LocalNovelEpubOutput(epub, manga) }
+			download(output(), chapter(1), chapter(2), pages = 1)
+			val bytes = file.readBytes()
+			// Break the text of the first chapter, right after its header
+			val name = ZipFile(file).use { zip -> zip.entries().asSequence().first { "_0001" in it.name || "_00001" in it.name }.name }
+			val start = String(bytes, Charsets.ISO_8859_1).indexOf(name) + name.length
+			bytes.fill(-1, start, start + 6)
+			file.writeBytes(bytes)
+			runBlocking {
+				output().use {
+					it.addChapters(listOf(chapter(3)), pages = 1)
+					assertThrows(IOException::class.java) { runBlocking { it.mergeWithExisting() } }
+					it.cleanup()
+				}
+			}
+			assertTrue(file.name, bytes.contentEquals(file.readBytes()))
+			assertNoLeftovers()
+		}
+	}
+
+	@Test
+	fun `a novel chapter downloaded again at another place is saved once`() {
+		download(LocalNovelEpubOutput(epub, manga), chapter(1), chapter(2), pages = 1)
+		download(LocalNovelEpubOutput(epub, manga), chapter(9, position = 0), chapter(1, position = 1), pages = 1)
+		assertNovel(1, 2, 9)
+		ZipFile(epub).use { zip -> assertEquals(3, zip.entries().asSequence().count { it.name.endsWith(".xhtml") }) }
 	}
 
 	@Test

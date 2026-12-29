@@ -90,17 +90,33 @@ internal class EpubSelectableTextView(context: Context) : AppCompatTextView(
 		return super.performLongClick(x, y)
 	}
 
-	/** Which word a press selects. Android looks for it in the unjustified line, so undo the justification first. */
+	/**
+	 * Which word a press selects. Android looks for it in the unjustified line, where everything is closer to the start
+	 * by what justification adds to the spaces before it. How many those are isn't known yet, so try every number.
+	 */
 	override fun getOffsetForPosition(x: Float, y: Float): Int = withoutWordSpacing {
-		var offset = super.getOffsetForPosition(x, y)
+		val offset = super.getOffsetForPosition(x, y)
 		val textLayout = layout
-		if (textLayout != null) {
-			repeat(2) {
-				val line = textLayout.getLineForOffset(offset)
-				offset = super.getOffsetForPosition(x - justifiedShift(textLayout, offset, line), y)
-			}
+		val line = textLayout?.getLineForOffset(offset) ?: 0
+		val spacing = if (textLayout == null) 0f else extraPerSpace(textLayout, line) * textLayout.getParagraphDirection(line)
+		if (textLayout == null || spacing == 0f) {
+			offset
+		} else {
+			(0..countSpaces(textLayout.getLineStart(line), visibleLineEnd(textLayout, line)))
+				.map { super.getOffsetForPosition(x - spacing * it, y) }
+				.minBy { abs(correctedHorizontal(it, line) - (x - totalPaddingLeft + scrollX)) }
 		}
-		offset
+	}
+
+	/** The character under the finger. [getOffsetForPosition] gives the nearest gap instead, which can be the one after it. */
+	fun characterAt(x: Float, y: Float): Int? {
+		val textLayout = layout ?: return null
+		val offset = getOffsetForPosition(x, y)
+		val line = textLayout.getLineForOffset(offset)
+		if (offset <= textLayout.getLineStart(line)) return offset
+		val distance = x - totalPaddingLeft + scrollX - correctedHorizontal(offset, line)
+		val isBefore = if (textLayout.isRtlCharAt(offset - 1)) distance > 0 else distance < 0
+		return if (isBefore) offset - 1 else offset
 	}
 
 	/**
@@ -167,7 +183,7 @@ internal class EpubSelectableTextView(context: Context) : AppCompatTextView(
 		}
 		if (justified == null) {
 			super.onDraw(canvas)
-			return
+			return@withoutWordSpacing
 		}
 		// What TextView.onDraw does for this view (top gravity, no drawables, never scrolled), minus
 		// drawing its own unjustified layout. Selection is drawn above in drawSelection().
@@ -296,10 +312,11 @@ internal class EpubSelectableTextView(context: Context) : AppCompatTextView(
 	private fun justifiedShift(textLayout: Layout, offset: Int, line: Int): Float {
 		val extraPerSpace = extraPerSpace(textLayout, line)
 		if (extraPerSpace == 0f) return 0f
-		val end = offset.coerceAtMost(visibleLineEnd(textLayout, line))
-		val spacesBefore = (textLayout.getLineStart(line) until end).count { text[it] == ' ' }
+		val spacesBefore = countSpaces(textLayout.getLineStart(line), offset.coerceAtMost(visibleLineEnd(textLayout, line)))
 		return textLayout.getParagraphDirection(line) * extraPerSpace * spacesBefore
 	}
+
+	private fun countSpaces(start: Int, end: Int) = (start until end).count { text[it] == ' ' }
 
 	private fun visibleLineEnd(textLayout: Layout, line: Int): Int {
 		val lineStart = textLayout.getLineStart(line)
@@ -315,7 +332,7 @@ internal class EpubSelectableTextView(context: Context) : AppCompatTextView(
 		val lineEnd = textLayout.getLineEnd(line)
 		if (lineEnd >= text.length || lineEnd <= lineStart || text[lineEnd - 1] == '\n') return 0f
 		val visibleEnd = visibleLineEnd(textLayout, line)
-		val spaces = (lineStart until visibleEnd).count { text[it] == ' ' }
+		val spaces = countSpaces(lineStart, visibleEnd)
 		if (spaces == 0) return 0f
 		val availableWidth = (textLayout.width - lineLeadingMargin(textLayout, line)).coerceAtLeast(0)
 		// Not Paint.measureText(): that ignores bold and other styles inside the line

@@ -7,8 +7,11 @@
 
 ### Fixed
 - Wrong pages after adding chapters to a single CBZ download (if a title already has this, delete and download it again)
+- Downloaded novel chapters getting another chapter's text when the source adds one in between
+- Incomplete backup files restoring only part of your library without telling you
+- App closing on start when Android's WebView is turned off
 - App closing when switching between light and dark on Android 8
-- Selection handles sitting beside the word in novels
+- Selection handles and highlight taps missing the word in novels
 - Other small bug fixes
 
 ## 1.3.0 (2026-12-28)

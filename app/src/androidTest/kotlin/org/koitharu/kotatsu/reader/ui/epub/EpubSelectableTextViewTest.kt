@@ -78,6 +78,19 @@ class EpubSelectableTextViewTest {
 			}
 		}
 
+		// A tap finds the letter it is on, everywhere in the line
+		for (at in string.indices.filter { string[it].isLetter() }) {
+			val line = view.layout.getLineForOffset(at)
+			val y = (view.layout.getLineTop(line) + view.layout.getLineBottom(line)) / 2f
+			val width = view.paint.measureText(string, at, at + 1)
+			for (part in listOf(0.2f, 0.7f)) {
+				val x = view.correctedHorizontal(at, line) + width * (if (view.layout.isRtlCharAt(at)) -part else part)
+				if (view.layout.isRtlCharAt(at) == (direction < 0)) {
+					assertEquals("${string[at]} in line $line", at, view.characterAt(x, y))
+				}
+			}
+		}
+
 		view.performLongClick(450f, view.height / 2f)
 		Selection.setSelection(view.text as Spannable, 0, 3)
 		assertEquals("line breaks", lines, view.lineEnds())

@@ -104,7 +104,8 @@ internal fun offsetAt(
 	if (x < 0f || x > layout.width || y < 0 || y > layout.height) return null
 	val line = layout.getLineForVertical(y)
 	if (strictLineBounds && (x < layout.getLineLeft(line) || x > layout.getLineRight(line))) return null
-	return layout.getOffsetForHorizontal(line, x).coerceIn(0, text.length - 1)
+	val offset = (textView as? EpubSelectableTextView)?.characterAt(localX, localY) ?: layout.getOffsetForHorizontal(line, x)
+	return offset.coerceIn(0, text.length - 1)
 }
 
 internal fun resolveChapterLink(currentUrl: String, href: String, chapterUrls: List<String>): Int? {

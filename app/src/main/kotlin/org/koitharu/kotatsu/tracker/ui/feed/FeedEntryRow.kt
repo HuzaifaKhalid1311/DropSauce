@@ -365,6 +365,8 @@ internal fun FeedEntryRow(
 							if (isDismissed) return@awaitEachGesture
 							var totalDx = 0f
 							var totalDy = 0f
+							// rawDragX lags behind in its coroutine: a quick flick ended before it had moved at all
+							var dragX = 0f
 							var lockedHorizontal = false
 							var cancelled = false
 							var lastPos = down.position
@@ -393,10 +395,12 @@ internal fun FeedEntryRow(
 									rejectHapticFired = false
 									isDraggingSwipe = true
 									currentOnSwipeDraggingChanged(true)
+									dragX = rawDragX.value + totalDx
+									val target = dragX
 									scope.launch {
+										rawDragX.snapTo(target)
 										badgePop.snapTo(0f)
 										rejectShake.snapTo(0f)
-										rawDragX.snapTo(rawDragX.value + totalDx)
 									}
 									break
 								} else if (absY >= touchSlop && absY >= absX) {
@@ -420,9 +424,9 @@ internal fun FeedEntryRow(
 									lastPos = change.position
 									change.consume()
 									velocityTracker.addPosition(change.uptimeMillis, change.position)
-									scope.launch {
-										rawDragX.snapTo(rawDragX.value + dragAmount)
-									}
+									dragX += dragAmount
+									val target = dragX
+									scope.launch { rawDragX.snapTo(target) }
 								}
 							} finally {
 								isDraggingSwipe = false
@@ -435,7 +439,7 @@ internal fun FeedEntryRow(
 								}
 							} else {
 								val width = rowWidthPx
-								val dx = rawDragX.value
+								val dx = dragX
 								val vx = velocityTracker.calculateVelocity().x.coerceIn(-5000f, 5000f)
 								if (width > 0 && dx <= -swipeThreshold && wasUnreadAtDragStart) {
 									currentActions.onSwipeMarkRead(currentItem)

@@ -33,6 +33,7 @@ class LocalMangaZipOutput(
 	private val renamedPrefixes = HashMap<String, String>()
 	private var completedChapters = 0
 	private var isFinished = false
+	private var isMergeBroken = false
 
 	init {
 		if (!manga.isLocal) {
@@ -85,7 +86,7 @@ class LocalMangaZipOutput(
 	 * so only the chapter that was in progress is lost.
 	 */
 	override suspend fun cleanup() = mutex.withLock {
-		if (isFinished || completedChapters == 0) {
+		if (isFinished || isMergeBroken || completedChapters == 0) {
 			output.file.deleteAwait()
 			return@withLock
 		}
@@ -114,6 +115,7 @@ class LocalMangaZipOutput(
 
 	@WorkerThread
 	private fun mergeWith(other: File) {
+		isMergeBroken = true // until it's done: a half copied page must not replace the old download
 		ZipFile(other).use { zip ->
 			val otherIndex = zip.getEntry(ENTRY_NAME_INDEX)?.let { MangaIndex(zip.readText(it)) }
 			// Page names come from the chapter's place in the source's list, and that moves when the source adds
@@ -133,6 +135,7 @@ class LocalMangaZipOutput(
 				}
 			}
 		}
+		isMergeBroken = false
 	}
 
 	/** What the names of all pages of one chapter start with, see [PAGE_NAME_PATTERN]. */
@@ -140,57 +143,45 @@ class LocalMangaZipOutput(
 
 	companion object {
 
-		suspend fun filterChapters(file: File, manga: Manga, idsToRemove: Set<Long>) =
-			runInterruptible(Dispatchers.IO) {
-				val subject = LocalMangaZipOutput(file, manga)
-				try {
-					ZipFile(subject.rootFile).use { zip ->
-						val indexEntry = zip.getEntry(ENTRY_NAME_INDEX)
-							?: throw IOException("Archive does not contain $ENTRY_NAME_INDEX")
-						val index = MangaIndex(zip.readText(indexEntry))
-						idsToRemove.forEach { id -> index.removeChapter(id) }
-						val chapters = index.getMangaInfo()?.chapters
-							?: throw IOException("No chapters found in index")
-						val patterns = chapters.map {
-							index.getChapterNamesPattern(it)
-						}
-						val coverEntryName = index.getCoverEntry()
-						for (entry in zip.entries()) {
-							when {
-								entry.name == ENTRY_NAME_INDEX -> {
-									subject.output.put(ENTRY_NAME_INDEX, index.toString())
-								}
+		suspend fun filterChapters(file: File, manga: Manga, idsToRemove: Set<Long>) {
+			val subject = LocalMangaZipOutput(file, manga)
+			try {
+				runInterruptible(Dispatchers.IO) { subject.writeWithout(idsToRemove) }
+				subject.replaceRootFile(subject.output.file)
+			} catch (e: Throwable) {
+				subject.closeQuietly()
+				subject.output.file.delete()
+				throw e
+			}
+		}
+	}
 
-								entry.isDirectory -> {
-									subject.output.addDirectory(entry.name)
-								}
-
-								entry.name == coverEntryName -> {
-									subject.output.copyEntryFrom(zip, entry)
-								}
-
-								else -> {
-									val name = entry.name.substringBefore('.')
-									if (patterns.any { it.matches(name) }) {
-										subject.output.copyEntryFrom(zip, entry)
-									}
-								}
-							}
-						}
-						subject.output.finish()
-						subject.output.close()
-						subject.rootFile.delete()
-						subject.output.file.renameTo(subject.rootFile)
+	@WorkerThread
+	private fun writeWithout(idsToRemove: Set<Long>) = ZipFile(rootFile).use { zip ->
+		val indexEntry = zip.getEntry(ENTRY_NAME_INDEX)
+			?: throw IOException("Archive does not contain $ENTRY_NAME_INDEX")
+		val newIndex = MangaIndex(zip.readText(indexEntry))
+		idsToRemove.forEach { id -> newIndex.removeChapter(id) }
+		val chapters = newIndex.getMangaInfo()?.chapters
+			?: throw IOException("No chapters found in index")
+		val patterns = chapters.map {
+			newIndex.getChapterNamesPattern(it)
+		}
+		val coverEntryName = newIndex.getCoverEntry()
+		for (entry in zip.entries()) {
+			when {
+				entry.name == ENTRY_NAME_INDEX -> output.put(ENTRY_NAME_INDEX, newIndex.toString())
+				entry.isDirectory -> output.addDirectory(entry.name)
+				entry.name == coverEntryName -> output.copyEntryFrom(zip, entry)
+				else -> {
+					val name = entry.name.substringBefore('.')
+					if (patterns.any { it.matches(name) }) {
+						output.copyEntryFrom(zip, entry)
 					}
-				} catch (e: Throwable) {
-					subject.closeQuietly()
-					try {
-						subject.output.file.delete()
-					} catch (e2: Throwable) {
-						e.addSuppressed(e2)
-					}
-					throw e
 				}
 			}
+		}
+		output.finish()
+		output.close()
 	}
 }
