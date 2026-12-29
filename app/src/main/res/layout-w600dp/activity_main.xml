@@ -93,7 +93,6 @@
 			android:layout_gravity="start"
 			android:clipToPadding="false"
 			android:fitsSystemWindows="false"
-			app:elevation="1dp"
 			app:headerLayout="@layout/navigation_rail_fab"
 			app:labelVisibilityMode="labeled"
 			app:paddingBottomSystemWindowInsets="false"
