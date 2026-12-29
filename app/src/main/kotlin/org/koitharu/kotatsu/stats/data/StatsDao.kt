@@ -9,10 +9,9 @@ import androidx.room.RawQuery
 import androidx.room.Upsert
 import androidx.sqlite.db.SimpleSQLiteQuery
 import androidx.sqlite.db.SupportSQLiteQuery
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.isActive
+import kotlinx.coroutines.flow.map
+import org.koitharu.kotatsu.core.db.dumpInPages
 import org.koitharu.kotatsu.core.db.entity.MangaEntity
 
 @Dao
@@ -94,25 +93,5 @@ abstract class StatsDao {
 	@Query("SELECT rowid, stats.* FROM stats WHERE manga_id IN (SELECT manga_id FROM history WHERE deleted_at = 0) AND rowid > :lastRowId ORDER BY rowid ASC LIMIT :limit")
 	protected abstract suspend fun findDumpAfter(lastRowId: Long, limit: Int): List<StatsDumpRow>
 
-	fun dumpEnabled(): Flow<StatsEntity> = flow {
-		val window = DUMP_PAGE_SIZE
-		var lastRowId = 0L
-		while (currentCoroutineContext().isActive) {
-			val list = findDumpAfter(lastRowId, window)
-			if (list.isEmpty()) {
-				break
-			}
-			for (row in list) {
-				emit(row.stats)
-			}
-			if (list.size < window) {
-				break
-			}
-			lastRowId = list.last().rowId
-		}
-	}
-
-	private companion object {
-		const val DUMP_PAGE_SIZE = 200
-	}
+	fun dumpEnabled(): Flow<StatsEntity> = dumpInPages(StatsDumpRow::rowId, ::findDumpAfter).map { it.stats }
 }

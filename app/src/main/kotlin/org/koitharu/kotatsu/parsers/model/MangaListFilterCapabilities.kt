@@ -30,25 +30,6 @@ public data class MangaListFilterCapabilities @InternalParsersApi constructor(
 	val isSearchWithFiltersSupported: Boolean = false,
 
 	/**
-	 * Whether parser supports searching/filtering by year
-	 * @see [MangaListFilter.year]
-	 */
-	val isYearSupported: Boolean = false,
-
-	/**
-	 * Whether parser supports searching by year range
-	 * @see [MangaListFilter.yearFrom] and [MangaListFilter.yearTo]
-	 */
-	val isYearRangeSupported: Boolean = false,
-
-	/**
-	 * Whether parser supports searching Original Languages
-	 * @see [MangaListFilter.originalLocale]
-	 * @see [MangaListFilterOptions.availableLocales]
-	 */
-	val isOriginalLocaleSupported: Boolean = false,
-
-	/**
 	 * Whether parser supports searching by author name
 	 * @see [MangaListFilter.author]
 	 */

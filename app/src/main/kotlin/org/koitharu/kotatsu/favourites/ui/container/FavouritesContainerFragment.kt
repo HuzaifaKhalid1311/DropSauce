@@ -40,6 +40,7 @@ import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koitharu.kotatsu.R
@@ -480,13 +481,8 @@ class FavouritesContainerFragment :
 		return gridState.bottomBlurFactor(screenBottomInContainer, barOverlap)
 	}
 
-	/**
-	 * Back to the top of Favourites (and re-expands a hidden top bar). When [smooth] is false
-	 * (reopening the Favourites bottom-nav tab), resets every cached category page to the top.
-	 */
-	fun scrollToTop(smooth: Boolean) {
-		(activity as? AppBarOwner)?.appBar?.setExpanded(true, smooth)
-		val scope = composeScope ?: return
+	/** When [smooth] is false (reopening the Favourites bottom-nav tab), resets every cached category page to the top. */
+	override fun scrollContentToTop(scope: CoroutineScope, smooth: Boolean) {
 		if (smooth) {
 			val state = gridStates[activeCategoryId] ?: return
 			scope.launch { state.scrollToTop(smooth = true) }

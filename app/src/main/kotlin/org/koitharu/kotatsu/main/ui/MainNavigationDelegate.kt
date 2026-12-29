@@ -30,6 +30,7 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.bookmarks.ui.AllBookmarksFragment
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.NavItem
+import org.koitharu.kotatsu.core.ui.compose.ComposePageFragment
 import org.koitharu.kotatsu.core.ui.widgets.FloatingBottomNavigationView
 import org.koitharu.kotatsu.core.ui.widgets.SlidingBottomNavigationView
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
@@ -40,7 +41,6 @@ import org.koitharu.kotatsu.databinding.NavigationRailFabBinding
 import org.koitharu.kotatsu.explore.ui.ExploreFragment
 import org.koitharu.kotatsu.favourites.ui.container.FavouritesContainerFragment
 import org.koitharu.kotatsu.history.ui.HistoryListFragment
-import org.koitharu.kotatsu.list.ui.MangaListFragment
 import org.koitharu.kotatsu.local.ui.LocalListFragment
 import org.koitharu.kotatsu.suggestions.ui.SuggestionsFragment
 import org.koitharu.kotatsu.tracker.ui.feed.FeedFragment
@@ -298,7 +298,7 @@ class MainNavigationDelegate(
 			// Tabs are kept alive, so the list would otherwise retain its previous scroll position.
 			// Reset it to the top so every tab always opens at the top. Done here, before the first
 			// frame is drawn (and while the fade-in is still near-transparent), so there's no visible jump.
-			shown.scrollContentToTop(smooth = false)
+			(shown as? ComposePageFragment)?.scrollToTop(smooth = false)
 			onFragmentChanged(shown, fromUser = true, transition)
 		}
 		transaction.commit()
@@ -316,17 +316,6 @@ class MainNavigationDelegate(
 			navBar is NavigationRailView -> if (isForward) TabTransition.UP else TabTransition.DOWN
 			isForward != (navBar.layoutDirection == View.LAYOUT_DIRECTION_RTL) -> TabTransition.LEFT
 			else -> TabTransition.RIGHT
-		}
-	}
-
-	private fun Fragment.scrollContentToTop(smooth: Boolean) {
-		when (this) {
-			is ExploreFragment -> scrollToTop(smooth)
-			is FeedFragment -> scrollToTop(smooth)
-			is FavouritesContainerFragment -> scrollToTop(smooth)
-			is HistoryListFragment -> scrollToTop(smooth)
-			is MangaListFragment -> scrollToTop(smooth)
-			is AllBookmarksFragment -> scrollToTop(smooth)
 		}
 	}
 
@@ -358,7 +347,7 @@ class MainNavigationDelegate(
 	}
 
 	private fun onNavigationItemReselected() {
-		primaryFragment?.scrollContentToTop(smooth = true)
+		(primaryFragment as? ComposePageFragment)?.scrollToTop(smooth = true)
 	}
 
 	private fun onFragmentChanged(

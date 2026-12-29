@@ -6,7 +6,6 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.PendingIntentCompat
@@ -20,6 +19,7 @@ import org.koitharu.kotatsu.core.util.ext.checkNotificationPermission
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.core.util.progress.Progress
+import org.koitharu.kotatsu.core.work.createQuietChannel
 import androidx.appcompat.R as appcompatR
 
 abstract class BaseBackupRestoreService : CoroutineIntentService() {
@@ -164,15 +164,10 @@ abstract class BaseBackupRestoreService : CoroutineIntentService() {
 
 		const val CHANNEL_ID = "backup_restore"
 
-		fun createNotificationChannel(context: Context) {
-			val channel = NotificationChannelCompat.Builder(CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_DEFAULT)
-				.setName(context.getString(R.string.backup_restore))
-				.setShowBadge(false)
-				.setVibrationEnabled(false)
-				.setSound(null, null)
-				.setLightsEnabled(false)
-				.build()
-			NotificationManagerCompat.from(context).createNotificationChannel(channel)
-		}
+		fun createNotificationChannel(context: Context) = context.createQuietChannel(
+			CHANNEL_ID,
+			context.getString(R.string.backup_restore),
+			NotificationManagerCompat.IMPORTANCE_DEFAULT,
+		)
 	}
 }

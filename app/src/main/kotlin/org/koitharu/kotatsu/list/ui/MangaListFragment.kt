@@ -9,7 +9,6 @@ import androidx.annotation.StringRes
 import androidx.appcompat.view.ActionMode
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -38,7 +37,6 @@ import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.ui.compose.ComposeHostBinding
 import org.koitharu.kotatsu.core.ui.compose.ComposePageFragment
 import org.koitharu.kotatsu.core.ui.compose.MovingContainerComposeHost
-import org.koitharu.kotatsu.core.ui.compose.scrollToTop
 import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
 import org.koitharu.kotatsu.core.ui.list.ListSelectionController
 import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
@@ -61,7 +59,6 @@ import org.koitharu.kotatsu.list.ui.model.ErrorFooter
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.main.ui.BottomBlurFactorProvider
 import org.koitharu.kotatsu.main.ui.bottomBlurFactor
-import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
 import org.koitharu.kotatsu.parsers.model.ContentRating
 import org.koitharu.kotatsu.parsers.model.ContentType
 import org.koitharu.kotatsu.parsers.model.Demographic
@@ -82,7 +79,6 @@ abstract class MangaListFragment :
 	protected open val isSwipeRefreshEnabled = true
 	override val selectionMenu = R.menu.mode_remote
 
-	private var lazyGridState: LazyGridState? = null
 	private val isRefreshing = mutableStateOf(false)
 
 	/** In on-screen order. */
@@ -163,21 +159,9 @@ abstract class MangaListFragment :
 		}
 	}
 
-	override fun onDestroyView() {
-		lazyGridState = null
-		super.onDestroyView()
-	}
-
 	override fun getBottomBlurFactor(screenBottomInContainer: Float, barOverlap: Float): Float {
 		if (!viewModel.state.value.hasManga) return 0f
 		return lazyGridState?.bottomBlurFactor(screenBottomInContainer, barOverlap) ?: 0f
-	}
-
-	/** Back to the top (and re-expands a hidden top bar), for tab switches and reselecting its nav item. */
-	fun scrollToTop(smooth: Boolean) {
-		(activity as? AppBarOwner)?.appBar?.setExpanded(true, smooth)
-		val state = lazyGridState ?: return
-		composeScope?.launch { state.scrollToTop(smooth) }
 	}
 
 	@CallSuper

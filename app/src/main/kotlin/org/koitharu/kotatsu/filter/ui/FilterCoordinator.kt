@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
@@ -94,77 +93,35 @@ class FilterCoordinator @Inject constructor(
         )
     }.stateIn(coroutineScope, SharingStarted.Lazily, FilterProperty.LOADING)
 
-    val tags: StateFlow<FilterProperty<MangaTag>> = combine(
-        getSuggestedTags(TAGS_LIMIT) { searchRepository.getTopTags(repository.source, TAGS_LIMIT) },
-        currentListFilter.distinctUntilChangedBy { it.tags },
-    ) { available, selected ->
-        available.fold(
-            onSuccess = {
-                FilterProperty(
-                    availableItems = it.addFirstDistinct(selected.tags),
-                    selectedItems = selected.tags,
-                )
-            },
-            onFailure = {
-                FilterProperty.error(it)
-            },
-        )
-    }.stateIn(coroutineScope, SharingStarted.Lazily, FilterProperty.LOADING)
+    val tags: StateFlow<FilterProperty<MangaTag>> = filterProperty(
+        options = getSuggestedTags(TAGS_LIMIT) { searchRepository.getTopTags(repository.source, TAGS_LIMIT) },
+        selected = { it.tags },
+        available = { tags, selected -> tags.addFirstDistinct(selected) },
+    )
 
     val tagsExcluded: StateFlow<FilterProperty<MangaTag>> = if (capabilities.isTagsExclusionSupported) {
-        combine(
-            getSuggestedTags(TAGS_LIMIT) { searchRepository.getRareTags(repository.source, TAGS_LIMIT) },
-            currentListFilter.distinctUntilChangedBy { it.tagsExclude },
-        ) { available, selected ->
-            available.fold(
-                onSuccess = {
-                    FilterProperty(
-                        availableItems = it.addFirstDistinct(selected.tagsExclude),
-                        selectedItems = selected.tagsExclude,
-                    )
-                },
-                onFailure = {
-                    FilterProperty.error(it)
-                },
-            )
-        }.stateIn(coroutineScope, SharingStarted.Lazily, FilterProperty.LOADING)
+        filterProperty(
+            options = getSuggestedTags(TAGS_LIMIT) { searchRepository.getRareTags(repository.source, TAGS_LIMIT) },
+            selected = { it.tagsExclude },
+            available = { tags, selected -> tags.addFirstDistinct(selected) },
+        )
     } else {
         MutableStateFlow(FilterProperty.EMPTY)
     }
 
-    val contentRating: StateFlow<FilterProperty<ContentRating>> = combine(
-        filterOptions.asFlow(),
-        currentListFilter.distinctUntilChangedBy { it.contentRating },
-    ) { available, selected ->
-        available.fold(
-            onSuccess = {
-                FilterProperty(
-                    availableItems = it.availableContentRating.sortedByOrdinal(),
-                    selectedItems = selected.contentRating,
-                )
-            },
-            onFailure = {
-                FilterProperty.error(it)
-            },
-        )
-    }.stateIn(coroutineScope, SharingStarted.Lazily, FilterProperty.LOADING)
+    val contentRating: StateFlow<FilterProperty<ContentRating>> = filterProperty(
+        options = filterOptions.asFlow(),
+        selected = { it.contentRating },
+        available = { options, _ -> options.availableContentRating.sortedByOrdinal() },
+    )
 
-    val locale: StateFlow<FilterProperty<Locale?>> = combine(
-        filterOptions.asFlow(),
-        currentListFilter.distinctUntilChangedBy { it.locale },
-    ) { available, selected ->
-        available.fold(
-            onSuccess = {
-                FilterProperty(
-                    availableItems = it.availableLocales.sortedWithSafe(LocaleComparator()).addFirstDistinct(null),
-                    selectedItems = setOfNotNull(selected.locale),
-                )
-            },
-            onFailure = {
-                FilterProperty.error(it)
-            },
-        )
-    }.stateIn(coroutineScope, SharingStarted.Lazily, FilterProperty.LOADING)
+    val locale: StateFlow<FilterProperty<Locale?>> = filterProperty<_, Locale?>(
+        options = filterOptions.asFlow(),
+        selected = { setOfNotNull(it.locale) },
+        available = { options, _ ->
+            options.availableLocales.sortedWithSafe(LocaleComparator()).addFirstDistinct(null)
+        },
+    )
 
     val savedFilters: StateFlow<FilterProperty<PersistableFilter>> = combine(
         savedFiltersRepository.observeAll(repository.source),
@@ -498,6 +455,21 @@ class FilterCoordinator @Inject constructor(
         hasNonSearchOptions() -> null
         else -> query
     }
+
+    /** What one filter offers together with what's picked in it, rebuilt only when either of the two changes. */
+    private fun <O, T> filterProperty(
+        options: Flow<Result<O>>,
+        selected: (MangaListFilter) -> Set<T>,
+        available: (options: O, selected: Set<T>) -> List<T>,
+    ): StateFlow<FilterProperty<T>> = combine(
+        options,
+        currentListFilter.map { selected(it) }.distinctUntilChanged(),
+    ) { result, selectedItems ->
+        result.fold(
+            onSuccess = { FilterProperty(availableItems = available(it, selectedItems), selectedItems = selectedItems) },
+            onFailure = { FilterProperty.error(it) },
+        )
+    }.stateIn(coroutineScope, SharingStarted.Lazily, FilterProperty.LOADING)
 
     /** The genres from [load], topped up with random ones of the source when there are too few. */
     private fun getSuggestedTags(

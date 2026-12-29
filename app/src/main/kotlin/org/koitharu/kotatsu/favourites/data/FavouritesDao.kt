@@ -13,14 +13,13 @@ import androidx.room.Transaction
 import androidx.room.Upsert
 import androidx.sqlite.db.SimpleSQLiteQuery
 import androidx.sqlite.db.SupportSQLiteQuery
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.isActive
+import kotlinx.coroutines.flow.map
 import org.intellij.lang.annotations.Language
 import org.koitharu.kotatsu.core.db.MangaQueryBuilder
 import org.koitharu.kotatsu.core.db.TABLE_FAVOURITES
 import org.koitharu.kotatsu.core.db.dao.MangaSearchDao
+import org.koitharu.kotatsu.core.db.dumpInPages
 import org.koitharu.kotatsu.core.db.toSqlCondition
 import org.koitharu.kotatsu.core.db.toTitleCondition
 import org.koitharu.kotatsu.core.db.entity.MangaEntity
@@ -281,23 +280,8 @@ abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback, MangaSearchD
 	@Query("SELECT rowid, favourites.* FROM favourites WHERE deleted_at = 0 AND rowid > :lastRowId ORDER BY rowid ASC LIMIT :limit")
 	protected abstract suspend fun findDumpAfter(lastRowId: Long, limit: Int): List<FavouriteDumpRow>
 
-	fun dump(): Flow<FavouriteManga> = flow {
-		val window = DUMP_PAGE_SIZE
-		var lastRowId = 0L
-		while (currentCoroutineContext().isActive) {
-			val list = findDumpAfter(lastRowId, window)
-			if (list.isEmpty()) {
-				break
-			}
-			for (row in list) {
-				emit(FavouriteManga(row.favourite, row.manga, row.tags))
-			}
-			if (list.size < window) {
-				break
-			}
-			lastRowId = list.last().rowId
-		}
-	}
+	fun dump(): Flow<FavouriteManga> = dumpInPages(FavouriteDumpRow::rowId, ::findDumpAfter)
+		.map { FavouriteManga(it.favourite, it.manga, it.tags) }
 
 	/** INSERT **/
 
@@ -389,6 +373,5 @@ abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback, MangaSearchD
 
 	private companion object {
 		const val SQL_IN_CHUNK_SIZE = 500
-		const val DUMP_PAGE_SIZE = 200
 	}
 }

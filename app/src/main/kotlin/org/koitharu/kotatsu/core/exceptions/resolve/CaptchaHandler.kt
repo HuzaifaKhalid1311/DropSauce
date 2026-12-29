@@ -10,7 +10,6 @@ import android.provider.Settings
 import androidx.annotation.CheckResult
 import androidx.annotation.RequiresPermission
 import androidx.collection.MutableScatterMap
-import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.PendingIntentCompat
@@ -53,6 +52,7 @@ import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.core.util.ext.processLifecycleScope
 import org.koitharu.kotatsu.core.util.ext.toBitmapOrNull
+import org.koitharu.kotatsu.core.work.createQuietChannel
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.network.CloudFlareHelper
 import org.koitharu.kotatsu.parsers.util.mapToArray
@@ -156,17 +156,12 @@ class CaptchaHandler @Inject constructor(
 	@RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
 	private suspend fun notify(exceptions: List<CloudFlareProtectedException>) {
 		val manager = NotificationManagerCompat.from(context)
-		val channel = NotificationChannelCompat.Builder(
+		context.createQuietChannel(
 			CHANNEL_ID,
+			context.getString(R.string.captcha_required),
 			NotificationManagerCompat.IMPORTANCE_LOW,
+			showBadge = true,
 		)
-			.setName(context.getString(R.string.captcha_required))
-			.setShowBadge(true)
-			.setVibrationEnabled(false)
-			.setSound(null, null)
-			.setLightsEnabled(false)
-			.build()
-		manager.createNotificationChannel(channel)
 
 		coroutineScope {
 			exceptions.map {

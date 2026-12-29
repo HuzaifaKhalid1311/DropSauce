@@ -59,6 +59,18 @@ fun Context.workerForegroundInfo(
 	return dataSyncForegroundInfo(notificationId, notification.build())
 }
 
+/** A channel that never makes a sound, vibrates or blinks. */
+fun Context.createQuietChannel(channelId: String, name: String, importance: Int, showBadge: Boolean = false) {
+	val channel = NotificationChannelCompat.Builder(channelId, importance)
+		.setName(name)
+		.setShowBadge(showBadge)
+		.setVibrationEnabled(false)
+		.setSound(null, null)
+		.setLightsEnabled(false)
+		.build()
+	NotificationManagerCompat.from(this).createNotificationChannel(channel)
+}
+
 /** Android 10 and up also wants to know what kind of work runs in the foreground. */
 fun dataSyncForegroundInfo(notificationId: Int, notification: Notification): ForegroundInfo =
 	if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

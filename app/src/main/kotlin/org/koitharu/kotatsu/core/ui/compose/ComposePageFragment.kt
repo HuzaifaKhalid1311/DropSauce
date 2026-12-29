@@ -23,6 +23,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.viewbinding.ViewBinding
 import coil3.ImageLoader
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.core.ui.BaseFragment
 import org.koitharu.kotatsu.core.ui.list.ListSelectionController
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
@@ -31,6 +32,7 @@ import org.koitharu.kotatsu.core.util.ext.findAppCompatDelegate
 import org.koitharu.kotatsu.core.util.ext.hapticFeedback
 import org.koitharu.kotatsu.core.util.ext.systemBarsInsets
 import org.koitharu.kotatsu.core.util.ext.toSet
+import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
 import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import javax.inject.Inject
 
@@ -62,6 +64,9 @@ abstract class ComposePageFragment :
 	protected var composeScope: CoroutineScope? = null
 		private set
 
+	/** Set by the pages drawn as a grid. */
+	protected var lazyGridState: LazyGridState? = null
+
 	protected val selectedIds = mutableStateOf(emptySet<Long>())
 	protected val contentInsets = mutableStateOf(Insets.NONE)
 
@@ -87,7 +92,19 @@ abstract class ComposePageFragment :
 	override fun onDestroyView() {
 		selectionController = null
 		composeScope = null
+		lazyGridState = null
 		super.onDestroyView()
+	}
+
+	/** Back to the top (and re-expands a hidden top bar), for tab switches and reselecting its nav item. */
+	fun scrollToTop(smooth: Boolean) {
+		(activity as? AppBarOwner)?.appBar?.setExpanded(true, smooth)
+		scrollContentToTop(composeScope ?: return, smooth)
+	}
+
+	protected open fun scrollContentToTop(scope: CoroutineScope, smooth: Boolean) {
+		val state = lazyGridState ?: return
+		scope.launch { state.scrollToTop(smooth) }
 	}
 
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {

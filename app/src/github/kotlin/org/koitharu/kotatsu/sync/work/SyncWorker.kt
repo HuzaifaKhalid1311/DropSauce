@@ -3,7 +3,6 @@ package org.koitharu.kotatsu.sync.work
 import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
-import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.hilt.work.HiltWorker
@@ -26,6 +25,7 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.util.ext.checkNotificationPermission
 import org.koitharu.kotatsu.core.util.ext.isUniqueWorkActive
+import org.koitharu.kotatsu.core.work.createQuietChannel
 import org.koitharu.kotatsu.core.work.dataSyncForegroundInfo
 import org.koitharu.kotatsu.settings.work.PeriodicWorkScheduler
 import org.koitharu.kotatsu.sync.data.SyncSettings
@@ -155,15 +155,10 @@ class SyncWorker @AssistedInject constructor(
 		private const val TAG_SOON = "gdrive_sync_soon"
 		private const val MAX_ATTEMPTS = 3
 
-		fun createNotificationChannel(context: Context) {
-			val channel = NotificationChannelCompat.Builder(CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_LOW)
-				.setName(context.getString(R.string.google_drive_sync))
-				.setShowBadge(false)
-				.setVibrationEnabled(false)
-				.setSound(null, null)
-				.setLightsEnabled(false)
-				.build()
-			NotificationManagerCompat.from(context).createNotificationChannel(channel)
-		}
+		fun createNotificationChannel(context: Context) = context.createQuietChannel(
+			CHANNEL_ID,
+			context.getString(R.string.google_drive_sync),
+			NotificationManagerCompat.IMPORTANCE_LOW,
+		)
 	}
 }

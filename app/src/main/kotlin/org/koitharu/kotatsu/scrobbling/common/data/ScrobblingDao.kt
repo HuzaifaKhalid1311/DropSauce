@@ -1,10 +1,9 @@
 package org.koitharu.kotatsu.scrobbling.common.data
 
 import androidx.room.*
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.isActive
+import kotlinx.coroutines.flow.map
+import org.koitharu.kotatsu.core.db.dumpInPages
 
 @Dao
 abstract class ScrobblingDao {
@@ -60,25 +59,6 @@ abstract class ScrobblingDao {
 	@Query("SELECT rowid, scrobblings.* FROM scrobblings WHERE rowid > :lastRowId ORDER BY rowid ASC LIMIT :limit")
 	protected abstract suspend fun findDumpAfter(lastRowId: Long, limit: Int): List<ScrobblingDumpRow>
 
-	fun dumpEnabled(): Flow<ScrobblingEntity> = flow {
-		val window = DUMP_PAGE_SIZE
-		var lastRowId = 0L
-		while (currentCoroutineContext().isActive) {
-			val list = findDumpAfter(lastRowId, window)
-			if (list.isEmpty()) {
-				break
-			}
-			for (row in list) {
-				emit(row.entity)
-			}
-			if (list.size < window) {
-				break
-			}
-			lastRowId = list.last().rowId
-		}
-	}
-
-	private companion object {
-		const val DUMP_PAGE_SIZE = 200
-	}
+	fun dumpEnabled(): Flow<ScrobblingEntity> =
+		dumpInPages(ScrobblingDumpRow::rowId, ::findDumpAfter).map { it.entity }
 }

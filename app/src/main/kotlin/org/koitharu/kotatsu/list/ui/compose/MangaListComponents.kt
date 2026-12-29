@@ -1,10 +1,8 @@
 package org.koitharu.kotatsu.list.ui.compose
 
-import android.content.res.Configuration
 import android.text.format.DateUtils
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,24 +21,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -59,22 +48,16 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.dimensionResource
-import androidx.compose.ui.res.integerResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -86,35 +69,23 @@ import org.koitharu.kotatsu.core.exceptions.resolve.CaptchaHandler.Companion.sup
 import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.model.titleResId
 import org.koitharu.kotatsu.core.parser.favicon.faviconUri
-import org.koitharu.kotatsu.core.prefs.ProgressIndicatorMode
 import org.koitharu.kotatsu.core.ui.compose.MovingContainerComposeHost
-import org.koitharu.kotatsu.core.ui.compose.RollingNumber
 import org.koitharu.kotatsu.core.ui.compose.onSecondaryClick
 import org.koitharu.kotatsu.core.ui.image.FaviconDrawable
 import org.koitharu.kotatsu.core.prefs.ListMode
 import org.koitharu.kotatsu.core.util.ext.coverCrossfade
-import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.getQuantityStringSafe
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.core.util.ext.stableMangaCoverKey
 import org.koitharu.kotatsu.parsers.util.formatSimple
 import org.koitharu.kotatsu.list.domain.ReadingProgress
-import org.koitharu.kotatsu.list.ui.model.ButtonFooter
-import org.koitharu.kotatsu.list.ui.model.EmptyState
-import org.koitharu.kotatsu.list.ui.model.ErrorFooter
-import org.koitharu.kotatsu.list.ui.model.ErrorState
-import org.koitharu.kotatsu.list.ui.model.ListModel
-import org.koitharu.kotatsu.list.ui.model.LoadingFooter
 import org.koitharu.kotatsu.list.ui.model.MangaCompactListModel
 import org.koitharu.kotatsu.list.ui.model.MangaDetailedListModel
 import org.koitharu.kotatsu.list.ui.model.MangaGridModel
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
-import org.koitharu.kotatsu.list.ui.model.TipModel
 import org.koitharu.kotatsu.main.ui.nav.DrawablePainter
 import org.koitharu.kotatsu.parsers.model.Manga
 import kotlin.math.ceil
-import kotlin.math.max
-import kotlin.math.roundToInt
 
 /** Shared item interactions for Compose manga grids and lists (Favourites, History, etc.). */
 @Stable
@@ -134,7 +105,6 @@ private val CompactCoverSize = 56.dp
 /** As tall as the fullest text beside it: a two-line name, author, extension and genres. */
 private val DetailedCoverSize = DpSize(70.dp, 102.dp)
 private val CoverAspectRatio = 13f / 18f
-private val FrostedScrim = Color(0x99000000)
 
 /** Stands in for a card that isn't loaded yet; [sample] is any loaded grid card, to match its title space. */
 @Composable
@@ -513,235 +483,6 @@ fun MangaGridCard(
 					.padding(horizontal = 2.dp, vertical = 6.dp),
 			)
 		}
-	}
-}
-
-/**
- * Mirrors `CoverCornersLayout`: places the favourite/saved pill at top-start and the end stack
- * (progress / new-chapters counter) at top-end when they fit side by side, and drops the status
- * pill below the end column on narrow covers so badges never collide.
- */
-@Composable
-fun CoverTopOverlays(
-	isSaved: Boolean,
-	isFavorite: Boolean,
-	progress: ReadingProgress?,
-	counter: Int,
-	isSmall: Boolean,
-) {
-	val hasStart = isSaved || isFavorite
-	val hasProgress = progress != null && progress.isValid()
-	val hasEnd = hasProgress || counter > 0
-	if (!hasStart && !hasEnd) return
-
-	val pad = dimensionResource(R.dimen.card_indicator_offset)
-	Layout(
-		content = {
-			Box {
-				if (hasStart) {
-					MangaStatusPill(isSaved = isSaved, isFavorite = isFavorite, isSmall = isSmall)
-				}
-			}
-			Box {
-				if (hasEnd) {
-					Column(
-						horizontalAlignment = Alignment.End,
-						verticalArrangement = Arrangement.spacedBy(4.dp),
-					) {
-						if (hasProgress) {
-							ReadingProgressPill(progress = progress, isSmall = isSmall)
-						}
-						if (counter > 0) {
-							NewChaptersBadge(counter = counter, isSmall = isSmall)
-						}
-					}
-				}
-			}
-		},
-		modifier = Modifier
-			.fillMaxWidth()
-			.padding(pad),
-	) { measurables, constraints ->
-		val gapPx = 4.dp.roundToPx()
-		val childConstraints = Constraints(minWidth = 0, maxWidth = constraints.maxWidth)
-		val startPlaceable = measurables[0].measure(childConstraints)
-		val endPlaceable = measurables[1].measure(childConstraints)
-		val sideBySide = !hasStart || !hasEnd || (startPlaceable.width + gapPx + endPlaceable.width <= constraints.maxWidth)
-		val totalHeight = if (sideBySide) {
-			max(startPlaceable.height, endPlaceable.height)
-		} else {
-			endPlaceable.height + gapPx + startPlaceable.height
-		}
-		layout(constraints.maxWidth, totalHeight) {
-			if (hasEnd) {
-				endPlaceable.placeRelative(constraints.maxWidth - endPlaceable.width, 0)
-			}
-			if (hasStart) {
-				if (sideBySide) {
-					startPlaceable.placeRelative(0, 0)
-				} else {
-					startPlaceable.placeRelative(
-						constraints.maxWidth - startPlaceable.width,
-						endPlaceable.height + gapPx,
-					)
-				}
-			}
-		}
-	}
-}
-
-/**
- * Mirrors `IconsView`: frosted capsule matching [ReadingProgressPill] height, holding the
- * favourite heart and/or saved storage icon. Stays a clean circle when only one icon is shown.
- */
-@Composable
-fun MangaStatusPill(
-	isSaved: Boolean,
-	isFavorite: Boolean,
-	isSmall: Boolean,
-	modifier: Modifier = Modifier,
-) {
-	if (!isSaved && !isFavorite) return
-	val savedColor = colorResource(R.color.list_badge_saved)
-	val favouriteColor = colorResource(R.color.list_badge_favourite)
-	val pillHeight = if (isSmall) 20.dp else 24.dp
-	val iconSize = if (isSmall) 12.dp else 14.dp
-	val bothShown = isSaved && isFavorite
-
-	Row(
-		modifier = modifier
-			.defaultMinSize(minWidth = pillHeight)
-			.height(pillHeight)
-			.background(FrostedScrim, CircleShape)
-			.then(if (bothShown) Modifier.padding(horizontal = if (isSmall) 5.dp else 6.dp) else Modifier),
-		horizontalArrangement = Arrangement.spacedBy(if (isSmall) 3.dp else 4.dp, Alignment.CenterHorizontally),
-		verticalAlignment = Alignment.CenterVertically,
-	) {
-		if (isFavorite) {
-			Icon(
-				painter = painterResource(R.drawable.ic_heart),
-				contentDescription = null,
-				tint = favouriteColor,
-				modifier = Modifier.size(iconSize),
-			)
-		}
-		if (isSaved) {
-			Icon(
-				painter = painterResource(R.drawable.ic_storage_filled),
-				contentDescription = null,
-				tint = savedColor,
-				modifier = Modifier.size(iconSize),
-			)
-		}
-	}
-}
-
-@Composable
-fun ReadingProgressPill(
-	progress: ReadingProgress,
-	isSmall: Boolean,
-	modifier: Modifier = Modifier,
-) {
-	val isCompleted = progress.isCompleted() || (
-		progress.mode == ProgressIndicatorMode.CHAPTERS_READ &&
-			progress.totalChapters > 0 &&
-			(progress.percent * progress.totalChapters).roundToInt() >= progress.totalChapters
-		)
-	val pillHeight = if (isSmall) 20.dp else 24.dp
-
-	if (isCompleted) {
-		Box(
-			modifier = modifier
-				.size(pillHeight)
-				.background(FrostedScrim, CircleShape),
-			contentAlignment = Alignment.Center,
-		) {
-			Icon(
-				painter = painterResource(R.drawable.ic_check),
-				contentDescription = null,
-				tint = Color.White,
-				modifier = Modifier.size(if (isSmall) 13.dp else 15.dp),
-			)
-		}
-		return
-	}
-
-	val label = when (progress.mode) {
-		ProgressIndicatorMode.NONE -> ""
-		ProgressIndicatorMode.PERCENT_READ -> stringResource(
-			R.string.percent_string_pattern,
-			ReadingProgress.percentToString(progress.percent),
-		)
-
-		ProgressIndicatorMode.CHAPTERS_READ -> {
-			val read = (progress.percent * progress.totalChapters).roundToInt()
-			"$read/${progress.totalChapters}"
-		}
-	}
-	if (label.isEmpty()) return
-
-	Box(
-		modifier = modifier
-			.height(pillHeight)
-			.background(FrostedScrim, CircleShape)
-			.padding(horizontal = if (isSmall) 7.dp else 8.dp),
-		contentAlignment = Alignment.Center,
-	) {
-		Text(
-			text = label,
-			style = MaterialTheme.typography.labelSmall.copy(
-				fontSize = if (isSmall) 10.sp else 11.5.sp,
-				lineHeight = if (isSmall) 12.sp else 14.sp,
-				fontWeight = FontWeight.Bold,
-				fontFeatureSettings = "tnum",
-			),
-			color = Color.White,
-			maxLines = 1,
-			softWrap = false,
-		)
-	}
-}
-
-@Composable
-fun NewChaptersBadge(
-	counter: Int,
-	isSmall: Boolean,
-	modifier: Modifier = Modifier,
-) {
-	val colors = MaterialTheme.colorScheme
-	val maxChars = integerResource(R.integer.manga_badge_max_character_count)
-	val formatted = remember(counter, maxChars) {
-		val raw = counter.toString()
-		if (raw.length > maxChars) {
-			buildString(maxChars) {
-				repeat((maxChars - 1).coerceAtLeast(1)) { append('9') }
-				append('+')
-			}
-		} else {
-			raw
-		}
-	}
-	Box(
-		modifier = modifier
-			.defaultMinSize(
-				minWidth = if (isSmall) 18.dp else 20.dp,
-				minHeight = if (isSmall) 18.dp else 20.dp,
-			)
-			.background(colors.error, CircleShape)
-			.padding(horizontal = if (isSmall) 5.dp else 6.dp, vertical = 1.dp),
-		contentAlignment = Alignment.Center,
-	) {
-		RollingNumber(
-			value = counter,
-			text = formatted,
-			style = MaterialTheme.typography.labelSmall.copy(
-				fontSize = if (isSmall) 10.sp else 11.sp,
-				lineHeight = if (isSmall) 12.sp else 14.sp,
-				fontFeatureSettings = "tnum",
-			),
-			fontWeight = FontWeight.Bold,
-			color = colors.onError,
-		)
 	}
 }
 
@@ -1126,287 +867,6 @@ private fun listRowFill(isSelected: Boolean): State<Color> {
 		animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
 		label = "listRowFill",
 	)
-}
-
-// endregion
-
-// region Tip, Empty & Error States
-
-@Composable
-fun ExpressiveTipCard(
-	tip: TipModel,
-	onDismiss: () -> Unit,
-	modifier: Modifier = Modifier,
-	onPrimaryClick: (() -> Unit)? = null,
-	onSecondaryClick: (() -> Unit)? = null,
-) {
-	val colors = MaterialTheme.colorScheme
-	val hasButtons = (tip.primaryButtonText != 0 && onPrimaryClick != null) ||
-		(tip.secondaryButtonText != 0 && onSecondaryClick != null)
-	Surface(
-		shape = MaterialTheme.shapes.extraLarge,
-		color = colors.surfaceContainerHigh,
-		modifier = modifier.fillMaxWidth(),
-	) {
-		Column(
-			modifier = Modifier.padding(
-				start = 16.dp,
-				end = if (tip.isClosable) 8.dp else 16.dp,
-				top = if (tip.isClosable) 8.dp else 16.dp,
-				bottom = if (hasButtons) 10.dp else 16.dp,
-			),
-		) {
-			Row(
-				modifier = Modifier.fillMaxWidth(),
-				verticalAlignment = Alignment.CenterVertically,
-			) {
-				if (tip.icon != 0) {
-					Icon(
-						painter = painterResource(tip.icon),
-						contentDescription = null,
-						tint = colors.onSurface,
-						modifier = Modifier.size(24.dp),
-					)
-					Spacer(Modifier.width(12.dp))
-				}
-				Text(
-					text = stringResource(tip.title),
-					style = MaterialTheme.typography.titleMedium,
-					fontWeight = FontWeight.SemiBold,
-					color = colors.onSurface,
-					modifier = Modifier.weight(1f),
-				)
-				if (tip.isClosable) {
-					IconButton(
-						onClick = onDismiss,
-						modifier = Modifier.size(40.dp),
-					) {
-						Icon(
-							painter = painterResource(R.drawable.ic_close),
-							contentDescription = stringResource(R.string.close),
-							tint = colors.onSurfaceVariant,
-							modifier = Modifier.size(20.dp),
-						)
-					}
-				}
-			}
-			Spacer(Modifier.height(if (tip.isClosable) 2.dp else 6.dp))
-			Text(
-				text = stringResource(tip.text),
-				style = MaterialTheme.typography.bodyMedium,
-				color = colors.onSurfaceVariant,
-				modifier = Modifier.padding(end = if (tip.isClosable) 8.dp else 0.dp),
-			)
-			if (hasButtons) {
-				Spacer(Modifier.height(8.dp))
-				Row(
-					modifier = Modifier
-						.fillMaxWidth()
-						.padding(end = if (tip.isClosable) 8.dp else 0.dp),
-					horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-					verticalAlignment = Alignment.CenterVertically,
-				) {
-					if (tip.secondaryButtonText != 0 && onSecondaryClick != null) {
-						TextButton(onClick = onSecondaryClick) {
-							Text(text = stringResource(tip.secondaryButtonText))
-						}
-					}
-					if (tip.primaryButtonText != 0 && onPrimaryClick != null) {
-						FilledTonalButton(onClick = onPrimaryClick) {
-							Text(text = stringResource(tip.primaryButtonText))
-						}
-					}
-				}
-			}
-		}
-	}
-}
-
-@Composable
-fun ExpressiveEmptyState(
-	state: EmptyState,
-	onActionClick: () -> Unit,
-	modifier: Modifier = Modifier,
-) {
-	val colors = MaterialTheme.colorScheme
-	val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-	val showButton = state.actionStringRes != 0
-
-	if (isLandscape) {
-		Row(
-			modifier = modifier.padding(horizontal = 24.dp, vertical = 16.dp),
-			horizontalArrangement = Arrangement.Center,
-			verticalAlignment = Alignment.CenterVertically,
-		) {
-			if (state.icon != 0) {
-				Image(
-					painter = painterResource(state.icon),
-					contentDescription = null,
-					modifier = Modifier.size(168.dp),
-				)
-				Spacer(Modifier.width(24.dp))
-			}
-			Column(modifier = Modifier.widthIn(max = 320.dp)) {
-				Text(
-					text = stringResource(state.textPrimary),
-					style = MaterialTheme.typography.titleLarge,
-					color = colors.onSurface,
-				)
-				if (state.textSecondary != 0) {
-					Spacer(Modifier.height(12.dp))
-					Text(
-						text = stringResource(state.textSecondary),
-						style = MaterialTheme.typography.bodyMedium,
-						color = colors.onSurfaceVariant,
-					)
-				}
-				if (showButton) {
-					Spacer(Modifier.height(16.dp))
-					FilledTonalButton(onClick = onActionClick) {
-						Text(text = stringResource(state.actionStringRes))
-					}
-				}
-			}
-		}
-	} else {
-		Column(
-			modifier = modifier.padding(horizontal = 32.dp, vertical = 24.dp),
-			horizontalAlignment = Alignment.CenterHorizontally,
-			verticalArrangement = Arrangement.Center,
-		) {
-			if (state.icon != 0) {
-				Image(
-					painter = painterResource(state.icon),
-					contentDescription = null,
-					modifier = Modifier.size(192.dp),
-				)
-				Spacer(Modifier.height(16.dp))
-			}
-			Text(
-				text = stringResource(state.textPrimary),
-				style = MaterialTheme.typography.titleLarge,
-				color = colors.onSurface,
-				textAlign = TextAlign.Center,
-			)
-			if (state.textSecondary != 0) {
-				Spacer(Modifier.height(16.dp))
-				Text(
-					text = stringResource(state.textSecondary),
-					style = MaterialTheme.typography.bodyMedium,
-					color = colors.onSurfaceVariant,
-					textAlign = TextAlign.Center,
-				)
-			}
-			if (showButton) {
-				Spacer(Modifier.height(20.dp))
-				FilledTonalButton(onClick = onActionClick) {
-					Text(text = stringResource(state.actionStringRes))
-				}
-			}
-		}
-	}
-}
-
-@Composable
-fun ExpressiveErrorState(
-	state: ErrorState,
-	modifier: Modifier = Modifier,
-	onRetryClick: (() -> Unit)? = null,
-	onSecondaryClick: (() -> Unit)? = null,
-) {
-	val context = LocalContext.current
-	val colors = MaterialTheme.colorScheme
-	Column(
-		modifier = modifier.padding(horizontal = 32.dp, vertical = 24.dp),
-		horizontalAlignment = Alignment.CenterHorizontally,
-		verticalArrangement = Arrangement.Center,
-	) {
-		if (state.icon != 0) {
-			Icon(
-				painter = painterResource(state.icon),
-				contentDescription = null,
-				tint = colors.onSurfaceVariant,
-				modifier = Modifier.size(64.dp),
-			)
-			Spacer(Modifier.height(16.dp))
-		}
-		Text(
-			text = state.exception.getDisplayMessage(context.resources),
-			style = MaterialTheme.typography.bodyLarge,
-			color = colors.onSurface,
-			textAlign = TextAlign.Center,
-		)
-		if (state.canRetry && state.buttonText != 0 && onRetryClick != null) {
-			Spacer(Modifier.height(16.dp))
-			FilledTonalButton(onClick = onRetryClick) {
-				Text(text = stringResource(state.buttonText))
-			}
-		}
-		if (state.secondaryButtonText != 0 && onSecondaryClick != null) {
-			TextButton(onClick = onSecondaryClick) {
-				Text(text = stringResource(state.secondaryButtonText))
-			}
-		}
-	}
-}
-
-/** Same look as History's date headers, without the folding. */
-@Composable
-internal fun MangaSectionLabel(text: String, modifier: Modifier = Modifier) {
-	Text(
-		text = text,
-		style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 20.sp),
-		fontWeight = FontWeight.SemiBold,
-		color = MaterialTheme.colorScheme.primary,
-		maxLines = 1,
-		overflow = TextOverflow.Ellipsis,
-		modifier = modifier
-			.fillMaxWidth()
-			.padding(horizontal = 10.dp, vertical = 10.dp),
-	)
-}
-
-/** What follows the last card: the next page loading, its error (tap to retry) or a button. */
-@Composable
-internal fun MangaListFooter(footer: ListModel, onRetryClick: () -> Unit, onButtonClick: () -> Unit) {
-	val colors = MaterialTheme.colorScheme
-	Box(
-		modifier = Modifier
-			.fillMaxWidth()
-			.padding(top = 6.dp),
-		contentAlignment = Alignment.Center,
-	) {
-		when (footer) {
-			is LoadingFooter -> LoadingIndicator()
-
-			is ErrorFooter -> Column(
-				modifier = Modifier
-					.fillMaxWidth()
-					.clip(RoundedCornerShape(CardOuterCorner))
-					.clickable(onClick = onRetryClick)
-					.padding(horizontal = 16.dp, vertical = 12.dp),
-				horizontalAlignment = Alignment.CenterHorizontally,
-			) {
-				Text(
-					text = footer.exception.getDisplayMessage(LocalContext.current.resources),
-					style = MaterialTheme.typography.titleSmall,
-					color = colors.onSurface,
-					textAlign = TextAlign.Center,
-				)
-				Text(
-					text = stringResource(R.string.tap_to_try_again),
-					style = MaterialTheme.typography.bodySmall,
-					color = colors.onSurfaceVariant,
-				)
-			}
-
-			is ButtonFooter -> FilledTonalButton(onClick = onButtonClick, modifier = Modifier.fillMaxWidth()) {
-				Text(text = stringResource(footer.textResId))
-			}
-
-			else -> Unit
-		}
-	}
 }
 
 // endregion

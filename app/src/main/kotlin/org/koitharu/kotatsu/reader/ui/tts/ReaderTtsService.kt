@@ -12,7 +12,6 @@ import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.os.Build
 import androidx.annotation.DrawableRes
-import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.PendingIntentCompat
 import androidx.core.app.ServiceCompat
@@ -35,6 +34,7 @@ import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.util.ext.getDrawableOrThrow
 import org.koitharu.kotatsu.core.util.ext.getParcelableExtraCompat
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
+import org.koitharu.kotatsu.core.work.createQuietChannel
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import javax.inject.Inject
@@ -63,7 +63,7 @@ class ReaderTtsService : LifecycleService() {
 
 	override fun onCreate() {
 		super.onCreate()
-		createNotificationChannel(this)
+		createQuietChannel(CHANNEL_ID, getString(R.string.text_to_speech), NotificationManagerCompat.IMPORTANCE_LOW)
 		session = MediaSession(this, "ReaderTts").apply {
 			setCallback(SessionCallback())
 			launchIntent()?.let { setSessionActivity(it) }
@@ -276,17 +276,6 @@ class ReaderTtsService : LifecycleService() {
 
 		fun stop(context: Context) {
 			context.stopService(Intent(context, ReaderTtsService::class.java))
-		}
-
-		private fun createNotificationChannel(context: Context) {
-			val channel = NotificationChannelCompat.Builder(CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_LOW)
-				.setName(context.getString(R.string.text_to_speech))
-				.setShowBadge(false)
-				.setVibrationEnabled(false)
-				.setSound(null, null)
-				.setLightsEnabled(false)
-				.build()
-			NotificationManagerCompat.from(context).createNotificationChannel(channel)
 		}
 	}
 }

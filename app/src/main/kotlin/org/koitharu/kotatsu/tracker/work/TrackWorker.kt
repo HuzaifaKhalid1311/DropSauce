@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import androidx.annotation.CheckResult
-import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.PendingIntentCompat
@@ -52,6 +51,7 @@ import org.koitharu.kotatsu.core.util.ext.isUniqueWorkActive
 import org.koitharu.kotatsu.core.util.ext.onEachIndexed
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.core.util.ext.trySetForeground
+import org.koitharu.kotatsu.core.work.createQuietChannel
 import org.koitharu.kotatsu.core.work.dataSyncForegroundInfo
 import org.koitharu.kotatsu.download.ui.worker.DownloadTask
 import org.koitharu.kotatsu.download.ui.worker.DownloadWorker
@@ -231,18 +231,11 @@ class TrackWorker @AssistedInject constructor(
 	}
 
 	override suspend fun getForegroundInfo(): ForegroundInfo {
-		val channel = NotificationChannelCompat.Builder(
+		applicationContext.createQuietChannel(
 			WORKER_CHANNEL_ID,
+			applicationContext.getString(R.string.check_for_new_chapters),
 			NotificationManagerCompat.IMPORTANCE_LOW,
 		)
-			.setName(applicationContext.getString(R.string.check_for_new_chapters))
-			.setShowBadge(false)
-			.setVibrationEnabled(false)
-			.setSound(null, null)
-			.setLightsEnabled(false)
-			.build()
-		notificationManager.createNotificationChannel(channel)
-
 		return dataSyncForegroundInfo(WORKER_NOTIFICATION_ID, createWorkerNotification(0, 0))
 	}
 

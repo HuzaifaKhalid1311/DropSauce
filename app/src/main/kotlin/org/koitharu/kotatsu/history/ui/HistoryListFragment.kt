@@ -4,14 +4,13 @@ import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
 import androidx.appcompat.view.ActionMode
-import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.getValue
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.CoroutineScope
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
 import org.koitharu.kotatsu.core.model.isLocal
@@ -19,7 +18,6 @@ import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.ui.compose.ComposeHostBinding
 import org.koitharu.kotatsu.core.ui.compose.ComposePageFragment
-import org.koitharu.kotatsu.core.ui.compose.scrollToTop
 import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
 import org.koitharu.kotatsu.core.ui.list.ListCheckpoint
 import org.koitharu.kotatsu.core.ui.list.ListSelectionController
@@ -38,7 +36,6 @@ import org.koitharu.kotatsu.list.ui.model.rowId
 import org.koitharu.kotatsu.list.ui.onMangaActionClicked
 import org.koitharu.kotatsu.main.ui.BottomBlurFactorProvider
 import org.koitharu.kotatsu.main.ui.bottomBlurFactor
-import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
 import org.koitharu.kotatsu.main.ui.owners.ListCheckpointOwner
 import org.koitharu.kotatsu.parsers.model.Manga
 import javax.inject.Inject
@@ -56,7 +53,6 @@ class HistoryListFragment :
 	override val selectionMenu = R.menu.mode_history
 
 	private var checkpoint: ListCheckpoint? = null
-	private var lazyGridState: LazyGridState? = null
 
 	/** A section picked before all of it was loaded; the rest gets picked as it arrives. */
 	private var pendingSection: String? = null
@@ -140,19 +136,14 @@ class HistoryListFragment :
 	override fun onDestroyView() {
 		checkpoint?.detach()
 		checkpoint = null
-		lazyGridState = null
 		super.onDestroyView()
 	}
 
-	/** Back to the top of History (and re-expands a hidden top bar), for tab switches and reselecting its nav item. */
-	fun scrollToTop(smooth: Boolean) {
-		(activity as? AppBarOwner)?.appBar?.setExpanded(true, smooth)
-		val state = lazyGridState ?: return
-		val scope = composeScope ?: return
-		if (!smooth) {
-			ignoreResetToTopScroll = state.firstVisibleItemIndex != 0 || state.firstVisibleItemScrollOffset != 0
+	override fun scrollContentToTop(scope: CoroutineScope, smooth: Boolean) {
+		lazyGridState?.takeUnless { smooth }?.let {
+			ignoreResetToTopScroll = it.firstVisibleItemIndex != 0 || it.firstVisibleItemScrollOffset != 0
 		}
-		scope.launch { state.scrollToTop(smooth) }
+		super.scrollContentToTop(scope, smooth)
 	}
 
 	/** Every title in the list, including unloaded and folded ones. */

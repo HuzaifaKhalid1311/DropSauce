@@ -4,13 +4,11 @@ import android.os.Bundle
 import android.view.MenuItem
 import android.widget.Toast
 import androidx.appcompat.view.ActionMode
-import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.getValue
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.bookmarks.domain.Bookmark
 import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
@@ -18,7 +16,6 @@ import org.koitharu.kotatsu.core.nav.ReaderIntent
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.ui.compose.ComposeHostBinding
 import org.koitharu.kotatsu.core.ui.compose.ComposePageFragment
-import org.koitharu.kotatsu.core.ui.compose.scrollToTop
 import org.koitharu.kotatsu.core.ui.list.ListSelectionController
 import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
@@ -28,7 +25,6 @@ import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.list.ui.model.LoadingState
 import org.koitharu.kotatsu.main.ui.BottomBlurFactorProvider
 import org.koitharu.kotatsu.main.ui.bottomBlurFactor
-import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
 import org.koitharu.kotatsu.reader.ui.PageSaveHelper
 import javax.inject.Inject
 
@@ -44,7 +40,6 @@ class AllBookmarksFragment :
 	private lateinit var pageSaveHelper: PageSaveHelper
 	private val viewModel by viewModels<AllBookmarksViewModel>()
 	override val selectionMenu = R.menu.mode_bookmarks
-	private var lazyGridState: LazyGridState? = null
 
 	private val sections: List<BookmarkSection>
 		get() = viewModel.content.value.filterIsInstance<BookmarkSection>()
@@ -82,21 +77,9 @@ class AllBookmarksFragment :
 		viewModel.onActionDone.observeEvent(viewLifecycleOwner, ReversibleActionObserver(binding.host.composeView))
 	}
 
-	override fun onDestroyView() {
-		lazyGridState = null
-		super.onDestroyView()
-	}
-
 	override fun getBottomBlurFactor(screenBottomInContainer: Float, barOverlap: Float): Float {
 		if (sections.isEmpty()) return 0f
 		return lazyGridState?.bottomBlurFactor(screenBottomInContainer, barOverlap) ?: 0f
-	}
-
-	/** Back to the top (and re-expands a hidden top bar), for tab switches and reselecting its nav item. */
-	fun scrollToTop(smooth: Boolean) {
-		(activity as? AppBarOwner)?.appBar?.setExpanded(true, smooth)
-		val state = lazyGridState ?: return
-		composeScope?.launch { state.scrollToTop(smooth) }
 	}
 
 	// region AllBookmarksActions

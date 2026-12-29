@@ -130,82 +130,27 @@ private fun roundVariation(weight: Int) = FontVariation.Settings(
 
 private fun buildTypography(family: FontFamily): Typography {
 	val noPadding = PlatformTextStyle(includeFontPadding = false)
+	fun style(weight: FontWeight, size: Int, lineHeight: Int, spacing: Double = 0.0) = TextStyle(
+		fontFamily = family, fontWeight = weight,
+		fontSize = size.sp, lineHeight = lineHeight.sp, letterSpacing = spacing.sp,
+		platformStyle = noPadding,
+	)
 	return Typography(
-		displayLarge = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.Bold,
-			fontSize = 48.sp, lineHeight = 56.sp, letterSpacing = 0.sp,
-			platformStyle = noPadding,
-		),
-		displayMedium = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.Bold,
-			fontSize = 36.sp, lineHeight = 44.sp, letterSpacing = 0.sp,
-			platformStyle = noPadding,
-		),
-		displaySmall = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.Normal,
-			fontSize = 30.sp, lineHeight = 38.sp, letterSpacing = 0.sp,
-			platformStyle = noPadding,
-		),
-		headlineLarge = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.SemiBold,
-			fontSize = 32.sp, lineHeight = 40.sp, letterSpacing = 0.sp,
-			platformStyle = noPadding,
-		),
-		headlineMedium = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.SemiBold,
-			fontSize = 28.sp, lineHeight = 36.sp, letterSpacing = 0.sp,
-			platformStyle = noPadding,
-		),
-		headlineSmall = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.SemiBold,
-			fontSize = 24.sp, lineHeight = 32.sp, letterSpacing = 0.sp,
-			platformStyle = noPadding,
-		),
-		titleLarge = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.Normal,
-			fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = 0.sp,
-			platformStyle = noPadding,
-		),
-		titleMedium = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.Medium,
-			fontSize = 18.sp, lineHeight = 24.sp, letterSpacing = 0.15.sp,
-			platformStyle = noPadding,
-		),
-		titleSmall = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.Medium,
-			fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.1.sp,
-			platformStyle = noPadding,
-		),
-		bodyLarge = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.Normal,
-			fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.5.sp,
-			platformStyle = noPadding,
-		),
-		bodyMedium = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.Normal,
-			fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.25.sp,
-			platformStyle = noPadding,
-		),
-		bodySmall = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.Normal,
-			fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.4.sp,
-			platformStyle = noPadding,
-		),
-		labelLarge = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.Medium,
-			fontSize = 16.sp, lineHeight = 20.sp, letterSpacing = 0.1.sp,
-			platformStyle = noPadding,
-		),
-		labelMedium = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.Medium,
-			fontSize = 14.sp, lineHeight = 16.sp, letterSpacing = 0.5.sp,
-			platformStyle = noPadding,
-		),
-		labelSmall = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.Medium,
-			fontSize = 11.sp, lineHeight = 16.sp, letterSpacing = 0.5.sp,
-			platformStyle = noPadding,
-		),
+		displayLarge = style(FontWeight.Bold, 48, 56),
+		displayMedium = style(FontWeight.Bold, 36, 44),
+		displaySmall = style(FontWeight.Normal, 30, 38),
+		headlineLarge = style(FontWeight.SemiBold, 32, 40),
+		headlineMedium = style(FontWeight.SemiBold, 28, 36),
+		headlineSmall = style(FontWeight.SemiBold, 24, 32),
+		titleLarge = style(FontWeight.Normal, 22, 28),
+		titleMedium = style(FontWeight.Medium, 18, 24, 0.15),
+		titleSmall = style(FontWeight.Medium, 14, 20, 0.1),
+		bodyLarge = style(FontWeight.Normal, 16, 24, 0.5),
+		bodyMedium = style(FontWeight.Normal, 14, 20, 0.25),
+		bodySmall = style(FontWeight.Normal, 12, 16, 0.4),
+		labelLarge = style(FontWeight.Medium, 16, 20, 0.1),
+		labelMedium = style(FontWeight.Medium, 14, 16, 0.5),
+		labelSmall = style(FontWeight.Medium, 11, 16, 0.5),
 	)
 }
 

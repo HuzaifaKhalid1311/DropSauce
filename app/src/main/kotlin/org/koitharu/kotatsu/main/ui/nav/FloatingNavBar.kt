@@ -1,8 +1,6 @@
 package org.koitharu.kotatsu.main.ui.nav
 
-import android.graphics.PorterDuff
 import android.os.SystemClock
-import android.widget.ImageView
 import androidx.annotation.DrawableRes
 import androidx.annotation.IdRes
 import androidx.compose.animation.AnimatedVisibility
@@ -15,40 +13,20 @@ import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PlainTooltip
-import androidx.compose.material3.Surface
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.Text
-import androidx.compose.material3.TooltipAnchorPosition
-import androidx.compose.material3.TooltipBox
-import androidx.compose.material3.TooltipDefaults
-import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -74,26 +52,13 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp as lerpColor
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.dimensionResource
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
-import androidx.compose.ui.viewinterop.AndroidView
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.exp
@@ -102,13 +67,11 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sign
 import kotlin.math.sin
-import kotlin.math.tanh
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
 
@@ -130,34 +93,16 @@ data class FloatingNavBarColors(
 // hold swell, label morph, and drag drop settle) never snaps abruptly on the first frames.
 private val SmoothLiquidEasing = CubicBezierEasing(0.32f, 0f, 0.14f, 1f)
 private val SmoothSettleEasing = CubicBezierEasing(0.26f, 0f, 0.12f, 1f)
-private val LabelMorphEasing = CubicBezierEasing(0.16f, 0f, 0.12f, 1f)
-private val SmoothFadeInEasing = CubicBezierEasing(0.12f, 0f, 0.2f, 1f)
-private val SmoothFadeOutEasing = CubicBezierEasing(0.28f, 0f, 0.6f, 1f)
 
 private val MotionSizeSpec: FiniteAnimationSpec<IntSize> =
 	tween(durationMillis = 400, easing = SmoothLiquidEasing)
 
-// Expand and shrink use the exact same duration and S-curve so outgoing and incoming labels
-// trade width 1:1 on every frame without making the outer bar jerk wider or narrower.
-private val LabelExpandSizeSpec: FiniteAnimationSpec<IntSize> =
-	tween(durationMillis = 330, easing = LabelMorphEasing)
-
-private val LabelShrinkSizeSpec: FiniteAnimationSpec<IntSize> =
-	tween(durationMillis = 330, easing = LabelMorphEasing)
-
-private val LabelFadeInSpec: FiniteAnimationSpec<Float> =
-	tween(durationMillis = 210, easing = SmoothFadeInEasing)
-
-private val LabelFadeOutSpec: FiniteAnimationSpec<Float> =
-	tween(durationMillis = 220, easing = SmoothFadeOutEasing)
-
 private val MotionAlphaSpec: FiniteAnimationSpec<Float>
 	@Composable get() = MaterialTheme.motionScheme.defaultEffectsSpec()
 
-private val MotionColorSpec: FiniteAnimationSpec<Color>
+internal val MotionColorSpec: FiniteAnimationSpec<Color>
 	@Composable get() = MaterialTheme.motionScheme.defaultEffectsSpec()
 
-private const val HOVER_HYSTERESIS = 0.58f
 private const val HOLD_PICKUP_DELAY_MS = 145L
 private const val MAGNIFY_IN_DURATION_MS = 420
 private const val MAGNIFY_OUT_DURATION_MS = 460
@@ -170,7 +115,6 @@ private const val TAP_LABEL_SWAP_PROGRESS = 0.36f
 private const val DRAG_FOLLOW_RATE = 16f
 private const val WALL_FOLLOW_RATE = 14f
 private const val MAX_WALL_SQUISH_Y = 0.045f
-private const val MAG_CONTENT_SCALE = 0.13f
 
 private val BarShape = RoundedCornerShape(50)
 private val MaxWallPullDp = 85.dp
@@ -179,201 +123,6 @@ private val MaxWallTranslateDp = 6.dp
 private val MaxPillWallPressDp = 4.dp
 private val MagPillExtraWidthDp = 16.dp
 private val MagPillExtraHeightDp = 17.dp
-
-private class NavBarLayoutState(count: Int) {
-	var rowCoords: LayoutCoordinates? = null
-	private var lastRowSize: Long = Long.MIN_VALUE
-	val itemCoords = arrayOfNulls<LayoutCoordinates>(count)
-	private val lastPos = LongArray(count) { Long.MIN_VALUE }
-	private val lastSize = LongArray(count) { Long.MIN_VALUE }
-	val geomStart = FloatArray(4)
-	val geomEnd = FloatArray(4)
-	var layoutTick by mutableIntStateOf(0)
-
-	fun onRowPlaced(coords: LayoutCoordinates) {
-		val size = coords.size.packedValue
-		if (rowCoords !== coords || lastRowSize != size) {
-			rowCoords = coords
-			lastRowSize = size
-			layoutTick++
-		}
-	}
-
-	fun onItemPlaced(index: Int, coords: LayoutCoordinates) {
-		if (index !in itemCoords.indices) return
-		val rc = rowCoords
-		val pos = if (rc != null && rc.isAttached) {
-			rc.localPositionOf(coords, Offset.Zero).packedValue
-		} else {
-			coords.positionInParent().packedValue
-		}
-		val size = coords.size.packedValue
-		if (itemCoords[index] !== coords || lastPos[index] != pos || lastSize[index] != size) {
-			itemCoords[index] = coords
-			lastPos[index] = pos
-			lastSize[index] = size
-			layoutTick++
-		}
-	}
-
-	fun itemCenterX(index: Int): Float? {
-		val rc = rowCoords ?: return null
-		if (!rc.isAttached || index !in itemCoords.indices) return null
-		val ic = itemCoords[index] ?: return null
-		if (!ic.isAttached) return null
-		return rc.localPositionOf(ic, Offset.Zero).x + ic.size.width * 0.5f
-	}
-
-	fun slotToCenterX(slot: Float, count: Int): Float? {
-		if (count <= 0) return null
-		val clamped = slot.coerceIn(0f, (count - 1).toFloat())
-		val i0 = clamped.toInt().coerceIn(0, count - 1)
-		val i1 = (i0 + 1).coerceAtMost(count - 1)
-		val c0 = itemCenterX(i0) ?: return null
-		val c1 = itemCenterX(i1) ?: return null
-		return lerp(c0, c1, clamped - i0)
-	}
-
-	fun slotGeometry(slot: Float, count: Int, out: FloatArray): Boolean {
-		val rc = rowCoords ?: return false
-		if (!rc.isAttached || count <= 0) return false
-		val lastIdx = count - 1
-		val clamped = slot.coerceIn(0f, lastIdx.toFloat())
-		val i0 = clamped.toInt().coerceIn(0, lastIdx)
-		val i1 = (i0 + 1).coerceAtMost(lastIdx)
-		val frac = (clamped - i0).coerceIn(0f, 1f)
-		val c0 = itemCoords[i0]
-		val c1 = itemCoords[i1]
-		if (c0 == null || !c0.isAttached || c1 == null || !c1.isAttached) return false
-		val p0 = rc.localPositionOf(c0, Offset.Zero)
-		val p1 = rc.localPositionOf(c1, Offset.Zero)
-		val w0 = c0.size.width.toFloat()
-		val h0 = c0.size.height.toFloat()
-		val w1 = c1.size.width.toFloat()
-		val h1 = c1.size.height.toFloat()
-		if (w0 <= 0f || h0 <= 0f) return false
-		val easedFrac = smoothstep(frac)
-		out[0] = lerp(p0.x + w0 * 0.5f, p1.x + w1 * 0.5f, frac)
-		out[1] = lerp(p0.y, p1.y, easedFrac)
-		out[2] = lerp(w0, w1, easedFrac)
-		out[3] = lerp(h0, h1, easedFrac)
-		return true
-	}
-}
-
-private fun findTouchedItemIndex(
-	localX: Float,
-	selectedIndex: Int,
-	edgeMarginPx: Float,
-	layoutState: NavBarLayoutState,
-	itemCount: Int,
-): Int {
-	val rCoords = layoutState.rowCoords
-	if (rCoords == null || !rCoords.isAttached) return selectedIndex.coerceIn(0, itemCount - 1)
-	if (selectedIndex in 0 until itemCount) {
-		val selCoords = layoutState.itemCoords[selectedIndex]
-		if (selCoords != null && selCoords.isAttached) {
-			val selLeft = rCoords.localPositionOf(selCoords, Offset.Zero).x
-			val selRight = selLeft + selCoords.size.width
-			if (localX in (selLeft - edgeMarginPx)..(selRight + edgeMarginPx)) {
-				return selectedIndex
-			}
-		}
-	}
-	var closestIdx = selectedIndex.coerceIn(0, itemCount - 1)
-	var closestDist = Float.MAX_VALUE
-	for (i in 0 until itemCount) {
-		val center = layoutState.itemCenterX(i) ?: continue
-		val dist = abs(localX - center)
-		if (dist < closestDist) {
-			closestDist = dist
-			closestIdx = i
-		}
-	}
-	return closestIdx
-}
-
-/**
- * Maps a desired pill center X (in [NavBarLayoutState.rowCoords] space) onto:
- * - piecewise fractional slot index in `[0, itemCount - 1]` across actual measured item centers
- *   (handles both variable-width labeled tabs and uniform-width unlabeled tabs, in LTR and RTL),
- * - normalized wall stretch in `[-1, +1]` when pulling past the leftmost or rightmost item.
- */
-private fun projectDragCenter(
-	desiredCenterX: Float,
-	layoutState: NavBarLayoutState,
-	itemCount: Int,
-	maxWallPullPx: Float,
-	out: FloatArray,
-): Boolean {
-	if (itemCount < 2) return false
-	val firstCenter = layoutState.itemCenterX(0) ?: return false
-	val lastCenter = layoutState.itemCenterX(itemCount - 1) ?: return false
-	val isLtr = firstCenter <= lastCenter
-	val minX = min(firstCenter, lastCenter)
-	val maxX = max(firstCenter, lastCenter)
-
-	val rawWallPx = when {
-		desiredCenterX < minX -> desiredCenterX - minX
-		desiredCenterX > maxX -> desiredCenterX - maxX
-		else -> 0f
-	}
-	val wallStretch = if (rawWallPx == 0f || maxWallPullPx <= 0f) {
-		0f
-	} else {
-		sign(rawWallPx) * tanh(abs(rawWallPx) / maxWallPullPx)
-	}
-
-	val clampedX = desiredCenterX.coerceIn(minX, maxX)
-	var slot = 0f
-	if (isLtr) {
-		if (clampedX <= firstCenter) {
-			slot = 0f
-		} else if (clampedX >= lastCenter) {
-			slot = (itemCount - 1).toFloat()
-		} else {
-			for (i in 0 until itemCount - 1) {
-				val c0 = layoutState.itemCenterX(i) ?: return false
-				val c1 = layoutState.itemCenterX(i + 1) ?: return false
-				if (clampedX <= c1) {
-					val span = (c1 - c0).coerceAtLeast(1f)
-					slot = i + ((clampedX - c0) / span).coerceIn(0f, 1f)
-					break
-				}
-			}
-		}
-	} else {
-		if (clampedX >= firstCenter) {
-			slot = 0f
-		} else if (clampedX <= lastCenter) {
-			slot = (itemCount - 1).toFloat()
-		} else {
-			for (i in 0 until itemCount - 1) {
-				val c0 = layoutState.itemCenterX(i) ?: return false
-				val c1 = layoutState.itemCenterX(i + 1) ?: return false
-				if (clampedX >= c1) {
-					val span = (c0 - c1).coerceAtLeast(1f)
-					slot = i + ((c0 - clampedX) / span).coerceIn(0f, 1f)
-					break
-				}
-			}
-		}
-	}
-	out[0] = slot
-	out[1] = wallStretch
-	return true
-}
-
-private fun computeHoveredIndex(slot: Float, current: Int, count: Int): Int {
-	val clamped = slot.coerceIn(0f, (count - 1).toFloat())
-	if (abs(clamped - current) <= HOVER_HYSTERESIS) return current
-	return clamped.roundToInt().coerceIn(0, count - 1)
-}
-
-private fun smoothstep(x: Float): Float {
-	val t = x.coerceIn(0f, 1f)
-	return t * t * (3f - 2f * t)
-}
 
 @Composable
 fun FloatingNavBar(
@@ -1172,208 +921,4 @@ fun FloatingNavBar(
 			)
 		}
 	}
-}
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
-@Composable
-private fun FloatingContinueButton(
-	colors: FloatingNavBarColors,
-	onClick: () -> Unit,
-	onLongClick: () -> Unit,
-) {
-	val container by animateColorAsState(
-		targetValue = Color(colors.selectedContainer),
-		animationSpec = MotionColorSpec,
-		label = "continueContainer",
-	)
-	val content by animateColorAsState(
-		targetValue = Color(colors.selectedContent),
-		animationSpec = MotionColorSpec,
-		label = "continueContent",
-	)
-	val label = stringResource(R.string.continue_reading)
-	val tooltipState = rememberTooltipState()
-	TooltipBox(
-		positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-		tooltip = { PlainTooltip { Text(label) } },
-		state = tooltipState,
-	) {
-		Surface(
-			// Same corner as the nav rail's continue FAB (the theme's large corner) on a 56dp container
-			shape = RoundedCornerShape(dimensionResource(R.dimen.corner_large)),
-			color = container,
-			contentColor = content,
-			border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-			modifier = Modifier
-				.size(56.dp)
-				.semantics { contentDescription = label },
-		) {
-			Box(
-				contentAlignment = Alignment.Center,
-				modifier = Modifier.combinedClickable(
-					onClick = onClick,
-					onLongClick = onLongClick,
-				),
-			) {
-				Icon(
-					painter = painterResource(R.drawable.ic_read),
-					contentDescription = null,
-					tint = content,
-					modifier = Modifier.size(24.dp),
-				)
-			}
-		}
-	}
-}
-
-@Composable
-private fun FloatingNavItem(
-	item: FloatingNavBarItem,
-	selected: Boolean,
-	iconChecked: Boolean,
-	showLabel: Boolean,
-	contentColor: () -> Color,
-	magnification: () -> Float,
-	onClick: () -> Unit,
-	modifier: Modifier = Modifier,
-) {
-	val title = stringResource(item.titleRes)
-	val interactionSource = remember { MutableInteractionSource() }
-
-	Box(
-		modifier = modifier
-			.height(48.dp)
-			.clickable(
-				interactionSource = interactionSource,
-				indication = null,
-				onClick = onClick,
-			)
-			.semantics {
-				this.selected = selected
-				role = Role.Tab
-				contentDescription = title
-			},
-		contentAlignment = Alignment.Center,
-	) {
-		Row(
-			modifier = Modifier
-				.graphicsLayer {
-					val magnification = magnification()
-					if (magnification > 0.001f) {
-						val s = 1f + MAG_CONTENT_SCALE * magnification
-						scaleX = s
-						scaleY = s
-					} else {
-						scaleX = 1f
-						scaleY = 1f
-					}
-				}
-				.padding(horizontal = 14.dp),
-			verticalAlignment = Alignment.CenterVertically,
-			horizontalArrangement = Arrangement.Center,
-		) {
-			BadgedBox(
-				badge = {
-					if (item.badgeCount > 0) {
-						Badge { Text(text = if (item.badgeCount > 99) "99+" else item.badgeCount.toString()) }
-					} else if (item.badgeCount < 0) {
-						Badge()
-					}
-				},
-			) {
-				// Use a real ImageView so the AnimatedStateListDrawable's enter/leave morphs
-				// (avd_*_enter / avd_*_leave) actually tick. Painting an AVD onto Compose's
-				// canvas via a custom Painter doesn't reliably drive the platform animator —
-				// ImageView does, because it's the same path the native BottomNavigationView uses.
-				NavIcon(
-					resId = item.icon,
-					selected = iconChecked,
-					tint = contentColor,
-					modifier = Modifier.size(24.dp),
-				)
-			}
-			AnimatedVisibility(
-				visible = showLabel,
-				enter = expandHorizontally(
-					animationSpec = LabelExpandSizeSpec,
-					expandFrom = Alignment.Start,
-				) + fadeIn(animationSpec = LabelFadeInSpec),
-				exit = shrinkHorizontally(
-					animationSpec = LabelShrinkSizeSpec,
-					shrinkTowards = Alignment.Start,
-				) + fadeOut(animationSpec = LabelFadeOutSpec),
-			) {
-				// BasicText's color lambda is read at draw time, so the label recolors without recomposing.
-				BasicText(
-					text = title,
-					color = { contentColor() },
-					style = LocalTextStyle.current.merge(fontSize = 14.sp, lineHeight = 20.sp),
-					maxLines = 1,
-					modifier = Modifier.padding(start = 8.dp),
-				)
-			}
-		}
-	}
-}
-
-private val SELECTOR_STATE_CHECKED = intArrayOf(android.R.attr.state_checked)
-private val SELECTOR_STATE_UNCHECKED = intArrayOf(-android.R.attr.state_checked)
-
-/**
- * Renders a selector drawable (state-list with `<animated-selector>` transitions) inside
- * Compose by hosting a real [ImageView]. We use ImageView rather than a custom [Painter]
- * because `AnimatedVectorDrawable`'s animator pipeline doesn't reliably tick when painted
- * onto Compose's generic canvas — wrapping in a View matches the path the platform
- * `BottomNavigationView` uses, where these morphs are known to work.
- *
- * The [selected] flag drives the drawable state via [ImageView.setImageState], which is
- * what triggers the `<transition>` AVD between the normal and checked items.
- */
-@Composable
-private fun NavIcon(
-	@DrawableRes resId: Int,
-	selected: Boolean,
-	tint: () -> Color,
-	modifier: Modifier = Modifier,
-) {
-	val lastTint = remember { intArrayOf(0) }
-	AndroidView(
-		modifier = modifier,
-		factory = { ctx ->
-			ImageView(ctx).apply {
-				scaleType = ImageView.ScaleType.FIT_CENTER
-				setImageResource(resId)
-				// Prime initial state without a transition. Setting state twice (empty,
-				// then the real state) suppresses the first-paint morph that would
-				// otherwise fire on inflate.
-				setImageState(IntArray(0), false)
-				jumpDrawablesToCurrentState()
-			}
-		},
-		update = { iv ->
-			val targetResId = when {
-				resId == R.drawable.ic_explore_selector && selected -> R.drawable.ic_explore_checked
-				resId == R.drawable.ic_explore_selector -> R.drawable.ic_explore_normal
-				else -> resId
-			}
-			val resourceChanged = iv.tag != targetResId
-			if (resourceChanged) {
-				iv.setImageResource(targetResId)
-				iv.tag = targetResId
-			}
-			val targetState = if (selected) SELECTOR_STATE_CHECKED else SELECTOR_STATE_UNCHECKED
-			if (resourceChanged || iv.isSelected != selected) {
-				iv.isSelected = selected
-				iv.isActivated = selected
-				iv.setImageState(targetState, false)
-			}
-			// update re-runs on its own whenever tint() changes (AndroidView observes its reads).
-			// The color filter overrides any drawable tint, so it alone decides the icon color.
-			val tintColor = tint().toArgb()
-			if (resourceChanged || lastTint[0] != tintColor || iv.colorFilter == null) {
-				lastTint[0] = tintColor
-				iv.setColorFilter(tintColor, PorterDuff.Mode.SRC_IN)
-			}
-		},
-	)
 }

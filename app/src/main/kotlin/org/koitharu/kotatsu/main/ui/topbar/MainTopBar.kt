@@ -47,6 +47,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -272,30 +273,34 @@ private fun InactiveSearchPill(
 				scaleY = scale
 			},
 	) {
-		Row(
-			modifier = Modifier
-				.fillMaxWidth()
-				.padding(horizontal = 20.dp),
-			horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-			verticalAlignment = Alignment.CenterVertically,
-		) {
-			Icon(
-				painter = painterResource(R.drawable.ic_search),
-				contentDescription = null,
-				tint = tint,
-				modifier = Modifier.size(20.dp),
-			)
-			Text(
-				text = stringResource(R.string.search_manga),
-				style = MaterialTheme.typography.bodyLarge.copy(
-					fontSize = 16.sp,
-					fontWeight = FontWeight.Normal,
-				),
-				color = tint,
-				maxLines = 1,
-				overflow = TextOverflow.Ellipsis,
-			)
-		}
+		SearchPillLabel(tint, Modifier.fillMaxWidth())
+	}
+}
+
+/** What the closed search bar says. The search page draws it too, fading out while it opens from the bar. */
+@Composable
+internal fun SearchPillLabel(tint: Color, modifier: Modifier) {
+	Row(
+		modifier = modifier.padding(horizontal = 20.dp),
+		horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+		verticalAlignment = Alignment.CenterVertically,
+	) {
+		Icon(
+			painter = painterResource(R.drawable.ic_search),
+			contentDescription = null,
+			tint = tint,
+			modifier = Modifier.size(20.dp),
+		)
+		Text(
+			text = stringResource(R.string.search_manga),
+			style = MaterialTheme.typography.bodyLarge.copy(
+				fontSize = 16.sp,
+				fontWeight = FontWeight.Normal,
+			),
+			color = tint,
+			maxLines = 1,
+			overflow = TextOverflow.Ellipsis,
+		)
 	}
 }
 

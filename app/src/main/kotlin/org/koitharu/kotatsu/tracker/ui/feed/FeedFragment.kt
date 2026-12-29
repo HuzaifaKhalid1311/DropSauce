@@ -14,6 +14,7 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
@@ -33,7 +34,6 @@ import org.koitharu.kotatsu.list.ui.model.CategoryFilter
 import org.koitharu.kotatsu.list.ui.model.LoadingState
 import org.koitharu.kotatsu.main.ui.BottomBlurFactorProvider
 import org.koitharu.kotatsu.main.ui.bottomBlurFactor
-import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
 import org.koitharu.kotatsu.tracker.ui.feed.model.FeedItem
 
 @AndroidEntryPoint
@@ -93,11 +93,8 @@ class FeedFragment :
 		viewModel.totalCount.observe(viewLifecycleOwner, Lifecycle.State.STARTED) { activity?.invalidateMenu() }
 	}
 
-	/** Back to the top of Feed (and re-expands a hidden top bar), for tab switches and reselecting its nav item. */
-	fun scrollToTop(smooth: Boolean) {
-		(activity as? AppBarOwner)?.appBar?.setExpanded(true, smooth)
+	override fun scrollContentToTop(scope: CoroutineScope, smooth: Boolean) {
 		val state = lazyListState ?: return
-		val scope = composeScope ?: return
 		scope.launch {
 			if (smooth) {
 				if (state.firstVisibleItemIndex > 20) {

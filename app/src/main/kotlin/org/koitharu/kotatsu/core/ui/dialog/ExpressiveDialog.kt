@@ -82,6 +82,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -926,15 +928,42 @@ fun showTextInputDialog(
 	isValid: (String) -> Boolean = { it.isNotBlank() },
 	onConfirm: (String) -> Unit,
 ): ComponentDialog = showComposeDialog(context) { dismiss ->
+	TextInputDialogCard(
+		icon = rememberAnyDrawablePainter(icon),
+		title = title,
+		message = message,
+		initialValue = initialValue,
+		hint = hint,
+		keyboardType = keyboardType,
+		isValid = isValid,
+		onSubmit = {
+			dismiss()
+			onConfirm(it)
+		},
+	)
+}
+
+/** The text input popup itself, without a window. [isPassword] hides what's typed. */
+@Composable
+fun TextInputDialogCard(
+	icon: Painter?,
+	title: String,
+	message: String?,
+	initialValue: String,
+	hint: String?,
+	keyboardType: KeyboardType,
+	isPassword: Boolean = false,
+	isValid: (String) -> Boolean,
+	onSubmit: (String) -> Unit,
+) {
 	var value by remember { mutableStateOf(initialValue) }
 	val submit = {
 		if (isValid(value)) {
-			dismiss()
-			onConfirm(value)
+			onSubmit(value)
 		}
 	}
 	ExpressiveDialogCard(
-		icon = rememberAnyDrawablePainter(icon),
+		icon = icon,
 		title = title,
 		message = message,
 		cornerAction = DialogCornerAction(
@@ -949,7 +978,11 @@ fun showTextInputDialog(
 			onValueChange = { value = it },
 			placeholder = hint?.let { { Text(it) } },
 			singleLine = true,
-			keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = ImeAction.Done),
+			visualTransformation = if (isPassword) PasswordVisualTransformation() else VisualTransformation.None,
+			keyboardOptions = KeyboardOptions(
+				keyboardType = if (isPassword) KeyboardType.Password else keyboardType,
+				imeAction = ImeAction.Done,
+			),
 			keyboardActions = KeyboardActions(onDone = { submit() }),
 			shape = RoundedCornerShape(16.dp),
 			modifier = Modifier.fillMaxWidth(),

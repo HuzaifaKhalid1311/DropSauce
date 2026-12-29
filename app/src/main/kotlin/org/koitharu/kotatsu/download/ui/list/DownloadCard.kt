@@ -1,0 +1,802 @@
+package org.koitharu.kotatsu.download.ui.list
+
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.work.WorkInfo
+import coil3.ImageLoader
+import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import kotlinx.coroutines.flow.first
+import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.ui.compose.onSecondaryClick
+import org.koitharu.kotatsu.core.ui.compose.topBarIconColor
+import org.koitharu.kotatsu.core.util.ext.coverCrossfade
+import org.koitharu.kotatsu.core.util.ext.getQuantityStringSafe
+import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
+import org.koitharu.kotatsu.core.util.ext.stableMangaCoverKey
+import org.koitharu.kotatsu.download.ui.list.chapters.DownloadChapter
+import org.koitharu.kotatsu.list.ui.compose.CardJoinedGap
+import org.koitharu.kotatsu.list.ui.compose.CardOuterCorner
+import org.koitharu.kotatsu.list.ui.compose.mergedRowSelection
+import org.koitharu.kotatsu.list.ui.compose.pressedSeam
+import org.koitharu.kotatsu.list.ui.compose.rememberSelectionDip
+import org.koitharu.kotatsu.parsers.util.format
+
+private val CoverSize = 64.dp
+private val CoverCorner = 14.dp
+private val ExpandButtonSize = 30.dp
+private val ActionButtonHeight = 38.dp
+private val ActionButtonPillCorner = 19.dp
+private val ActionButtonInnerCorner = 6.dp
+private val ActionButtonPressedCorner = 12.dp
+private val ChapterBoxCorner = 16.dp
+private val ChapterListMaxHeight = 240.dp
+
+private class DownloadCardAction(
+	@StringRes val labelRes: Int,
+	@DrawableRes val iconRes: Int = 0,
+	val isPrimary: Boolean = false,
+	val onClick: () -> Unit,
+)
+
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@Composable
+internal fun DownloadCard(
+	item: DownloadItemModel,
+	hasAbove: Boolean,
+	hasBelow: Boolean,
+	isSelected: Boolean,
+	hasSelectedAbove: Boolean,
+	hasSelectedBelow: Boolean,
+	isSelecting: Boolean,
+	imageLoader: ImageLoader,
+	actions: DownloadActions,
+	modifier: Modifier = Modifier,
+) {
+	val context = LocalContext.current
+	val density = LocalDensity.current
+	val colors = MaterialTheme.colorScheme
+	val motion = MaterialTheme.motionScheme
+	val wide = LocalConfiguration.current.screenWidthDp >= 600
+	val chapters by item.chapters.collectAsStateWithLifecycle()
+
+	val currentItem by rememberUpdatedState(item)
+	val currentActions by rememberUpdatedState(actions)
+	val currentIsSelecting by rememberUpdatedState(isSelecting)
+
+	val cardPad = if (wide) 16.dp else 14.dp
+
+	val interactionSource = remember { MutableInteractionSource() }
+	val safeSeamCorner = pressedSeam(interactionSource).coerceAtLeast(0.dp)
+	val topCorner = when {
+		hasSelectedAbove -> 0.dp
+		hasAbove -> safeSeamCorner
+		else -> CardOuterCorner
+	}
+	val bottomCorner = when {
+		hasSelectedBelow -> 0.dp
+		hasBelow -> safeSeamCorner
+		else -> CardOuterCorner
+	}
+	val cardShape = RoundedCornerShape(
+		topStart = topCorner,
+		topEnd = topCorner,
+		bottomEnd = bottomCorner,
+		bottomStart = bottomCorner,
+	)
+
+	val selectDip = rememberSelectionDip(isSelected, depth = 0.97f)
+
+	val baseFill = colors.surfaceContainer
+	val selectedFill = lerp(baseFill, colors.primary, 0.20f)
+	val cardFill by animateColorAsState(
+		targetValue = if (isSelected) selectedFill else baseFill,
+		animationSpec = motion.fastEffectsSpec(),
+		label = "downloadCardFill",
+	)
+
+	val isActivelyRunning = item.workState == WorkInfo.State.RUNNING && !item.isPaused
+	val showIndeterminate = isActivelyRunning && (item.isIndeterminate || item.max <= 0)
+	val showPercent = item.workState == WorkInfo.State.RUNNING && !showIndeterminate && item.max > 0
+	val showProgress = item.workState == WorkInfo.State.RUNNING
+
+	val statusText = when (item.workState) {
+		WorkInfo.State.ENQUEUED,
+		WorkInfo.State.BLOCKED -> stringResource(if (item.isPaused) R.string.paused else R.string.queued)
+		WorkInfo.State.RUNNING -> stringResource(if (item.isPaused) R.string.paused else R.string.manga_downloading_)
+		WorkInfo.State.SUCCEEDED -> stringResource(R.string.download_complete)
+		WorkInfo.State.FAILED -> stringResource(R.string.error_occurred)
+		WorkInfo.State.CANCELLED -> stringResource(R.string.canceled)
+	}
+	val statusColor = when {
+		isActivelyRunning -> colors.primary
+		item.workState == WorkInfo.State.FAILED -> colors.error
+		else -> colors.onSurfaceVariant
+	}
+
+	val isErrorDetail = when (item.workState) {
+		WorkInfo.State.RUNNING -> item.isPaused && item.error != null
+		WorkInfo.State.FAILED -> item.error != null
+		else -> false
+	}
+	val detailsText: String? = when (item.workState) {
+		WorkInfo.State.RUNNING -> when {
+			item.isPaused -> item.error
+			item.isStuck -> stringResource(R.string.stuck)
+			else -> item.getEtaString()?.toString()
+		}
+
+		WorkInfo.State.SUCCEEDED -> if (item.chaptersDownloaded > 0) {
+			LocalResources.current.getQuantityStringSafe(R.plurals.chapters, item.chaptersDownloaded, item.chaptersDownloaded)
+		} else {
+			null
+		}
+
+		WorkInfo.State.FAILED -> item.error
+		else -> null
+	}
+
+	val showSolve = (item.workState == WorkInfo.State.RUNNING && item.isPaused && item.isCaptchaError) ||
+		(item.workState == WorkInfo.State.FAILED && item.isCaptchaError)
+	val showPause = item.workState == WorkInfo.State.RUNNING && item.canPause
+	val showResume = (item.workState == WorkInfo.State.ENQUEUED || item.workState == WorkInfo.State.BLOCKED) && item.canResume ||
+		(item.workState == WorkInfo.State.RUNNING && item.isPaused) ||
+		item.workState == WorkInfo.State.FAILED
+	val showContinue = item.canContinue
+	val resumeLabelRes = when (item.workState) {
+		WorkInfo.State.RUNNING -> if (item.error == null) R.string.resume else R.string.retry
+		WorkInfo.State.FAILED -> R.string.retry
+		else -> R.string.resume
+	}
+	val showSkip = item.workState == WorkInfo.State.RUNNING && item.isPaused && item.error != null
+	val showSkipAll = showSkip
+	val showCancel = item.workState == WorkInfo.State.ENQUEUED ||
+		item.workState == WorkInfo.State.BLOCKED ||
+		item.workState == WorkInfo.State.RUNNING
+
+	val coverPx = with(density) { CoverSize.roundToPx() }
+	val manga = item.manga
+
+	fun dispatchButtonAction(action: () -> Unit) {
+		if (currentIsSelecting) {
+			currentActions.onItemClick(currentItem)
+		} else {
+			action()
+		}
+	}
+
+	val cardActions = buildList {
+		if (showSolve) {
+			add(
+				DownloadCardAction(
+					labelRes = R.string.captcha_solve,
+					iconRes = R.drawable.ic_bot,
+					isPrimary = true,
+					onClick = { dispatchButtonAction { currentActions.onSolveCaptchaClick(currentItem) } },
+				),
+			)
+		}
+		if (showPause) {
+			add(
+				DownloadCardAction(
+					labelRes = R.string.pause,
+					iconRes = R.drawable.ic_action_pause,
+					isPrimary = true,
+					onClick = { dispatchButtonAction { currentActions.onPauseClick(currentItem) } },
+				),
+			)
+		}
+		if (showResume) {
+			add(
+				DownloadCardAction(
+					labelRes = resumeLabelRes,
+					iconRes = R.drawable.ic_play,
+					isPrimary = !showSolve,
+					onClick = {
+						dispatchButtonAction {
+							if (currentItem.canRetry) {
+								currentActions.onRetryClick(currentItem)
+							} else {
+								currentActions.onResumeClick(currentItem)
+							}
+						}
+					},
+				),
+			)
+		}
+		if (showContinue) {
+			add(
+				DownloadCardAction(
+					labelRes = R.string._continue,
+					iconRes = R.drawable.ic_play,
+					isPrimary = true,
+					onClick = { dispatchButtonAction { currentActions.onRetryClick(currentItem) } },
+				),
+			)
+		}
+		if (showSkip) {
+			add(
+				DownloadCardAction(
+					labelRes = R.string.skip,
+					onClick = { dispatchButtonAction { currentActions.onSkipClick(currentItem) } },
+				),
+			)
+		}
+		if (showSkipAll) {
+			add(
+				DownloadCardAction(
+					labelRes = R.string.skip_all,
+					onClick = { dispatchButtonAction { currentActions.onSkipAllClick(currentItem) } },
+				),
+			)
+		}
+		if (showCancel) {
+			add(
+				DownloadCardAction(
+					labelRes = android.R.string.cancel,
+					iconRes = R.drawable.ic_close,
+					onClick = { dispatchButtonAction { currentActions.onCancelClick(currentItem) } },
+				),
+			)
+		}
+	}
+
+	Column(
+		modifier = modifier
+			.fillMaxWidth()
+			.onSecondaryClick(item.id) { currentActions.onItemLongClick(currentItem) }
+			.combinedClickable(
+				interactionSource = interactionSource,
+				indication = null,
+				hapticFeedbackEnabled = false,
+				onClick = { currentActions.onItemClick(currentItem) },
+				onLongClick = { currentActions.onItemLongClick(currentItem) },
+			)
+			.graphicsLayer {
+				val scale = selectDip.value
+				scaleX = scale
+				scaleY = scale
+			}
+			.then(
+				if (isSelected) {
+					Modifier.mergedRowSelection(
+						hasSelectedAbove = hasSelectedAbove,
+						hasSelectedBelow = hasSelectedBelow,
+						topCorner = topCorner,
+						bottomCorner = bottomCorner,
+						gap = CardJoinedGap,
+						fill = cardFill,
+						stroke = colors.primary,
+					)
+				} else {
+					Modifier
+				},
+			)
+			.clip(cardShape)
+			.background(cardFill)
+			.indication(interactionSource, LocalIndication.current)
+			.padding(cardPad),
+	) {
+		Row(
+			modifier = Modifier.fillMaxWidth(),
+			verticalAlignment = Alignment.Top,
+		) {
+			AsyncImage(
+				model = remember(manga?.id, manga?.coverUrl, coverPx) {
+					ImageRequest.Builder(context)
+						.data(manga?.coverUrl)
+						.size(coverPx)
+						.mangaSourceExtra(manga?.source)
+						.apply {
+							if (manga != null) {
+								stableMangaCoverKey(manga, manga.coverUrl)
+							}
+						}
+						.coverCrossfade(context)
+						.build()
+				},
+				imageLoader = imageLoader,
+				contentDescription = manga?.title,
+				contentScale = ContentScale.Crop,
+				modifier = Modifier
+					.size(CoverSize)
+					.clip(RoundedCornerShape(CoverCorner))
+					.background(colors.surfaceContainerHighest),
+			)
+
+			Column(
+				modifier = Modifier
+					.weight(1f)
+					.padding(start = 14.dp, end = 8.dp),
+			) {
+				Text(
+					text = manga?.title ?: stringResource(R.string.unknown),
+					style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp, lineHeight = 21.sp),
+					fontWeight = FontWeight.SemiBold,
+					color = colors.onSurface,
+					maxLines = 2,
+					overflow = TextOverflow.Ellipsis,
+				)
+				Spacer(Modifier.height(4.dp))
+				Row(verticalAlignment = Alignment.CenterVertically) {
+					if (isActivelyRunning) {
+						Box(
+							modifier = Modifier
+								.size(6.dp)
+								.clip(CircleShape)
+								.background(colors.primary),
+						)
+						Spacer(Modifier.width(6.dp))
+					}
+					Text(
+						text = statusText,
+						style = if (isActivelyRunning || item.workState == WorkInfo.State.FAILED) {
+							MaterialTheme.typography.labelMedium
+						} else {
+							MaterialTheme.typography.bodySmall
+						},
+						fontWeight = if (isActivelyRunning || item.workState == WorkInfo.State.FAILED) {
+							FontWeight.SemiBold
+						} else {
+							FontWeight.Medium
+						},
+						color = statusColor,
+						maxLines = 1,
+						overflow = TextOverflow.Ellipsis,
+					)
+				}
+				if (!detailsText.isNullOrEmpty()) {
+					Spacer(Modifier.height(2.dp))
+					Text(
+						text = detailsText,
+						style = MaterialTheme.typography.bodySmall.copy(
+							fontFeatureSettings = if (!isErrorDetail) "tnum" else null,
+						),
+						fontWeight = if (isErrorDetail) FontWeight.Medium else FontWeight.Normal,
+						color = if (isErrorDetail) colors.error else colors.onSurfaceVariant,
+						maxLines = 4,
+						overflow = TextOverflow.Ellipsis,
+					)
+				}
+			}
+
+			val hasChapters = !chapters.isNullOrEmpty()
+			if (hasChapters || showPercent) {
+				Column(
+					horizontalAlignment = Alignment.End,
+					verticalArrangement = Arrangement.spacedBy(6.dp),
+				) {
+					if (hasChapters) {
+						val expandLabel = stringResource(if (item.isExpanded) R.string.collapse else R.string.expand)
+						val rotation by animateFloatAsState(
+							targetValue = if (item.isExpanded) 180f else 0f,
+							animationSpec = motion.fastSpatialSpec(),
+							label = "expandChevron",
+						)
+						val expandBg by animateColorAsState(
+							targetValue = if (item.isExpanded) colors.primaryContainer else colors.surfaceContainerHighest,
+							animationSpec = motion.fastEffectsSpec(),
+							label = "expandBg",
+						)
+						val expandTint by animateColorAsState(
+							targetValue = if (item.isExpanded) colors.onPrimaryContainer else topBarIconColor(),
+							animationSpec = motion.fastEffectsSpec(),
+							label = "expandTint",
+						)
+						TooltipBox(
+							positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+							tooltip = { PlainTooltip { Text(expandLabel) } },
+							state = rememberTooltipState(),
+						) {
+							Box(
+								contentAlignment = Alignment.Center,
+								modifier = Modifier
+									.size(ExpandButtonSize)
+									.clip(CircleShape)
+									.background(expandBg)
+									.clickable { currentActions.onExpandClick(currentItem) },
+							) {
+								Icon(
+									painter = painterResource(R.drawable.ic_expand_more),
+									contentDescription = expandLabel,
+									tint = expandTint,
+									modifier = Modifier
+										.size(18.dp)
+										.graphicsLayer { rotationZ = rotation },
+								)
+							}
+						}
+					}
+					if (showPercent) {
+						Text(
+							text = stringResource(R.string.percent_string_pattern, (item.percent * 100f).format(1)),
+							style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+							fontWeight = FontWeight.SemiBold,
+							color = if (item.isPaused) colors.onSurfaceVariant else colors.primary,
+							maxLines = 1,
+							softWrap = false,
+						)
+					}
+				}
+			}
+		}
+
+		if (showProgress) {
+			Spacer(Modifier.height(12.dp))
+			val trackColor by animateColorAsState(
+				targetValue = if (item.isPaused) colors.surfaceContainerHighest else colors.primary.copy(alpha = 0.18f),
+				animationSpec = motion.fastEffectsSpec(),
+				label = "downloadTrackColor",
+			)
+			if (showIndeterminate) {
+				LinearWavyProgressIndicator(
+					color = colors.primary,
+					trackColor = trackColor,
+					modifier = Modifier.fillMaxWidth(),
+				)
+			} else {
+				val target = if (item.max > 0) item.percent else 0f
+				val animatedProgress by animateFloatAsState(
+					targetValue = target,
+					animationSpec = motion.defaultEffectsSpec(),
+					label = "downloadProgress",
+				)
+				val indicatorColor by animateColorAsState(
+					targetValue = if (item.isPaused) colors.onSurfaceVariant.copy(alpha = 0.45f) else colors.primary,
+					animationSpec = motion.fastEffectsSpec(),
+					label = "downloadProgressColor",
+				)
+				LinearWavyProgressIndicator(
+					progress = { animatedProgress.coerceIn(0f, 1f) },
+					color = indicatorColor,
+					trackColor = trackColor,
+					amplitude = { progress ->
+						if (item.isPaused || progress <= 0.1f || progress >= 0.95f) 0f else 1f
+					},
+					modifier = Modifier.fillMaxWidth(),
+				)
+			}
+		}
+
+		AnimatedVisibility(
+			visible = item.isExpanded && !chapters.isNullOrEmpty(),
+			enter = expandVertically(motion.defaultSpatialSpec(), expandFrom = Alignment.Top) +
+				fadeIn(motion.fastEffectsSpec()),
+			exit = shrinkVertically(motion.defaultSpatialSpec(), shrinkTowards = Alignment.Top) +
+				fadeOut(motion.fastEffectsSpec()),
+		) {
+			val chapterItems = chapters.orEmpty()
+			if (chapterItems.isNotEmpty()) {
+				DownloadChaptersBox(
+					chapters = chapterItems,
+					chaptersDownloaded = item.chaptersDownloaded,
+					modifier = Modifier.padding(top = 12.dp),
+				)
+			}
+		}
+
+		if (cardActions.isNotEmpty()) {
+			Spacer(Modifier.height(12.dp))
+			val actionsModifier = Modifier
+				.fillMaxWidth()
+				.alpha(if (isSelecting) 0.5f else 1f)
+			if (cardActions.size <= 2) {
+				Row(
+					modifier = actionsModifier,
+					horizontalArrangement = Arrangement.spacedBy(
+						ButtonGroupDefaults.ConnectedSpaceBetween,
+						Alignment.End,
+					),
+					verticalAlignment = Alignment.CenterVertically,
+				) {
+					cardActions.forEachIndexed { index, action ->
+						DownloadActionButton(
+							action = action,
+							connectStart = index > 0,
+							connectEnd = index < cardActions.lastIndex,
+						)
+					}
+				}
+			} else {
+				FlowRow(
+					modifier = actionsModifier,
+					horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
+					verticalArrangement = Arrangement.spacedBy(6.dp),
+				) {
+					cardActions.forEach { action ->
+						DownloadActionButton(
+							action = action,
+							connectStart = false,
+							connectEnd = false,
+						)
+					}
+				}
+			}
+		}
+	}
+}
+
+@Composable
+private fun DownloadActionButton(
+	action: DownloadCardAction,
+	connectStart: Boolean,
+	connectEnd: Boolean,
+) {
+	val colors = MaterialTheme.colorScheme
+	val interactionSource = remember { MutableInteractionSource() }
+	val isPressed by interactionSource.collectIsPressedAsState()
+	val startCorner by animateDpAsState(
+		targetValue = when {
+			isPressed -> ActionButtonPressedCorner
+			connectStart -> ActionButtonInnerCorner
+			else -> ActionButtonPillCorner
+		},
+		animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+		label = "actionStartCorner",
+	)
+	val endCorner by animateDpAsState(
+		targetValue = when {
+			isPressed -> ActionButtonPressedCorner
+			connectEnd -> ActionButtonInnerCorner
+			else -> ActionButtonPillCorner
+		},
+		animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+		label = "actionEndCorner",
+	)
+	val safeStart = startCorner.coerceAtLeast(0.dp)
+	val safeEnd = endCorner.coerceAtLeast(0.dp)
+	val shape = RoundedCornerShape(
+		topStart = safeStart,
+		bottomStart = safeStart,
+		topEnd = safeEnd,
+		bottomEnd = safeEnd,
+	)
+	val containerColor = if (action.isPrimary) colors.primaryContainer else colors.surfaceContainerHighest
+	val contentColor = if (action.isPrimary) colors.onPrimaryContainer else colors.onSurface
+
+	Row(
+		modifier = Modifier
+			.height(ActionButtonHeight)
+			.clip(shape)
+			.background(containerColor)
+			.clickable(
+				interactionSource = interactionSource,
+				indication = LocalIndication.current,
+				onClick = action.onClick,
+			)
+			.padding(horizontal = 14.dp),
+		verticalAlignment = Alignment.CenterVertically,
+		horizontalArrangement = Arrangement.Center,
+	) {
+		if (action.iconRes != 0) {
+			Icon(
+				painter = painterResource(action.iconRes),
+				contentDescription = null,
+				tint = contentColor,
+				modifier = Modifier.size(18.dp),
+			)
+			Spacer(Modifier.width(6.dp))
+		}
+		Text(
+			text = stringResource(action.labelRes),
+			style = MaterialTheme.typography.labelLarge,
+			fontWeight = if (action.isPrimary) FontWeight.SemiBold else FontWeight.Medium,
+			color = contentColor,
+			maxLines = 1,
+			softWrap = false,
+		)
+	}
+}
+
+@Composable
+private fun DownloadChaptersBox(
+	chapters: List<DownloadChapter>,
+	chaptersDownloaded: Int,
+	modifier: Modifier = Modifier,
+) {
+	val colors = MaterialTheme.colorScheme
+	val layoutDirection = LocalLayoutDirection.current
+	val listState = rememberLazyListState()
+	val consumeParentVerticalScroll = remember(listState) {
+		object : NestedScrollConnection {
+			override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+				return if (listState.canScrollForward || listState.canScrollBackward) {
+					Offset(0f, available.y)
+				} else {
+					Offset.Zero
+				}
+			}
+
+			override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+				return if (listState.canScrollForward || listState.canScrollBackward) {
+					Velocity(0f, available.y)
+				} else {
+					Velocity.Zero
+				}
+			}
+		}
+	}
+	LaunchedEffect(chaptersDownloaded, chapters.size) {
+		if (chapters.isEmpty()) return@LaunchedEffect
+		val viewportHeight = snapshotFlow { listState.layoutInfo.viewportSize.height }.first { it > 0 }
+		val targetPos = chaptersDownloaded.coerceIn(chapters.indices)
+		listState.scrollToItem(targetPos, -(viewportHeight / 3))
+	}
+	val scrollbarColor = colors.onSurfaceVariant.copy(alpha = 0.35f)
+	Surface(
+		shape = RoundedCornerShape(ChapterBoxCorner),
+		color = colors.surfaceContainerLow,
+		modifier = modifier.fillMaxWidth(),
+	) {
+		LazyColumn(
+			state = listState,
+			contentPadding = PaddingValues(vertical = 8.dp),
+			modifier = Modifier
+				.fillMaxWidth()
+				.heightIn(max = ChapterListMaxHeight)
+				.nestedScroll(consumeParentVerticalScroll)
+				.drawWithContent {
+					drawContent()
+					val layout = listState.layoutInfo
+					val total = layout.totalItemsCount
+					val visible = layout.visibleItemsInfo
+					if (total > 0 && visible.size < total) {
+						val padY = 8.dp.toPx()
+						val trackHeight = (size.height - padY * 2).coerceAtLeast(1f)
+						val thumbWidth = 3.dp.toPx()
+						val thumbHeight = (trackHeight * visible.size / total).coerceIn(20.dp.toPx(), trackHeight)
+						val fraction = listState.firstVisibleItemIndex.toFloat() / (total - visible.size).coerceAtLeast(1)
+						val top = padY + (trackHeight - thumbHeight) * fraction.coerceIn(0f, 1f)
+						val x = if (layoutDirection == LayoutDirection.Rtl) {
+							4.dp.toPx()
+						} else {
+							size.width - thumbWidth - 4.dp.toPx()
+						}
+						drawRoundRect(
+							color = scrollbarColor,
+							topLeft = Offset(x, top),
+							size = Size(thumbWidth, thumbHeight),
+							cornerRadius = CornerRadius(thumbWidth / 2f, thumbWidth / 2f),
+						)
+					}
+				},
+		) {
+			itemsIndexed(
+				items = chapters,
+				key = { index, chapter -> "${chapter.id}_$index" },
+			) { _, chapter ->
+				DownloadChapterRow(chapter)
+			}
+		}
+	}
+}
+
+@Composable
+private fun DownloadChapterRow(chapter: DownloadChapter) {
+	val colors = MaterialTheme.colorScheme
+	Row(
+		modifier = Modifier
+			.fillMaxWidth()
+			.padding(horizontal = 12.dp, vertical = 4.dp),
+		verticalAlignment = Alignment.CenterVertically,
+	) {
+		if (!chapter.number.isNullOrEmpty()) {
+			Box(
+				modifier = Modifier
+					.widthIn(min = 28.dp)
+					.height(26.dp)
+					.clip(RoundedCornerShape(8.dp))
+					.background(if (chapter.isDownloaded) colors.primaryContainer else colors.surfaceContainerHighest)
+					.padding(horizontal = 6.dp),
+				contentAlignment = Alignment.Center,
+			) {
+				Text(
+					text = chapter.number,
+					style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+					color = if (chapter.isDownloaded) colors.onPrimaryContainer else colors.onSurfaceVariant,
+					maxLines = 1,
+					softWrap = false,
+				)
+			}
+			Spacer(Modifier.width(12.dp))
+		}
+		Text(
+			text = chapter.name,
+			style = MaterialTheme.typography.bodySmall,
+			color = if (chapter.isDownloaded) colors.onSurface else colors.onSurfaceVariant,
+			maxLines = 1,
+			overflow = TextOverflow.Ellipsis,
+			modifier = Modifier.weight(1f),
+		)
+		if (chapter.isDownloaded) {
+			Spacer(Modifier.width(8.dp))
+			Icon(
+				painter = painterResource(R.drawable.ic_check),
+				contentDescription = null,
+				tint = colors.primary,
+				modifier = Modifier.size(16.dp),
+			)
+		}
+	}
+}

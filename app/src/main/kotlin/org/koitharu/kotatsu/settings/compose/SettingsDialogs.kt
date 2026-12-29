@@ -1,25 +1,14 @@
 package org.koitharu.kotatsu.settings.compose
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import org.koitharu.kotatsu.R
@@ -27,6 +16,7 @@ import org.koitharu.kotatsu.core.ui.dialog.DialogCornerAction
 import org.koitharu.kotatsu.core.ui.dialog.ExpressiveChoiceRow
 import org.koitharu.kotatsu.core.ui.dialog.ExpressiveDialogCard
 import org.koitharu.kotatsu.core.ui.dialog.ExpressivePillButton
+import org.koitharu.kotatsu.core.ui.dialog.TextInputDialogCard
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
 
@@ -160,47 +150,24 @@ fun TextInputDialog(
 	isPassword: Boolean = false,
 	isValid: (String) -> Boolean = { true },
 ) {
-	var value by remember { mutableStateOf(initialValue) }
-	val submit = {
-		if (isValid(value)) {
-			onConfirm(value)
-			onDismiss()
-		}
-	}
 	Dialog(
 		onDismissRequest = onDismiss,
 		properties = DialogProperties(usePlatformDefaultWidth = false),
 	) {
-		ExpressiveDialogCard(
+		TextInputDialogCard(
 			icon = icon?.let { painterResource(it) },
 			title = title,
 			message = message,
-			cornerAction = DialogCornerAction(
-				icon = painterResource(R.drawable.ic_check),
-				label = stringResource(android.R.string.ok),
-				enabled = isValid(value),
-				onClick = submit,
-			),
-		) {
-			OutlinedTextField(
-				value = value,
-				onValueChange = { value = it },
-				placeholder = if (hint != null) {
-					{ Text(hint) }
-				} else {
-					null
-				},
-				singleLine = true,
-				visualTransformation = if (isPassword) PasswordVisualTransformation() else VisualTransformation.None,
-				keyboardOptions = KeyboardOptions(
-					keyboardType = if (isPassword) KeyboardType.Password else keyboardType,
-					imeAction = ImeAction.Done,
-				),
-				keyboardActions = KeyboardActions(onDone = { submit() }),
-				shape = RoundedCornerShape(16.dp),
-				modifier = Modifier.fillMaxWidth(),
-			)
-		}
+			initialValue = initialValue,
+			hint = hint,
+			keyboardType = keyboardType,
+			isPassword = isPassword,
+			isValid = isValid,
+			onSubmit = {
+				onConfirm(it)
+				onDismiss()
+			},
+		)
 	}
 }
 
