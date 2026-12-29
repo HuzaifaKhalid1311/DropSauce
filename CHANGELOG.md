@@ -4,10 +4,12 @@
 
 ### Improved
 - Android's backup to your Google account no longer includes tracker logins or the app lock (sign in again after restoring)
+- Restoring a new backup turns off password-protected proxies (set up again in settings > storage & network > proxy)
 
 ### Fixed
-- Wrong pages after adding chapters to a single CBZ download (if a title already has this, delete and download it again)
-- Downloaded novel chapters getting another chapter's text when the source adds one in between
+- Losing the whole CBZ if deleting a chapter failed
+- Wrong pages or broken bookmarks after adding chapters to a single CBZ (if pages are already mixed up, delete the download and download it again)
+- Downloaded novels showing the wrong text or chapter order after new chapters were inserted
 - Incomplete backup files restoring only part of your library without telling you
 - App closing on start when Android's WebView is turned off
 - App closing when switching between light and dark on Android 8

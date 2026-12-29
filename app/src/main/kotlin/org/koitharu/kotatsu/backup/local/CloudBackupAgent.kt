@@ -9,7 +9,7 @@ import android.os.Build
 import android.os.ParcelFileDescriptor
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
-import org.koitharu.kotatsu.core.prefs.AppSettings
+import org.koitharu.kotatsu.backup.local.domain.BackupUtils
 import org.koitharu.kotatsu.core.prefs.SourceSettings
 import org.koitharu.kotatsu.core.util.ext.putAll
 import java.io.File
@@ -33,10 +33,7 @@ class CloudBackupAgent : BackupAgent() {
 		}
 		// The settings file has the app lock and the proxy login in it, so a copy without them goes instead
 		getSharedPreferences(SETTINGS_COPY, Context.MODE_PRIVATE).edit(commit = true) {
-			putAll(
-				PreferenceManager.getDefaultSharedPreferences(this@CloudBackupAgent).all -
-					AppSettings.SENSITIVE_BACKUP_KEYS - AppSettings.BACKUP_LOCAL_KEYS,
-			)
+			putAll(BackupUtils.portableSettings(PreferenceManager.getDefaultSharedPreferences(this@CloudBackupAgent).all))
 		}
 		val settings = File(applicationInfo.dataDir, "shared_prefs").listFiles { file ->
 			val name = file.name.removeSuffix(".xml")

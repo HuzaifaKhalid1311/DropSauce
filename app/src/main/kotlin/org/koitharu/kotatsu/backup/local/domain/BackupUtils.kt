@@ -3,8 +3,10 @@ package org.koitharu.kotatsu.backup.local.domain
 import android.content.Context
 import androidx.annotation.CheckResult
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.prefs.AppSettings
 import java.io.File
 import java.io.InputStream
+import java.net.Proxy
 import java.text.ParseException
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -21,6 +23,17 @@ object BackupUtils {
 
 	private val dateTimeFormat
 		get() = SimpleDateFormat("yyyyMMdd-HHmm", Locale.ROOT)
+
+	/** A proxy which needs the omitted login would block requests after restore. */
+	fun portableSettings(values: Map<String, *>): Map<String, *> = values.toMutableMap().apply {
+		if (!(get(AppSettings.KEY_PROXY_LOGIN) as? String).isNullOrEmpty() ||
+			!(get(AppSettings.KEY_PROXY_PASSWORD) as? String).isNullOrEmpty()
+		) {
+			put(AppSettings.KEY_PROXY_TYPE, Proxy.Type.DIRECT.name)
+		}
+		keys.removeAll(AppSettings.SENSITIVE_BACKUP_KEYS)
+		keys.removeAll(AppSettings.BACKUP_LOCAL_KEYS)
+	}
 
 	@CheckResult
 	fun createTempFile(context: Context): File {

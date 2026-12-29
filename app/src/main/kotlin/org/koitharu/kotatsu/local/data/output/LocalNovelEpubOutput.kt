@@ -36,8 +36,9 @@ class LocalNovelEpubOutput(
 	private val index = MangaIndex(null)
 	private val mutex = Mutex()
 
-	/** Spine order is the entry name, which sorts lexically into reading order by construction. */
+	/** Filenames give a fallback order for chapters no longer listed by the source. */
 	private val spine = sortedMapOf<String, String>()
+	private var previousOrder: Set<String> = emptySet()
 	/** Chapter id -> entry name of what this download wrote, and new names for older entries that had the same one. */
 	private val writtenEntries = HashMap<Long, String>()
 	private val renamedEntries = HashMap<String, String>()
@@ -101,8 +102,17 @@ class LocalNovelEpubOutput(
 	private suspend fun finishImpl() {
 		isFinished = true
 		runInterruptible(Dispatchers.IO) {
+			// Insertions can move several chapters at once. Readers outside DropSauce follow the spine.
+			val ordered = buildMap {
+				for (name in previousOrder) put(name, spine[name] ?: continue)
+				for (chapter in manga.chapters.orEmpty()) {
+					val name = index.getChapterFileName(chapter.id) ?: continue
+					put(name, spine[name] ?: continue)
+				}
+				putAll(spine)
+			}
 			output.use { zip ->
-				zip.putEpubPackage(manga.id.toString(), manga.title, manga.authors, manga.description, coverEntry, spine)
+				zip.putEpubPackage(manga.id.toString(), manga.title, manga.authors, manga.description, coverEntry, ordered)
 				zip.put(ENTRY_NAME_INDEX, index.toString())
 				zip.finish()
 			}
@@ -121,6 +131,8 @@ class LocalNovelEpubOutput(
 		isMergeBroken = true // until it's done: a half copied chapter must not replace the old download
 		val previousTitles = runCatching { EpubParser.parse(other).spine.associate { it.href to it.title } }
 			.getOrDefault(emptyMap())
+		// Deletion has no source list. Keep the book's order even when chapter numbers repeat.
+		if (excludedIds.isNotEmpty()) previousOrder = previousTitles.keys
 		ZipFile(other).use { zip ->
 			val previousIndex = zip.getEntry(ENTRY_NAME_INDEX)?.let {
 				MangaIndex(zip.getInputStream(it).use { stream -> stream.reader().readText() })
@@ -182,7 +194,7 @@ class LocalNovelEpubOutput(
 		private const val ENTRY_CONTAINER = "META-INF/container.xml"
 		private const val MIMETYPE_EPUB = "application/epub+zip"
 
-		/** `<branch hash>_<chapter index>` — stable across resumed downloads, lexical == reading order. */
+		/** Branch hash and chapter position at download time. */
 		private const val ENTRY_PATTERN = "%08d_%05d"
 
 		private val GENERATED_ENTRIES = setOf(ENTRY_MIMETYPE, ENTRY_CONTAINER, ENTRY_NAME_INDEX)

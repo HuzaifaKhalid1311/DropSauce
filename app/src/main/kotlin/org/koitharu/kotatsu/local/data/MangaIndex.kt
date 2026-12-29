@@ -101,7 +101,7 @@ class MangaIndex(source: String?) {
 
 	fun getCoverEntry(): String? = json.getStringOrNull(KEY_COVER_ENTRY)
 
-	fun addChapter(chapter: IndexedValue<MangaChapter>, filename: String?) {
+	fun addChapter(chapter: IndexedValue<MangaChapter>, filename: String?, pagePrefix: String = pagePrefix(chapter)) {
 		val chapters = json.getJSONObject(KEY_CHAPTERS)
 		if (!chapters.has(chapter.value.id.toString())) {
 			val jo = JSONObject()
@@ -112,25 +112,33 @@ class MangaIndex(source: String?) {
 			jo.put(KEY_UPLOAD_DATE, chapter.value.uploadDate)
 			jo.put(KEY_SCANLATOR, chapter.value.scanlator)
 			jo.put(KEY_BRANCH, chapter.value.branch)
-			jo.put(KEY_ENTRIES, "%08d_%04d".format(chapter.value.branch.hashCode(), chapter.index + 1) + PAGE_NUMBER_REGEX)
+			jo.put(KEY_ENTRIES, pagePrefix + PAGE_NUMBER_REGEX)
 			jo.put(KEY_FILE, filename)
 			chapters.put(chapter.value.id.toString(), jo)
 		}
 	}
 
-	/**
-	 * Carries over the chapters of an earlier download that this one doesn't have, with the page names they were saved
-	 * under. Names starting with one of [takenPrefixes] belong to other pages now: returns a new prefix for each of those,
-	 * one that isn't in [oldPrefixes], the ones of all pages in the earlier download.
-	 */
+	fun pagePrefixes(): Map<Long, String> {
+		val chapters = json.optJSONObject(KEY_CHAPTERS) ?: return emptyMap()
+		return buildMap {
+			for (key in chapters.keys()) {
+				val pattern = chapters.getJSONObject(key).getString(KEY_ENTRIES)
+				if (!pattern.endsWith(PAGE_NUMBER_REGEX)) continue
+				val prefix = pattern.removeSuffix(PAGE_NUMBER_REGEX)
+				if (prefix.isNotEmpty() && prefix.all { it.isDigit() || it == '_' || it == '-' }) put(key.toLong(), prefix)
+			}
+		}
+	}
+
+	/** Keep older chapters, including a complete copy if a re-download stopped halfway. */
 	fun addChaptersFrom(other: MangaIndex, takenPrefixes: Set<String>, oldPrefixes: Set<String>): Map<String, String> {
 		val chapters = json.getJSONObject(KEY_CHAPTERS)
 		val otherChapters = other.json.optJSONObject(KEY_CHAPTERS) ?: return emptyMap()
-		val ids = otherChapters.keys().asSequence().filterNot { chapters.has(it) }.toList()
-		val prefixes = ids.associateWith { otherChapters.getJSONObject(it).getString(KEY_ENTRIES).removeSuffix(PAGE_NUMBER_REGEX) }
 		val renamed = HashMap<String, String>()
-		for ((id, prefix) in prefixes) {
+		for (id in otherChapters.keys()) {
+			if (chapters.has(id)) continue
 			val chapter = otherChapters.getJSONObject(id)
+			val prefix = chapter.getString(KEY_ENTRIES).removeSuffix(PAGE_NUMBER_REGEX)
 			if (prefix in takenPrefixes) {
 				val newPrefix = renamed.getOrPut(prefix) {
 					// From the end, where the source's next chapters won't need the name soon
@@ -206,6 +214,9 @@ class MangaIndex(source: String?) {
 	}
 
 	companion object {
+
+		fun pagePrefix(chapter: IndexedValue<MangaChapter>) =
+			"%08d_%04d".format(chapter.value.branch.hashCode(), chapter.index + 1)
 
 		private const val PAGE_NUMBER_REGEX = "\\d{4}"
 		private const val KEY_ID = "id"

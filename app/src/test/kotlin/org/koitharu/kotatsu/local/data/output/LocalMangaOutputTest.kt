@@ -18,6 +18,7 @@ import org.koitharu.kotatsu.parsers.model.MangaChapter
 import java.io.File
 import java.io.IOException
 import java.util.zip.ZipFile
+import javax.xml.parsers.DocumentBuilderFactory
 
 /** Writes downloads with made-up pages: every page's content names the chapter it belongs to. */
 class LocalMangaOutputTest {
@@ -96,6 +97,24 @@ class LocalMangaOutputTest {
 		}
 	}
 
+	/** Follow the OPF spine like an external reader, independently of DropSauce's index. */
+	private fun spineOrder(): List<Int> = ZipFile(epub).use { zip ->
+		val opf = zip.getInputStream(zip.getEntry("OEBPS/content.opf")).use {
+			DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(it)
+		}
+		val items = opf.getElementsByTagName("item")
+		val files = (0 until items.length).associate {
+			val attrs = items.item(it).attributes
+			attrs.getNamedItem("id").nodeValue to attrs.getNamedItem("href").nodeValue
+		}
+		val refs = opf.getElementsByTagName("itemref")
+		List(refs.length) {
+			val id = refs.item(it).attributes.getNamedItem("idref").nodeValue
+			val text = zip.readText(zip.getEntry("OEBPS/" + files.getValue(id)))
+			text.substringAfter("<body>ch").substringBefore(" p").toInt()
+		}
+	}
+
 	private fun readDir(): Map<Long, List<String>> {
 		val index = MangaIndex(File(dir, "index.json").readText())
 		return index.getMangaInfo()!!.chapters!!.associate { chapter ->
@@ -139,13 +158,22 @@ class LocalMangaOutputTest {
 	}
 
 	@Test
-	fun `a chapter downloaded again after its pages were renamed stays apart from the others`() {
+	fun `inserting and redownloading chapters keeps bookmarked page paths`() {
+		fun paths() = ZipFile(cbz).use { zip ->
+			zip.entries().asSequence().filter { it.name != "index.json" }.associate { zip.readText(it) to it.name }
+		}
 		downloadCbz(chapter(1), chapter(2))
+		val original = paths()
 		downloadCbz(chapter(9, position = 0))
+		val afterInsert = paths()
+		assertEquals(original, afterInsert.filterKeys { it in original })
+		assertEquals(6, afterInsert.values.toSet().size)
 		downloadCbz(chapter(1, position = 1))
 		assertEquals(pages(1, 2, 9), readCbz())
 		downloadCbz(chapter(2, position = 2))
+		downloadCbz(chapter(9, position = 3))
 		assertEquals(pages(1, 2, 9), readCbz())
+		assertEquals(afterInsert, paths())
 	}
 
 	@Test
@@ -188,6 +216,7 @@ class LocalMangaOutputTest {
 	@Test
 	fun `interrupted chapter does not damage the old one with the same page names`() {
 		downloadCbz(chapter(3, position = 1))
+		val bookmarked = ZipFile(cbz).use { it.entries().nextElement().name }
 		runBlocking {
 			LocalMangaZipOutput(cbz, manga).use {
 				it.addChapters(listOf(chapter(1)))
@@ -196,6 +225,7 @@ class LocalMangaOutputTest {
 			}
 		}
 		assertEquals(pages(1, 3), readCbz())
+		ZipFile(cbz).use { assertEquals("ch3 p0", it.readText(it.getEntry(bookmarked))) }
 	}
 
 	@Test
@@ -213,10 +243,13 @@ class LocalMangaOutputTest {
 	}
 
 	@Test
-	fun `old download comes back when the new file cannot take its place`() {
+	fun `failed replacement leaves the original even when it cannot move to a backup`() {
 		downloadCbz(chapter(1))
+		val original = object : File(cbz.path) {
+			override fun renameTo(dest: File) = false
+		}
 		runBlocking {
-			LocalMangaZipOutput(cbz, manga).use {
+			LocalMangaZipOutput(original, manga).use {
 				it.addChapters(listOf(chapter(2)))
 				it.mergeWithExisting()
 				assertTrue(File(cbz.path + ".tmp").delete()) // so that there is nothing to move into place
@@ -307,11 +340,18 @@ class LocalMangaOutputTest {
 		assertNovel(1, 2, 3)
 		download(LocalNovelEpubOutput(epub, manga), chapter(4, position = 1), pages = 1)
 		assertNovel(1, 2, 3, 4)
-		// Other apps read the chapters in the order of their names
-		val inOrder = ZipFile(epub).use { zip ->
-			zip.entries().asSequence().filter { it.name.endsWith(".xhtml") }.sortedBy { it.name }.map { zip.readText(it) }.toList()
-		}
-		assertEquals(listOf(1, 4, 2, 3), inOrder.map { text -> (1..4).single { "ch$it p0" in text } })
+		assertEquals(listOf(1, 4, 2, 3), spineOrder())
+	}
+
+	@Test
+	fun `two inserted chapters follow source order in an external reader`() {
+		download(LocalNovelEpubOutput(epub, manga), chapter(1), chapter(4, position = 1), pages = 1)
+		val updated = manga.copy(chapters = (1..4).map { chapter(it).value })
+		download(LocalNovelEpubOutput(epub, updated), chapter(2), chapter(3), pages = 1)
+		assertNovel(1, 2, 3, 4)
+		assertEquals(listOf(1, 2, 3, 4), spineOrder())
+		runBlocking { LocalNovelEpubOutput.filterChapters(epub, setOf(1L)) }
+		assertEquals(listOf(2, 3, 4), spineOrder())
 	}
 
 	@Test

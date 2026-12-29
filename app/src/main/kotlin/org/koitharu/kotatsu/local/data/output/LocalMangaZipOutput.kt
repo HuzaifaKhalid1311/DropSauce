@@ -29,7 +29,14 @@ class LocalMangaZipOutput(
 
 	/** Pages are added one by one, so a chapter is only indexed once [flushChapter] confirms it is complete. */
 	private val pendingChapters = HashMap<Long, IndexedValue<MangaChapter>>()
-	private val writtenPrefixes = HashSet<String>()
+	private val writtenPrefixes = HashMap<Long, String>()
+	private val previousIndex by lazy(LazyThreadSafetyMode.NONE) {
+		if (rootFile.exists()) ZipFile(rootFile).use { zip ->
+			zip.getEntry(ENTRY_NAME_INDEX)?.let { MangaIndex(zip.readText(it)) }
+		} else null
+	}
+	private val previousPrefixes by lazy(LazyThreadSafetyMode.NONE) { previousIndex?.pagePrefixes().orEmpty() }
+	private val reservedPrefixes by lazy(LazyThreadSafetyMode.NONE) { previousPrefixes.values.toHashSet() }
 	private val renamedPrefixes = HashMap<String, String>()
 	private var completedChapters = 0
 	private var isFinished = false
@@ -59,10 +66,15 @@ class LocalMangaZipOutput(
 
 	override suspend fun addPage(chapter: IndexedValue<MangaChapter>, file: File, pageNumber: Int, type: MimeType?) =
 		mutex.withLock {
-			val name = pageEntryName(chapter, pageNumber, type)
-			writtenPrefixes.add(chapterPrefix(name))
 			runInterruptible(Dispatchers.IO) {
-				output.put(name, file)
+				// Bookmarks use the full page path as their identity. Never give it to a different chapter.
+				val prefix = writtenPrefixes.getOrPut(chapter.value.id) {
+					previousPrefixes[chapter.value.id] ?: run {
+						val base = MangaIndex.pagePrefix(chapter)
+						if (reservedPrefixes.add(base)) base else "${base}_${chapter.value.id}_"
+					}
+				}
+				output.put(withExtension(prefix + "%04d".format(pageNumber), type), file)
 			}
 			pendingChapters[chapter.value.id] = chapter
 		}
@@ -70,7 +82,7 @@ class LocalMangaZipOutput(
 	override suspend fun flushChapter(chapter: MangaChapter): Boolean {
 		mutex.withLock {
 			pendingChapters.remove(chapter.id)?.let {
-				index.addChapter(it, null)
+				index.addChapter(it, null, writtenPrefixes.getValue(chapter.id))
 				completedChapters++
 			}
 		}
@@ -117,12 +129,10 @@ class LocalMangaZipOutput(
 	private fun mergeWith(other: File) {
 		isMergeBroken = true // until it's done: a half copied page must not replace the old download
 		ZipFile(other).use { zip ->
-			val otherIndex = zip.getEntry(ENTRY_NAME_INDEX)?.let { MangaIndex(zip.readText(it)) }
-			// Page names come from the chapter's place in the source's list, and that moves when the source adds
-			// chapters: an old chapter whose names are taken by a new one gets others instead of losing its pages.
+			val otherIndex = previousIndex
+			val taken = writtenPrefixes.values.toHashSet()
 			if (otherIndex != null) {
-				val oldPrefixes = zip.entries().asSequence().mapTo(HashSet()) { chapterPrefix(it.name) }
-				renamedPrefixes += index.addChaptersFrom(otherIndex, writtenPrefixes, oldPrefixes)
+				renamedPrefixes += index.addChaptersFrom(otherIndex, taken, reservedPrefixes)
 			}
 			for (entry in zip.entries()) {
 				if (entry.name == ENTRY_NAME_INDEX) continue
@@ -130,7 +140,7 @@ class LocalMangaZipOutput(
 				val newPrefix = renamedPrefixes[prefix]
 				if (newPrefix != null) {
 					output.copyEntryFrom(zip, entry, newPrefix + entry.name.removePrefix(prefix))
-				} else if (prefix !in writtenPrefixes) {
+				} else if (prefix !in taken) {
 					output.copyEntryFrom(zip, entry)
 				}
 			}

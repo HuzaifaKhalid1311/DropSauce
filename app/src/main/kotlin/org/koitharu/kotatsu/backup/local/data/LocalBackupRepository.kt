@@ -41,6 +41,7 @@ import org.koitharu.kotatsu.backup.local.data.model.SourceSettingsBackup
 import org.koitharu.kotatsu.backup.local.data.model.StatsBackup
 import org.koitharu.kotatsu.backup.local.data.model.TrackBackup
 import org.koitharu.kotatsu.backup.local.domain.BackupSection
+import org.koitharu.kotatsu.backup.local.domain.BackupUtils
 import org.koitharu.kotatsu.backup.local.domain.CustomCoverCodec
 import org.koitharu.kotatsu.core.db.MangaDatabase
 import org.koitharu.kotatsu.core.prefs.AppSettings
@@ -302,10 +303,7 @@ class LocalBackupRepository @Inject constructor(
 	private fun OutputStream.write(str: String) = write(str.toByteArray())
 
 	private fun dumpAppSettings(): Map<String, BackupPrimitive> {
-		val map = settings.getAllValues().toMutableMap()
-		map.keys.removeAll(AppSettings.SENSITIVE_BACKUP_KEYS)
-		map.keys.removeAll(AppSettings.BACKUP_LOCAL_KEYS)
-		return map.mapNotNullToBackupValues()
+		return BackupUtils.portableSettings(settings.getAllValues()).mapNotNullToBackupValues()
 	}
 
 	private fun dumpReaderGridSettings(): Map<String, BackupPrimitive> {
@@ -496,13 +494,7 @@ class LocalBackupRepository @Inject constructor(
 	private fun restoreAppSettings(input: InputStream): CompositeResult {
 		return runCatchingCancellable {
 			val map = json.decodeFromString<Map<String, BackupPrimitive>>(input.readBytes().decodeToString())
-				.toMutableMap()
-			// Older backups may still carry app-lock state or per-install onboarding ids; drop them
-			// on restore so a backup never brings an app lock or the welcome screen to this device.
-			// Device-bound keys (folders, installers) from older backups would point at nothing here.
-			map.keys.removeAll(AppSettings.SENSITIVE_BACKUP_KEYS)
-			map.keys.removeAll(AppSettings.BACKUP_LOCAL_KEYS)
-			settings.upsertAll(map.toRawMap())
+			settings.upsertAll(BackupUtils.portableSettings(map.toRawMap()))
 		}.let { CompositeResult.EMPTY + it }
 	}
 
