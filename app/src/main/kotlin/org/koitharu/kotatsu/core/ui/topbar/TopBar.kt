@@ -10,6 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -162,9 +163,13 @@ fun TopBar(state: TopBarState, modifier: Modifier = Modifier) {
 				},
 				containerColor = colors.surfaceContainer.copy(alpha = BUTTON_ALPHA),
 			)
-			Row(verticalAlignment = Alignment.CenterVertically) {
-				TopBarButtons(state)
-				state.endContent?.invoke()
+			BoxWithConstraints {
+				// In two-pane settings only the first pane is available to the bar.
+				val maxButtons = maxBarButtons(maxWidth.value.toInt(), LocalConfiguration.current.screenHeightDp)
+				Row(verticalAlignment = Alignment.CenterVertically) {
+					TopBarButtons(state, maxButtons)
+					state.endContent?.invoke()
+				}
 			}
 			Box { search?.let { key(it) { SearchField(it) } } }
 		},
@@ -238,9 +243,7 @@ private fun ExpandedContent(state: TopBarState, content: @Composable BoxScope.()
 // region Buttons
 
 @Composable
-private fun TopBarButtons(state: TopBarState) {
-	val config = LocalConfiguration.current
-	val maxButtons = maxBarButtons(config.screenWidthDp, config.screenHeightDp, config.smallestScreenWidthDp)
+private fun TopBarButtons(state: TopBarState, maxButtons: Int) {
 	val isSearchOpen = state.search?.isOpen == true
 	// The buttons come back sliding when the search closes
 	val progress = remember { Animatable(1f) }

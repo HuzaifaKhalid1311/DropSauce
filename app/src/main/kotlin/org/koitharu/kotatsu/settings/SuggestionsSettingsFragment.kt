@@ -190,7 +190,7 @@ private fun TagsInputDialog(
 				icon = painterResource(R.drawable.ic_check),
 				label = stringResource(android.R.string.ok),
 				onClick = {
-					onConfirm(value.text)
+					onConfirm(value.text.lines().joinToString(","))
 					onDismiss()
 				},
 			),

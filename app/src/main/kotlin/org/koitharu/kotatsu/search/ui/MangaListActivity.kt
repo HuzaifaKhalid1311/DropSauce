@@ -124,6 +124,7 @@ class MangaListActivity :
 	 * fragment, so only the title would change while the content stayed on the old language.
 	 */
 	private fun reloadList(newSource: MangaSource) {
+		selectionBar.finish()
 		hidePreview()
 		supportFragmentManager.commit {
 			setReorderingAllowed(true)

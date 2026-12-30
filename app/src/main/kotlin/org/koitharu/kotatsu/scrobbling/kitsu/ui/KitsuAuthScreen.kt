@@ -20,6 +20,7 @@ import androidx.compose.foundation.text.input.maxLength
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
@@ -145,9 +146,9 @@ internal fun KitsuAuthScreen(
 					shape = RoundedCornerShape(20.dp),
 					modifier = Modifier.fillMaxWidth(),
 				)
-				if (!isButtonFixed) SignInButton(canSignIn, ::signIn)
+				if (!isButtonFixed) SignInButton(canSignIn, isLoading, ::signIn)
 			}
-			if (isButtonFixed) SignInButton(canSignIn, ::signIn)
+			if (isButtonFixed) SignInButton(canSignIn, isLoading, ::signIn)
 		}
 	}
 }
@@ -174,7 +175,7 @@ private fun Header() {
 }
 
 @Composable
-private fun SignInButton(isEnabled: Boolean, onClick: () -> Unit) {
+private fun SignInButton(isEnabled: Boolean, isLoading: Boolean, onClick: () -> Unit) {
 	Button(
 		onClick = onClick,
 		enabled = isEnabled,
@@ -184,9 +185,13 @@ private fun SignInButton(isEnabled: Boolean, onClick: () -> Unit) {
 			.fillMaxWidth()
 			.heightIn(min = 56.dp),
 	) {
-		Text(
-			text = stringResource(R.string.sign_in),
-			style = MaterialTheme.typography.titleMedium,
-		)
+		if (isLoading) {
+			CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+		} else {
+			Text(
+				text = stringResource(R.string.sign_in),
+				style = MaterialTheme.typography.titleMedium,
+			)
+		}
 	}
 }

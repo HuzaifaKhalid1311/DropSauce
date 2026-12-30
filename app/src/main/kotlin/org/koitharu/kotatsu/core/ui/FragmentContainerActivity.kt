@@ -41,7 +41,7 @@ abstract class FragmentContainerActivity(private val fragmentClass: Class<out Fr
 	}
 
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
-		val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+		val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
 		appBar.updatePadding(
 			left = bars.left,
 			right = bars.right,

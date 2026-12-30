@@ -69,7 +69,7 @@ class PageImagePickActivity : BaseActivity(),
 	}
 
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
-		val typeMask = WindowInsetsCompat.Type.systemBars()
+		val typeMask = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
 		val bars = insets.getInsets(typeMask)
 		viewBinding.appbar.updatePadding(
 			left = bars.left,

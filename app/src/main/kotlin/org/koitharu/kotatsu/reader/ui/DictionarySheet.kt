@@ -29,8 +29,10 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -101,8 +103,9 @@ object DictionarySheet {
 		var lookup by mutableStateOf<Lookup?>(null)
 		var contentInsets by mutableStateOf(Insets.NONE)
 		val composeView = ComposeView(context)
-		val flickToClose = FlickToCloseConnection(dialog.behavior, composeView)
 		composeView.setContent {
+			val flickToClose = remember { FlickToCloseConnection(dialog.behavior, composeView) }
+			DisposableEffect(flickToClose) { onDispose { flickToClose.recycle() } }
 			DropSauceTheme {
 				DictionaryContent(word, lookup, contentInsets, flickToClose, onClose = dialog::dismiss)
 			}
@@ -251,6 +254,8 @@ private class FlickToCloseConnection(
 
 	private val tracker = VelocityTracker.obtain()
 	private var velocity = 0f
+
+	fun recycle() = tracker.recycle()
 
 	/** Measured on the screen: seen from the sheet, which follows the finger, a drag hardly moves. */
 	fun trackVelocity(event: MotionEvent) {

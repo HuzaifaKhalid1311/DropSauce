@@ -61,7 +61,7 @@ fun TopBarPage(state: TopBarState, modifier: Modifier = Modifier, content: @Comp
 					state = rememberDraggableState { if (connection.isContentAtTop) state.scrollBy(it) },
 					orientation = Orientation.Vertical,
 					enabled = state.isCollapsing,
-					onDragStopped = { connection.settle(it) },
+					onDragStopped = { if (connection.isContentAtTop) connection.settle(it) },
 				),
 			)
 			CompositionLocalProvider(LocalTopBarScroll provides connection) {

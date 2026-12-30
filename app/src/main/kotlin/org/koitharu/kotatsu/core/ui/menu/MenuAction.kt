@@ -82,8 +82,8 @@ internal fun List<MenuAction>.splitForSelectionBar(maxButtons: Int = 5): BarButt
 }
 
 /** Android's own limits for action bars. */
-internal fun maxBarButtons(widthDp: Int, heightDp: Int, smallestWidthDp: Int): Int = when {
-	smallestWidthDp > 600 || widthDp > 600 -> 5
+internal fun maxBarButtons(widthDp: Int, heightDp: Int): Int = when {
+	widthDp > 600 -> 5
 	widthDp >= 500 || (widthDp > 480 && heightDp > 640) -> 4
 	widthDp >= 360 -> 3
 	else -> 2

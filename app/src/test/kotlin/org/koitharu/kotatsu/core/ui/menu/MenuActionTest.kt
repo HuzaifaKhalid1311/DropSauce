@@ -68,10 +68,10 @@ class MenuActionTest {
 	}
 
 	@Test
-	fun `number of buttons follows the screen width`() {
-		assertEquals(2, maxBarButtons(widthDp = 340, heightDp = 700, smallestWidthDp = 340))
-		assertEquals(3, maxBarButtons(widthDp = 411, heightDp = 900, smallestWidthDp = 411))
-		assertEquals(4, maxBarButtons(widthDp = 560, heightDp = 480, smallestWidthDp = 480))
-		assertEquals(5, maxBarButtons(widthDp = 900, heightDp = 411, smallestWidthDp = 411))
+	fun `number of buttons follows the bar width`() {
+		assertEquals(2, maxBarButtons(widthDp = 320, heightDp = 1280))
+		assertEquals(3, maxBarButtons(widthDp = 411, heightDp = 900))
+		assertEquals(4, maxBarButtons(widthDp = 560, heightDp = 480))
+		assertEquals(5, maxBarButtons(widthDp = 900, heightDp = 411))
 	}
 }

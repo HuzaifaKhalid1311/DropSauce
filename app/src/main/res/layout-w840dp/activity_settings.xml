@@ -71,10 +71,13 @@
         android:id="@+id/appbar"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:elevation="0dp"
         android:fitsSystemWindows="false"
+        app:elevation="0dp"
         app:layout_constraintEnd_toEndOf="@id/container_master"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintTop_toTopOf="parent"
+        app:liftOnScroll="false" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>
 

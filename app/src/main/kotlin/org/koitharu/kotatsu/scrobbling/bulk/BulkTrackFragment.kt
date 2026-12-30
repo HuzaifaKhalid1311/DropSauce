@@ -162,7 +162,7 @@ class BulkTrackFragment : BaseComposeSettingsFragment(R.string.bulk_track) {
 			.observe(viewLifecycleOwner) { topBar?.invalidate() }
 		addToolbarActions {
 			fun button(@StringRes title: Int, @DrawableRes icon: Int, onClick: () -> Unit) =
-				MenuAction(getString(title), icon, inBar = MenuAction.InBar.ALWAYS, onClick = onClick)
+				MenuAction(getString(title), icon, inBar = MenuAction.InBar.IF_ROOM, onClick = onClick)
 			val current = viewModel.state.value
 			listOfNotNull(
 				button(R.string.bulk_track_reset, R.drawable.ic_bulk_cancel, ::confirmReset)

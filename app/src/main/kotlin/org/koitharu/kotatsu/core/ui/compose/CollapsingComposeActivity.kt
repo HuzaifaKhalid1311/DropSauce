@@ -14,7 +14,6 @@ import org.koitharu.kotatsu.core.ui.BaseActivity
 import org.koitharu.kotatsu.core.ui.topbar.TopBarPage
 import org.koitharu.kotatsu.core.ui.topbar.TopBarState
 import org.koitharu.kotatsu.core.util.ext.listInsets
-import org.koitharu.kotatsu.core.util.ext.systemBarsInsets
 import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 
 /** Puts the screen into a CoordinatorLayout, which is what lets its snackbars be swiped away. */
@@ -60,12 +59,8 @@ abstract class CollapsingComposeActivity : BaseActivity() {
 	}
 
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
-		val bars = if (isListPage) {
-			insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-				.listInsets(resources)
-		} else {
-			insets.systemBarsInsets
-		}
+		val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+		val bars = if (isListPage) safe.listInsets(resources) else safe
 		bar.insets = bars
 		val keyboard = if (isListPage) insets.getInsets(WindowInsetsCompat.Type.ime()).bottom else 0
 		bottomInset.intValue = maxOf(bars.bottom, keyboard)

@@ -264,8 +264,10 @@ private fun Comparison(page: PreviewPage, width: Int, height: Int) {
 					transform.pan(event.x - lastX, event.y - lastY)
 				}
 			}
-			lastX = event.x
-			lastY = event.y
+			// The lifted finger is still present in POINTER_UP, but gone on the next move.
+			val index = if (event.actionMasked == MotionEvent.ACTION_POINTER_UP && event.actionIndex == 0) 1 else 0
+			lastX = event.getX(index)
+			lastY = event.getY(index)
 			true
 		}
 	}

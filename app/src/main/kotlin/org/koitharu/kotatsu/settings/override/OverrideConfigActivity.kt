@@ -7,10 +7,12 @@ import androidx.activity.result.ActivityResultCallback
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.core.text.parseAsHtml
@@ -75,7 +77,14 @@ class OverrideConfigActivity : CollapsingComposeActivity(), ActivityResultCallba
 		super.onCreate(savedInstanceState)
 		setTitle(R.string.edit)
 		bar.addActions(this) { listOf(importButton()) }
-		bar.endContent = { TopBarTextButton(stringResource(R.string.save), icon = R.drawable.ic_check, onClick = ::save) }
+		bar.endContent = {
+			TopBarTextButton(
+				stringResource(R.string.save),
+				modifier = Modifier.padding(start = 10.dp),
+				icon = R.drawable.ic_check,
+				onClick = ::save,
+			)
+		}
 		setPageContent { bottomInset ->
 			val data by viewModel.data.collectAsState()
 			val isLoading by viewModel.isLoading.collectAsState()

@@ -17,13 +17,21 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.absolutePadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,16 +45,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.Insets
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.ui.compose.topBarSidePadding
 import org.koitharu.kotatsu.core.ui.list.SelectionController
 import org.koitharu.kotatsu.core.ui.menu.BarButtons
 import org.koitharu.kotatsu.core.ui.menu.MenuAction
@@ -109,14 +114,7 @@ class SelectionBarHost(private val activity: ComponentActivity) : PredictiveBack
 		removeBar()
 		val decor = activity.window.decorView as ViewGroup
 		current = controller
-		val state = SelectionBarState(
-			insets = ViewCompat.getRootWindowInsets(decor)?.let { insets ->
-				val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-				// The rest of the screen keeps the place of a hidden status bar too
-				Insets.of(bars.left, insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.statusBars()).top, bars.right, 0)
-			} ?: Insets.NONE,
-			onClose = ::finish,
-		)
+		val state = SelectionBarState(::finish)
 		val view = ComposeView(activity).apply {
 			alpha = 0f
 			setContent { DropSauceTheme { SelectionBar(state) } }
@@ -156,7 +154,7 @@ class SelectionBarHost(private val activity: ComponentActivity) : PredictiveBack
 	}
 }
 
-private class SelectionBarState(val insets: Insets, val onClose: () -> Unit) {
+private class SelectionBarState(val onClose: () -> Unit) {
 	var count by mutableIntStateOf(0)
 	var buttons by mutableStateOf(BarButtons(emptyList(), emptyList()))
 	var readOverflow: () -> List<MenuAction> = { emptyList() }
@@ -164,25 +162,26 @@ private class SelectionBarState(val insets: Insets, val onClose: () -> Unit) {
 
 private val CountEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SelectionBar(state: SelectionBarState) {
-	val insets = state.insets
+	// Match the page even when the status bar is hidden or the window changes size.
+	val insets = WindowInsets.systemBars.union(WindowInsets.statusBarsIgnoringVisibility)
+		.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
 	// The first number rolls in from 0
 	var shownCount by remember { mutableIntStateOf(0) }
 	LaunchedEffect(state.count) { shownCount = state.count }
 	Row(
 		verticalAlignment = Alignment.CenterVertically,
-		modifier = with(LocalDensity.current) {
-			Modifier
-				.fillMaxWidth()
-				.background(MaterialTheme.colorScheme.background)
-				// Taps beside the buttons must not reach the page's own bar
-				.pointerInput(Unit) {}
-				.semantics { paneTitle = state.count.toString() }
-				.absolutePadding(left = insets.left.toDp(), top = insets.top.toDp(), right = insets.right.toDp())
-				.height(PinnedHeight)
-				.padding(horizontal = 16.dp)
-		},
+		modifier = Modifier
+			.fillMaxWidth()
+			.background(MaterialTheme.colorScheme.background)
+			// Taps beside the buttons must not reach the page's own bar
+			.pointerInput(Unit) {}
+			.semantics { paneTitle = state.count.toString() }
+			.windowInsetsPadding(insets)
+			.height(PinnedHeight)
+			.padding(horizontal = topBarSidePadding()),
 	) {
 		BarButton(
 			icon = painterResource(R.drawable.ic_close),

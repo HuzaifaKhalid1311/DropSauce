@@ -26,7 +26,8 @@ fun Fragment.addMangaListSearch(filter: FilterCoordinator, viewModel: MangaListV
 		isIncognito = { viewModel.isIncognitoModeEnabled },
 		onSubmit = { query ->
 			submitQuery(query, filter, viewModel)
-			true
+			bar.search?.close()
+			false
 		},
 		onQueryChange = {},
 	)

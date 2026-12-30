@@ -40,7 +40,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -62,6 +61,7 @@ import org.koitharu.kotatsu.core.ui.compose.windowBounds
 @Composable
 fun BrowserScreen(
 	webView: WebView,
+	insets: Insets,
 	keyboardHeight: Int,
 	isLoading: Boolean,
 	progress: Int?,
@@ -73,7 +73,7 @@ fun BrowserScreen(
 			Modifier
 				.weight(1f)
 				.fillMaxWidth()
-				.padding(bottom = with(LocalDensity.current) { keyboardHeight.toDp() }),
+				.windowInsetsPadding(WindowInsets(left = insets.left, right = insets.right, bottom = keyboardHeight)),
 		) {
 			AndroidView(factory = { webView }, modifier = Modifier.fillMaxSize())
 			if (isLoading) {

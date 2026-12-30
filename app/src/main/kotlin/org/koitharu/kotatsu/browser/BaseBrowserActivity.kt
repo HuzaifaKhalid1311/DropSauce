@@ -79,7 +79,7 @@ abstract class BaseBrowserActivity : BaseActivity() {
 		barTitle = title
 		composeView.setContent {
 			DropSauceTheme {
-				BrowserScreen(webView, keyboardHeight, isLoading, loadingProgress) {
+				BrowserScreen(webView, barInsets, keyboardHeight, isLoading, loadingProgress) {
 					if (isTopBarVisible) {
 						BrowserTopBar(barTitle, barSubtitle, barInsets, ::onCloseClick) { TopBarAction() }
 					}
@@ -116,16 +116,13 @@ abstract class BaseBrowserActivity : BaseActivity() {
 		v: View,
 		insets: WindowInsetsCompat
 	): WindowInsetsCompat {
-		val type = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime()
+		val type = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or
+			WindowInsetsCompat.Type.ime()
 		val barsInsets = insets.getInsets(type)
 		barInsets = barsInsets
 		// The page makes room for the keyboard. The padding only moves the scrollbars, WebView ignores it for the page.
 		keyboardHeight = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
-		webView.updatePadding(
-			left = barsInsets.left,
-			right = barsInsets.right,
-			bottom = barsInsets.bottom - keyboardHeight,
-		)
+		webView.updatePadding(bottom = barsInsets.bottom - keyboardHeight)
 		return insets.consumeAll(type)
 	}
 

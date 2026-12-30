@@ -156,6 +156,7 @@ fun AutoCompleteTextField(
 				textDirection = TextDirection.Content,
 				platformStyle = PlatformTextStyle(includeFontPadding = true),
 			),
+			singleLine = true,
 			keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
 			interactionSource = interactionSource,
 			cursorBrush = SolidColor(colors.primary),

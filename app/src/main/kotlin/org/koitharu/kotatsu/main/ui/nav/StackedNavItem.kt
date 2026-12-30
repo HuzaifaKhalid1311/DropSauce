@@ -226,7 +226,7 @@ internal fun StackedNavItem(
 
 			// The legacy bar's items sit too close to its top edge, so they are drawn a little lower
 			// without making the bar taller.
-			val top = lerp(paddingTop, 0, expansion) + if (motion == null) 8.dp.roundToPx() else 0
+			val top = lerp(paddingTop, 0, expansion) + if (motion == null && labeled) 8.dp.roundToPx() else 0
 			val start = (cellWidth - narrowPillWidth) / 2
 			val iconStart = start + (narrowPillWidth - iconSize) / 2
 			val height = lerp(narrowHeight, widePillHeight, expansion).coerceAtLeast(0)

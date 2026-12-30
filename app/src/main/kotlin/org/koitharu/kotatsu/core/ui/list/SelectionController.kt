@@ -29,6 +29,8 @@ class SelectionController(
 ) : SavedStateRegistry.SavedStateProvider {
 
 	private val selection = MutableLongSet()
+	// A second resize can save the screen again before the selection bar has been restored.
+	private var pendingRestore: LongArray? = null
 
 	val count: Int
 		get() = selection.size
@@ -96,6 +98,7 @@ class SelectionController(
 	internal fun actions(): List<MenuAction> = callback.selectionActions(this)
 
 	private fun notifySelectionChanged() {
+		pendingRestore = null
 		callback.onSelectionChanged(this, selection.size)
 		if (selection.isEmpty()) {
 			bar.hide(this)
@@ -106,7 +109,7 @@ class SelectionController(
 
 	override fun saveState(): Bundle {
 		val bundle = Bundle(1)
-		bundle.putLongArray(KEY_SELECTION, selection.toLongArray())
+		bundle.putLongArray(KEY_SELECTION, pendingRestore ?: selection.toLongArray())
 		return bundle
 	}
 
@@ -115,9 +118,11 @@ class SelectionController(
 		registry.unregisterSavedStateProvider(PROVIDER_NAME)
 		registry.registerSavedStateProvider(PROVIDER_NAME, this)
 		val ids = registry.consumeRestoredStateForKey(PROVIDER_NAME)?.getLongArray(KEY_SELECTION) ?: return
+		if (ids.isEmpty()) return
+		pendingRestore = ids
 		// Not before the screen is there to show it
 		Dispatchers.Main.dispatch(EmptyCoroutineContext) {
-			if (selection.isEmpty() && registryOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.CREATED)) {
+			if (pendingRestore != null && registryOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.CREATED)) {
 				addAll(ids.asList())
 			}
 		}
