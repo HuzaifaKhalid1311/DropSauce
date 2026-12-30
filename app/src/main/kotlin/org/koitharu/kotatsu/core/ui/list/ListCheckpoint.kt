@@ -21,7 +21,7 @@ import org.koitharu.kotatsu.list.ui.model.rowId
  * Unloaded rows carry their ids too, so a jump goes directly to the saved title.
  *
  * The pill itself belongs to the host activity, so several instances of this class can share one
- * view. Ownership is claimed in [onResume] and kept in the view's tag.
+ * pill. Ownership is claimed in [onResume] and kept in the pill's state.
  */
 class ListCheckpoint(
 	private val scope: String,
@@ -29,7 +29,7 @@ class ListCheckpoint(
 ) {
 
 	private var host: ComposeHost? = null
-	private var button: ListCheckpointView? = null
+	private var button: ListCheckpointState? = null
 	private var onDisableRequested: (() -> Unit)? = null
 	private var onRevealHidden: ((Long) -> Boolean)? = null
 
@@ -50,7 +50,7 @@ class ListCheckpoint(
 		gridState: () -> LazyGridState?,
 		items: () -> List<ListModel>,
 		hapticView: () -> View?,
-		button: ListCheckpointView?,
+		button: ListCheckpointState?,
 		onDisableRequested: () -> Unit,
 		onRevealHidden: (mangaId: Long) -> Boolean,
 	) {
@@ -64,7 +64,7 @@ class ListCheckpoint(
 		if (isOwner()) {
 			button?.let {
 				it.hide(immediate = true)
-				it.tag = null
+				it.owner = null
 				it.onJumpClick = null
 				it.onDisableClick = null
 			}
@@ -87,7 +87,7 @@ class ListCheckpoint(
 		}
 	}
 
-	private fun isOwner() = button?.tag === this
+	private fun isOwner() = button?.owner === this
 
 	/** Persists the topmost visible manga row and how far it was scrolled past. */
 	fun save() {
@@ -122,7 +122,7 @@ class ListCheckpoint(
 
 	fun onResume() {
 		button?.let {
-			it.tag = this
+			it.owner = this
 			it.onJumpClick = ::jump
 			it.onDisableClick = { onDisableRequested?.invoke() }
 			// Whatever the previous screen left on show is not ours to keep.

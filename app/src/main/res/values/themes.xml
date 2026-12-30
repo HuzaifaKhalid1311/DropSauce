@@ -75,7 +75,6 @@
 		<item name="textAppearanceLabelMedium">@style/TextAppearance.Kotatsu.LabelMedium</item>
 		<item name="textAppearanceLabelSmall">@style/TextAppearance.Kotatsu.LabelSmall</item>
 		<item name="textAppearanceCollapsedTitle">@style/TextAppearance.Kotatsu.CollapsedTitle</item>
-		<item name="textAppearanceReaderTitle">@style/TextAppearance.Kotatsu.CollapsedTitle.Reader</item>
 		<item name="textAppearanceExpandedTitle">@style/TextAppearance.Kotatsu.ExpandedTitle</item>
 		<item name="textAppearanceExpandedTitleLarge">@style/TextAppearance.Kotatsu.ExpandedTitle.Large</item>
 
@@ -119,24 +118,14 @@
 		<item name="android:popupBackground">@drawable/m3_menu_background</item>
 		<item name="popupMenuBackground">@drawable/m3_menu_background</item>
 		<item name="actionBarPopupTheme">@style/ThemeOverlay.Kotatsu.ActionMode.Popup</item>
-		<item name="circularProgressIndicatorStyle">@style/Widget.Kotatsu.CircularProgressIndicator</item>
 		<item name="linearProgressIndicatorStyle">@style/Widget.Kotatsu.LinearProgressIndicator</item>
 		<item name="loadingIndicatorStyle">@style/Widget.Kotatsu.LoadingIndicator</item>
-		<item name="sliderStyle">@style/Widget.Material3Expressive.Slider.Xsmall</item>
 		<item name="bottomSheetDragHandleStyle">@style/Widget.Kotatsu.BottomSheet.DragHandle</item>
 		<item name="preferenceTheme">@style/PreferenceThemeOverlay.Kotatsu</item>
 		<!-- Fix crash in A15 -->
 		<item name="actionButtonStyle">@style/Widget.AppCompat.ActionButton</item>
 
 		<!-- Material 3 Expressive component styles (applied to every color scheme) -->
-		<item name="floatingActionButtonStyle">@style/Widget.Material3Expressive.FloatingActionButton</item>
-		<item name="floatingActionButtonMediumStyle">@style/Widget.Material3Expressive.FloatingActionButton.Medium</item>
-		<item name="floatingActionButtonLargeStyle">@style/Widget.Material3Expressive.FloatingActionButton.Large</item>
-
-		<item name="extendedFloatingActionButtonSmallStyle">@style/Widget.Material3Expressive.ExtendedFloatingActionButton.Small</item>
-		<item name="extendedFloatingActionButtonMediumStyle">@style/Widget.Material3Expressive.ExtendedFloatingActionButton.Medium</item>
-		<item name="extendedFloatingActionButtonLargeStyle">@style/Widget.Material3Expressive.ExtendedFloatingActionButton.Large</item>
-
 		<item name="materialButtonStyle">@style/Widget.Material3Expressive.Button</item>
 		<item name="materialButtonTonalStyle">@style/Widget.Material3Expressive.Button.TonalButton</item>
 		<item name="materialButtonOutlinedStyle">@style/Widget.Material3Expressive.Button.OutlinedButton</item>
@@ -152,9 +141,6 @@
 		<item name="materialButtonGroupStyle">@style/Widget.Material3Expressive.MaterialButtonGroup</item>
 		<item name="materialButtonToggleGroupStyle">@style/Widget.Material3Expressive.MaterialButtonToggleGroup</item>
 
-		<item name="bottomNavigationStyle">@style/Widget.Material3Expressive.BottomNavigationView</item>
-		<item name="navigationRailStyle">@style/Widget.Material3Expressive.NavigationRailView</item>
-
 		<!-- Collapsing top bars blend with the window background (no grey surface overlay) -->
 		<item name="appBarLayoutStyle">@style/Widget.Kotatsu.AppBarLayout</item>
 		<item name="collapsingToolbarLayoutStyle">@style/Widget.Kotatsu.CollapsingToolbar</item>
@@ -164,9 +150,6 @@
 		<!-- Theme-tinted native scrollbars (matches ComposeFastScroller's thumb) -->
 		<item name="android:scrollbarThumbVertical">@drawable/scrollbar_thumb</item>
 		<item name="android:scrollbarThumbHorizontal">@drawable/scrollbar_thumb</item>
-
-		<!-- Custom views -->
-		<item name="coverImageViewStyle">@style/Widget.Kotatsu.ImageView.Cover</item>
 	</style>
 
 	<!--== Default Theme ==-->
@@ -245,7 +228,6 @@
 		<item name="textAppearanceLabelMedium">@style/TextAppearance.Kotatsu.SystemFont.LabelMedium</item>
 		<item name="textAppearanceLabelSmall">@style/TextAppearance.Kotatsu.SystemFont.LabelSmall</item>
 		<item name="textAppearanceCollapsedTitle">@style/TextAppearance.Kotatsu.SystemFont.CollapsedTitle</item>
-		<item name="textAppearanceReaderTitle">@style/TextAppearance.Kotatsu.SystemFont.TitleLarge</item>
 		<item name="textAppearanceExpandedTitle">@style/TextAppearance.Kotatsu.SystemFont.ExpandedTitle</item>
 		<item name="textAppearanceExpandedTitleLarge">@style/TextAppearance.Kotatsu.SystemFont.ExpandedTitle.Large</item>
 	</style>

@@ -1,6 +1,5 @@
 package org.koitharu.kotatsu.main.ui
 
-import android.animation.ValueAnimator
 import android.content.Intent
 import android.graphics.Rect
 import android.os.Build
@@ -32,11 +31,8 @@ import androidx.core.view.children
 import androidx.core.view.doOnLayout
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
-import androidx.core.animation.doOnEnd
-import androidx.core.view.doOnPreDraw
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
-import androidx.core.view.updatePaddingRelative
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -52,7 +48,6 @@ import com.google.android.material.appbar.AppBarLayout.LayoutParams.SCROLL_FLAG_
 import com.google.android.material.appbar.AppBarLayout.LayoutParams.SCROLL_FLAG_NO_SCROLL
 import com.google.android.material.appbar.AppBarLayout.LayoutParams.SCROLL_FLAG_SCROLL
 import com.google.android.material.appbar.AppBarLayout.LayoutParams.SCROLL_FLAG_SNAP
-import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -69,15 +64,13 @@ import org.koitharu.kotatsu.core.prefs.NavItem
 import org.koitharu.kotatsu.core.ui.BaseActivity
 import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
 import org.koitharu.kotatsu.core.ui.dialog.showTextInputDialog
-import org.koitharu.kotatsu.core.ui.list.ListCheckpointView
+import org.koitharu.kotatsu.core.ui.list.ListCheckpointPill
+import org.koitharu.kotatsu.core.ui.list.ListCheckpointState
 import org.koitharu.kotatsu.core.ui.menu.MenuPopup
 import org.koitharu.kotatsu.core.ui.util.FadingAppbarMediator
 import org.koitharu.kotatsu.core.ui.util.StatusBarScrim
-import org.koitharu.kotatsu.core.ui.widgets.SlidingBottomNavigationView
-import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.applySystemAnimatorScale
 import org.koitharu.kotatsu.core.util.ext.consume
-import org.koitharu.kotatsu.core.util.ext.hapticFeedback
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
@@ -89,6 +82,9 @@ import org.koitharu.kotatsu.favourites.ui.container.FavouritesContainerFragment
 import org.koitharu.kotatsu.history.ui.HistoryListFragment
 import org.koitharu.kotatsu.local.ui.LocalIndexUpdateService
 import org.koitharu.kotatsu.local.ui.LocalStorageCleanupWorker
+import org.koitharu.kotatsu.main.ui.nav.BottomNavView
+import org.koitharu.kotatsu.main.ui.nav.NavBarState
+import org.koitharu.kotatsu.main.ui.nav.NavRail
 import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
 import org.koitharu.kotatsu.main.ui.owners.BottomNavOwner
 import org.koitharu.kotatsu.main.ui.owners.ListCheckpointOwner
@@ -113,7 +109,6 @@ private const val KEY_SEARCH_OPEN = "search_open"
 
 @AndroidEntryPoint
 class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNavOwner, ListCheckpointOwner,
-	View.OnClickListener,
 	MainNavigationDelegate.OnFragmentChangedListener,
 	View.OnLayoutChangeListener {
 
@@ -125,17 +120,16 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 
 	private val viewModel by viewModels<MainViewModel>()
 	private val searchSuggestionViewModel by viewModels<SearchSuggestionViewModel>()
+	private lateinit var navState: NavBarState
 	private lateinit var navigationDelegate: MainNavigationDelegate
 	private lateinit var fadingAppbarMediator: FadingAppbarMediator
 	private val overflowMenuProviders = mutableListOf<OverflowMenuProviderEntry>()
 	private val isSearchOpen = MutableStateFlow(false)
-	private var mainFabModeKey: String? = null
 	private var lastBottomInset = 0
-	private val shrinkFabRunnable = Runnable { viewBinding.fab?.shrink() }
+	private val shrinkFabRunnable = Runnable { viewBinding.fab?.isExtended = false }
 	private var navSystemBarBottom: Int = 0
 	private var barBlur: BarBlur? = null
 	private var lastStatusBarZone: Int = 0
-	private var railSyncAnimator: ValueAnimator? = null
 
 	private val topBarLeftInsetPx = mutableIntStateOf(0)
 	private val topBarRightInsetPx = mutableIntStateOf(0)
@@ -153,14 +147,13 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 	override val appBar: AppBarLayout
 		get() = viewBinding.appbar
 
-	override val bottomNav: SlidingBottomNavigationView?
+	override val bottomNav: BottomNavView?
 		get() = viewBinding.bottomNav
 
 	override val snackbarAnchor: View?
 		get() = viewBinding.snackbarAnchor
 
-	override val listCheckpointButton: ListCheckpointView
-		get() = viewBinding.buttonCheckpoint
+	override val listCheckpointButton = ListCheckpointState()
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		val splash = installSplashScreen()
@@ -189,29 +182,16 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 
 		viewBinding.statusBarScrim.background = StatusBarScrim.drawable(this)
 
-		viewBinding.fab?.setOnClickListener(this)
-		viewBinding.navRail?.headerView?.findViewById<View>(R.id.railFab)?.apply {
-			setOnClickListener(this@MainActivity)
-			setOnLongClickListener {
-				viewModel.openLastDetails()
-				true
-			}
-		}
-		viewBinding.bottomNav?.setOnContinueClickListener { viewModel.openLastReader() }
-		viewBinding.bottomNav?.setOnContinueLongClickListener { viewModel.openLastDetails() }
+		setupNavigation()
+		setupCheckpointPill()
 		fadingAppbarMediator = FadingAppbarMediator(viewBinding.appbar, viewBinding.layoutSearch)
 
 		navigationDelegate = MainNavigationDelegate(
 			navBar = checkNotNull(bottomNav ?: viewBinding.navRail),
+			navState = navState,
 			fragmentManager = supportFragmentManager,
 			settings = settings,
 		)
-		navigationDelegate.onNavRailExpandedChanged = { startNavRailBodySync() }
-		viewBinding.navRail?.addOnLayoutChangeListener { _, left, _, right, _, _, _, _, _ ->
-			if (railSyncAnimator?.isRunning != true) {
-				syncMainContentRailMargin(right - left)
-			}
-		}
 		navigationDelegate.addOnFragmentChangedListener(this)
 		navigationDelegate.observeTitle().observe(this) { title ->
 			currentTabTitle.value = title?.toString().orEmpty()
@@ -223,7 +203,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 				openSearch()
 			}
 		}
-		navigationDelegate.onCreate(this, savedInstanceState)
+		navigationDelegate.onCreate(this)
 
 		addMainOverflowMenuProvider(MainMenuProvider(viewModel))
 
@@ -266,12 +246,6 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		}
 	}
 
-	override fun onDestroy() {
-		railSyncAnimator?.cancel()
-		railSyncAnimator = null
-		super.onDestroy()
-	}
-
 	override fun onSaveInstanceState(outState: Bundle) {
 		super.onSaveInstanceState(outState)
 		outState.putBoolean(KEY_SEARCH_OPEN, isSearchOpen.value)
@@ -309,11 +283,33 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		}
 	}
 
-	override fun onClick(v: View) {
-		when (v.id) {
-			R.id.fab, R.id.railFab -> {
-				v.hapticFeedback(HapticEffect.CONFIRM)
-				viewModel.openLastReader()
+	private fun setupNavigation() {
+		navState = NavBarState(settings.mainNavItems)
+		navState.onContinueClick = viewModel::openLastReader
+		navState.onContinueLongClick = viewModel::openLastDetails
+		viewBinding.bottomNav?.state = navState
+		viewBinding.fab?.onClick = viewModel::openLastReader
+		val rail = viewBinding.navRail ?: return
+		rail.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+		rail.setContent {
+			DropSauceTheme {
+				// While it opens and closes, the page beside it is resized in the same frame.
+				NavRail(navState, onWidthChange = ::syncMainContentRailMargin)
+			}
+		}
+		// Every other width change (insets, a longer label).
+		rail.addOnLayoutChangeListener { _, left, _, right, _, _, _, _, _ ->
+			syncMainContentRailMargin(right - left)
+		}
+	}
+
+	private fun setupCheckpointPill() {
+		val pill = viewBinding.buttonCheckpoint
+		listCheckpointButton.onVisibilityChange = { pill.isVisible = it }
+		pill.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+		pill.setContent {
+			DropSauceTheme {
+				ListCheckpointPill(listCheckpointButton)
 			}
 		}
 	}
@@ -631,17 +627,9 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 			right = barsInsets.right,
 			bottom = barsInsets.bottom,
 		)
-		val railStartInset = maxOf(barsInsets.start(v), cutoutInsets.start(v))
-		viewBinding.navRail?.let { rail ->
-			rail.updatePaddingRelative(
-				start = railStartInset,
-				top = barsInsets.top,
-				bottom = barsInsets.bottom,
-			)
-			if (railSyncAnimator?.isRunning != true && rail.width > 0) {
-				syncMainContentRailMargin(rail.width)
-			}
-		}
+		// No top inset for the side bar: the empty space above its buttons is there for the status bar.
+		navState.startInset = barsInsets.start(v)
+		navState.bottomInset = barsInsets.bottom
 		updateCheckpointMargin(barsInsets.bottom)
 		// No status bar to protect when it is hidden (the inset can still be non-zero on
 		// cutout devices), so the scrim would just be a stray band at the top.
@@ -697,26 +685,6 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		}
 	}
 
-	/**
-	 * Tracks [NavigationRailView]'s 500ms ChangeBounds width transition frame-by-frame during
-	 * Choreographer's animation pass (registered in doOnPreDraw, right after TransitionManager
-	 * starts its own animator) so mainContent resizes in exact 1:1 lockstep with the rail edge
-	 * on the same vsync without clipping or blank gaps.
-	 */
-	private fun startNavRailBodySync() {
-		val rail = viewBinding.navRail ?: return
-		railSyncAnimator?.cancel()
-		rail.doOnPreDraw {
-			railSyncAnimator?.cancel()
-			railSyncAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-				duration = RAIL_SYNC_DURATION_MS
-				addUpdateListener { syncMainContentRailMargin(rail.width) }
-				doOnEnd { syncMainContentRailMargin(rail.width) }
-				start()
-			}
-		}
-	}
-
 	private fun syncMainContentRailMargin(railWidth: Int) {
 		val content = viewBinding.mainContent ?: return
 		if (railWidth <= 0) return
@@ -732,8 +700,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 	}
 
 	private fun onOpenReader(manga: Manga) {
-		val fab = viewBinding.fab ?: viewBinding.navRail?.headerView
-		router.openReader(manga, fab)
+		router.openReader(manga, viewBinding.fab ?: viewBinding.navRail, navState.headerBounds)
 	}
 
 	private fun onFeedCounterChanged(counter: Int) {
@@ -801,57 +768,42 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		if (!useFloatingContinue && isResumeEnabled && !actionModeDelegate.isActionModeStarted &&
 			!isSearchOpened && (viewBinding.navRail != null || fragment is HistoryListFragment)
 		) {
-			showMainFab("continue", ::configureContinueFab)
+			showMainFab()
 		} else {
 			hideMainFab()
 		}
-		viewBinding.bottomNav?.setContinueVisible(useFloatingContinue && isResumeEnabled)
+		if (viewBinding.bottomNav != null) {
+			navState.isContinueVisible = useFloatingContinue && isResumeEnabled
+		}
 	}
 
-	private fun showMainFab(
-		modeKey: String,
-		configure: (ExtendedFloatingActionButton) -> Unit,
-	) {
-		navigationDelegate.navRailHeader?.railFab?.let { railFab ->
-			configure(railFab)
-			railFab.isVisible = true
+	private fun showMainFab() {
+		if (viewBinding.navRail != null) {
+			navState.isContinueEnabled = !viewModel.isLoading.value
+			navState.isContinueVisible = true
 		}
-		val fab = viewBinding.fab ?: run {
-			mainFabModeKey = modeKey
-			return
-		}
-		configure(fab)
-		val isModeChanged = mainFabModeKey != modeKey
-		mainFabModeKey = modeKey
-		if (!fab.isVisible || isModeChanged) {
-			fab.show()
-			if (viewBinding.buttonCheckpoint.isShowing) {
-				// The "where you left off" pill sits in the same band - stay icon-sized so they fit.
-				fab.shrink()
-			} else {
-				// Show the full label, then collapse to just the icon after a short delay every time the
-				// owning page is (re)opened.
-				fab.extend()
-				fab.removeCallbacks(shrinkFabRunnable)
-				fab.postDelayed(shrinkFabRunnable, FAB_SHRINK_DELAY_MS)
-			}
+		val fab = viewBinding.fab ?: return
+		fab.isEnabled = !viewModel.isLoading.value
+		if (fab.isShowing) return
+		fab.show()
+		// Show the full label, then collapse to just the icon after a short delay every time the
+		// owning page is (re)opened. The "where you left off" pill sits in the same band: stay
+		// icon-sized next to it so they fit.
+		fab.isExtended = !listCheckpointButton.isShowing
+		if (fab.isExtended) {
+			fab.removeCallbacks(shrinkFabRunnable)
+			fab.postDelayed(shrinkFabRunnable, FAB_SHRINK_DELAY_MS)
 		}
 	}
 
 	private fun hideMainFab() {
-		navigationDelegate.navRailHeader?.railFab?.isVisible = false
-		mainFabModeKey = null
-		val fab = viewBinding.fab ?: return
-		if (fab.isVisible) {
-			fab.removeCallbacks(shrinkFabRunnable)
-			fab.hide()
+		if (viewBinding.navRail != null) {
+			navState.isContinueVisible = false
 		}
-	}
-
-	private fun configureContinueFab(fab: ExtendedFloatingActionButton) {
-		fab.setText(R.string._continue)
-		fab.setIconResource(R.drawable.ic_read)
-		fab.isEnabled = !viewModel.isLoading.value
+		viewBinding.fab?.run {
+			removeCallbacks(shrinkFabRunnable)
+			hide()
+		}
 	}
 
 	private fun adjustSearchUI(isOpened: Boolean) {
@@ -867,7 +819,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 			scrollFlags = appBarScrollFlags
 		}
 		if (isOpened) {
-			viewBinding.buttonCheckpoint.hide()
+			listCheckpointButton.hide()
 		}
 		adjustFabVisibility(isSearchOpened = isOpened)
 		bottomNav?.showOrHide(!isOpened)
@@ -1024,7 +976,6 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 
 		private const val FAB_SHRINK_DELAY_MS = 1500L
 		private const val ACTION_MODE_TOP_BAR_FADE_DURATION_MS = 150L
-		private const val RAIL_SYNC_DURATION_MS = 560L
 	}
 }
 

@@ -63,6 +63,7 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import dagger.Lazy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -93,7 +94,7 @@ object DictionarySheet {
 	/** A single word, the only thing the dictionary can look up. */
 	fun isWord(text: String) = text.matches(WORD_PATTERN)
 
-	fun show(context: Context, scope: CoroutineScope, httpClient: OkHttpClient, word: String) {
+	fun show(context: Context, scope: CoroutineScope, httpClient: Lazy<OkHttpClient>, word: String) {
 		val dialog = BottomSheetDialog(context)
 		// Long meanings open at half the screen at most; the user pulls the sheet up for the rest.
 		dialog.behavior.peekHeight = context.resources.displayMetrics.heightPixels / 2
@@ -178,10 +179,10 @@ object DictionarySheet {
 		}
 	}
 
-	private fun load(httpClient: OkHttpClient, word: String): Entry? {
+	private fun load(httpClient: Lazy<OkHttpClient>, word: String): Entry? {
 		val url = DICTIONARY_URL.toHttpUrl().newBuilder().addPathSegment(word).build()
 		val request = Request.Builder().url(url).build()
-		val body = httpClient.newCall(request).execute().use { response ->
+		val body = httpClient.get().newCall(request).execute().use { response ->
 			if (response.code == 404) return null
 			check(response.isSuccessful) { "Dictionary request failed: ${response.code}" }
 			response.body.string()

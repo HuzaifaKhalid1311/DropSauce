@@ -10,7 +10,6 @@ import android.view.View.MeasureSpec
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.TextView
-import androidx.annotation.StringRes
 import androidx.core.view.children
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
@@ -30,9 +29,6 @@ fun View.hasGlobalPoint(x: Int, y: Int): Boolean {
 	getGlobalVisibleRect(rect)
 	return rect.contains(x, y)
 }
-
-val ViewGroup.hasVisibleChildren: Boolean
-	get() = children.any { it.isVisible }
 
 /**
  * Shows/hides a stand-in for a [CollapsingToolbarLayout]'s expanded title while a search action
@@ -109,39 +105,11 @@ fun View.resetTransformations() {
 	rotationY = 0f
 }
 
-@Suppress("UnusedReceiverParameter")
-fun View.measureDimension(desiredSize: Int, measureSpec: Int): Int {
-	var result: Int
-	val specMode = MeasureSpec.getMode(measureSpec)
-	val specSize = MeasureSpec.getSize(measureSpec)
-	if (specMode == MeasureSpec.EXACTLY) {
-		result = specSize
-	} else {
-		result = desiredSize
-		if (specMode == MeasureSpec.AT_MOST) {
-			result = result.coerceAtMost(specSize)
-		}
-	}
-	return result
-}
-
 var View.isRtl: Boolean
 	get() = layoutDirection == View.LAYOUT_DIRECTION_RTL
 	set(value) {
 		layoutDirection = if (value) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
 	}
-
-fun View.setTooltipCompat(tooltip: CharSequence?) {
-	tooltipText = tooltip
-}
-
-fun View.setTooltipCompat(@StringRes tooltipResId: Int) = setTooltipCompat(context.getString(tooltipResId))
-
-fun View.setContentDescriptionAndTooltip(@StringRes resId: Int) {
-	val text = resources.getString(resId)
-	contentDescription = text
-	setTooltipCompat(text)
-}
 
 fun View.getWindowBounds(): Rect {
 	val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager

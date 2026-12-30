@@ -870,8 +870,7 @@ fun FloatingNavBar(
 											unappliedDropId = null
 											onItemSelected(pendingDrop)
 										}
-										// Selection is routed through the host NavigationBarView, whose
-										// listener (MainNavigationDelegate) already performs the CONFIRM
+										// MainNavigationDelegate already performs the CONFIRM
 										// haptic — firing one here too would double-buzz. Reselecting the
 										// current tab stays silent.
 										if (item.id == activeMenuId || item.id == pendingDrop) {

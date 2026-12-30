@@ -27,6 +27,7 @@
 	<item name="tag_toolbar_search_expanded" type="id" />
 	<item name="tag_action_mode_title_holder" type="id" />
 	<item name="tag_epub_selectable_text" type="id" />
+	<item name="tag_reader_touch_targets" type="id" />
 	<item name="tag_pdf_layer" type="id" />
 	<item name="tag_bottom_nav_overlap" type="id" />
 </resources>

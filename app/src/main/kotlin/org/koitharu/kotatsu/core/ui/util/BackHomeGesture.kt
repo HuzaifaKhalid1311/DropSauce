@@ -6,6 +6,11 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.widget.ImageButton
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.core.view.isVisible
 import androidx.dynamicanimation.animation.DynamicAnimation
 import androidx.dynamicanimation.animation.SpringAnimation
@@ -86,17 +91,22 @@ fun ImageButton.attachBackHomeGesture() {
 	}
 }
 
-/** Just the back button's press magnify, for other round buttons. */
-fun View.magnifyWhilePressed() {
-	setOnTouchListener { _, event ->
-		val scale = when (event.actionMasked) {
-			MotionEvent.ACTION_DOWN -> PRESSED_SCALE
-			MotionEvent.ACTION_MOVE -> if (pointInView(event.x, event.y)) PRESSED_SCALE else 1f
-			MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> 1f
-			else -> null
+/** Just the back button's press magnify, for the round button that fills [host]. */
+fun Modifier.magnifyWhilePressed(host: View) = pointerInput(host) {
+	awaitEachGesture {
+		val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+		host.scaleSprings.animateTo(PRESSED_SCALE)
+		try {
+			do {
+				val finger = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id && it.pressed }
+				if (finger != null) {
+					val isInside = host.pointInView(finger.position.x, finger.position.y)
+					host.scaleSprings.animateTo(if (isInside) PRESSED_SCALE else 1f)
+				}
+			} while (finger != null)
+		} finally {
+			host.scaleSprings.animateTo(1f)
 		}
-		if (scale != null) scaleSprings.animateTo(scale)
-		false
 	}
 }
 

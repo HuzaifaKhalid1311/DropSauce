@@ -62,7 +62,7 @@ fun ImageRequest.Builder.mangaExtra(manga: Manga?): ImageRequest.Builder = apply
 }
 
 /**
- * Mirrors [org.koitharu.kotatsu.core.image.CoilImageView]'s graceful fade-in over the placeholder
+ * A graceful fade-in over the placeholder
  * when covers decode from disk or network (Coil automatically skips crossfade for memory cache hits).
  */
 fun ImageRequest.Builder.coverCrossfade(context: Context): ImageRequest.Builder = crossfade(

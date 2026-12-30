@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -49,6 +50,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -153,7 +155,7 @@ fun BrowserTopBar(
 }
 
 @Composable
-private fun BarText(text: CharSequence, style: TextStyle, color: Color) = Text(
+internal fun BarText(text: CharSequence, style: TextStyle, color: Color) = Text(
 	text = text.toString(),
 	// Toolbars don't use the line height, but keep the font's own padding
 	style = style.copy(
@@ -168,7 +170,13 @@ private fun BarText(text: CharSequence, style: TextStyle, color: Color) = Text(
 /** [onClick] gets the button's place in the window, to open a menu from it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BrowserBarButton(@DrawableRes icon: Int, @StringRes label: Int, onClick: (Rect) -> Unit) {
+fun BrowserBarButton(
+	@DrawableRes icon: Int,
+	@StringRes label: Int,
+	width: Dp = 46.dp,
+	shape: Shape = CircleShape,
+	onClick: (Rect) -> Unit,
+) {
 	val text = stringResource(label)
 	val coordinates = remember { arrayOfNulls<LayoutCoordinates>(1) }
 	TooltipBox(
@@ -179,9 +187,9 @@ fun BrowserBarButton(@DrawableRes icon: Int, @StringRes label: Int, onClick: (Re
 		Box(
 			contentAlignment = Alignment.Center,
 			modifier = Modifier
-				.size(46.dp)
+				.size(width, 46.dp)
 				.onGloballyPositioned { coordinates[0] = it }
-				.clip(CircleShape)
+				.clip(shape)
 				.background(buttonColor())
 				.clickable(role = Role.Button) { onClick(coordinates[0].windowBounds()) },
 		) {

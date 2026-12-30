@@ -2,7 +2,6 @@
 <FrameLayout
 	xmlns:android="http://schemas.android.com/apk/res/android"
 	xmlns:app="http://schemas.android.com/apk/res-auto"
-	xmlns:tools="http://schemas.android.com/tools"
 	android:layout_width="match_parent"
 	android:layout_height="match_parent">
 
@@ -15,17 +14,10 @@
 		app:doubleTapZoomStyle="center"
 		app:restoreStrategy="deferred" />
 
-	<TextView
-		android:id="@+id/textView_number"
-		android:layout_width="wrap_content"
-		android:layout_height="wrap_content"
-		android:layout_gravity="end|bottom"
-		android:layout_margin="@dimen/margin_small"
-		android:singleLine="true"
-		android:textAppearance="?attr/textAppearanceBodyMedium"
-		android:textColor="?android:textColorTertiary"
-		tools:text="5" />
-
-	<include layout="@layout/layout_page_info" />
+	<androidx.compose.ui.platform.ComposeView
+		android:id="@+id/page_info"
+		android:layout_width="match_parent"
+		android:layout_height="match_parent"
+		android:visibility="gone" />
 
 </FrameLayout>

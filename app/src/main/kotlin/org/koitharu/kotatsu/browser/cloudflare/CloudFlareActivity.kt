@@ -114,7 +114,7 @@ class CloudFlareActivity : BaseBrowserActivity() {
 	}
 
 	@Composable
-	override fun TopBarAction() = BrowserBarButton(R.drawable.ic_more_vert, R.string.more_options, ::showMenu)
+	override fun TopBarAction() = BrowserBarButton(R.drawable.ic_more_vert, R.string.more_options, onClick = ::showMenu)
 
 	private fun showMenu(anchorBounds: Rect) = MenuPopup(viewBinding.root, anchorBounds).run {
 		menu.add(R.string.try_again).setIcon(R.drawable.ic_retry)

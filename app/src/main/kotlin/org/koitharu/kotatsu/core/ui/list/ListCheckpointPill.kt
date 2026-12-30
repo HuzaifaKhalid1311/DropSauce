@@ -1,10 +1,6 @@
 package org.koitharu.kotatsu.core.ui.list
 
 import android.animation.ValueAnimator
-import android.content.Context
-import android.util.AttributeSet
-import android.view.ViewGroup
-import android.widget.FrameLayout
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.Spring
@@ -40,6 +36,7 @@ import androidx.compose.material3.ripple
 import androidx.compose.material3.toPath
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -54,116 +51,102 @@ import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.core.view.isVisible
 import androidx.graphics.shapes.Morph
 import kotlinx.coroutines.delay
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 
-/**
- * Simple Material 3 Expressive "Last position" floating pill with spring entrance, press squircle
- * morph, and a 9-sided cookie icon badge.
- */
-class ListCheckpointView @JvmOverloads constructor(
-	context: Context,
-	attrs: AttributeSet? = null,
-) : FrameLayout(context, attrs) {
+/** State of the "where you left off" pill. The main screen has one, whichever [ListCheckpoint] owns it at the moment. */
+@Stable
+class ListCheckpointState {
 
+	var owner: ListCheckpoint? = null
 	var onJumpClick: (() -> Unit)? = null
 	var onDisableClick: (() -> Unit)? = null
 
-	private var showToken by mutableIntStateOf(0)
-	private var isTargetVisible by mutableStateOf(false)
-	private var isTravelling by mutableStateOf(false)
+	/** Tells the pill's view when there is something to show. */
+	var onVisibilityChange: (Boolean) -> Unit = {}
 
-	val isShowing: Boolean
-		get() = isTargetVisible
+	/** Restarts the auto-hide countdown. */
+	internal var showToken by mutableIntStateOf(0)
+		private set
 
-	private val composeView = ComposeView(context).apply {
-		clipChildren = false
-		clipToPadding = false
-		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-		setContent {
-			DropSauceTheme {
-				val visibleState = remember { MutableTransitionState(false) }
-				visibleState.targetState = isTargetVisible
+	var isShowing by mutableStateOf(false)
+		private set
 
-				LaunchedEffect(visibleState.isIdle, visibleState.currentState, isTargetVisible) {
-					if (visibleState.isIdle && !visibleState.currentState && !isTargetVisible) {
-						this@ListCheckpointView.isVisible = false
-					}
-				}
-
-				AnimatedVisibility(
-					visibleState = visibleState,
-					enter = scaleIn(
-						animationSpec = spring(dampingRatio = 0.56f, stiffness = Spring.StiffnessMediumLow),
-						initialScale = 0.72f,
-					) + slideInVertically(
-						animationSpec = spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMediumLow),
-					) { it * 2 / 3 } + fadeIn(
-						animationSpec = spring(stiffness = Spring.StiffnessMedium),
-					),
-					exit = scaleOut(
-						animationSpec = spring(stiffness = Spring.StiffnessMedium),
-						targetScale = 0.8f,
-					) + slideOutVertically(
-						animationSpec = spring(stiffness = Spring.StiffnessMedium),
-					) { it / 2 } + fadeOut(
-						animationSpec = spring(stiffness = Spring.StiffnessHigh),
-					),
-				) {
-					CheckpointPill(
-						token = showToken,
-						enabled = isTargetVisible && !isTravelling,
-						isTravelling = isTravelling,
-						onAutoHide = { hide() },
-						onClick = { onJumpClick?.invoke() },
-						onLongClick = { onDisableClick?.invoke() },
-					)
-				}
-			}
-		}
-	}
-
-	init {
-		clipChildren = false
-		clipToPadding = false
-		isVisible = false
-		addView(
-			composeView,
-			LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT),
-		)
-	}
+	internal var isTravelling by mutableStateOf(false)
+		private set
 
 	fun show() {
 		showToken++
 		isTravelling = false
-		isTargetVisible = true
-		isVisible = true
+		isShowing = true
+		onVisibilityChange(true)
 	}
 
 	fun setTravelling() {
-		if (isTargetVisible) {
+		if (isShowing) {
 			isTravelling = true
 		}
 	}
 
 	fun hide(immediate: Boolean = false) {
-		isTargetVisible = false
+		isShowing = false
 		isTravelling = false
 		if (immediate) {
-			isVisible = false
+			onVisibilityChange(false)
 		}
+	}
+}
+
+/**
+ * Simple Material 3 Expressive "Last position" floating pill with spring entrance, press squircle
+ * morph, and a 9-sided cookie icon badge.
+ */
+@Composable
+fun ListCheckpointPill(state: ListCheckpointState) {
+	val visibleState = remember { MutableTransitionState(false) }
+	visibleState.targetState = state.isShowing
+
+	LaunchedEffect(visibleState.isIdle, visibleState.currentState, state.isShowing) {
+		if (visibleState.isIdle && !visibleState.currentState && !state.isShowing) {
+			state.onVisibilityChange(false)
+		}
+	}
+
+	AnimatedVisibility(
+		visibleState = visibleState,
+		enter = scaleIn(
+			animationSpec = spring(dampingRatio = 0.56f, stiffness = Spring.StiffnessMediumLow),
+			initialScale = 0.72f,
+		) + slideInVertically(
+			animationSpec = spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMediumLow),
+		) { it * 2 / 3 } + fadeIn(
+			animationSpec = spring(stiffness = Spring.StiffnessMedium),
+		),
+		exit = scaleOut(
+			animationSpec = spring(stiffness = Spring.StiffnessMedium),
+			targetScale = 0.8f,
+		) + slideOutVertically(
+			animationSpec = spring(stiffness = Spring.StiffnessMedium),
+		) { it / 2 } + fadeOut(
+			animationSpec = spring(stiffness = Spring.StiffnessHigh),
+		),
+	) {
+		CheckpointPill(
+			token = state.showToken,
+			enabled = state.isShowing && !state.isTravelling,
+			isTravelling = state.isTravelling,
+			onAutoHide = { state.hide() },
+			onClick = { state.onJumpClick?.invoke() },
+			onLongClick = { state.onDisableClick?.invoke() },
+		)
 	}
 }
 

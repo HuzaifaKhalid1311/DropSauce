@@ -12,135 +12,103 @@
 		android:layout_height="match_parent"
 		tools:background="@color/grey" />
 
-	<include
+	<org.koitharu.kotatsu.reader.ui.ReaderControlView
 		android:id="@+id/groupTimerFab"
-		layout="@layout/view_reader_pill" />
+		android:layout_width="wrap_content"
+		android:layout_height="wrap_content"
+		android:layout_gravity="bottom|end"
+		android:layout_margin="16dp"
+		android:background="@drawable/bg_reader_panel"
+		android:elevation="4dp"
+		android:visibility="gone"
+		app:layout_insetEdge="bottom" />
 
-	<include
+	<org.koitharu.kotatsu.reader.ui.ReaderControlView
 		android:id="@+id/scroll_speed_panel"
-		layout="@layout/view_scroll_speed" />
+		android:layout_width="292dp"
+		android:layout_height="56dp"
+		android:layout_gravity="top|start"
+		android:layout_marginHorizontal="12dp"
+		android:background="@drawable/bg_reader_panel"
+		android:elevation="6dp"
+		android:translationY="-8dp"
+		android:visibility="gone"
+		app:layout_anchor="@id/groupTimerFab"
+		app:layout_anchorGravity="top|end" />
 
-	<include
+	<org.koitharu.kotatsu.reader.ui.ReaderControlView
 		android:id="@+id/guidedReading"
-		layout="@layout/view_guided_reading" />
+		android:layout_width="wrap_content"
+		android:layout_height="wrap_content"
+		android:layout_gravity="bottom|end"
+		android:layout_margin="16dp"
+		android:background="@drawable/bg_reader_panel"
+		android:elevation="4dp"
+		android:visibility="gone"
+		app:layout_insetEdge="bottom" />
 
-	<org.koitharu.kotatsu.core.ui.widgets.ZoomControl
+	<org.koitharu.kotatsu.reader.ui.ReaderControlView
 		android:id="@+id/zoomControl"
 		android:layout_width="wrap_content"
 		android:layout_height="wrap_content"
 		android:layout_gravity="bottom|end"
 		android:layout_margin="16dp"
-		android:orientation="vertical"
-		android:spacing="2dp"
 		android:visibility="gone"
-		app:layout_dodgeInsetEdges="bottom"
-		tools:visibility="visible" />
+		app:layout_dodgeInsetEdges="bottom" />
 
-	<include
+	<org.koitharu.kotatsu.reader.ui.ReaderControlView
 		android:id="@+id/spreadControl"
-		layout="@layout/view_reader_spread" />
+		android:layout_width="wrap_content"
+		android:layout_height="wrap_content"
+		android:layout_gravity="bottom|end"
+		android:layout_margin="@dimen/screen_padding"
+		android:visibility="gone" />
 
-	<org.koitharu.kotatsu.reader.ui.ReaderInfoBarView
+	<androidx.compose.ui.platform.ComposeView
 		android:id="@+id/infoBar"
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
 		android:layout_gravity="top"
+		android:descendantFocusability="blocksDescendants"
 		android:padding="6dp"
-		android:textSize="12sp"
 		android:visibility="gone"
 		tools:visibility="visible" />
 
-	<com.google.android.material.appbar.AppBarLayout
+	<androidx.compose.ui.platform.ComposeView
 		android:id="@+id/appbar_top"
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
 		android:elevation="4dp"
-		app:elevation="4dp"
-		app:liftOnScroll="false">
+		android:outlineProvider="none" />
 
-		<com.google.android.material.appbar.MaterialToolbar
-			android:id="@id/toolbar"
-			android:layout_width="match_parent"
-			android:layout_height="wrap_content"
-			android:elevation="4dp"
-			app:contentInsetEndWithActions="@dimen/reader_toolbar_actions_end_inset"
-			app:elevation="4dp"
-			app:popupTheme="@style/ThemeOverlay.Kotatsu"
-			app:titleTextAppearance="?attr/textAppearanceReaderTitle"
-			tools:menu="@menu/opt_reader" />
-
-	</com.google.android.material.appbar.AppBarLayout>
-
-	<com.google.android.material.floatingtoolbar.FloatingToolbarLayout
-		android:id="@+id/toolbar_docked"
-		style="@style/Widget.Kotatsu.ReaderFloatingToolbar"
+	<!-- Hidden on wide screens: their actions are in the top bar. See ReaderActivity.toolbarDocked -->
+	<androidx.compose.ui.platform.ComposeView
+		android:id="@+id/reader_dock"
 		android:layout_width="wrap_content"
 		android:layout_height="wrap_content"
 		android:layout_gravity="bottom|center_horizontal"
 		android:layout_marginHorizontal="@dimen/screen_padding"
 		android:layout_marginBottom="@dimen/screen_padding"
-		app:layout_insetEdge="bottom"
-		app:marginBottomSystemWindowInsets="false"
-		app:marginLeftSystemWindowInsets="false"
-		app:marginRightSystemWindowInsets="false">
+		app:layout_insetEdge="bottom" />
 
-		<org.koitharu.kotatsu.reader.ui.ReaderActionsView
-			android:id="@+id/actionsView"
-			android:layout_width="match_parent"
-			android:layout_height="wrap_content"
-			android:paddingHorizontal="@dimen/margin_small"
-			android:paddingVertical="@dimen/reader_docked_toolbar_padding_vertical"
-			android:minHeight="?actionBarSize" />
-
-	</com.google.android.material.floatingtoolbar.FloatingToolbarLayout>
-
-	<org.koitharu.kotatsu.reader.ui.ReaderToastView
+	<androidx.compose.ui.platform.ComposeView
 		android:id="@+id/toastView"
 		android:layout_width="wrap_content"
 		android:layout_height="wrap_content"
 		android:layout_gravity="bottom|center_horizontal"
 		android:layout_marginHorizontal="24dp"
 		android:layout_marginBottom="24dp"
-		android:background="@drawable/bg_reader_indicator"
-		android:drawablePadding="8dp"
+		android:descendantFocusability="blocksDescendants"
 		android:elevation="1000dp"
-		android:ellipsize="end"
-		android:gravity="center"
-		android:maxLines="2"
-		android:paddingHorizontal="18dp"
-		android:paddingVertical="11dp"
-		android:textAppearance="?attr/textAppearanceTitleSmall"
-		android:theme="@style/ThemeOverlay.Material3.Dark"
 		android:visibility="gone"
 		app:layout_dodgeInsetEdges="bottom"
-		tools:text="@string/loading_"
 		tools:visibility="visible" />
 
-	<LinearLayout
+	<androidx.compose.ui.platform.ComposeView
 		android:id="@+id/layout_loading"
 		android:layout_width="wrap_content"
 		android:layout_height="wrap_content"
 		android:layout_gravity="center"
-		android:background="@drawable/bg_card"
-		android:backgroundTint="?colorSurfaceContainer"
-		android:gravity="center_horizontal"
-		android:orientation="vertical"
-		android:outlineProvider="background"
-		android:padding="@dimen/screen_padding">
-
-		<com.google.android.material.loadingindicator.LoadingIndicator
-			android:id="@+id/progressBar"
-			android:layout_width="wrap_content"
-			android:layout_height="wrap_content" />
-
-		<TextView
-			android:id="@+id/textView_loading"
-			android:layout_width="wrap_content"
-			android:layout_height="wrap_content"
-			android:layout_marginTop="10dp"
-			android:text="@string/loading_"
-			android:textAppearance="?attr/textAppearanceTitleMedium" />
-
-	</LinearLayout>
+		android:descendantFocusability="blocksDescendants" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

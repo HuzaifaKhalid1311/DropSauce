@@ -1,17 +1,47 @@
 package org.koitharu.kotatsu.reader.ui.pager
 
-import android.content.res.ColorStateList
-import android.graphics.drawable.GradientDrawable
-import android.view.LayoutInflater
 import android.view.ViewGroup
-import androidx.core.graphics.ColorUtils
-import androidx.core.view.isVisible
+import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import androidx.recyclerview.widget.RecyclerView
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.getLocalizedTitle
-import org.koitharu.kotatsu.databinding.ItemPageChapterBreakBinding
 import org.koitharu.kotatsu.parsers.model.MangaChapter
 import org.koitharu.kotatsu.reader.ui.config.ReaderSettings
+import org.koitharu.kotatsu.reader.ui.withFontPadding
+import org.koitharu.kotatsu.settings.compose.DropSauceFonts
+import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
@@ -57,18 +87,17 @@ internal fun computeMissingChapterCount(finishedNumber: Float, nextNumber: Float
 }
 
 class ChapterBreakHolder(
-	private val binding: ItemPageChapterBreakBinding,
+	private val view: ComposeView,
 	private val readerSettingsProducer: ReaderSettings.Producer,
-	private val isCompact: Boolean,
-) : RecyclerView.ViewHolder(binding.root) {
+) : RecyclerView.ViewHolder(view) {
+
+	private var content by mutableStateOf<ChapterBreakContent?>(null)
 
 	init {
-		if (isCompact) {
-			val density = binding.root.resources.displayMetrics.density
-			binding.root.layoutParams = RecyclerView.LayoutParams(
-				ViewGroup.LayoutParams.MATCH_PARENT,
-				(WEBTOON_BREAK_HEIGHT_DP * density).roundToInt(),
-			)
+		view.setContent {
+			DropSauceTheme {
+				content?.let { ChapterBreakPage(it) }
+			}
 		}
 	}
 
@@ -76,91 +105,140 @@ class ChapterBreakHolder(
 		item: ReaderItem.ChapterBreak,
 		chapterInfoProvider: ((Long) -> ChapterBreakChapterInfo?)?,
 	) {
-		val context = binding.root.context
-		val resources = context.resources
-		val isLight = readerSettingsProducer.value.background.isLight(context)
-		val baseInk = if (isLight) COLOR_INK_LIGHT_BG else COLOR_INK_DARK_BG
-
-		val labelColor = ColorUtils.setAlphaComponent(baseInk, (255 * 0.48f).roundToInt())
-		val finishedTitleColor = ColorUtils.setAlphaComponent(baseInk, (255 * 0.74f).roundToInt())
-		val nextTitleColor = ColorUtils.setAlphaComponent(baseInk, (255 * 0.94f).roundToInt())
-		val dividerColor = ColorUtils.setAlphaComponent(baseInk, (255 * 0.18f).roundToInt())
-		val iconColor = ColorUtils.setAlphaComponent(baseInk, (255 * 0.36f).roundToInt())
-
-		binding.labelFinished.setTextColor(labelColor)
-		binding.titleFinished.setTextColor(finishedTitleColor)
-		binding.labelNext.setTextColor(labelColor)
-		binding.titleNext.setTextColor(nextTitleColor)
-		binding.dividerStart.setBackgroundColor(dividerColor)
-		binding.dividerEnd.setBackgroundColor(dividerColor)
-		binding.iconBreak.imageTintList = ColorStateList.valueOf(iconColor)
-
 		if (item.slot == ChapterBreakSlot.PADDING) {
-			binding.content.isVisible = false
+			content = null
 			return
 		}
-		binding.content.isVisible = true
-
+		val resources = view.resources
 		val finishedInfo = chapterInfoProvider?.invoke(item.finishedChapterId)
 		val nextInfo = chapterInfoProvider?.invoke(item.nextChapterId)
-		val finishedTitle = finishedInfo?.let { it.chapter.getLocalizedTitle(resources, it.index) }
-		val nextTitle = nextInfo?.let { it.chapter.getLocalizedTitle(resources, it.index) }
-
-		val showFinished = (item.slot == ChapterBreakSlot.FULL || item.slot == ChapterBreakSlot.FINISHED) &&
-			!finishedTitle.isNullOrBlank()
-		val showNext = (item.slot == ChapterBreakSlot.FULL || item.slot == ChapterBreakSlot.NEXT) &&
-			!nextTitle.isNullOrBlank()
-
-		binding.groupFinished.isVisible = showFinished
-		binding.titleFinished.text = finishedTitle.orEmpty()
-		binding.groupNext.isVisible = showNext
-		binding.titleNext.text = nextTitle.orEmpty()
-		binding.groupDivider.isVisible = item.slot == ChapterBreakSlot.FULL && (showFinished || showNext)
-
-		val missingCount = if (
-			(item.slot == ChapterBreakSlot.FULL || item.slot == ChapterBreakSlot.NEXT) &&
-			finishedInfo != null && nextInfo != null
-		) {
+		val missingCount = if (item.slot != ChapterBreakSlot.FINISHED && finishedInfo != null && nextInfo != null) {
 			computeMissingChapterCount(finishedInfo.chapter.number, nextInfo.chapter.number)
 		} else {
 			0
 		}
-		binding.textMissingChapters.isVisible = missingCount > 0
-		if (missingCount > 0) {
-			binding.textMissingChapters.text = resources.getQuantityString(
-				R.plurals.chapter_break_missing_chapters,
-				missingCount,
-				missingCount,
-			)
-			val accent = if (isLight) COLOR_WARN_LIGHT_BG else COLOR_WARN_DARK_BG
-			binding.textMissingChapters.setTextColor(accent)
-			binding.textMissingChapters.background = GradientDrawable().apply {
-				shape = GradientDrawable.RECTANGLE
-				cornerRadius = 999f * resources.displayMetrics.density
-				setColor(ColorUtils.setAlphaComponent(accent, (255 * 0.14f).roundToInt()))
-			}
-		}
+		content = ChapterBreakContent(
+			isLight = readerSettingsProducer.value.background.isLight(view.context),
+			finishedTitle = finishedInfo?.takeIf { item.slot != ChapterBreakSlot.NEXT }
+				?.let { it.chapter.getLocalizedTitle(resources, it.index) }
+				?.ifBlank { null },
+			nextTitle = nextInfo?.takeIf { item.slot != ChapterBreakSlot.FINISHED }
+				?.let { it.chapter.getLocalizedTitle(resources, it.index) }
+				?.ifBlank { null },
+			isFull = item.slot == ChapterBreakSlot.FULL,
+			missingChapters = if (missingCount > 0) {
+				resources.getQuantityString(R.plurals.chapter_break_missing_chapters, missingCount, missingCount)
+			} else {
+				null
+			},
+		)
 	}
 
 	companion object {
 		private const val WEBTOON_BREAK_HEIGHT_DP = 260
-		private const val COLOR_INK_LIGHT_BG = 0xFF1C1B1F.toInt()
-		private const val COLOR_INK_DARK_BG = 0xFFF2F0F4.toInt()
-		private const val COLOR_WARN_LIGHT_BG = 0xFFB26A00.toInt()
-		private const val COLOR_WARN_DARK_BG = 0xFFFFB74D.toInt()
 
 		fun create(
 			parent: ViewGroup,
 			readerSettingsProducer: ReaderSettings.Producer,
 			isCompact: Boolean,
 		) = ChapterBreakHolder(
-			binding = ItemPageChapterBreakBinding.inflate(
-				LayoutInflater.from(parent.context),
-				parent,
-				false,
-			),
+			view = ComposeView(parent.context).apply {
+				layoutParams = RecyclerView.LayoutParams(
+					ViewGroup.LayoutParams.MATCH_PARENT,
+					if (isCompact) {
+						(WEBTOON_BREAK_HEIGHT_DP * resources.displayMetrics.density).roundToInt()
+					} else {
+						ViewGroup.LayoutParams.MATCH_PARENT
+					},
+				)
+			},
 			readerSettingsProducer = readerSettingsProducer,
-			isCompact = isCompact,
 		)
 	}
 }
+
+/** What a chapter break shows; the parts that are null are left out. */
+private data class ChapterBreakContent(
+	val isLight: Boolean,
+	val finishedTitle: String?,
+	val nextTitle: String?,
+	val isFull: Boolean,
+	val missingChapters: String?,
+)
+
+@Composable
+private fun ChapterBreakPage(content: ChapterBreakContent) = Box(
+	modifier = Modifier.padding(32.dp),
+	contentAlignment = Alignment.Center,
+) {
+	val ink = if (content.isLight) Color(0xFF1C1B1F) else Color(0xFFF2F0F4)
+	Column(horizontalAlignment = Alignment.CenterHorizontally) {
+		if (content.finishedTitle != null) {
+			ChapterBreakLabel(R.string.chapter_break_finished, ink)
+			ChapterBreakTitle(content.finishedTitle, ink.copy(alpha = 0.74f), MaterialTheme.typography.titleMedium)
+		}
+		if (content.isFull && (content.finishedTitle != null || content.nextTitle != null)) {
+			Row(
+				modifier = Modifier.padding(vertical = 22.dp),
+				horizontalArrangement = Arrangement.spacedBy(14.dp),
+				verticalAlignment = Alignment.CenterVertically,
+			) {
+				ChapterBreakLine(ink)
+				Icon(
+					painter = painterResource(R.drawable.ic_chapter_break),
+					contentDescription = null,
+					modifier = Modifier.size(18.dp),
+					tint = ink.copy(alpha = 0.36f),
+				)
+				ChapterBreakLine(ink)
+			}
+		}
+		if (content.nextTitle != null) {
+			ChapterBreakLabel(R.string.chapter_break_next, ink)
+			ChapterBreakTitle(content.nextTitle, ink.copy(alpha = 0.94f), MaterialTheme.typography.titleLarge)
+		}
+		if (content.missingChapters != null) {
+			val accent = if (content.isLight) Color(0xFFB26A00) else Color(0xFFFFB74D)
+			Text(
+				text = content.missingChapters,
+				modifier = Modifier
+					.padding(top = 20.dp)
+					.background(accent.copy(alpha = 0.14f), CircleShape)
+					.padding(horizontal = 14.dp, vertical = 6.dp),
+				color = accent,
+				textAlign = TextAlign.Center,
+				style = MaterialTheme.typography.labelMedium.withFontPadding(),
+			)
+		}
+	}
+}
+
+@Composable
+private fun ChapterBreakLine(ink: Color) =
+	Spacer(Modifier.size(width = 40.dp, height = 1.dp).background(ink.copy(alpha = 0.18f)))
+
+// The body font thickened by the system, like a TextView with textStyle="bold"
+private val LabelFont = FontFamily(Font(R.font.gflex_body, FontWeight.Medium))
+
+@Composable
+private fun ChapterBreakLabel(@StringRes text: Int, ink: Color) = Text(
+	text = stringResource(text).uppercase(LocalConfiguration.current.locales[0]),
+	color = ink.copy(alpha = 0.48f),
+	style = TextStyle(
+		fontFamily = if (DropSauceFonts.useSystemFont) FontFamily.Default else LabelFont,
+		fontSize = 11.sp,
+		fontWeight = FontWeight.Bold,
+		letterSpacing = 0.14.em,
+	).withFontPadding(),
+)
+
+@Composable
+private fun ChapterBreakTitle(text: String, color: Color, style: TextStyle) = Text(
+	text = text,
+	modifier = Modifier.padding(top = 6.dp),
+	color = color,
+	textAlign = TextAlign.Center,
+	overflow = TextOverflow.Ellipsis,
+	maxLines = 2,
+	style = style.withFontPadding(),
+)

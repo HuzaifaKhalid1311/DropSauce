@@ -7,12 +7,9 @@ import android.content.res.Configuration
 import android.graphics.Rect
 import android.os.Build
 import android.os.PowerManager
-import android.view.View
 import androidx.annotation.CallSuper
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.view.drawToBitmap
-import androidx.core.view.isGone
-import androidx.core.view.isVisible
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.viewbinding.ViewBinding
@@ -28,13 +25,9 @@ import org.koitharu.kotatsu.core.exceptions.resolve.ExceptionResolver
 import org.koitharu.kotatsu.core.os.NetworkState
 import org.koitharu.kotatsu.core.ui.list.lifecycle.LifecycleAwareViewHolder
 import org.koitharu.kotatsu.core.util.ext.findActivity
-import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.isLowRamDevice
 import org.koitharu.kotatsu.core.util.ext.isPdfUri
-import org.koitharu.kotatsu.core.util.ext.isSerializable
 import org.koitharu.kotatsu.core.util.ext.observe
-import org.koitharu.kotatsu.databinding.LayoutPageInfoBinding
-import org.koitharu.kotatsu.parsers.util.ifZero
 import org.koitharu.kotatsu.reader.domain.PageLoader
 import org.koitharu.kotatsu.reader.domain.UpscaleEffect
 import org.koitharu.kotatsu.reader.ui.config.ReaderSettings
@@ -58,7 +51,11 @@ abstract class BasePageHolder<B : ViewBinding>(
 		exceptionResolver = exceptionResolver,
 		isWebtoon = this is WebtoonHolder,
 	)
-	protected val bindingInfo = LayoutPageInfoBinding.bind(binding.root)
+	protected val pageInfo = PageInfo(
+		view = binding.root.findViewById(R.id.page_info),
+		onRetry = { boundData?.let { viewModel.retry(it.toMangaPage(), isFromUser = true) } },
+		onCopy = { viewModel.copyErrorToClipboard(context) },
+	)
 	protected abstract val ssiv: SubsamplingScaleImageView
 
 	protected val settings: ReaderSettings
@@ -70,7 +67,6 @@ abstract class BasePageHolder<B : ViewBinding>(
 	var boundData: ReaderPage? = null
 		private set
 
-	private var isProgressPending = false
 	private var pdfLayer: PdfPageLayer? = null
 
 	/** The page is being reloaded under a still of its last frame (see [holdFrame]). */
@@ -83,18 +79,6 @@ abstract class BasePageHolder<B : ViewBinding>(
 			ssiv.addOnImageEventListener(viewModel)
 			ssiv.addOnImageEventListener(this@BasePageHolder)
 		}
-		val clickListener = View.OnClickListener { v ->
-			when (v.id) {
-				R.id.button_retry -> viewModel.retry(
-					page = boundData?.toMangaPage() ?: return@OnClickListener,
-					isFromUser = true,
-				)
-
-				R.id.button_copy -> viewModel.copyErrorToClipboard(v.context)
-			}
-		}
-		bindingInfo.buttonRetry.setOnClickListener(clickListener)
-		bindingInfo.buttonCopy.setOnClickListener(clickListener)
 	}
 
 	@CallSuper
@@ -175,7 +159,7 @@ abstract class BasePageHolder<B : ViewBinding>(
 	open fun onRecycled() {
 		pdfLayer?.unbind()
 		releaseFrame()
-		hideProgress()
+		pageInfo.recycle()
 		clearUpscale()
 		viewModel.onRecycle()
 		ssiv.recycle()
@@ -190,44 +174,6 @@ abstract class BasePageHolder<B : ViewBinding>(
 	@Deprecated("Deprecated in Java")
 	@Suppress("DEPRECATION")
 	final override fun onLowMemory() = onTrimMemory(TRIM_MEMORY_COMPLETE)
-
-	/**
-	 * Decides the progress indicator's mode once per page, a moment after loading starts: real
-	 * download progress when the server reported a content length by then, indeterminate otherwise.
-	 * The mode is never changed while the indicator is on screen - Material forbids it, and the
-	 * hide/re-show it forces looks like the progress rewinding and starting over.
-	 */
-	private val showProgressRunnable = Runnable {
-		isProgressPending = false
-		val bar = bindingInfo.progressBar
-		val progress = (viewModel.state.value as? PageState.Loading)?.progress ?: -1
-		if (bar.visibility != View.VISIBLE) {
-			bar.isIndeterminate = progress !in 0..100
-		}
-		if (!bar.isIndeterminate && progress in 0..100) {
-			bar.progress = progress
-		}
-		bar.show()
-	}
-
-	private fun showProgress(progress: Int) {
-		val bar = bindingInfo.progressBar
-		when {
-			isProgressPending -> Unit // mode not decided yet, the runnable picks up the latest value
-			bar.visibility != View.VISIBLE -> {
-				isProgressPending = true
-				bar.postDelayed(showProgressRunnable, PROGRESS_MODE_DELAY)
-			}
-
-			!bar.isIndeterminate && progress in 0..100 -> bar.setProgressCompat(progress, true)
-		}
-	}
-
-	private fun hideProgress() {
-		bindingInfo.progressBar.removeCallbacks(showProgressRunnable)
-		isProgressPending = false
-		bindingInfo.progressBar.hide()
-	}
 
 	/**
 	 * Covers a reload of the same page with a still of what it shows now, so the swap doesn't blink or
@@ -253,46 +199,20 @@ abstract class BasePageHolder<B : ViewBinding>(
 
 	protected open fun onStateChanged(state: PageState) {
 		if (state is PageState.Error) releaseFrame()
-		bindingInfo.layoutError.isVisible = state is PageState.Error
-		bindingInfo.layoutProgress.isGone = state.isFinalState() || isHoldingFrame
+		pageInfo.show(state, isHeld = isHoldingFrame)
 		when (state) {
-			is PageState.Converting -> {
-				bindingInfo.textViewStatus.setText(R.string.processing_)
-				bindingInfo.textViewStatus.isVisible = true
-			}
-
-			is PageState.Empty -> {
-				bindingInfo.textViewStatus.isVisible = false
-			}
-
-			is PageState.Error -> {
-				val e = state.error
-				bindingInfo.textViewError.text = e.getDisplayMessage(context.resources)
-				bindingInfo.buttonRetry.setText(
-					ExceptionResolver.getResolveStringId(e).ifZero { R.string.try_again },
-				)
-				bindingInfo.buttonCopy.isVisible = e.isSerializable()
-				bindingInfo.layoutError.isVisible = true
-				hideProgress()
-			}
-
 			is PageState.Loaded -> {
-				bindingInfo.textViewStatus.setText(R.string.preparing_)
-				bindingInfo.textViewStatus.isVisible = true
 				settings.applyBitmapConfig(ssiv)
 				ssiv.orientation = pageOrientation()
 				ssiv.setImage(state.source, null, takeInitialViewState())
-			}
-
-			is PageState.Loading -> {
-				bindingInfo.textViewStatus.isVisible = false
-				showProgress(state.progress)
 			}
 
 			is PageState.Shown -> {
 				ssiv.post { applyUpscale() }
 				bindPdfLayer(state.source)
 			}
+
+			else -> Unit
 		}
 	}
 
@@ -343,11 +263,6 @@ abstract class BasePageHolder<B : ViewBinding>(
 		}
 		ssiv.setRenderEffect(null)
 		boundData?.let { UpscaleEffect.setActive(it.id, false) }
-	}
-
-	private companion object {
-
-		const val PROGRESS_MODE_DELAY = 500L
 	}
 
 	// sWidth/sHeight ignore the view's rotation; these are the page's sizes as shown

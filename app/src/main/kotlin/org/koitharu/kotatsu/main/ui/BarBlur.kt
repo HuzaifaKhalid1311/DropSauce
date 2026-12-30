@@ -11,7 +11,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import com.google.android.material.color.MaterialColors
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.ui.widgets.FloatingBottomNavigationView
+import org.koitharu.kotatsu.main.ui.nav.BottomNavView
 import com.google.android.material.R as materialR
 import kotlin.math.roundToInt
 
@@ -81,7 +81,7 @@ fun LazyListState.bottomBlurFactor(screenBottomInContainer: Float, barOverlap: F
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 class BarBlur(
 	private val content: View,
-	private val bar: FloatingBottomNavigationView?,
+	private val bar: BottomNavView?,
 	private val bottomBlurFactorProvider: BottomBlurFactorProvider,
 ) : ViewTreeObserver.OnPreDrawListener {
 

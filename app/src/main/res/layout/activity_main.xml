@@ -61,14 +61,12 @@
 		android:layout_gravity="top"
 		android:importantForAccessibility="no" />
 
-	<com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+	<org.koitharu.kotatsu.main.ui.nav.ContinueFabView
 		android:id="@+id/fab"
 		android:layout_width="wrap_content"
 		android:layout_height="wrap_content"
 		android:layout_marginHorizontal="16dp"
-		android:text="@string/_continue"
 		android:visibility="gone"
-		app:icon="@drawable/ic_read"
 		app:layout_anchor="@id/bottomNav"
 		app:layout_anchorGravity="top|end"
 		app:layout_behavior="org.koitharu.kotatsu.main.ui.MainActionButtonBehavior"
@@ -77,7 +75,7 @@
 		tools:ignore="InconsistentLayout"
 		tools:visibility="visible" />
 
-	<org.koitharu.kotatsu.core.ui.list.ListCheckpointView
+	<androidx.compose.ui.platform.ComposeView
 		android:id="@+id/buttonCheckpoint"
 		android:layout_width="wrap_content"
 		android:layout_height="wrap_content"
@@ -93,13 +91,11 @@
 		android:layout_gravity="bottom"
 		tools:ignore="InconsistentLayout" />
 
-	<org.koitharu.kotatsu.core.ui.widgets.FloatingBottomNavigationView
+	<org.koitharu.kotatsu.main.ui.nav.BottomNavView
 		android:id="@+id/bottomNav"
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
-		android:layout_gravity="bottom"
-		android:background="@android:color/transparent"
-		android:fitsSystemWindows="false" />
+		android:layout_gravity="bottom" />
 
 	<androidx.compose.ui.platform.ComposeView
 		android:id="@+id/search_overlay"

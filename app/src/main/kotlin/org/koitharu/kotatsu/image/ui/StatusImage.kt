@@ -26,14 +26,20 @@ import androidx.core.graphics.drawable.toDrawable
 import coil3.ImageLoader
 import coil3.asImage
 import coil3.compose.AsyncImage
+import coil3.network.HttpException
 import coil3.request.ImageRequest
 import coil3.request.error
 import coil3.request.fallback
 import coil3.request.placeholder
+import okio.FileNotFoundException
+import org.jsoup.HttpStatusException
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.exceptions.CloudFlareProtectedException
+import org.koitharu.kotatsu.core.exceptions.UnsupportedSourceException
 import org.koitharu.kotatsu.core.os.NetworkState
 import org.koitharu.kotatsu.core.ui.image.AnimatedPlaceholderDrawable
 import org.koitharu.kotatsu.core.util.ext.isNetworkError
+import org.koitharu.kotatsu.parsers.exception.TooManyRequestExceptions
 
 /** Says why a cover or page is missing, and loads it again once the network is back. */
 @Composable
@@ -99,4 +105,16 @@ internal fun StatusImage(
 			)
 		}
 	}
+}
+
+/** What a cover that failed to load shows in its place: usually the HTTP status. */
+internal fun Throwable.getShortMessage(): String? = when (this) {
+	is HttpException -> response.code.toString()
+	is HttpStatusException -> statusCode.toString()
+	is FileNotFoundException -> "404"
+
+	is TooManyRequestExceptions -> "429"
+	is UnsupportedSourceException -> "X"
+	is CloudFlareProtectedException -> "?"
+	else -> cause?.getShortMessage()
 }

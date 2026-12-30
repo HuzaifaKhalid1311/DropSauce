@@ -1,10 +1,7 @@
 package org.koitharu.kotatsu.reader.ui.pager.doublepage
 
 import android.graphics.PointF
-import android.view.Gravity
 import android.view.View
-import android.widget.FrameLayout
-import androidx.core.view.isVisible
 import androidx.lifecycle.LifecycleOwner
 import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView
 import org.koitharu.kotatsu.R
@@ -56,7 +53,7 @@ class DoublePageHolder(
 
 	override fun onBind(data: ReaderPage) {
 		super.onBind(data)
-		binding.textViewNumber.isVisible = settings.isPagesNumbersEnabled && !data.isSecondHalf
+		pageInfo.setNumberVisible(settings.isPagesNumbersEnabled && !data.isSecondHalf)
 		if (bindingAdapterPosition >= 0) applySlotChrome()
 	}
 
@@ -84,20 +81,12 @@ class DoublePageHolder(
 		val gap = if (viewModel.isSplit) 0 else halfCenterGap
 		val padStart = if (isEven) 0 else gap
 		val padEnd = if (isEven) gap else 0
-		var needsLayout = false
+		pageInfo.isNumberAtStart = isEven
 		if (binding.root.paddingStart != padStart || binding.root.paddingEnd != padEnd) {
 			binding.root.setPaddingRelative(padStart, 0, padEnd, 0)
-			needsLayout = true
-		}
-		val numberLp = binding.textViewNumber.layoutParams as FrameLayout.LayoutParams
-		val targetGravity = (if (isEven) Gravity.START else Gravity.END) or Gravity.BOTTOM
-		if (numberLp.gravity != targetGravity) {
-			numberLp.gravity = targetGravity
-			binding.textViewNumber.layoutParams = numberLp
-			needsLayout = true
-		}
-		if (needsLayout && itemView.isInLayout) {
-			itemView.post { itemView.requestLayout() }
+			if (itemView.isInLayout) {
+				itemView.post { itemView.requestLayout() }
+			}
 		}
 	}
 

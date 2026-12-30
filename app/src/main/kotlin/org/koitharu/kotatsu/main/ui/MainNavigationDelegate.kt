@@ -1,25 +1,13 @@
 package org.koitharu.kotatsu.main.ui
 
-import android.os.Bundle
-import android.view.Gravity
-import android.view.Menu
-import android.view.MenuItem
 import android.view.View
-import android.widget.FrameLayout
 import androidx.annotation.AnimatorRes
 import androidx.annotation.IdRes
-import androidx.core.view.isEmpty
-import androidx.core.view.isVisible
-import androidx.core.view.iterator
-import androidx.core.view.size
-import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
-import com.google.android.material.navigation.NavigationBarView
-import com.google.android.material.navigationrail.NavigationRailView
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.channels.trySendBlocking
 import kotlinx.coroutines.flow.callbackFlow
@@ -31,17 +19,15 @@ import org.koitharu.kotatsu.bookmarks.ui.AllBookmarksFragment
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.NavItem
 import org.koitharu.kotatsu.core.ui.compose.ComposePageFragment
-import org.koitharu.kotatsu.core.ui.widgets.FloatingBottomNavigationView
-import org.koitharu.kotatsu.core.ui.widgets.SlidingBottomNavigationView
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.hapticFeedback
 import org.koitharu.kotatsu.core.util.ext.isAnimationsEnabled
-import org.koitharu.kotatsu.core.util.ext.setContentDescriptionAndTooltip
-import org.koitharu.kotatsu.databinding.NavigationRailFabBinding
 import org.koitharu.kotatsu.explore.ui.ExploreFragment
 import org.koitharu.kotatsu.favourites.ui.container.FavouritesContainerFragment
 import org.koitharu.kotatsu.history.ui.HistoryListFragment
 import org.koitharu.kotatsu.local.ui.LocalListFragment
+import org.koitharu.kotatsu.main.ui.nav.BottomNavView
+import org.koitharu.kotatsu.main.ui.nav.NavBarState
 import org.koitharu.kotatsu.suggestions.ui.SuggestionsFragment
 import org.koitharu.kotatsu.tracker.ui.feed.FeedFragment
 import org.koitharu.kotatsu.core.ui.util.PredictiveBackCallback
@@ -50,21 +36,16 @@ import java.util.LinkedList
 import com.google.android.material.R as materialR
 
 class MainNavigationDelegate(
-	private val navBar: NavigationBarView,
+	private val navBar: View,
+	private val navState: NavBarState,
 	private val fragmentManager: FragmentManager,
 	private val settings: AppSettings,
-) : PredictiveBackCallback(false),
-	NavigationBarView.OnItemSelectedListener,
-	NavigationBarView.OnItemReselectedListener, View.OnClickListener {
+) : PredictiveBackCallback(false) {
 
 	private val listeners = LinkedList<OnFragmentChangedListener>()
-	val navRailHeader = (navBar as? NavigationRailView)?.headerView?.let {
-		NavigationRailFabBinding.bind(it)
-	}
+	private val isRail = navBar !is BottomNavView
 
 	var onExploreReselected: (() -> Unit)? = null
-	var onNavRailExpandedChanged: (() -> Unit)? = null
-	private var isSyncingSelection = false
 
 	// Tabs are kept alive (see [setPrimaryFragment]); the "primary" one is whichever tab fragment
 	// is currently shown (not hidden). All others stay added but hidden + capped to STARTED.
@@ -74,51 +55,25 @@ class MainNavigationDelegate(
 		}
 
 	init {
-		navBar.setOnItemSelectedListener(this)
-		navBar.setOnItemReselectedListener(this)
-		navRailHeader?.run {
-			root.updateLayoutParams<FrameLayout.LayoutParams> {
-				gravity = Gravity.TOP or Gravity.CENTER
-			}
-			val horizontalPadding = (navBar as NavigationRailView).itemActiveIndicatorMarginHorizontal
-			root.setPadding(horizontalPadding, 0, horizontalPadding, 0)
-			buttonExpand.setOnClickListener(this@MainNavigationDelegate)
-			buttonExpand.setContentDescriptionAndTooltip(R.string.expand)
-			railFab.isExtended = false
-			railFab.isAnimationEnabled = false
-		}
+		navState.onItemClick = ::selectItem
+		navState.onItemReselected = ::onNavigationItemReselected
+		navState.onExpandClick = { setNavbarIsExpanded(!navState.isExpanded) }
 	}
 
-	override fun onNavigationItemSelected(item: MenuItem): Boolean {
-		if (isSyncingSelection) {
-			item.isChecked = true
-			return true
-		}
-		return if (onNavigationItemSelected(item.itemId)) {
-			item.isChecked = true
+	private fun selectItem(@IdRes itemId: Int) {
+		if (itemId == navState.selectedId) {
+			onNavigationItemReselected(itemId)
+		} else if (onNavigationItemSelected(itemId)) {
+			navState.selectedId = itemId
 			navBar.hapticFeedback(HapticEffect.CONFIRM)
-			true
-		} else {
-			false
 		}
 	}
 
-	override fun onNavigationItemReselected(item: MenuItem) {
-		if (isSyncingSelection) return
-		if (item.itemId == R.id.nav_explore) {
+	private fun onNavigationItemReselected(@IdRes itemId: Int) {
+		if (itemId == R.id.nav_explore) {
 			onExploreReselected?.invoke()
-			return
-		}
-		onNavigationItemReselected()
-	}
-
-	override fun onClick(v: View) {
-		when (v.id) {
-			R.id.button_expand -> {
-				if (navBar is NavigationRailView) {
-					setNavbarIsExpanded(!navBar.isExpanded)
-				}
-			}
+		} else {
+			(primaryFragment as? ComposePageFragment)?.scrollToTop(smooth = true)
 		}
 	}
 
@@ -126,18 +81,13 @@ class MainNavigationDelegate(
 		get() = navBar.rootView?.findViewById(android.R.id.content)
 
 	override fun onBackConfirmed() {
-		navBar.selectedItemId = firstItem()?.itemId ?: return
+		selectItem(firstItemId() ?: return)
 	}
 
-	fun onCreate(lifecycleOwner: LifecycleOwner, savedInstanceState: Bundle?) {
-		if (navBar.menu.isEmpty()) {
-			createMenu(settings.mainNavItems, navBar.menu)
-		}
-		(navBar as? FloatingBottomNavigationView)?.let { floating ->
-			floating.setComposeItems(settings.mainNavItems)
-			floating.setComposeLabeled(settings.isNavLabelsVisible)
-			floating.setUseLegacyNavigation(settings.isLegacyNavigationBar)
-		}
+	fun onCreate(lifecycleOwner: LifecycleOwner) {
+		// Set before the first frame; observeSettings only gets there after it.
+		navState.isLabeled = settings.isNavLabelsVisible
+		(navBar as? BottomNavView)?.isFloating = !settings.isLegacyNavigationBar
 		observeSettings(lifecycleOwner)
 		val fragment = primaryFragment
 		if (fragment != null) {
@@ -145,12 +95,7 @@ class MainNavigationDelegate(
 			onFragmentChanged(fragment, fromUser = false)
 			selectNavItemSilently(getItemId(fragment))
 		} else {
-			val itemId = if (savedInstanceState == null) {
-				firstItem()?.itemId ?: navBar.selectedItemId
-			} else {
-				navBar.selectedItemId
-			}
-			onNavigationItemSelected(itemId)
+			onNavigationItemSelected(navState.selectedId)
 		}
 	}
 
@@ -161,11 +106,11 @@ class MainNavigationDelegate(
 		addOnFragmentChangedListener(listener)
 		awaitClose { removeOnFragmentChangedListener(listener) }
 	}.map {
-		navBar.menu.findItem(it)?.title
+		navState.findItem(it)?.let { item -> navBar.context.getString(item.title) }
 	}
 
 	fun setCounter(item: NavItem, counter: Int) {
-		setCounter(item.id, counter)
+		navState.setBadge(item.id, counter)
 	}
 
 	fun syncSelectedItem() {
@@ -175,36 +120,16 @@ class MainNavigationDelegate(
 	}
 
 	private fun selectNavItemSilently(@IdRes itemId: Int) {
-		if (navBar.selectedItemId == itemId) return
-		isSyncingSelection = true
-		try {
-			navBar.selectedItemId = itemId
-		} finally {
-			isSyncingSelection = false
+		if (navState.findItem(itemId) != null) {
+			navState.selectedId = itemId
 		}
-	}
-
-	private fun setCounter(@IdRes id: Int, counter: Int) {
-		if (counter == 0) {
-			navBar.getBadge(id)?.isVisible = false
-		} else {
-			val badge = navBar.getOrCreateBadge(id)
-			if (counter < 0) {
-				badge.clearNumber()
-			} else {
-				badge.number = counter
-			}
-			badge.isVisible = true
-		}
-		(navBar as? FloatingBottomNavigationView)?.setComposeBadge(id, counter)
 	}
 
 	fun setItemVisibility(@IdRes itemId: Int, isVisible: Boolean) {
-		val item = navBar.menu.findItem(itemId) ?: return
-		item.isVisible = isVisible
-		(navBar as? FloatingBottomNavigationView)?.setComposeItemVisibility(itemId, isVisible)
-		if (item.isChecked && !isVisible) {
-			navBar.selectedItemId = firstItem()?.itemId ?: return
+		if (navState.findItem(itemId) == null) return
+		navState.setItemVisible(itemId, isVisible)
+		if (itemId == navState.selectedId && !isVisible) {
+			selectItem(firstItemId() ?: return)
 		}
 	}
 
@@ -230,11 +155,7 @@ class MainNavigationDelegate(
 		}
 		if (!setPrimaryFragment(newFragment, itemId)) {
 			// probably already selected
-			if (itemId == R.id.nav_explore) {
-				onExploreReselected?.invoke()
-			} else {
-				onNavigationItemReselected()
-			}
+			onNavigationItemReselected(itemId)
 		}
 		return true
 	}
@@ -310,10 +231,10 @@ class MainNavigationDelegate(
 		if (current == null || !navBar.isLaidOut || !navBar.context.isAnimationsEnabled) {
 			return TabTransition.NONE
 		}
-		val visibleItems = navBar.menu.iterator().asSequence().filter { it.isVisible }.map { it.itemId }.toList()
+		val visibleItems = navState.items.map { it.id }
 		val isForward = visibleItems.indexOf(targetItemId) >= visibleItems.indexOf(getItemId(current))
 		return when {
-			navBar is NavigationRailView -> if (isForward) TabTransition.UP else TabTransition.DOWN
+			isRail -> if (isForward) TabTransition.UP else TabTransition.DOWN
 			isForward != (navBar.layoutDirection == View.LAYOUT_DIRECTION_RTL) -> TabTransition.LEFT
 			else -> TabTransition.RIGHT
 		}
@@ -346,27 +267,13 @@ class MainNavigationDelegate(
 		}
 	}
 
-	private fun onNavigationItemReselected() {
-		(primaryFragment as? ComposePageFragment)?.scrollToTop(smooth = true)
-	}
-
 	private fun onFragmentChanged(
 		fragment: Fragment,
 		fromUser: Boolean,
 		transition: TabTransition = TabTransition.NONE,
 	) {
-		isEnabled = getItemId(fragment) != firstItem()?.itemId
+		isEnabled = getItemId(fragment) != firstItemId()
 		listeners.forEach { it.onFragmentChanged(fragment, fromUser, transition) }
-	}
-
-	private fun createMenu(items: List<NavItem>, menu: Menu) {
-		for (item in items) {
-			menu.add(Menu.NONE, item.id, Menu.NONE, item.title)
-				.setIcon(item.icon)
-			if (menu.size >= navBar.maxItemCount) {
-				break
-			}
-		}
 	}
 
 	private fun instantiateFragment(fragmentClass: Class<out Fragment>): Fragment {
@@ -385,70 +292,30 @@ class MainNavigationDelegate(
 				setItemVisibility(R.id.nav_suggestions, settings.isSuggestionsEnabled)
 				setItemVisibility(R.id.nav_feed, settings.isTrackerEnabled)
 				setNavbarIsLabeled(settings.isNavLabelsVisible)
-				(navBar as? FloatingBottomNavigationView)?.setUseLegacyNavigation(settings.isLegacyNavigationBar)
+				(navBar as? BottomNavView)?.isFloating = !settings.isLegacyNavigationBar
 			}.launchIn(lifecycleOwner.lifecycleScope)
 	}
 
-	private fun firstItem(): MenuItem? {
-		val menu = navBar.menu
-		for (item in menu) {
-			if (item.isVisible) return item
-		}
-		return null
-	}
+	private fun firstItemId(): Int? = navState.items.firstOrNull()?.id
 
 	private fun setNavbarIsLabeled(value: Boolean) {
-		if (navBar is SlidingBottomNavigationView) {
-			navBar.minimumHeight = navBar.resources.getDimensionPixelSize(
-				if (value) {
-					materialR.dimen.m3_bottom_nav_min_height
-				} else {
-					R.dimen.nav_bar_height_compact
-				},
-			)
-		}
-		(navBar as? FloatingBottomNavigationView)?.setComposeLabeled(value)
-		navRailHeader?.buttonExpand?.isVisible = value
+		navState.isLabeled = value
 		if (!value) {
 			setNavbarIsExpanded(false)
-		}
-		navBar.labelVisibilityMode = if (value) {
-			NavigationBarView.LABEL_VISIBILITY_LABELED
-		} else {
-			NavigationBarView.LABEL_VISIBILITY_UNLABELED
 		}
 	}
 
 	private fun setNavbarIsExpanded(value: Boolean) {
-		if (navBar !is NavigationRailView) {
+		if (navState.isExpanded == value) {
 			return
 		}
-		if (value) {
-			navBar.expand()
-			navRailHeader?.run {
-				root.updateLayoutParams<FrameLayout.LayoutParams> {
-					gravity = Gravity.TOP or Gravity.START
-				}
-				railFab.extend()
-				buttonExpand.setImageResource(R.drawable.ic_drawer_menu_open)
-				buttonExpand.setContentDescriptionAndTooltip(R.string.collapse)
-				val horizontalPadding = navBar.itemActiveIndicatorExpandedMarginHorizontal
-				root.setPadding(horizontalPadding, 0, horizontalPadding, 0)
-			}
-		} else {
-			navBar.collapse()
-			navRailHeader?.run {
-				root.updateLayoutParams<FrameLayout.LayoutParams> {
-					gravity = Gravity.TOP or Gravity.CENTER
-				}
-				railFab.shrink()
-				buttonExpand.setImageResource(R.drawable.ic_drawer_menu)
-				buttonExpand.setContentDescriptionAndTooltip(R.string.expand)
-				val horizontalPadding = navBar.itemActiveIndicatorMarginHorizontal
-				root.setPadding(horizontalPadding, 0, horizontalPadding, 0)
-			}
-		}
-		onNavRailExpandedChanged?.invoke()
+		navState.isExpanded = value
+		@Suppress("DEPRECATION")
+		navBar.announceForAccessibility(
+			navBar.resources.getString(
+				if (value) materialR.string.nav_rail_expanded_a11y_label else materialR.string.nav_rail_collapsed_a11y_label,
+			),
+		)
 	}
 
 	/** Direction the content moves in on a tab switch; [slideX]/[slideY] are that direction as a unit vector. */

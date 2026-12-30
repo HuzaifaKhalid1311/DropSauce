@@ -179,10 +179,6 @@
 
 	<!-- Widget styles -->
 
-	<style name="Widget.Kotatsu.CircularProgressIndicator" parent="Widget.Material3Expressive.CircularProgressIndicator">
-		<item name="trackCornerRadius">@dimen/mtrl_progress_indicator_full_rounded_corner_radius</item>
-	</style>
-
 	<style name="Widget.Kotatsu.LinearProgressIndicator" parent="Widget.Material3Expressive.LinearProgressIndicator">
 		<item name="trackCornerRadius">@dimen/mtrl_progress_indicator_full_rounded_corner_radius</item>
 	</style>
@@ -256,34 +252,13 @@
 		<item name="android:textFontWeight" tools:targetApi="p">900</item>
 	</style>
 
-	<!-- The heading font runs about a quarter wider than the body one, so it's set smaller to look the same size. -->
-	<style name="TextAppearance.Kotatsu.CollapsedTitle.Reader">
-		<item name="android:textSize">17sp</item>
-	</style>
-
 	<style name="Widget.Kotatsu.Button.More" parent="Widget.Material3Expressive.Button.TextButton">
 		<item name="android:minWidth">48dp</item>
-	</style>
-
-	<style name="Widget.Kotatsu.ReaderFloatingToolbar" parent="Widget.Material3.FloatingToolbar">
-		<item name="backgroundTint">?attr/colorSurfaceContainer</item>
-	</style>
-
-	<style name="Widget.Kotatsu.ReaderFloatingToolbar.IconButton" parent="Widget.Material3Expressive.Button.IconButton.Standard">
-		<item name="iconTint">@color/reader_toolbar_icon</item>
 	</style>
 
 	<style name="Widget.Kotatsu.RecyclerView" parent="">
 		<item name="android:scrollbarStyle">outsideOverlay</item>
 		<item name="android:clipToPadding">false</item>
-	</style>
-
-	<style name="Widget.Kotatsu.ImageView.Cover" parent="Widget.MaterialComponents.ShapeableImageView">
-		<item name="aspectRationHeight">18</item>
-		<item name="aspectRationWidth">13</item>
-		<item name="android:scaleType">centerCrop</item>
-		<item name="allowRgb565">true</item>
-		<item name="trimImage">true</item>
 	</style>
 
 	<style name="Widget.Kotatsu.AppWidget.WeekdayLabel" parent="">
@@ -590,10 +565,6 @@
 	<!-- Shapes -->
 
 	<!-- PixelPlayer M3 shape scale: small=8dp, medium=16dp, large=24dp -->
-	<style name="ShapeAppearance.Kotatsu.CornerFull" parent="ShapeAppearance.Material3.Corner.Full">
-		<item name="cornerSize">50%</item>
-	</style>
-
 	<style name="ShapeAppearance.Kotatsu.CornerSmall" parent="ShapeAppearance.Material3.Corner.Small">
 		<item name="cornerSize">8dp</item>
 	</style>

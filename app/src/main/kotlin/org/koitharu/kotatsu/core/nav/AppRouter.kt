@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Rect
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
@@ -181,21 +182,22 @@ class AppRouter private constructor(
         startActivity(Intent(contextOrNull() ?: return, OpenLinkActivity::class.java).setData(link.toUri()))
     }
 
-    fun openReader(manga: Manga, anchor: View? = null) {
+    fun openReader(manga: Manga, anchor: View? = null, anchorBounds: Rect? = null) {
         openReader(
             ReaderIntent.Builder(contextOrNull() ?: return)
                 .manga(manga)
                 .build(),
             anchor,
+            anchorBounds,
         )
     }
 
-    fun openReader(intent: ReaderIntent, anchor: View? = null) {
+    fun openReader(intent: ReaderIntent, anchor: View? = null, anchorBounds: Rect? = null) {
         val activityIntent = intent.intent
         if (settings.isReaderMultiTaskEnabled && activityIntent.data != null) {
             activityIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT)
         }
-        startActivity(activityIntent, anchor?.let { view -> scaleUpActivityOptionsOf(view) })
+        startActivity(activityIntent, anchor?.let { view -> scaleUpActivityOptionsOf(view, anchorBounds) })
     }
 
     fun openAlternatives(manga: Manga) {

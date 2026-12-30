@@ -1,6 +1,5 @@
 package org.koitharu.kotatsu.reader.ui.pager.webtoon
 
-import android.view.View
 import androidx.lifecycle.LifecycleOwner
 import org.koitharu.kotatsu.core.exceptions.resolve.ExceptionResolver
 import org.koitharu.kotatsu.core.os.NetworkState
@@ -28,10 +27,6 @@ class WebtoonHolder(
 	override val ssiv = binding.ssiv
 
 	private var scrollToRestore = 0
-
-	init {
-		bindingInfo.progressBar.setVisibilityAfterHide(View.GONE)
-	}
 
 	override fun onReady() {
 		releaseFrame()

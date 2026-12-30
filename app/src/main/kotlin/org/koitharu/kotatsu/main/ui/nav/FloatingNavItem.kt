@@ -190,7 +190,7 @@ internal fun FloatingNavItem(
 				// Use a real ImageView so the AnimatedStateListDrawable's enter/leave morphs
 				// (avd_*_enter / avd_*_leave) actually tick. Painting an AVD onto Compose's
 				// canvas via a custom Painter doesn't reliably drive the platform animator —
-				// ImageView does, because it's the same path the native BottomNavigationView uses.
+				// ImageView does.
 				NavIcon(
 					resId = item.icon,
 					selected = iconChecked,
@@ -229,18 +229,20 @@ private val SELECTOR_STATE_UNCHECKED = intArrayOf(-android.R.attr.state_checked)
  * Renders a selector drawable (state-list with `<animated-selector>` transitions) inside
  * Compose by hosting a real [ImageView]. We use ImageView rather than a custom [Painter]
  * because `AnimatedVectorDrawable`'s animator pipeline doesn't reliably tick when painted
- * onto Compose's generic canvas — wrapping in a View matches the path the platform
- * `BottomNavigationView` uses, where these morphs are known to work.
+ * onto Compose's generic canvas.
  *
  * The [selected] flag drives the drawable state via [ImageView.setImageState], which is
  * what triggers the `<transition>` AVD between the normal and checked items.
+ *
+ * With [isFullyAnimated] (legacy bar and side bar) the explore icon morphs too, and nothing moves on first show.
  */
 @Composable
-private fun NavIcon(
+internal fun NavIcon(
 	@DrawableRes resId: Int,
 	selected: Boolean,
 	tint: () -> Color,
 	modifier: Modifier = Modifier,
+	isFullyAnimated: Boolean = false,
 ) {
 	val lastTint = remember { intArrayOf(0) }
 	AndroidView(
@@ -258,6 +260,7 @@ private fun NavIcon(
 		},
 		update = { iv ->
 			val targetResId = when {
+				isFullyAnimated -> resId
 				resId == R.drawable.ic_explore_selector && selected -> R.drawable.ic_explore_checked
 				resId == R.drawable.ic_explore_selector -> R.drawable.ic_explore_normal
 				else -> resId
@@ -272,6 +275,7 @@ private fun NavIcon(
 				iv.isSelected = selected
 				iv.isActivated = selected
 				iv.setImageState(targetState, false)
+				if (resourceChanged && isFullyAnimated) iv.jumpDrawablesToCurrentState()
 			}
 			// update re-runs on its own whenever tint() changes (AndroidView observes its reads).
 			// The color filter overrides any drawable tint, so it alone decides the icon color.

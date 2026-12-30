@@ -1,8 +1,6 @@
 package org.koitharu.kotatsu.reader.ui.pager.reversed
 
 import android.graphics.PointF
-import android.view.Gravity
-import android.widget.FrameLayout
 import androidx.lifecycle.LifecycleOwner
 import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView
 import org.koitharu.kotatsu.core.exceptions.resolve.ExceptionResolver
@@ -32,8 +30,7 @@ class ReversedPageHolder(
 	override val isFirstHalfRight = true
 
 	init {
-		(binding.textViewNumber.layoutParams as FrameLayout.LayoutParams)
-			.gravity = Gravity.START or Gravity.BOTTOM
+		pageInfo.isNumberAtStart = true
 	}
 
 	override fun onReady() {

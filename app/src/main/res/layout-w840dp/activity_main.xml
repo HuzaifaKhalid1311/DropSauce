@@ -11,7 +11,7 @@
 		android:id="@+id/main_content"
 		android:layout_width="match_parent"
 		android:layout_height="match_parent"
-		android:layout_marginStart="80dp">
+		android:layout_marginStart="96dp">
 
 		<androidx.fragment.app.FragmentContainerView
 			android:id="@id/container"
@@ -67,7 +67,7 @@
 			android:layout_gravity="top"
 			android:importantForAccessibility="no" />
 
-		<org.koitharu.kotatsu.core.ui.list.ListCheckpointView
+		<androidx.compose.ui.platform.ComposeView
 			android:id="@+id/buttonCheckpoint"
 			android:layout_width="wrap_content"
 			android:layout_height="wrap_content"
@@ -77,30 +77,11 @@
 
 	</androidx.coordinatorlayout.widget.CoordinatorLayout>
 
-	<!-- Isolated parent for NavigationRailView so its expand/collapse TransitionManager only animates
-	     the rail itself, while MainActivity resizes main_content in lockstep every frame without clipping. -->
-	<FrameLayout
-		android:id="@+id/navRailHost"
-		android:layout_width="match_parent"
+	<androidx.compose.ui.platform.ComposeView
+		android:id="@+id/navRail"
+		android:layout_width="wrap_content"
 		android:layout_height="match_parent"
-		android:clipChildren="false"
-		android:clipToPadding="false">
-
-		<com.google.android.material.navigationrail.NavigationRailView
-			android:id="@+id/navRail"
-			android:layout_width="wrap_content"
-			android:layout_height="match_parent"
-			android:layout_gravity="start"
-			android:clipToPadding="false"
-			android:fitsSystemWindows="false"
-			app:headerLayout="@layout/navigation_rail_fab"
-			app:labelVisibilityMode="labeled"
-			app:paddingBottomSystemWindowInsets="false"
-			app:paddingStartSystemWindowInsets="false"
-			app:paddingTopSystemWindowInsets="false"
-			app:scrollingEnabled="true" />
-
-	</FrameLayout>
+		android:layout_gravity="start" />
 
 	<androidx.compose.ui.platform.ComposeView
 		android:id="@+id/search_overlay"

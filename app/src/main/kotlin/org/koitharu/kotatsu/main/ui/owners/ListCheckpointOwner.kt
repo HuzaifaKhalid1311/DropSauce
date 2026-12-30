@@ -1,6 +1,6 @@
 package org.koitharu.kotatsu.main.ui.owners
 
-import org.koitharu.kotatsu.core.ui.list.ListCheckpointView
+import org.koitharu.kotatsu.core.ui.list.ListCheckpointState
 
 /**
  * Host of the shared "jump back" pill that floats above the bottom navigation bar.
@@ -8,5 +8,5 @@ import org.koitharu.kotatsu.core.ui.list.ListCheckpointView
  */
 interface ListCheckpointOwner {
 
-	val listCheckpointButton: ListCheckpointView?
+	val listCheckpointButton: ListCheckpointState?
 }

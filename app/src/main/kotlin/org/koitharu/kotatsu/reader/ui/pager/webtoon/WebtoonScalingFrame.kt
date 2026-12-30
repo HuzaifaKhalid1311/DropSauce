@@ -20,7 +20,7 @@ import android.widget.OverScroller
 import androidx.core.animation.doOnEnd
 import androidx.core.view.ViewConfigurationCompat
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.ui.widgets.ZoomControl
+import org.koitharu.kotatsu.core.ui.widgets.ZoomControlListener
 import org.koitharu.kotatsu.core.util.ext.getAnimationDuration
 import kotlin.math.roundToInt
 
@@ -35,7 +35,7 @@ class WebtoonScalingFrame @JvmOverloads constructor(
 	defStyles: Int = 0,
 ) : FrameLayout(context, attrs, defStyles),
 	ScaleGestureDetector.OnScaleGestureListener,
-	ZoomControl.ZoomControlListener {
+	ZoomControlListener {
 
 	private val scaleDetector = ScaleGestureDetector(context, this)
 	private val gestureDetector = GestureDetector(context, GestureListener())

@@ -1,6 +1,5 @@
 package org.koitharu.kotatsu.settings.reader
 
-import android.view.LayoutInflater
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
@@ -38,17 +37,19 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.zIndex
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
@@ -57,7 +58,8 @@ import org.koitharu.kotatsu.core.prefs.ReaderControl
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
 import org.koitharu.kotatsu.main.ui.nav.rememberAnyDrawablePainter
-import org.koitharu.kotatsu.reader.ui.ReaderActionsView
+import org.koitharu.kotatsu.reader.ui.ReaderActionsState
+import org.koitharu.kotatsu.reader.ui.ReaderDock
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
 import org.koitharu.kotatsu.settings.compose.ConfirmDialog
 import org.koitharu.kotatsu.settings.compose.SettingsItem
@@ -69,7 +71,7 @@ import kotlin.math.roundToInt
 
 /**
  * Customises the reader's bottom bar: one list holding every control, toggled with a switch and
- * reordered by dragging its handle. The preview on top is the real [ReaderActionsView] reading the
+ * reordered by dragging its handle. The preview on top is the real [ReaderDock] reading the
  * same preference, so it always matches the reader.
  */
 @AndroidEntryPoint
@@ -81,6 +83,7 @@ class ReaderBarSettingsFragment :
 
 	@Composable
 	override fun Content() = ReaderBarScreen(
+		settings = settings,
 		initial = settings.readerControlsLayout,
 		onChanged = { settings.readerControlsLayout = it },
 	)
@@ -90,6 +93,7 @@ private typealias BarLayout = List<Pair<ReaderControl, Boolean>>
 
 @Composable
 private fun ReaderBarScreen(
+	settings: AppSettings,
 	initial: BarLayout,
 	onChanged: (BarLayout) -> Unit,
 ) {
@@ -99,7 +103,7 @@ private fun ReaderBarScreen(
 		onChanged(value)
 	}
 	SettingsScaffold {
-		item { BottomBarPreview() }
+		item { BottomBarPreview(settings) }
 		gap(16.dp)
 		item { ControlList(layout = layout, onChange = apply) }
 		item {
@@ -120,19 +124,24 @@ private fun TooManyButtonsWarning(isVisible: Boolean) {
 	}
 }
 
+/** The real bar, only to look at. */
 @Composable
-private fun BottomBarPreview() {
-	AndroidView(
-		modifier = Modifier.fillMaxWidth(),
-		factory = { ctx ->
-			LayoutInflater.from(ctx).inflate(R.layout.view_reader_bar_preview, null).also { root ->
-				root.findViewById<ReaderActionsView>(R.id.actionsView).apply {
-					isSliderEnabled = true
-					setSliderValue(value = 4, max = 12)
-				}
-			}
-		},
-	)
+private fun BottomBarPreview(settings: AppSettings) {
+	val view = LocalView.current
+	val state = remember(view) {
+		ReaderActionsState(view, settings).apply { setSliderValue(value = 4, max = 12) }
+	}
+	Box(
+		contentAlignment = Alignment.TopCenter,
+		modifier = Modifier
+			.fillMaxWidth()
+			.clearAndSetSemantics { }
+			.focusProperties { canFocus = false },
+	) {
+		ReaderDock(state)
+		// Takes the taps, but lets the page scroll
+		Box(Modifier.matchParentSize().pointerInput(Unit) {})
+	}
 }
 
 /**

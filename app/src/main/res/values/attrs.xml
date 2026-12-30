@@ -14,26 +14,8 @@
 	-->
 	<attr name="colorTopBarIcon" format="color" />
 	<attr name="textAppearanceCollapsedTitle" format="reference" />
-	<attr name="textAppearanceReaderTitle" format="reference" />
 	<attr name="textAppearanceExpandedTitle" format="reference" />
 	<attr name="textAppearanceExpandedTitleLarge" format="reference" />
-
-	<attr name="coverImageViewStyle" />
-
-	<declare-styleable name="CoilImageView">
-		<attr name="allowRgb565" format="boolean" />
-		<attr name="decodeRegion" format="boolean" />
-		<attr name="placeholderDrawable" format="reference" />
-		<attr name="errorDrawable" format="reference" />
-		<attr name="fallbackDrawable" format="reference" />
-		<attr name="crossfadeEnabled" format="boolean" />
-	</declare-styleable>
-
-	<declare-styleable name="CoverImageView">
-		<attr name="aspectRationHeight" format="integer" />
-		<attr name="aspectRationWidth" format="integer" />
-		<attr name="trimImage" format="boolean" />
-	</declare-styleable>
 
 	<declare-styleable name="AdaptiveSheetHeaderBar">
 		<attr name="title" />
@@ -45,11 +27,6 @@
 		<attr name="strokeWidth" />
 		<attr name="cornerSize" />
 		<attr name="drawableSize" />
-	</declare-styleable>
-
-	<declare-styleable name="ReaderInfoBarView">
-		<attr name="android:textSize" />
-		<attr name="android:strokeWidth" />
 	</declare-styleable>
 
 </resources>

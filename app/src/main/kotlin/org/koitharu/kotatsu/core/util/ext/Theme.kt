@@ -73,12 +73,6 @@ fun Context.getThemeColor(
 	return ColorUtils.setAlphaComponent(color, (0xFF * alphaFactor).toInt())
 }
 
-fun Context.getThemeColorStateList(
-	@AttrRes resId: Int,
-) = obtainStyledAttributes(intArrayOf(resId)).use {
-	it.getColorStateList(0)
-}
-
 fun Context.getThemeResId(
 	@AttrRes resId: Int,
 	fallback: Int

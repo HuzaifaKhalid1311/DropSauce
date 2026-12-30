@@ -25,6 +25,16 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.unit.dp
 import androidx.core.graphics.ColorUtils
 import androidx.core.net.toUri
 import androidx.core.view.WindowInsetsCompat
@@ -35,6 +45,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import coil3.ImageLoader
+import dagger.Lazy
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -63,23 +74,25 @@ import org.koitharu.kotatsu.core.util.ext.isNightMode
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.isZipUri
 import org.koitharu.kotatsu.databinding.FragmentReaderEpubBinding
-import org.koitharu.kotatsu.databinding.ItemErrorStateBinding
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaChapter
 import org.koitharu.kotatsu.parsers.util.ifZero
 import org.koitharu.kotatsu.reader.ui.BookSearch
 import org.koitharu.kotatsu.reader.ui.DictionarySheet
+import org.koitharu.kotatsu.reader.ui.ReaderErrorContent
 import org.koitharu.kotatsu.reader.ui.ReaderState
 import org.koitharu.kotatsu.reader.ui.tts.ReaderTts
 import org.koitharu.kotatsu.reader.ui.pager.BaseReaderAdapter
 import org.koitharu.kotatsu.reader.ui.pager.BaseReaderFragment
 import org.koitharu.kotatsu.reader.ui.pager.ReaderPage
+import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import java.io.File
 import java.text.BreakIterator
 import java.time.Instant
 import java.util.UUID
 import java.util.zip.ZipFile
 import javax.inject.Inject
+import androidx.compose.ui.graphics.Color as ComposeColor
 import com.google.android.material.R as materialR
 
 /**
@@ -96,7 +109,7 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 	lateinit var bookmarksRepository: BookmarksRepository
 	@Inject
 	@BaseHttpClient
-	lateinit var httpClient: OkHttpClient
+	lateinit var httpClient: Lazy<OkHttpClient>
 	@Inject
 	lateinit var imageLoader: ImageLoader
 
@@ -706,7 +719,8 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 			if (recycler != null) for (index in 0 until recycler.childCount) {
 				val child = recycler.getChildAt(index)
 				child.setBackgroundColor(background)
-				(child as? TextView ?: child.findViewById<TextView>(R.id.textView_error))?.setTextColor(foreground)
+				(child as? TextView)?.setTextColor(foreground)
+				(recycler.getChildViewHolder(child) as? ErrorHolder)?.textColor = foreground
 			}
 		}
 		recolor(verticalView)
@@ -1723,31 +1737,49 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 	/** A chapter that failed to load, in the same message + Try again form as a failed manga page. */
 	private inner class ErrorHolder(
 		parent: ViewGroup,
-		private val binding: ItemErrorStateBinding = ItemErrorStateBinding.inflate(layoutInflater, parent, false),
-	) : RecyclerView.ViewHolder(binding.root) {
+		private val view: ComposeView = ComposeView(parent.context),
+	) : RecyclerView.ViewHolder(view) {
 
 		private var chapterIndex = -1
+		private var message by mutableStateOf("")
+		private var icon by mutableIntStateOf(R.drawable.ic_error_large)
+		private var retryText by mutableIntStateOf(R.string.try_again)
+		var textColor by mutableIntStateOf(0)
+		private var isRetryEnabled by mutableStateOf(true)
 
 		init {
-			binding.buttonRetry.setOnClickListener { button ->
-				button.isEnabled = false
-				retryChapter(chapterIndex)
+			view.layoutParams = RecyclerView.LayoutParams(
+				ViewGroup.LayoutParams.MATCH_PARENT,
+				ViewGroup.LayoutParams.MATCH_PARENT,
+			)
+			view.setContent {
+				DropSauceTheme {
+					Box(Modifier.padding(16.dp), contentAlignment = Alignment.Center) {
+						ReaderErrorContent(
+							message = message,
+							icon = icon,
+							retryText = retryText,
+							onRetry = {
+								isRetryEnabled = false
+								retryChapter(chapterIndex)
+							},
+							textColor = ComposeColor(textColor),
+							isRetryEnabled = isRetryEnabled,
+						)
+					}
+				}
 			}
 		}
 
 		fun bind(index: Int) {
 			chapterIndex = index
 			val error = chapters[index].error
-			binding.root.setBackgroundColor(backgroundColor)
-			with(binding.textViewError) {
-				text = error?.getDisplayMessage(resources) ?: getString(R.string.chapter_no_content)
-				setTextColor(foregroundColor)
-				setCompoundDrawablesWithIntrinsicBounds(0, error?.getDisplayIcon() ?: R.drawable.ic_error_large, 0, 0)
-			}
-			with(binding.buttonRetry) {
-				isEnabled = true
-				setText((error?.let(ExceptionResolver::getResolveStringId) ?: 0).ifZero { R.string.try_again })
-			}
+			view.setBackgroundColor(backgroundColor)
+			message = error?.getDisplayMessage(resources) ?: getString(R.string.chapter_no_content)
+			icon = error?.getDisplayIcon() ?: R.drawable.ic_error_large
+			retryText = (error?.let(ExceptionResolver::getResolveStringId) ?: 0).ifZero { R.string.try_again }
+			textColor = foregroundColor
+			isRetryEnabled = true
 		}
 	}
 

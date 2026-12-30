@@ -15,7 +15,7 @@
 - Incomplete backup files restoring only part of your library without telling you
 - Linking a title to the wrong entry when switching trackers
 - Titles missing from a tracker's list when it didn't answer (settings > services > your tracker)
-- Selected favourites getting deselected when rotating or unfolding the phone
+- Guided reading buttons missing when opening a chapter you already loaded
 - App closing on start when Android's WebView is turned off
 - Web view going blank after unfolding the phone or switching theme
 - Selection handles and highlight taps missing the word in novels

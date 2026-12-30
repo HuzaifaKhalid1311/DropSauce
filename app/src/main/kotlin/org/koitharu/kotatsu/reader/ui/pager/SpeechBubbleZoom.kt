@@ -32,10 +32,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.prefs.ReaderMode
-import org.koitharu.kotatsu.core.util.ext.HapticEffect
-import org.koitharu.kotatsu.core.util.ext.hapticFeedback
-import org.koitharu.kotatsu.databinding.ViewGuidedReadingBinding
 import org.koitharu.kotatsu.parsers.model.MangaTag
+import org.koitharu.kotatsu.reader.ui.GuidedPillState
 import org.koitharu.kotatsu.reader.ui.pager.webtoon.WebtoonImageView
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -96,7 +94,7 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 
 	/** Steps through speech bubbles on the visible page(s) using the floating pill. */
 	inner class Guide(
-		private val dock: ViewGuidedReadingBinding,
+		private val dock: GuidedPillState,
 		private val scope: CoroutineScope,
 		private val size: () -> Int,
 		private val turn: (Int) -> Unit,
@@ -117,14 +115,10 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 		private var colourPages = 0
 
 		init {
-			// Holding the number goes back to the whole page; a stray tap does nothing.
-			dock.position.setOnLongClickListener {
-				it.hapticFeedback(HapticEffect.BUBBLE_POP)
-				overview()
-				true
-			}
+			dock.onMove = ::move
+			dock.onOverview = ::overview
 			root.viewTreeObserver.addOnPreDrawListener(this)
-			dock.root.isVisible = true
+			dock.host.isVisible = true
 			updatePositionButton()
 		}
 
@@ -134,14 +128,9 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 			turnLock?.cancel()
 			turnLock = null
 			dismiss(false)
-			dock.root.isVisible = false
-			dock.previous.isEnabled = true
-			dock.previous.alpha = 1f
-			dock.next.isEnabled = true
-			dock.next.alpha = 1f
-			dock.previous.setOnClickListener(null)
-			dock.next.setOnClickListener(null)
-			dock.position.setOnLongClickListener(null)
+			dock.host.isVisible = false
+			dock.onMove = null
+			dock.onOverview = null
 		}
 
 		fun reset(id: Long?, readerMode: ReaderMode?, tags: Collection<MangaTag>?) {
@@ -151,18 +140,7 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 			}
 			chapter = id
 			mode = readerMode
-			// Right-to-left pages move forward with the left arrow.
-			val forward = if (readerMode == ReaderMode.REVERSED) -1 else 1
-			dock.previous.setOnClickListener {
-				it.hapticFeedback(HapticEffect.BUBBLE_POP)
-				move(-forward)
-			}
-			dock.next.setOnClickListener {
-				it.hapticFeedback(HapticEffect.BUBBLE_POP)
-				move(forward)
-			}
-			dock.previous.contentDescription = root.resources.getString(if (forward < 0) R.string.guided_next else R.string.guided_previous)
-			dock.next.contentDescription = root.resources.getString(if (forward < 0) R.string.guided_previous else R.string.guided_next)
+			dock.isReversed = readerMode == ReaderMode.REVERSED
 			// Bubble order follows the comic, not the page-turn direction.
 			val names = tags.orEmpty().mapTo(HashSet()) { it.title.trim().lowercase() }
 			tagRtl = when {
@@ -190,17 +168,12 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 
 		private fun updatePositionButton() {
 			val ready = isReady()
-			dock.position.text = root.resources.getString(
+			dock.position = root.resources.getString(
 				R.string.guided_position,
 				if (index in 1..stops.size) index.toString() else "–",
 				if (!ready) "–" else stops.size.toString(),
 			)
-			dock.position.alpha = if (ready) 1f else 0.55f
-			val arrowAlpha = if (ready) 1f else 0.38f
-			dock.previous.isEnabled = ready
-			dock.previous.alpha = arrowAlpha
-			dock.next.isEnabled = ready
-			dock.next.alpha = arrowAlpha
+			dock.isReady = ready
 		}
 
 		private fun move(delta: Int) {
@@ -233,8 +206,8 @@ internal class SpeechBubbleZoom(private val root: ViewGroup, private val reader:
 		private fun availableRoom(): RectF? {
 			val density = root.resources.displayMetrics.density
 			return room()?.apply {
-				val dockTop = dock.root.y
-				if (dock.root.isVisible && dockTop > top + 120 * density) {
+				val dockTop = dock.host.y
+				if (dock.host.isVisible && dockTop > top + 120 * density) {
 					bottom = minOf(bottom, dockTop - 8 * density)
 				}
 			}?.takeIf { it.height() > 0 }
