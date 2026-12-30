@@ -9,7 +9,6 @@ import android.view.View
 import android.view.View.MeasureSpec
 import android.view.ViewGroup
 import android.view.WindowManager
-import android.widget.Checkable
 import android.widget.TextView
 import androidx.annotation.StringRes
 import androidx.core.view.children
@@ -19,10 +18,6 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.RecyclerView.ViewHolder
 import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.appbar.CollapsingToolbarLayout
-import com.google.android.material.loadingindicator.LoadingIndicator
-import com.google.android.material.progressindicator.BaseProgressIndicator
-import com.google.android.material.slider.Slider
-import kotlin.math.roundToInt
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.widgets.FitTitleCollapsingToolbarLayout
 import com.google.android.material.R as materialR
@@ -114,16 +109,6 @@ fun View.resetTransformations() {
 	rotationY = 0f
 }
 
-fun Slider.setValueRounded(newValue: Float) {
-	val step = stepSize
-	val roundedValue = if (step <= 0f) {
-		newValue
-	} else {
-		(newValue / step).roundToInt() * step
-	}
-	value = roundedValue.coerceIn(valueFrom, valueTo)
-}
-
 @Suppress("UnusedReceiverParameter")
 fun View.measureDimension(desiredSize: Int, measureSpec: Int): Int {
 	var result: Int
@@ -140,35 +125,11 @@ fun View.measureDimension(desiredSize: Int, measureSpec: Int): Int {
 	return result
 }
 
-fun <V> V.setChecked(checked: Boolean, animate: Boolean) where V : View, V : Checkable {
-	val skipAnimation = !animate && checked != isChecked
-	isChecked = checked
-	if (skipAnimation) {
-		jumpDrawablesToCurrentState()
-	}
-}
-
 var View.isRtl: Boolean
 	get() = layoutDirection == View.LAYOUT_DIRECTION_RTL
 	set(value) {
 		layoutDirection = if (value) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
 	}
-
-fun BaseProgressIndicator<*>.showOrHide(value: Boolean) {
-	if (value) {
-		show()
-	} else {
-		hide()
-	}
-}
-
-fun LoadingIndicator.showOrHide(value: Boolean) {
-	if (value) {
-		show()
-	} else {
-		hide()
-	}
-}
 
 fun View.setTooltipCompat(tooltip: CharSequence?) {
 	tooltipText = tooltip

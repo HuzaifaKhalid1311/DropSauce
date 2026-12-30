@@ -265,12 +265,6 @@
 		<item name="android:minWidth">48dp</item>
 	</style>
 
-	<style name="Widget.Kotatsu.Button.More.Small">
-		<item name="android:insetTop">0dp</item>
-		<item name="android:insetBottom">0dp</item>
-		<item name="android:minHeight">42dp</item>
-	</style>
-
 	<style name="Widget.Kotatsu.ReaderFloatingToolbar" parent="Widget.Material3.FloatingToolbar">
 		<item name="backgroundTint">?attr/colorSurfaceContainer</item>
 	</style>
@@ -282,15 +276,6 @@
 	<style name="Widget.Kotatsu.RecyclerView" parent="">
 		<item name="android:scrollbarStyle">outsideOverlay</item>
 		<item name="android:clipToPadding">false</item>
-	</style>
-
-	<style name="Widget.Kotatsu.FastScroller" parent="">
-		<item name="thumbColor">?colorPrimary</item>
-		<item name="bubbleColor">?colorPrimary</item>
-		<item name="bubbleTextColor">?colorOnPrimary</item>
-		<item name="trackColor">?colorOutline</item>
-		<item name="bubbleSize">small</item>
-		<item name="scrollerOffset">@dimen/fastscroll_scrollbar_margin_end</item>
 	</style>
 
 	<style name="Widget.Kotatsu.ImageView.Cover" parent="Widget.MaterialComponents.ShapeableImageView">
@@ -628,12 +613,6 @@
 	<style name="ShapeAppearanceOverlay.Kotatsu.Circle" parent="">
 		<item name="cornerFamily">rounded</item>
 		<item name="cornerSize">50%</item>
-	</style>
-
-	<!-- Material 3 Expressive surfaces used by the Manga details screen -->
-	<style name="ShapeAppearanceOverlay.Kotatsu.Card.Expressive" parent="">
-		<item name="cornerFamily">rounded</item>
-		<item name="cornerSize">24dp</item>
 	</style>
 
 	<!--Preferences-->

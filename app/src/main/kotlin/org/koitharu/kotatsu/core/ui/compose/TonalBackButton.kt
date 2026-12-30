@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.core.ui.compose
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -20,13 +21,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.util.PRESSED_SCALE
@@ -42,7 +46,12 @@ import androidx.appcompat.R as appcompatR
  * to the home screen (see [org.koitharu.kotatsu.core.ui.util.attachBackHomeGesture]).
  */
 @Composable
-fun TonalBackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun TonalBackButton(
+	onClick: () -> Unit,
+	modifier: Modifier = Modifier,
+	@DrawableRes icon: Int = R.drawable.ic_arrow_back,
+	containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+) {
 	val view = LocalView.current
 	var isPressed by remember { mutableStateOf(false) }
 	var isArmed by remember { mutableStateOf(false) }
@@ -60,7 +69,7 @@ fun TonalBackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
 				scaleY = scale
 			}
 			.clip(CircleShape)
-			.background(MaterialTheme.colorScheme.surfaceContainer)
+			.background(containerColor)
 			.pointerInput(view) {
 				awaitEachGesture {
 					awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -88,10 +97,14 @@ fun TonalBackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
 			.clickable(role = Role.Button, onClick = onClick),
 	) {
 		Icon(
-			painter = painterResource(if (isArmed) R.drawable.ic_back_home else R.drawable.ic_arrow_back),
+			painter = painterResource(if (isArmed) R.drawable.ic_back_home else icon),
 			contentDescription = stringResource(appcompatR.string.abc_action_bar_up_description),
 			tint = topBarIconColor(),
 			modifier = Modifier.size(22.dp),
 		)
 	}
 }
+
+/** Between a top bar's buttons and the screen edge. Toolbars add 8dp of their own on tablets. */
+@Composable
+fun topBarSidePadding(): Dp = if (LocalConfiguration.current.smallestScreenWidthDp >= 600) 24.dp else 16.dp

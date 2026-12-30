@@ -2,10 +2,8 @@ package org.koitharu.kotatsu.browser
 
 import android.content.Context
 import android.content.Intent
-import android.os.Bundle
-import android.view.Menu
-import android.view.MenuItem
 import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.runtime.Composable
 import androidx.core.content.edit
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.snackbar.Snackbar
@@ -45,19 +43,18 @@ class BrowserActivity : BaseBrowserActivity() {
 	private var successCookieName: String? = null
 	private var novelRepository: CachingMangaRepository? = null
 
-	override fun onCreate2(savedInstanceState: Bundle?, source: MangaSource, repository: MangaRepository?) {
+	override fun onCreate2(source: MangaSource, repository: MangaRepository?) {
 		novelRepository = (repository as? CachingMangaRepository)?.takeIf { source.isNovelSource }
 		successCookieUrl = intent?.getStringExtra(AppRouter.KEY_SUCCESS_COOKIE_URL)
 		successCookieName = intent?.getStringExtra(AppRouter.KEY_SUCCESS_COOKIE_NAME)
 
-		setDisplayHomeAsUp(isEnabled = true, showUpAsClose = true)
 		viewBinding.webView.webViewClient = BrowserClient(this, adBlock)
 		lifecycleScope.launch {
 			try {
 				proxyProvider.applyWebViewConfig()
 			} catch (e: Exception) {
 				e.printStackTraceDebug()
-				Snackbar.make(viewBinding.webView, e.getDisplayMessage(resources), Snackbar.LENGTH_LONG).show()
+				Snackbar.make(viewBinding.root, e.getDisplayMessage(resources), Snackbar.LENGTH_LONG).show()
 			}
 			// Like Mihon: the site has to see the same browser as the extension, or the cookies earned here
 			// don't work for it. Built off the main thread, it's the extension's code.
@@ -69,42 +66,24 @@ class BrowserActivity : BaseBrowserActivity() {
 			if (!intent.hasExtra(AppRouter.KEY_USER_AGENT)) {
 				headers?.get(CommonHeaders.USER_AGENT)?.nullIfEmpty()?.let(viewBinding.webView::setUserAgent)
 			}
-			if (savedInstanceState == null) {
-				val url = intent?.dataString
-				if (url.isNullOrEmpty()) {
-					finishAfterTransition()
-				} else {
-					onTitleChanged(
-						intent?.getStringExtra(AppRouter.KEY_TITLE) ?: getString(R.string.loading_),
-						url,
-					)
-					viewBinding.webView.loadUrl(url, headers?.toWebViewHeaders().orEmpty())
-				}
+			val url = intent?.dataString
+			if (url.isNullOrEmpty()) {
+				finishAfterTransition()
+			} else {
+				onTitleChanged(
+					intent?.getStringExtra(AppRouter.KEY_TITLE) ?: getString(R.string.loading_),
+					url,
+				)
+				viewBinding.webView.loadUrl(url, headers?.toWebViewHeaders().orEmpty())
 			}
 		}
 	}
 
-	override fun onCreateOptionsMenu(menu: Menu): Boolean {
-		super.onCreateOptionsMenu(menu)
-		menuInflater.inflate(R.menu.opt_browser, menu)
-		return true
-	}
-
-	override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
-		android.R.id.home -> {
-			viewBinding.webView.stopLoading()
-			finishAfterTransition()
-			true
+	@Composable
+	override fun TopBarAction() = BrowserBarButton(R.drawable.ic_open_external, R.string.open_in_browser) {
+		if (!router.openExternalBrowser(viewBinding.webView.url.orEmpty(), getString(R.string.open_in_browser))) {
+			Snackbar.make(viewBinding.root, R.string.operation_not_supported, Snackbar.LENGTH_SHORT).show()
 		}
-
-		R.id.action_browser -> {
-			if (!router.openExternalBrowser(viewBinding.webView.url.orEmpty(), item.title)) {
-				Snackbar.make(viewBinding.webView, R.string.operation_not_supported, Snackbar.LENGTH_SHORT).show()
-			}
-			true
-		}
-
-		else -> super.onOptionsItemSelected(item)
 	}
 
 	override fun finish() {

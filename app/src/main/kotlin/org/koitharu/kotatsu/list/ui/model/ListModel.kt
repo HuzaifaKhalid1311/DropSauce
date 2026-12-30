@@ -5,8 +5,6 @@ interface ListModel {
 	override fun equals(other: Any?): Boolean
 
 	fun areItemsTheSame(other: ListModel): Boolean
-
-	fun getChangePayload(previousState: ListModel): Any? = null
 }
 
 internal data class MangaSlot(val id: Long) : ListModel {

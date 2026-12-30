@@ -2,13 +2,10 @@ package org.koitharu.kotatsu.browser.cloudflare
 
 import android.content.Context
 import android.content.Intent
-import android.os.Bundle
-import android.view.Menu
-import android.view.MenuItem
+import android.graphics.Rect
 import android.view.WindowManager
 import androidx.activity.result.contract.ActivityResultContract
-import androidx.core.view.isInvisible
-import androidx.core.view.isVisible
+import androidx.compose.runtime.Composable
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
@@ -24,6 +21,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.browser.BaseBrowserActivity
+import org.koitharu.kotatsu.browser.BrowserBarButton
 import org.koitharu.kotatsu.core.exceptions.CloudFlareProtectedException
 import org.koitharu.kotatsu.core.exceptions.resolve.CaptchaAutoResolveCoordinator
 import org.koitharu.kotatsu.core.exceptions.resolve.CaptchaHandler
@@ -35,6 +33,8 @@ import org.koitharu.kotatsu.core.network.MangaHttpClient
 import org.koitharu.kotatsu.core.network.cookies.MutableCookieJar
 import org.koitharu.kotatsu.core.parser.MangaRepository
 import org.koitharu.kotatsu.core.prefs.SourceSettings
+import org.koitharu.kotatsu.core.ui.menu.MenuPopup
+import org.koitharu.kotatsu.core.util.ext.adjustPopupMenuIcons
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.parsers.model.MangaSource
@@ -75,11 +75,11 @@ class CloudFlareActivity : BaseBrowserActivity() {
 
 	private lateinit var cfClient: CloudFlareClient
 
-	override fun onCreate2(savedInstanceState: Bundle?, source: MangaSource, repository: MangaRepository?) {
+	override val isTopBarVisible: Boolean
+		get() = !isHidden
+
+	override fun onCreate2(source: MangaSource, repository: MangaRepository?) {
 		if (isHidden) {
-			supportActionBar?.hide()
-			viewBinding.appbar.isVisible = false
-			viewBinding.progressBar.isVisible = false
 			viewBinding.root.alpha = 0.01f
 			window.addFlags(
 				WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
@@ -90,8 +90,6 @@ class CloudFlareActivity : BaseBrowserActivity() {
 				viewBinding.webView.stopLoading()
 				finishAfterTransition()
 			}
-		} else {
-			setDisplayHomeAsUp(isEnabled = true, showUpAsClose = true)
 		}
 		val url = intent?.dataString
 		if (url.isNullOrEmpty()) {
@@ -110,34 +108,23 @@ class CloudFlareActivity : BaseBrowserActivity() {
 				CloudFlareClient(cookieJar, this@CloudFlareActivity, adBlock, url)
 			}
 			viewBinding.webView.webViewClient = cfClient
-			if (savedInstanceState == null) {
-				onTitleChanged(getString(R.string.loading_), url)
-				viewBinding.webView.loadUrl(url)
-			}
+			onTitleChanged(getString(R.string.loading_), url)
+			viewBinding.webView.loadUrl(url)
 		}
 	}
 
-	override fun onCreateOptionsMenu(menu: Menu?): Boolean {
-		if (isHidden) {
-			return false
-		}
-		menuInflater.inflate(R.menu.opt_captcha, menu)
-		return super.onCreateOptionsMenu(menu)
-	}
+	@Composable
+	override fun TopBarAction() = BrowserBarButton(R.drawable.ic_more_vert, R.string.more_options, ::showMenu)
 
-	override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
-		android.R.id.home -> {
-			viewBinding.webView.stopLoading()
-			finishAfterTransition()
-			true
-		}
-
-		R.id.action_retry -> {
+	private fun showMenu(anchorBounds: Rect) = MenuPopup(viewBinding.root, anchorBounds).run {
+		menu.add(R.string.try_again).setIcon(R.drawable.ic_retry)
+		menu.adjustPopupMenuIcons(resources)
+		setForceShowIcon(true)
+		setOnMenuItemClickListener {
 			restartCheck()
 			true
 		}
-
-		else -> super.onOptionsItemSelected(item)
+		show()
 	}
 
 	override fun finish() {
@@ -158,9 +145,6 @@ class CloudFlareActivity : BaseBrowserActivity() {
 	override fun onLoadingStateChanged(isLoading: Boolean) = Unit
 
 	fun onPageLoaded() {
-		if (!isHidden) {
-			viewBinding.progressBar.isInvisible = true
-		}
 		// CloudFlareClient can only detect a clearance cookie that *changed*, so a still-valid
 		// cookie we already had reads as a failure there. Whenever a clearance cookie exists at
 		// all, hand over to onCheckPassed - it settles the question with a real request instead
@@ -254,8 +238,7 @@ class CloudFlareActivity : BaseBrowserActivity() {
 	}.getOrDefault(false)
 
 	override fun onTitleChanged(title: CharSequence, subtitle: CharSequence?) {
-		setTitle(title)
-		supportActionBar?.subtitle = subtitle?.toString()?.toHttpUrlOrNull()?.host.ifNullOrEmpty { subtitle }
+		super.onTitleChanged(title, subtitle?.toString()?.toHttpUrlOrNull()?.host.ifNullOrEmpty { subtitle })
 	}
 
 	private fun restartCheck() {

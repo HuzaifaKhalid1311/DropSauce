@@ -18,7 +18,6 @@
 	<attr name="textAppearanceExpandedTitle" format="reference" />
 	<attr name="textAppearanceExpandedTitleLarge" format="reference" />
 
-	<attr name="fastScrollerStyle" />
 	<attr name="coverImageViewStyle" />
 
 	<declare-styleable name="CoilImageView">
@@ -34,23 +33,6 @@
 		<attr name="aspectRationHeight" format="integer" />
 		<attr name="aspectRationWidth" format="integer" />
 		<attr name="trimImage" format="boolean" />
-	</declare-styleable>
-
-	<declare-styleable name="FastScrollRecyclerView">
-		<attr name="hideScrollbar" format="boolean" />
-		<attr name="showBubble" format="boolean" />
-		<attr name="showBubbleAlways" format="boolean" />
-		<attr name="showTrack" format="boolean" />
-		<attr name="bubbleColor" format="color" />
-		<attr name="bubbleTextColor" format="color" />
-		<attr name="thumbColor" format="color" />
-		<attr name="trackColor" format="color" />
-		<attr name="bubbleTextSize" format="dimension" />
-		<attr name="scrollerOffset" format="dimension" />
-		<attr name="bubbleSize" format="enum">
-			<enum name="normal" value="0" />
-			<enum name="small" value="1" />
-		</attr>
 	</declare-styleable>
 
 	<declare-styleable name="AdaptiveSheetHeaderBar">

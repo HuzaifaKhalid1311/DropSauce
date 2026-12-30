@@ -2,7 +2,6 @@ package org.koitharu.kotatsu.list.ui.model
 
 import org.koitharu.kotatsu.core.model.withOverride
 import org.koitharu.kotatsu.core.ui.model.MangaOverride
-import org.koitharu.kotatsu.list.ui.ListModelDiffCallback.Companion.PAYLOAD_ANYTHING_CHANGED
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.util.ifNullOrEmpty
@@ -30,18 +29,4 @@ sealed class MangaListModel : ListModel {
 	override fun areItemsTheSame(other: ListModel): Boolean {
 		return other is MangaListModel && other.javaClass == javaClass && id == other.id
 	}
-
-	override fun getChangePayload(previousState: ListModel): Any? = when {
-		previousState !is MangaListModel || !isSameManga(previousState.manga) -> null
-		previousState.counter != counter || previousState.manga != manga -> PAYLOAD_ANYTHING_CHANGED
-		else -> null
-	}
-
-	/**
-	 * Also true when only the source got resolved: library lists read before extensions finished loading
-	 * are mapped again once they have. Such an item is rebound in place, as the change animation would
-	 * blink the whole list.
-	 */
-	protected fun isSameManga(previous: Manga): Boolean = previous == manga ||
-		previous.source.name == manga.source.name && previous.copy(source = manga.source) == manga
 }

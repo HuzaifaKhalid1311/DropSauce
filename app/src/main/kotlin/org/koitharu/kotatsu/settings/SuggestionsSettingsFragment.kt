@@ -1,11 +1,7 @@
 package org.koitharu.kotatsu.settings
 
-import android.content.Context
 import android.content.SharedPreferences
 import android.os.Bundle
-import android.widget.ArrayAdapter
-import android.widget.Filter
-import android.widget.MultiAutoCompleteTextView
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -16,8 +12,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.lifecycleScope
@@ -25,15 +22,14 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.isSafe
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.ui.dialog.DialogCornerAction
 import org.koitharu.kotatsu.core.ui.dialog.ExpressiveDialogCard
 import org.koitharu.kotatsu.explore.data.MangaSourcesRepository
-import org.koitharu.kotatsu.parsers.util.replaceWith
 import org.koitharu.kotatsu.settings.compose.ActionSettingsItem
+import org.koitharu.kotatsu.settings.compose.AutoCompleteTextField
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
 import org.koitharu.kotatsu.settings.compose.PlainInfoSettingsItem
 import org.koitharu.kotatsu.settings.compose.SettingsGroup
@@ -182,7 +178,7 @@ private fun TagsInputDialog(
 	onConfirm: (String) -> Unit,
 	onDismiss: () -> Unit,
 ) {
-	var editText by remember { mutableStateOf<MultiAutoCompleteTextView?>(null) }
+	var value by remember { mutableStateOf(TextFieldValue(initialValue, TextRange(initialValue.length))) }
 	Dialog(
 		onDismissRequest = onDismiss,
 		properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -194,48 +190,17 @@ private fun TagsInputDialog(
 				icon = painterResource(R.drawable.ic_check),
 				label = stringResource(android.R.string.ok),
 				onClick = {
-					onConfirm(editText?.text?.toString().orEmpty())
+					onConfirm(value.text)
 					onDismiss()
 				},
 			),
 		) {
-			AndroidView(
+			AutoCompleteTextField(
+				value = value,
+				onValueChange = { value = it },
+				provider = provider,
 				modifier = Modifier.fillMaxWidth(),
-				factory = { ctx ->
-					MultiAutoCompleteTextView(ctx).apply {
-						setTokenizer(MultiAutoCompleteTextView.CommaTokenizer())
-						setText(initialValue)
-						threshold = 1
-						setAdapter(TagsCompletionAdapter(ctx, provider))
-						editText = this
-					}
-				},
 			)
-		}
-	}
-}
-
-private class TagsCompletionAdapter(
-	context: Context,
-	private val provider: AutoCompleteProvider,
-	private val dataset: MutableList<String> = ArrayList(),
-) : ArrayAdapter<String>(context, android.R.layout.simple_dropdown_item_1line, dataset) {
-
-	override fun getFilter(): Filter = object : Filter() {
-		override fun performFiltering(constraint: CharSequence?): FilterResults {
-			val query = constraint?.toString().orEmpty()
-			val suggestions = runBlocking { provider.getSuggestions(query) }
-			return FilterResults().apply {
-				values = suggestions
-				count = suggestions.size
-			}
-		}
-
-		override fun publishResults(constraint: CharSequence?, results: FilterResults) {
-			@Suppress("UNCHECKED_CAST")
-			val list = results.values as? List<String> ?: emptyList()
-			dataset.replaceWith(list)
-			notifyDataSetChanged()
 		}
 	}
 }

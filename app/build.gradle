@@ -269,11 +269,6 @@ dependencies {
 	implementation libs.xmlutil.core
 	implementation libs.xmlutil.serialization
 
-	implementation libs.adapterdelegates
-	implementation(libs.adapterdelegates.viewbinding) {
-		exclude group: 'org.jetbrains.kotlin', module: 'kotlin-android-extensions-runtime'
-	}
-
 	implementation libs.hilt.android
 	ksp libs.hilt.compiler
 	implementation libs.androidx.hilt.work

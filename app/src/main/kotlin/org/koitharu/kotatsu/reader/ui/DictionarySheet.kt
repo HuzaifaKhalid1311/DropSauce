@@ -1,21 +1,67 @@
 package org.koitharu.kotatsu.reader.ui
 
 import android.content.Context
-import android.graphics.Typeface
+import android.content.Intent
 import android.os.Build
-import android.text.SpannableStringBuilder
-import android.text.Spanned
-import android.text.style.StyleSpan
-import android.view.LayoutInflater
+import android.view.MotionEvent
+import android.view.VelocityTracker
+import android.view.View
 import android.view.WindowManager
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.rememberScrollableState
+import androidx.compose.foundation.gestures.scrollable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.absolutePadding
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.contextmenu.builder.item
+import androidx.compose.foundation.text.contextmenu.modifier.appendTextContextMenuComponents
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.text.selection.rememberSelectionState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.motionEventSpy
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.unit.dp
+import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.core.view.isVisible
-import androidx.core.view.updatePadding
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,8 +76,9 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.ui.sheet.SheetContentPadding
 import org.koitharu.kotatsu.core.util.ext.findActivity
-import org.koitharu.kotatsu.databinding.SheetEpubDictionaryBinding
+import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 
 /** The word lookup sheet of the novel and PDF readers. */
 object DictionarySheet {
@@ -47,27 +94,26 @@ object DictionarySheet {
 	fun isWord(text: String) = text.matches(WORD_PATTERN)
 
 	fun show(context: Context, scope: CoroutineScope, httpClient: OkHttpClient, word: String) {
-		val binding = SheetEpubDictionaryBinding.inflate(LayoutInflater.from(context))
 		val dialog = BottomSheetDialog(context)
 		// Long meanings open at half the screen at most; the user pulls the sheet up for the rest.
 		dialog.behavior.peekHeight = context.resources.displayMetrics.heightPixels / 2
-		binding.textViewWord.text = word
-		binding.buttonClose.setOnClickListener { dialog.dismiss() }
-		dialog.setContentView(binding.root)
+		var lookup by mutableStateOf<Lookup?>(null)
+		var contentInsets by mutableStateOf(Insets.NONE)
+		val composeView = ComposeView(context)
+		val flickToClose = FlickToCloseConnection(dialog.behavior, composeView)
+		composeView.setContent {
+			DropSauceTheme {
+				DictionaryContent(word, lookup, contentInsets, flickToClose, onClose = dialog::dismiss)
+			}
+		}
+		dialog.setContentView(composeView)
 
-		val baseLeft = binding.root.paddingLeft
-		val baseRight = binding.root.paddingRight
-		val baseBottom = binding.root.paddingBottom
 		fun applyInsets(insets: WindowInsetsCompat) {
 			val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
 			val cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
-			binding.root.updatePadding(
-				left = baseLeft + cutout.left,
-				right = baseRight + cutout.right,
-				bottom = baseBottom + maxOf(bars.bottom, cutout.bottom),
-			)
+			contentInsets = Insets.of(cutout.left, 0, cutout.right, maxOf(bars.bottom, cutout.bottom))
 		}
-		ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
+		ViewCompat.setOnApplyWindowInsetsListener(composeView) { _, insets ->
 			applyInsets(insets)
 			insets
 		}
@@ -119,17 +165,16 @@ object DictionarySheet {
 				withContext(Dispatchers.IO) { load(httpClient, word) }
 			}
 			if (!dialog.isShowing) return@launch
-			binding.progressBar.isVisible = false
-			binding.scrollViewContent.isVisible = true
 			val entry = result.getOrNull()
-			binding.textViewContent.text = when {
-				result.isFailure -> context.getString(R.string.dictionary_error)
-				entry == null -> context.getString(R.string.dictionary_not_found)
-				else -> format(context, entry)
-			}
-			binding.textViewPhonetic.text = entry?.phonetic.orEmpty()
-			binding.textViewPhonetic.isVisible = !entry?.phonetic.isNullOrBlank()
-			binding.textViewSource.isVisible = entry != null
+			lookup = Lookup(
+				text = when {
+					result.isFailure -> AnnotatedString(context.getString(R.string.dictionary_error))
+					entry == null -> AnnotatedString(context.getString(R.string.dictionary_not_found))
+					else -> format(context, entry)
+				},
+				phonetic = entry?.phonetic.orEmpty(),
+				isFound = entry != null,
+			)
 		}
 	}
 
@@ -168,27 +213,175 @@ object DictionarySheet {
 		)
 	}
 
-	private fun format(context: Context, entry: Entry): CharSequence {
-		val text = SpannableStringBuilder()
+	private fun format(context: Context, entry: Entry): AnnotatedString = buildAnnotatedString {
 		entry.meanings.forEachIndexed { meaningIndex, meaning ->
-			if (meaningIndex > 0) text.append("\n\n")
-			val headingStart = text.length
-			text.append(meaning.partOfSpeech.ifBlank { context.getString(R.string.dictionary) })
-			text.setSpan(StyleSpan(Typeface.BOLD), headingStart, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+			if (meaningIndex > 0) append("\n\n")
+			withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) {
+				append(meaning.partOfSpeech.ifBlank { context.getString(R.string.dictionary) })
+			}
 			meaning.definitions.forEachIndexed { index, definition ->
-				text.append("\n${index + 1}. ${definition.text}")
+				append("\n${index + 1}. ${definition.text}")
 				definition.example?.takeIf(String::isNotBlank)?.let {
-					text.append("\n   ${context.getString(R.string.dictionary_example)}: “$it”")
+					append("\n   ${context.getString(R.string.dictionary_example)}: “$it”")
 				}
 			}
 			if (meaning.synonyms.isNotEmpty()) {
-				text.append("\n${context.getString(R.string.dictionary_synonyms)}: ${meaning.synonyms.joinToString()}")
+				append("\n${context.getString(R.string.dictionary_synonyms)}: ${meaning.synonyms.joinToString()}")
 			}
 		}
-		return text
 	}
 
 	private data class Entry(val phonetic: String, val meanings: List<Meaning>)
 	private data class Meaning(val partOfSpeech: String, val definitions: List<Definition>, val synonyms: List<String>)
 	private data class Definition(val text: String, val example: String?)
 }
+
+/** What the sheet shows once the search is over: the definitions, or why there are none. */
+private class Lookup(val text: AnnotatedString, val phonetic: String, val isFound: Boolean)
+
+/**
+ * Closes the sheet on a quick flick down. The sheet can't tell the speed of a drag that starts in
+ * Compose, so its own rule for that is repeated here, after it has seen the end of the drag.
+ */
+private class FlickToCloseConnection(
+	private val behavior: BottomSheetBehavior<*>,
+	private val content: View,
+) : NestedScrollConnection {
+
+	private val tracker = VelocityTracker.obtain()
+	private var velocity = 0f
+
+	/** Measured on the screen: seen from the sheet, which follows the finger, a drag hardly moves. */
+	fun trackVelocity(event: MotionEvent) {
+		if (event.actionMasked == MotionEvent.ACTION_DOWN) tracker.clear()
+		val screenEvent = MotionEvent.obtain(event).apply { setLocation(event.rawX, event.rawY) }
+		tracker.addMovement(screenEvent)
+		screenEvent.recycle()
+		tracker.computeCurrentVelocity(1000)
+		velocity = tracker.yVelocity
+	}
+
+	override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+		// Zero at rest, negative below that.
+		val offset = behavior.calculateSlideOffset()
+		if (offset <= 0f && velocity > behavior.significantVelocityThreshold) {
+			val pulledDown = -offset * minOf(behavior.peekHeight, content.height)
+			if (pulledDown + velocity * behavior.hideFriction > behavior.peekHeight / 2f) {
+				behavior.state = BottomSheetBehavior.STATE_HIDDEN
+			}
+		}
+		return Velocity.Zero
+	}
+}
+
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun DictionaryContent(
+	word: String,
+	lookup: Lookup?,
+	insets: Insets,
+	flickToClose: FlickToCloseConnection,
+	onClose: () -> Unit,
+) {
+	val density = LocalDensity.current
+	val colors = MaterialTheme.colorScheme
+	val typography = MaterialTheme.typography
+	Column(
+		modifier = Modifier
+			.fillMaxWidth()
+			.motionEventSpy(flickToClose::trackVelocity)
+			.nestedScroll(flickToClose)
+			.nestedScroll(rememberNestedScrollInteropConnection())
+			// Nothing to scroll here, it only passes the drag on so the sheet can be pulled from anywhere.
+			.scrollable(rememberScrollableState { 0f }, Orientation.Vertical)
+			.absolutePadding(
+				left = with(density) { insets.left.toDp() },
+				right = with(density) { insets.right.toDp() },
+				bottom = with(density) { insets.bottom.toDp() },
+			)
+			.padding(start = SheetContentPadding, top = 20.dp, end = SheetContentPadding, bottom = 24.dp),
+	) {
+		Row(verticalAlignment = Alignment.CenterVertically) {
+			Column(modifier = Modifier.weight(1f)) {
+				Text(text = word, style = typography.headlineSmall.byContent(), fontWeight = FontWeight.Normal)
+				// Keeps its line while loading, so the definitions don't push the header around.
+				if (lookup == null || lookup.phonetic.isNotBlank()) {
+					Text(
+						text = lookup?.phonetic.orEmpty(),
+						style = typography.bodyMedium.byContent(),
+						color = colors.onSurfaceVariant,
+						modifier = Modifier.padding(top = 2.dp),
+					)
+				}
+			}
+			FilledTonalIconButton(
+				onClick = onClose,
+				shapes = IconButtonDefaults.shapes(),
+				modifier = Modifier.size(40.dp),
+			) {
+				Icon(
+					painter = painterResource(R.drawable.ic_close),
+					contentDescription = stringResource(R.string.close),
+				)
+			}
+		}
+		if (lookup == null) {
+			CircularProgressIndicator(
+				modifier = Modifier
+					.align(Alignment.CenterHorizontally)
+					.padding(vertical = 43.dp)
+					.size(42.dp),
+			)
+		} else {
+			DefinitionText(
+				text = lookup.text,
+				modifier = Modifier
+					.weight(1f, fill = false)
+					.padding(top = 16.dp)
+					.verticalScroll(rememberScrollState()),
+			)
+			if (lookup.isFound) {
+				Text(
+					text = stringResource(R.string.dictionary_source),
+					style = typography.labelSmall.byContent(),
+					color = colors.onSurfaceVariant,
+					textAlign = TextAlign.End,
+					modifier = Modifier
+						.fillMaxWidth()
+						.padding(top = 16.dp),
+				)
+			}
+		}
+	}
+}
+
+/** Selectable text, with the Share action Compose leaves out of its selection menu. */
+@Composable
+private fun DefinitionText(text: AnnotatedString, modifier: Modifier = Modifier) {
+	val context = LocalContext.current
+	val shareLabel = stringResource(R.string.share)
+	val selection = rememberSelectionState()
+	SelectionContainer(
+		state = selection,
+		modifier = modifier.appendTextContextMenuComponents {
+			val selected = selection.selectedTexts.joinToString("\n")
+			if (selected.isNotEmpty()) {
+				item(key = R.string.share, label = shareLabel) {
+					val intent = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, selected)
+					context.startActivity(Intent.createChooser(intent, null))
+					selection.clear()
+					close()
+				}
+			}
+		},
+	) {
+		Text(
+			text = text,
+			style = MaterialTheme.typography.bodyLarge.byContent(),
+			modifier = Modifier.fillMaxWidth(),
+		)
+	}
+}
+
+/** English words keep their own direction when the app is in a right-to-left language. */
+private fun TextStyle.byContent() = copy(textDirection = TextDirection.Content)

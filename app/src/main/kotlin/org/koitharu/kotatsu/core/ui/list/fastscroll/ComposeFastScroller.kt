@@ -79,7 +79,7 @@ import org.koitharu.kotatsu.core.ui.list.LocalScrollSections
 import org.koitharu.kotatsu.core.ui.list.PinnedHeaderState
 import org.koitharu.kotatsu.core.ui.list.ScrollSections
 import org.koitharu.kotatsu.core.ui.list.statusBarOverlap
-import org.koitharu.kotatsu.core.ui.util.SpringPopAnimator
+import org.koitharu.kotatsu.core.ui.util.ExpressiveSprings
 import org.koitharu.kotatsu.core.util.ext.animatorDurationScale
 import org.koitharu.kotatsu.core.util.ext.findActivity
 import org.koitharu.kotatsu.main.ui.owners.BottomNavOwner
@@ -93,14 +93,13 @@ private const val SCROLLBAR_HIDE_DELAY_MS = 1000L
 private const val TRACK_SNAP_RANGE_PX = 5f
 private const val SECTION_TICK_INTERVAL_MS = 80L
 
-/** Side margins of every scrolling page (`list_margin_*`); the resting scrollbar just fits in the end one. */
+/** Side margins of every scrolling page; the resting scrollbar just fits in the end one. */
 val ListMarginStart = 8.dp
 val ListMarginEnd = 8.dp
 
 /**
- * Compose twin of [FastScroller], matching History's scrollbar (`e10b724a`) in metrics, colours,
- * springs, right-pivoted label pill, nav-pill clearance, and haptic ticks. Only grabs touches on
- * the thumb itself (± touch slop) so buttons and swipe gestures near the right edge stay clickable.
+ * The app's scrollbar, with a label for what's beside the thumb. Only grabs touches on the thumb
+ * itself (± touch slop) so buttons and swipe gestures near the right edge stay clickable.
  */
 @Composable
 fun ComposeFastScroller(
@@ -420,8 +419,8 @@ private fun ComposeFastScrollerImpl(
 		thumbExpansion.animateTo(
 			targetValue = if (isGrabbed) 1f else 0f,
 			animationSpec = spring(
-				dampingRatio = SpringPopAnimator.FAST_SPATIAL_DAMPING,
-				stiffness = SpringPopAnimator.FAST_SPATIAL_STIFFNESS,
+				dampingRatio = ExpressiveSprings.FAST_SPATIAL_DAMPING,
+				stiffness = ExpressiveSprings.FAST_SPATIAL_STIFFNESS,
 				visibilityThreshold = 1f / 64f,
 			),
 		)
@@ -435,8 +434,8 @@ private fun ComposeFastScrollerImpl(
 				bubbleScale.animateTo(
 					targetValue = 1f,
 					animationSpec = spring(
-						dampingRatio = SpringPopAnimator.FAST_SPATIAL_DAMPING,
-						stiffness = SpringPopAnimator.FAST_SPATIAL_STIFFNESS,
+						dampingRatio = ExpressiveSprings.FAST_SPATIAL_DAMPING,
+						stiffness = ExpressiveSprings.FAST_SPATIAL_STIFFNESS,
 					),
 				)
 			}
@@ -445,7 +444,7 @@ private fun ComposeFastScrollerImpl(
 					targetValue = 1f,
 					animationSpec = spring(
 						dampingRatio = Spring.DampingRatioNoBouncy,
-						stiffness = SpringPopAnimator.FAST_EFFECTS_STIFFNESS,
+						stiffness = ExpressiveSprings.FAST_EFFECTS_STIFFNESS,
 					),
 				)
 			}
@@ -455,7 +454,7 @@ private fun ComposeFastScrollerImpl(
 					targetValue = 0.5f,
 					animationSpec = spring(
 						dampingRatio = Spring.DampingRatioNoBouncy,
-						stiffness = SpringPopAnimator.FAST_EFFECTS_STIFFNESS,
+						stiffness = ExpressiveSprings.FAST_EFFECTS_STIFFNESS,
 					),
 				)
 			}
@@ -464,7 +463,7 @@ private fun ComposeFastScrollerImpl(
 					targetValue = 0f,
 					animationSpec = spring(
 						dampingRatio = Spring.DampingRatioNoBouncy,
-						stiffness = SpringPopAnimator.FAST_EFFECTS_STIFFNESS,
+						stiffness = ExpressiveSprings.FAST_EFFECTS_STIFFNESS,
 					),
 				)
 			}

@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?><!-- Fully rounded label: the radius is clamped to half the height, so it is a circle for one letter and a pill for words. -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-	android:shape="rectangle">
-
-	<corners android:radius="999dp" />
-
-</shape>

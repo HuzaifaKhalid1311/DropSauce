@@ -577,19 +577,21 @@ internal fun Modifier.sheetItemClick(
 	key: Any,
 	isSelecting: Boolean,
 	onClick: () -> Unit,
-	onLongClick: () -> Unit,
+	onLongClick: (() -> Unit)?,
 ): Modifier {
 	val haptic = rememberHapticEffect()
 	val interactionSource = remember { MutableInteractionSource() }
-	return onSecondaryClick(key, onLongClick)
+	return onSecondaryClick(key) { onLongClick?.invoke() }
 		.combinedClickable(
 			interactionSource = interactionSource,
 			indication = null,
 			hapticFeedbackEnabled = false,
 			onClick = onClick,
-			onLongClick = {
-				haptic(HapticEffect.LONG_PRESS)
-				onLongClick()
+			onLongClick = onLongClick?.let {
+				{
+					haptic(HapticEffect.LONG_PRESS)
+					it()
+				}
 			},
 		)
 		.then(if (isSelecting) Modifier else Modifier.indication(interactionSource, LocalIndication.current))

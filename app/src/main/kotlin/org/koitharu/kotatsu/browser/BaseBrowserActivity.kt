@@ -3,8 +3,13 @@ package org.koitharu.kotatsu.browser
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.graphics.Insets
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.core.model.MangaSource
@@ -17,13 +22,13 @@ import org.koitharu.kotatsu.core.ui.util.PredictiveBackCallback
 import org.koitharu.kotatsu.core.ui.util.predictiveBackTarget
 import org.koitharu.kotatsu.core.util.ext.configureForParser
 import org.koitharu.kotatsu.core.util.ext.consumeAll
-import org.koitharu.kotatsu.databinding.ActivityBrowserBinding
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.util.nullIfEmpty
+import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import javax.inject.Inject
 
 @AndroidEntryPoint
-abstract class BaseBrowserActivity : BaseActivity<ActivityBrowserBinding>() {
+abstract class BaseBrowserActivity : BaseActivity<BrowserBinding>() {
 
 	@Inject
 	lateinit var proxyProvider: ProxyProvider
@@ -33,6 +38,16 @@ abstract class BaseBrowserActivity : BaseActivity<ActivityBrowserBinding>() {
 
 	@Inject
 	lateinit var adBlock: AdBlock
+
+	private var barTitle by mutableStateOf<CharSequence>("")
+	private var barSubtitle by mutableStateOf<CharSequence?>(null)
+	private var barInsets by mutableStateOf(Insets.NONE)
+	private var keyboardHeight by mutableIntStateOf(0)
+	private var isLoading by mutableStateOf(false)
+	private var loadingProgress by mutableStateOf<Int?>(null)
+
+	protected open val isTopBarVisible: Boolean
+		get() = true
 
 	private val onBackPressedCallback = object : PredictiveBackCallback(false) {
 		override val backPreviewTarget: View?
@@ -45,10 +60,20 @@ abstract class BaseBrowserActivity : BaseActivity<ActivityBrowserBinding>() {
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
-		if (!setContentViewWebViewSafe { ActivityBrowserBinding.inflate(layoutInflater) }) {
+		if (!setContentViewWebViewSafe { BrowserBinding(this) }) {
 			return
 		}
-		viewBinding.webView.webChromeClient = ProgressChromeClient(viewBinding.progressBar)
+		barTitle = title
+		viewBinding.root.setContent {
+			DropSauceTheme {
+				BrowserScreen(viewBinding.webView, keyboardHeight, isLoading, loadingProgress) {
+					if (isTopBarVisible) {
+						BrowserTopBar(barTitle, barSubtitle, barInsets, ::onCloseClick) { TopBarAction() }
+					}
+				}
+			}
+		}
+		viewBinding.webView.webChromeClient = ProgressChromeClient(this)
 		onBackPressedCallback.isEnabled = viewBinding.webView.canGoBack()
 		onBackPressedDispatcher.addCallback(onBackPressedCallback)
 
@@ -57,14 +82,22 @@ abstract class BaseBrowserActivity : BaseActivity<ActivityBrowserBinding>() {
 		val userAgent = intent?.getStringExtra(AppRouter.KEY_USER_AGENT)?.nullIfEmpty()
 		viewBinding.webView.configureForParser(userAgent)
 
-		onCreate2(savedInstanceState, mangaSource, repository)
+		onCreate2(mangaSource, repository)
 	}
 
 	protected abstract fun onCreate2(
-		savedInstanceState: Bundle?,
 		source: MangaSource,
 		repository: MangaRepository?
 	)
+
+	/** The button at the end of the top bar. */
+	@Composable
+	protected abstract fun TopBarAction()
+
+	private fun onCloseClick() {
+		viewBinding.webView.stopLoading()
+		finishAfterTransition()
+	}
 
 	override fun onApplyWindowInsets(
 		v: View,
@@ -72,15 +105,13 @@ abstract class BaseBrowserActivity : BaseActivity<ActivityBrowserBinding>() {
 	): WindowInsetsCompat {
 		val type = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime()
 		val barsInsets = insets.getInsets(type)
+		barInsets = barsInsets
+		// The page makes room for the keyboard. The padding only moves the scrollbars, WebView ignores it for the page.
+		keyboardHeight = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
 		viewBinding.webView.updatePadding(
 			left = barsInsets.left,
 			right = barsInsets.right,
-			bottom = barsInsets.bottom,
-		)
-		viewBinding.appbar.updatePadding(
-			left = barsInsets.left,
-			right = barsInsets.right,
-			top = barsInsets.top,
+			bottom = barsInsets.bottom - keyboardHeight,
 		)
 		return insets.consumeAll(type)
 	}
@@ -105,12 +136,19 @@ abstract class BaseBrowserActivity : BaseActivity<ActivityBrowserBinding>() {
 	}
 
 	open fun onLoadingStateChanged(isLoading: Boolean) {
-		viewBinding.progressBar.isVisible = isLoading
+		this.isLoading = isLoading
+	}
+
+	fun onProgressChanged(progress: Int) {
+		if (isLoading) {
+			loadingProgress = progress.takeIf { it in 1..99 }
+		}
 	}
 
 	open fun onTitleChanged(title: CharSequence, subtitle: CharSequence?) {
 		this.title = title
-		supportActionBar?.subtitle = subtitle
+		barTitle = title
+		barSubtitle = subtitle
 	}
 
 	fun onHistoryChanged() {

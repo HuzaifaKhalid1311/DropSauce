@@ -1,162 +1,103 @@
 package org.koitharu.kotatsu.picker.ui.page
 
 import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.isInvisible
-import androidx.core.view.isVisible
+import android.view.MenuItem
+import androidx.appcompat.view.ActionMode
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
-import androidx.recyclerview.widget.GridLayoutManager
-import androidx.recyclerview.widget.RecyclerView
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
-import org.koitharu.kotatsu.core.ui.BaseFragment
-import org.koitharu.kotatsu.core.ui.list.BoundsScrollListener
-import org.koitharu.kotatsu.core.ui.list.OnListItemClickListener
-import org.koitharu.kotatsu.core.ui.util.PagerNestedScrollHelper
-import org.koitharu.kotatsu.core.util.ext.consumeAll
-import org.koitharu.kotatsu.core.util.ext.end
-import org.koitharu.kotatsu.core.util.ext.start
+import org.koitharu.kotatsu.core.os.NetworkState
+import org.koitharu.kotatsu.core.ui.compose.ComposeHostBinding
+import org.koitharu.kotatsu.core.ui.compose.ComposePageFragment
+import org.koitharu.kotatsu.core.ui.list.ListSelectionController
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
-import org.koitharu.kotatsu.core.util.ext.showOrHide
-import org.koitharu.kotatsu.databinding.FragmentPagesBinding
+import org.koitharu.kotatsu.details.ui.pager.PagesTabContent
 import org.koitharu.kotatsu.details.ui.pager.pages.PageThumbnail
-import org.koitharu.kotatsu.details.ui.pager.pages.PageThumbnailAdapter
-import org.koitharu.kotatsu.list.ui.GridSpanResolver
-import org.koitharu.kotatsu.list.ui.adapter.ListItemType
-import org.koitharu.kotatsu.list.ui.adapter.TypedListSpacingDecoration
-import org.koitharu.kotatsu.list.ui.model.ListModel
 import org.koitharu.kotatsu.parsers.util.ifNullOrEmpty
 import org.koitharu.kotatsu.picker.ui.PageImagePickActivity
+import javax.inject.Inject
 
 @AndroidEntryPoint
-class PagePickerFragment :
-	BaseFragment<FragmentPagesBinding>(),
-	OnListItemClickListener<PageThumbnail> {
+class PagePickerFragment : ComposePageFragment() {
+
+	@Inject
+	lateinit var networkState: NetworkState
 
 	private val viewModel by viewModels<PagePickerViewModel>()
 
-	private var thumbnailsAdapter: PageThumbnailAdapter? = null
-	private var spanResolver: GridSpanResolver? = null
-	private var scrollListener: ScrollListener? = null
+	// A tap picks the page right away, so nothing is ever selected here.
+	override val selectionMenu = 0
 
-	private val spanSizeLookup = SpanSizeLookup()
+	override fun onActionItemClicked(controller: ListSelectionController, mode: ActionMode?, item: MenuItem) = false
 
-	override fun onCreateViewBinding(inflater: LayoutInflater, container: ViewGroup?): FragmentPagesBinding {
-		return FragmentPagesBinding.inflate(inflater, container, false)
-	}
-
-	override fun onViewBindingCreated(binding: FragmentPagesBinding, savedInstanceState: Bundle?) {
+	override fun onViewBindingCreated(binding: ComposeHostBinding, savedInstanceState: Bundle?) {
 		super.onViewBindingCreated(binding, savedInstanceState)
-		spanResolver = GridSpanResolver(binding.root.resources)
-		thumbnailsAdapter = PageThumbnailAdapter(
-			clickListener = this@PagePickerFragment,
-		)
-		viewModel.gridScale.observe(viewLifecycleOwner, ::onGridScaleChanged) // before rv initialization
-		with(binding.recyclerView) {
-			// The pages already have some space around them.
-			scrollbarMargin = resources.getDimensionPixelOffset(R.dimen.list_margin_end) -
-				resources.getDimensionPixelOffset(R.dimen.list_spacing_normal)
-			addItemDecoration(TypedListSpacingDecoration(context))
-			adapter = thumbnailsAdapter
-			setHasFixedSize(true)
-			PagerNestedScrollHelper(this).bind(viewLifecycleOwner)
-			addOnLayoutChangeListener(spanResolver)
-			addOnScrollListener(ScrollListener().also { scrollListener = it })
-			(layoutManager as GridLayoutManager).let {
-				it.spanSizeLookup = spanSizeLookup
-				it.spanCount = checkNotNull(spanResolver).spanCount
-			}
-		}
-		viewModel.thumbnails.observe(viewLifecycleOwner, ::onThumbnailsChanged)
-		viewModel.isNoChapters.observe(viewLifecycleOwner, ::onNoChaptersChanged)
-		viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(binding.recyclerView, this))
-		viewModel.isLoading.observe(viewLifecycleOwner) { binding.progressBar.showOrHide(it) }
-		viewModel.isLoadingDown.observe(viewLifecycleOwner) { binding.progressBarBottom.showOrHide(it) }
+		setPageContent { Content() }
+		viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(binding.host.composeView, this))
 		viewModel.manga.observe(viewLifecycleOwner, Lifecycle.State.RESUMED) {
 			activity?.title = it?.toManga()?.title.ifNullOrEmpty { getString(R.string.pick_manga_page) }
 		}
 	}
 
-	override fun onDestroyView() {
-		spanResolver = null
-		scrollListener = null
-		thumbnailsAdapter = null
-		spanSizeLookup.invalidateCache()
-		super.onDestroyView()
-	}
-
-	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
-		val typeBask = WindowInsetsCompat.Type.systemBars()
-		val barsInsets = insets.getInsets(typeBask)
-		viewBinding?.recyclerView?.run {
-			setPaddingRelative(barsInsets.start(v), barsInsets.top, barsInsets.end(v) + scrollbarMargin, barsInsets.bottom)
+	@Composable
+	private fun Content() {
+		val items by viewModel.thumbnails.collectAsStateWithLifecycle()
+		val gridScale by viewModel.gridScale.collectAsStateWithLifecycle()
+		val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
+		val isLoadingDown by viewModel.isLoadingDown.collectAsStateWithLifecycle()
+		val isNoChapters by viewModel.isNoChapters.collectAsStateWithLifecycle(false)
+		val insets = pageInsets()
+		PagesTabContent(
+			items = items,
+			gridScale = gridScale,
+			isLoading = isLoading,
+			isLoadingUp = false,
+			isLoadingDown = isLoadingDown,
+			emptyReason = null,
+			selectedIds = emptySet(),
+			scrollToTopTrigger = 0,
+			startInset = insets.start,
+			endInset = insets.end,
+			bottomInset = insets.bottom,
+			imageLoader = coil,
+			onGridWidthChanged = {},
+			onPageClick = ::onPageClick,
+			onPageLongClick = null,
+			onLoadPrevChapter = {},
+			onLoadNextChapter = viewModel::loadNextChapter,
+			cardSpacing = 16.dp,
+			networkState = networkState,
+		)
+		if (isNoChapters) {
+			Text(
+				text = stringResource(R.string.chapters_empty),
+				style = MaterialTheme.typography.bodyLarge,
+				textAlign = TextAlign.Center,
+				modifier = Modifier
+					.fillMaxSize()
+					.wrapContentSize()
+					.padding(16.dp),
+			)
 		}
-		return insets.consumeAll(typeBask)
 	}
 
-	override fun onItemClick(item: PageThumbnail, view: View) {
+	private fun onPageClick(item: PageThumbnail) {
 		val manga = viewModel.manga.value?.toManga() ?: return
 		(activity as PageImagePickActivity).onPagePicked(manga, item.page)
-	}
-
-	override fun onItemLongClick(item: PageThumbnail, view: View): Boolean = false
-
-	override fun onItemContextClick(item: PageThumbnail, view: View): Boolean = false
-
-	private suspend fun onThumbnailsChanged(list: List<ListModel>) {
-		val adapter = thumbnailsAdapter ?: return
-		adapter.emit(list)
-		spanSizeLookup.invalidateCache()
-		viewBinding?.recyclerView?.let {
-			scrollListener?.postInvalidate(it)
-		}
-	}
-
-	private fun onGridScaleChanged(scale: Float) {
-		spanSizeLookup.invalidateCache()
-		spanResolver?.setGridSize(scale, requireViewBinding().recyclerView)
-	}
-
-	private fun onNoChaptersChanged(isNoChapters: Boolean) {
-		with(viewBinding ?: return) {
-			textViewHolder.isVisible = isNoChapters
-			recyclerView.isInvisible = isNoChapters
-		}
-	}
-
-	private inner class ScrollListener : BoundsScrollListener(3, 3) {
-
-		override fun onScrolledToStart(recyclerView: RecyclerView) = Unit
-
-		override fun onScrolledToEnd(recyclerView: RecyclerView) {
-			viewModel.loadNextChapter()
-		}
-	}
-
-	private inner class SpanSizeLookup : GridLayoutManager.SpanSizeLookup() {
-
-		init {
-			isSpanIndexCacheEnabled = true
-			isSpanGroupIndexCacheEnabled = true
-		}
-
-		override fun getSpanSize(position: Int): Int {
-			val total = (viewBinding?.recyclerView?.layoutManager as? GridLayoutManager)?.spanCount ?: return 1
-			return when (thumbnailsAdapter?.getItemViewType(position)) {
-				ListItemType.PAGE_THUMB.ordinal -> 1
-				else -> total
-			}
-		}
-
-		fun invalidateCache() {
-			invalidateSpanGroupIndexCache()
-			invalidateSpanIndexCache()
-		}
 	}
 }

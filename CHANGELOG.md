@@ -17,7 +17,7 @@
 - Titles missing from a tracker's list when it didn't answer (settings > services > your tracker)
 - Selected favourites getting deselected when rotating or unfolding the phone
 - App closing on start when Android's WebView is turned off
-- App closing when switching between light and dark on Android 8
+- Web view going blank after unfolding the phone or switching theme
 - Selection handles and highlight taps missing the word in novels
 - Other small bug fixes
 

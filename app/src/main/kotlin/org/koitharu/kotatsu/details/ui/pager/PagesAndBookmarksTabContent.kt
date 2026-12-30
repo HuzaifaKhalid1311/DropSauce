@@ -66,6 +66,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.bookmarks.domain.Bookmark
 import org.koitharu.kotatsu.bookmarks.domain.highlightText
+import org.koitharu.kotatsu.core.os.NetworkState
 import org.koitharu.kotatsu.core.ui.image.TrimTransformation
 import org.koitharu.kotatsu.core.ui.list.clipBelowPinnedHeader
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ComposeFastScroller
@@ -77,6 +78,7 @@ import org.koitharu.kotatsu.core.util.ext.coverCrossfade
 import org.koitharu.kotatsu.core.util.ext.decodeRegion
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.details.ui.pager.pages.PageThumbnail
+import org.koitharu.kotatsu.image.ui.StatusImage
 import org.koitharu.kotatsu.list.ui.GridColumns
 import org.koitharu.kotatsu.list.ui.model.EmptyState
 import org.koitharu.kotatsu.list.ui.model.ListHeader
@@ -87,8 +89,10 @@ import kotlin.math.roundToInt
 private const val PAGE_COVER_ASPECT_RATIO = 13f / 18f
 private val ThumbnailCardCorner = 16.dp
 private val HighlightCardCorner = 18.dp
+private val SheetCardSpacing = 10.dp
 private const val PAGINATION_THRESHOLD = 3
 
+/** Shared by the chapters sheet's Pages tab and the page picker for covers, which also shows why a page didn't load. */
 @Composable
 internal fun PagesTabContent(
 	items: List<ListModel>,
@@ -105,9 +109,11 @@ internal fun PagesTabContent(
 	imageLoader: ImageLoader,
 	onGridWidthChanged: (Int) -> Unit,
 	onPageClick: (PageThumbnail) -> Unit,
-	onPageLongClick: (PageThumbnail) -> Unit,
+	onPageLongClick: ((PageThumbnail) -> Unit)?,
 	onLoadPrevChapter: () -> Unit,
 	onLoadNextChapter: () -> Unit,
+	cardSpacing: Dp = SheetCardSpacing,
+	networkState: NetworkState? = null,
 ) {
 	val gridState = rememberLazyGridState()
 	val currentOnLoadPrev by rememberUpdatedState(onLoadPrevChapter)
@@ -117,7 +123,7 @@ internal fun PagesTabContent(
 	}
 	var hasInitialScrolled by rememberSaveable { mutableStateOf(false) }
 
-	// Bidirectional infinite scroll matching BoundsScrollListener(3, 3).
+	// Loads more chapters near either end, also when the pages loaded so far don't fill the screen.
 	LaunchedEffect(gridState, hasInitialScrolled) {
 		if (!hasInitialScrolled) return@LaunchedEffect
 		snapshotFlow {
@@ -150,7 +156,7 @@ internal fun PagesTabContent(
 		}
 
 		if (emptyReason == null) {
-			SheetCardGrid(items, gridState, columns, startInset, endInset, bottomInset) { model ->
+			SheetCardGrid(items, gridState, columns, startInset, endInset, bottomInset, cardSpacing) { model ->
 				if (model is PageThumbnail) {
 					PageThumbnailCard(
 						item = model,
@@ -158,8 +164,9 @@ internal fun PagesTabContent(
 						isSelecting = selectedIds.isNotEmpty(),
 						thumbSize = thumbSize,
 						imageLoader = imageLoader,
+						networkState = networkState,
 						onClick = { onPageClick(model) },
-						onLongClick = { onPageLongClick(model) },
+						onLongClick = onPageLongClick?.let { { it(model) } },
 					)
 				}
 			}
@@ -212,8 +219,9 @@ private fun PageThumbnailCard(
 	isSelecting: Boolean,
 	thumbSize: Size,
 	imageLoader: ImageLoader,
+	networkState: NetworkState?,
 	onClick: () -> Unit,
-	onLongClick: () -> Unit,
+	onLongClick: (() -> Unit)?,
 ) {
 	val context = LocalContext.current
 	val colors = MaterialTheme.colorScheme
@@ -238,13 +246,17 @@ private fun PageThumbnailCard(
 		onLongClick = onLongClick,
 		modifier = Modifier.aspectRatio(PAGE_COVER_ASPECT_RATIO),
 	) {
-		AsyncImage(
-			model = request,
-			imageLoader = imageLoader,
-			contentDescription = item.number.toString(),
-			contentScale = ContentScale.Crop,
-			modifier = Modifier.fillMaxSize(),
-		)
+		if (networkState != null) {
+			StatusImage(request, imageLoader, networkState, item.number.toString(), Modifier.fillMaxSize())
+		} else {
+			AsyncImage(
+				model = request,
+				imageLoader = imageLoader,
+				contentDescription = item.number.toString(),
+				contentScale = ContentScale.Crop,
+				modifier = Modifier.fillMaxSize(),
+			)
+		}
 
 		Surface(
 			shape = CircleShape,
@@ -283,7 +295,7 @@ private fun SheetGridCard(
 	isSelected: Boolean,
 	isSelecting: Boolean,
 	onClick: () -> Unit,
-	onLongClick: () -> Unit,
+	onLongClick: (() -> Unit)?,
 	modifier: Modifier,
 	content: @Composable BoxScope.() -> Unit,
 ) {
@@ -407,6 +419,7 @@ private fun BoxScope.SheetCardGrid(
 	startInset: Dp,
 	endInset: Dp,
 	bottomInset: Dp,
+	cardSpacing: Dp = SheetCardSpacing,
 	card: @Composable (ListModel) -> Unit,
 ) {
 	val context = LocalContext.current
@@ -417,8 +430,8 @@ private fun BoxScope.SheetCardGrid(
 		columns = GridCells.Fixed(columns),
 		state = gridState,
 		contentPadding = PaddingValues(start = startPad, end = endPad, top = 4.dp, bottom = bottomInset + 16.dp),
-		horizontalArrangement = Arrangement.spacedBy(10.dp),
-		verticalArrangement = Arrangement.spacedBy(10.dp),
+		horizontalArrangement = Arrangement.spacedBy(cardSpacing),
+		verticalArrangement = Arrangement.spacedBy(cardSpacing),
 		modifier = Modifier
 			.fillMaxSize()
 			.clipBelowPinnedHeader(pinnedHeader, ThumbnailCardCorner, startPad, endPad),

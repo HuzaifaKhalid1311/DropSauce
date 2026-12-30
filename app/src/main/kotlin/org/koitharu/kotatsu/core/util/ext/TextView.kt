@@ -1,7 +1,6 @@
 package org.koitharu.kotatsu.core.util.ext
 
 import android.widget.TextView
-import androidx.annotation.AttrRes
 import androidx.annotation.StringRes
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
@@ -21,8 +20,4 @@ fun TextView.setTextAndVisible(@StringRes textResId: Int) {
 		setText(textResId)
 		isGone = text.isNullOrEmpty()
 	}
-}
-
-fun TextView.setTextColorAttr(@AttrRes attrResId: Int) {
-	setTextColor(context.getThemeColorStateList(attrResId))
 }

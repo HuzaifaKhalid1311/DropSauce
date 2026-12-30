@@ -28,8 +28,8 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.ReaderControl
-import org.koitharu.kotatsu.core.ui.util.SpringPopAnimator.Companion.FAST_SPATIAL_DAMPING
-import org.koitharu.kotatsu.core.ui.util.SpringPopAnimator.Companion.FAST_SPATIAL_STIFFNESS
+import org.koitharu.kotatsu.core.ui.util.ExpressiveSprings.FAST_SPATIAL_DAMPING
+import org.koitharu.kotatsu.core.ui.util.ExpressiveSprings.FAST_SPATIAL_STIFFNESS
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.hapticFeedback
 import org.koitharu.kotatsu.core.util.ext.getThemeColor

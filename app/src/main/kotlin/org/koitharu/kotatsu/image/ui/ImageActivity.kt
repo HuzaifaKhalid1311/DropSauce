@@ -1,17 +1,26 @@
 package org.koitharu.kotatsu.image.ui
 
+import android.Manifest
 import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.core.graphics.Insets
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.net.toUri
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.isVisible
-import androidx.core.view.updateLayoutParams
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.ImageLoader
 import coil3.request.CachePolicy
 import coil3.request.ErrorResult
@@ -27,59 +36,90 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
 import org.koitharu.kotatsu.core.image.CoilMemoryCacheKey
 import org.koitharu.kotatsu.core.model.MangaSource
-import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.model.parcelable.ParcelableManga
+import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.ui.BaseActivity
 import org.koitharu.kotatsu.core.util.ShareHelper
-import org.koitharu.kotatsu.parsers.model.Manga
-import org.koitharu.kotatsu.core.util.ext.consumeAll
-import org.koitharu.kotatsu.core.util.ext.end
+import org.koitharu.kotatsu.core.util.ext.consumeAllSystemBarsInsets
 import org.koitharu.kotatsu.core.util.ext.enqueueWith
-import org.koitharu.kotatsu.core.util.ext.getDisplayIcon
-import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.getParcelableExtraCompat
+import org.koitharu.kotatsu.core.util.ext.isZipUri
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
-import org.koitharu.kotatsu.core.util.ext.start
-import org.koitharu.kotatsu.databinding.ActivityImageBinding
-import org.koitharu.kotatsu.databinding.ItemErrorStateBinding
+import org.koitharu.kotatsu.core.util.ext.systemBarsInsets
+import org.koitharu.kotatsu.core.util.ext.tryLaunch
+import org.koitharu.kotatsu.databinding.ActivityProtectBinding
+import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import javax.inject.Inject
 
+/** Full-screen cover viewer: hosts [ImageScreen] and runs the image request, the save picker and sharing. */
 @AndroidEntryPoint
-class ImageActivity : BaseActivity<ActivityImageBinding>(),
-	ImageRequest.Listener,
-	View.OnClickListener {
+class ImageActivity : BaseActivity<ActivityProtectBinding>(), ImageRequest.Listener {
 
 	@Inject
 	lateinit var coil: ImageLoader
 
-	private var errorBinding: ItemErrorStateBinding? = null
 	private val viewModel: ImageViewModel by viewModels()
-	private lateinit var imageMenuProvider: ImageMenuProvider
-	private var manga: Manga? = null
+	private lateinit var imageView: SubsamplingScaleImageView
+	private val bars = mutableStateOf(Insets.NONE)
+	private val isImageLoading = mutableStateOf(true)
+	private val error = mutableStateOf<Throwable?>(null)
 
 	/** The decoded image currently on screen; save and share both write these exact pixels out. */
-	private var loadedBitmap: Bitmap? = null
+	private val loadedBitmap = mutableStateOf<Bitmap?>(null)
+
+	/** Picked file still to be written: after a rotation in the picker it arrives before the image is loaded again. */
+	private var pendingSaveUri: Uri? = null
+
+	private val permissionLauncher = registerForActivityResult(
+		ActivityResultContracts.RequestPermission(),
+	) { isGranted ->
+		if (isGranted) {
+			pickSaveLocation()
+		}
+	}
+
+	private val saveLauncher = registerForActivityResult(
+		ActivityResultContracts.CreateDocument("image/png"),
+	) { uri ->
+		pendingSaveUri = uri
+		savePending()
+	}
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
-		setContentView(ActivityImageBinding.inflate(layoutInflater))
-		viewBinding.buttonBack.setOnClickListener(this)
-		viewBinding.buttonSave.setOnClickListener(this)
-		viewBinding.buttonShare.setOnClickListener(this)
-		viewBinding.buttonEdit.setOnClickListener(this)
-
-		imageMenuProvider = ImageMenuProvider(
-			activity = this,
-			snackbarHost = viewBinding.root,
-			viewModel = viewModel,
-			bitmapProvider = { loadedBitmap },
+		setContentView(ActivityProtectBinding.inflate(layoutInflater))
+		imageView = SubsamplingScaleImageView(this).apply {
+			// Coil loads the picture at its original size into a view without a size of its own
+			layoutParams = ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT)
+		}
+		val manga = intent.getParcelableExtraCompat<ParcelableManga>(AppRouter.KEY_MANGA)?.manga
+		viewBinding.composeView.setViewCompositionStrategy(
+			ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed,
 		)
-		manga = intent.getParcelableExtraCompat<ParcelableManga>(AppRouter.KEY_MANGA)?.manga
-		viewBinding.buttonEdit.isVisible = manga != null
-		viewModel.isLoading.observe(this, ::onLoadingStateChanged)
+		viewBinding.composeView.setContent {
+			DropSauceTheme {
+				val isSaving by viewModel.isLoading.collectAsStateWithLifecycle()
+				ImageScreen(
+					imageView = imageView,
+					bars = with(LocalDensity.current) {
+						bars.value.run {
+							PaddingValues.Absolute(left.toDp(), top.toDp(), right.toDp(), bottom.toDp())
+						}
+					},
+					isLoading = isImageLoading.value,
+					error = error.value,
+					isSaveEnabled = !isSaving && loadedBitmap.value != null,
+					onBack = ::dispatchNavigateUp,
+					onRetry = ::loadImage,
+					onSave = ::requestSave,
+					onShare = { loadedBitmap.value?.let(viewModel::shareImage) },
+					onEdit = manga?.let { { router.openMangaOverrideConfig(it) } },
+				)
+			}
+		}
 		viewModel.onError.observeEvent(this, SnackbarErrorObserver(viewBinding.root, null))
 		viewModel.onImageSaved.observeEvent(this, ::onImageSaved)
 		viewModel.onImageReadyToShare.observeEvent(this) { ShareHelper(this).shareImage(it) }
@@ -93,52 +133,24 @@ class ImageActivity : BaseActivity<ActivityImageBinding>(),
 		loadImage()
 	}
 
-	override fun onClick(v: View) {
-		when (v.id) {
-			R.id.button_back -> dispatchNavigateUp()
-			R.id.button_save -> imageMenuProvider.requestSave()
-			R.id.button_share -> loadedBitmap?.let(viewModel::shareImage)
-			R.id.button_edit -> manga?.let { router.openMangaOverrideConfig(it) }
-			else -> loadImage()
-		}
-	}
-
 	override fun onError(request: ImageRequest, result: ErrorResult) {
-		viewBinding.progressBar.hide()
-		with(errorBinding ?: ItemErrorStateBinding.bind(viewBinding.stubError.inflate())) {
-			errorBinding = this
-			root.isVisible = true
-			textViewError.text = result.throwable.getDisplayMessage(resources)
-			textViewError.setCompoundDrawablesWithIntrinsicBounds(0, result.throwable.getDisplayIcon(), 0, 0)
-			buttonRetry.isVisible = true
-			buttonRetry.setOnClickListener(this@ImageActivity)
-		}
+		isImageLoading.value = false
+		error.value = result.throwable
 	}
 
 	override fun onStart(request: ImageRequest) {
-		viewBinding.progressBar.show()
-		(errorBinding?.root ?: viewBinding.stubError).isVisible = false
+		isImageLoading.value = true
+		error.value = null
 	}
 
 	override fun onSuccess(request: ImageRequest, result: SuccessResult) {
-		viewBinding.progressBar.hide()
-		(errorBinding?.root ?: viewBinding.stubError).isVisible = false
+		isImageLoading.value = false
+		error.value = null
 	}
 
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
-		val typeMask = WindowInsetsCompat.Type.systemBars()
-		val barsInsets = insets.getInsets(typeMask)
-		val baseMargin = v.resources.getDimensionPixelOffset(R.dimen.screen_padding)
-		viewBinding.layoutActions.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-			marginStart = barsInsets.start(v) + baseMargin
-			marginEnd = barsInsets.end(v) + baseMargin
-			bottomMargin = barsInsets.bottom + baseMargin
-		}
-		viewBinding.buttonBack.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-			marginStart = barsInsets.start(v) + baseMargin
-			topMargin = barsInsets.top + baseMargin
-		}
-		return insets.consumeAll(typeMask)
+		bars.value = insets.systemBarsInsets
+		return insets.consumeAllSystemBarsInsets()
 	}
 
 	private fun loadImage() {
@@ -150,12 +162,38 @@ class ImageActivity : BaseActivity<ActivityImageBinding>(),
 			.listener(this)
 			.mangaSourceExtra(MangaSource(intent.getStringExtra(AppRouter.KEY_SOURCE)))
 			.target(
-				SsivTarget(viewBinding.ssiv) { bitmap ->
-					loadedBitmap = bitmap
-					updateActionsEnabled()
+				SsivTarget(imageView) { bitmap ->
+					loadedBitmap.value = bitmap
+					savePending()
 				},
 			)
 			.enqueueWith(coil)
+	}
+
+	private fun requestSave() {
+		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+			permissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+		} else {
+			pickSaveLocation()
+		}
+	}
+
+	private fun pickSaveLocation() {
+		val name = intent.data?.let {
+			if (it.isZipUri()) {
+				it.fragment
+			} else {
+				it.lastPathSegment
+			}?.substringBeforeLast('.')?.plus(".png")
+		}
+		if (name == null || !saveLauncher.tryLaunch(name)) {
+			Snackbar.make(viewBinding.root, R.string.operation_not_supported, Snackbar.LENGTH_SHORT).show()
+		}
+	}
+
+	private fun savePending() {
+		viewModel.saveImage(pendingSaveUri ?: return, loadedBitmap.value ?: return)
+		pendingSaveUri = null
 	}
 
 	private fun onImageSaved(uri: Uri) {
@@ -163,14 +201,6 @@ class ImageActivity : BaseActivity<ActivityImageBinding>(),
 			.setAction(R.string.share) {
 				ShareHelper(this).shareImage(uri)
 			}.show()
-	}
-
-	private fun onLoadingStateChanged(isLoading: Boolean) = updateActionsEnabled(isLoading)
-
-	private fun updateActionsEnabled(isLoading: Boolean = viewModel.isLoading.value) {
-		val isEnabled = !isLoading && loadedBitmap != null
-		viewBinding.buttonSave.isEnabled = isEnabled
-		viewBinding.buttonShare.isEnabled = isEnabled
 	}
 
 	private class SsivTarget(
@@ -195,7 +225,8 @@ class ImageActivity : BaseActivity<ActivityImageBinding>(),
 		private fun setImageDrawable(drawable: Drawable?) {
 			if (drawable != null) {
 				val bitmap = drawable.toBitmap()
-				view.setImage(ImageSource.bitmap(bitmap))
+				// "Cached" keeps the view from recycling it: other pages can be drawing the same bitmap
+				view.setImage(ImageSource.cachedBitmap(bitmap))
 				onBitmapChanged(bitmap)
 			} else {
 				view.recycle()

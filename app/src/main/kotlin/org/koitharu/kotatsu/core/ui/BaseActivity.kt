@@ -12,6 +12,7 @@ import android.view.KeyEvent
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.annotation.CallSuper
@@ -19,6 +20,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.view.ActionMode
 import androidx.appcompat.widget.Toolbar
+import androidx.compose.ui.platform.ComposeView
 import androidx.core.app.ActivityCompat
 import androidx.core.view.OnApplyWindowInsetsListener
 import androidx.core.view.ViewCompat
@@ -172,12 +174,15 @@ abstract class BaseActivity<B : ViewBinding> :
 
 	protected fun setContentView(binding: B) {
 		this.viewBinding = binding
-		super.setContentView(binding.root)
-		ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, insets ->
-			onApplyWindowInsets(v, if (entryPoint.settings.isStatusBarHidden) insets.withHiddenStatusBar() else insets)
+		val root = binding.root
+		// Compose puts its own insets listener on a ComposeView, so ours needs a view around it.
+		val host = if (root is ComposeView) FrameLayout(this).apply { addView(root) } else root
+		super.setContentView(host)
+		ViewCompat.setOnApplyWindowInsetsListener(host) { _, insets ->
+			onApplyWindowInsets(root, if (entryPoint.settings.isStatusBarHidden) insets.withHiddenStatusBar() else insets)
 		}
-		applyNavPinnedToAppBar(binding.root)
-		val toolbar = (binding.root.findViewById<View>(R.id.toolbar) as? Toolbar)
+		applyNavPinnedToAppBar(root)
+		val toolbar = (root.findViewById<View>(R.id.toolbar) as? Toolbar)
 		toolbar?.let {
 			setSupportActionBar(it)
 			it.applyTonalTopBarStyle()
