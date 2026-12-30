@@ -49,18 +49,27 @@ class KitsuRepository(
 
 	override val oauthUrl: String = "kotatsu+kitsu://auth"
 
+	suspend fun signIn(email: String, password: String) = requestTokens(
+		FormBody.Builder()
+			.add("grant_type", "password")
+			.add("username", email)
+			.add("password", password)
+			.build(),
+	)
+
 	override suspend fun authorize(code: String?) {
-		val body = FormBody.Builder()
-		if (code != null) {
-			body.add("grant_type", "password")
-			body.add("username", code.substringBefore(';'))
-			body.add("password", code.substringAfter(';'))
-		} else {
-			body.add("grant_type", "refresh_token")
-			body.add("refresh_token", checkNotNull(storage.refreshToken))
-		}
+		require(code == null) // Kitsu signs in directly and never receives a browser code.
+		requestTokens(
+			FormBody.Builder()
+				.add("grant_type", "refresh_token")
+				.add("refresh_token", checkNotNull(storage.refreshToken))
+				.build(),
+		)
+	}
+
+	private suspend fun requestTokens(body: FormBody) {
 		val request = Request.Builder()
-			.post(body.build())
+			.post(body)
 			.url("$BASE_WEB_URL/api/oauth/token")
 		val response = okHttp.newCall(request.build()).await().parseJson()
 		storage.accessToken = response.getString("access_token")

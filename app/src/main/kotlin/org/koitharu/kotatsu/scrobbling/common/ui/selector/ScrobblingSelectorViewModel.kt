@@ -11,7 +11,6 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -19,6 +18,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.plus
+import kotlinx.coroutines.withContext
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.isNovelSource
 import org.koitharu.kotatsu.core.model.parcelable.ParcelableManga
@@ -115,7 +115,6 @@ class ScrobblingSelectorViewModel @Inject constructor(
 	val onClose = MutableEventFlow<Unit>()
 
 	/** What the results are for. */
-	@Volatile
 	var searchQuery: String = manga.title
 		private set
 
@@ -127,13 +126,14 @@ class ScrobblingSelectorViewModel @Inject constructor(
 	}
 
 	fun search(query: String) {
+		initJob?.cancel()
 		searchQuery = query
 		clearList()
 		loadList(append = false)
 	}
 
-	fun selectItem(item: ScrobblerManga) {
-		if (doneJob?.isActive != true) {
+	fun selectItem(page: Int, item: ScrobblerManga) {
+		if (page == selectedScrobblerIndex.value && !isEmpty && doneJob?.isActive != true) {
 			selectedManga.value = item
 		}
 	}
@@ -160,23 +160,24 @@ class ScrobblingSelectorViewModel @Inject constructor(
 		if (loadingJob?.isActive == true) {
 			return
 		}
-		loadingJob = launchJob(Dispatchers.Default) {
+		loadingJob = launchJob {
 			listError.value = null
-			val offset = if (append) scrobblerMangaList.value.size else 0
+			val previous = scrobblerMangaList.value
+			val tracker = currentScrobbler
+			val query = searchQuery
+			val type = currentType
 			runCatchingCancellable {
-				// Never let results of the tracker or query just left land in the new list
-				currentScrobbler.findManga(searchQuery, offset, currentType).also { ensureActive() }
-			}.onSuccess { list ->
-				val newList = (if (append) {
-					scrobblerMangaList.value + list
-				} else {
-					// Keep exact primary title matches at the top above loose synonym/search hits
-					list.sortedByDescending { it.isBestMatch }
-				}).distinctBy { x -> x.id }
-				val changed = newList != scrobblerMangaList.value
+				// Publish on the same thread as tab changes, so a cancelled search can't refill the list.
+				withContext(Dispatchers.Default) {
+					val list = tracker.findManga(query, if (append) previous.size else 0, type)
+					(if (append) previous + list else list.sortedByDescending { it.isBestMatch })
+						.distinctBy { it.id }
+				}
+			}.onSuccess { newList ->
 				scrobblerMangaList.value = newList
-				hasNextPage.value = changed && newList.isNotEmpty()
+				hasNextPage.value = newList != previous && newList.isNotEmpty()
 			}.onFailure { error ->
+				if (!isActive) return@onFailure
 				error.printStackTraceDebug()
 				// The error goes first, or "nothing found" shows for a moment
 				listError.value = error
@@ -190,13 +191,15 @@ class ScrobblingSelectorViewModel @Inject constructor(
 			return
 		}
 		val selected = selectedManga.value ?: return
+		// The entry id only belongs to the tracker that was open when Done was tapped.
+		val tracker = currentScrobbler
 		doneJob = launchLoadingJob(Dispatchers.Default) {
 			if (isBulkPick) {
 				// An already linked entry knows less about itself than the same one in the results
 				val chosen = scrobblerMangaList.value.find { it.id == selected.id } ?: selected
 				bulkPicker.pick(manga.id, chosen.toCandidate())
 			} else {
-				linkScrobblerUseCase(currentScrobbler, manga, selected.id)
+				linkScrobblerUseCase(tracker, manga, selected.id)
 			}
 			onClose.call(Unit)
 		}
@@ -219,13 +222,13 @@ class ScrobblingSelectorViewModel @Inject constructor(
 	private fun initialize() {
 		initJob?.cancel()
 		clearList()
-		initJob = launchJob(Dispatchers.Default) {
+		initJob = launchJob {
 			if (showSavedResults()) return@launchJob
 			try {
 				// Switching between manga and novels keeps what was picked
 				if (selectedManga.value == null) {
-					currentScrobbler.getScrobblingInfoOrNull(manga.id)?.let { info ->
-						ensureActive()
+					val tracker = currentScrobbler
+					withContext(Dispatchers.Default) { tracker.getScrobblingInfoOrNull(manga.id) }?.let { info ->
 						selectedManga.compareAndSet(
 							null,
 							ScrobblerManga(

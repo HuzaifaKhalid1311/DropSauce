@@ -230,7 +230,7 @@ internal fun ScrobblingSelectorContent(
 						imageLoader = imageLoader,
 						bottomInset = bottomInset,
 						scrollToTop = scrollToTop,
-						onSelect = viewModel::selectItem,
+						onSelect = { viewModel.selectItem(page, it) },
 						onLoadMore = viewModel::loadNextPage,
 						onRetry = onRetry,
 					)

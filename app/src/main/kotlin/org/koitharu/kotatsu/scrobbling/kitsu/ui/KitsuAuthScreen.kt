@@ -57,6 +57,7 @@ private val regexEmail = Regex("^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,6}$", Rege
 @Composable
 internal fun KitsuAuthScreen(
 	bottomInset: Dp,
+	isLoading: Boolean,
 	onSignIn: (email: String, password: String) -> Unit,
 ) {
 	val emailState = rememberTextFieldState()
@@ -64,7 +65,7 @@ internal fun KitsuAuthScreen(
 	val autofillManager = LocalAutofillManager.current
 	val email = emailState.text.trim().toString()
 	val password = passwordState.text.trim().toString()
-	val canSignIn = regexEmail.matches(email) && password.length >= 3
+	val canSignIn = !isLoading && regexEmail.matches(email) && password.length >= 3
 
 	fun signIn() {
 		// Lets the password manager offer to save what was typed.
@@ -96,6 +97,7 @@ internal fun KitsuAuthScreen(
 				Header()
 				OutlinedTextField(
 					state = emailState,
+					enabled = !isLoading,
 					label = { Text(stringResource(R.string.email)) },
 					inputTransformation = InputTransformation.maxLength(MAX_INPUT_LENGTH),
 					keyboardOptions = KeyboardOptions(
@@ -113,6 +115,7 @@ internal fun KitsuAuthScreen(
 				// Tells autofill by itself that it holds a password.
 				OutlinedSecureTextField(
 					state = passwordState,
+					enabled = !isLoading,
 					label = { Text(stringResource(R.string.password)) },
 					trailingIcon = {
 						IconToggleButton(

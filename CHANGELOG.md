@@ -8,11 +8,12 @@
 - Restoring a new backup turns off password-protected proxies (set up again in settings > storage & network > proxy)
 
 ### Fixed
+- Kitsu sign-in details could open in another app
 - Losing the whole CBZ if deleting a chapter failed
 - Wrong pages or broken bookmarks after adding chapters to a single CBZ (if pages are already mixed up, delete the download and download it again)
 - Downloaded novels showing the wrong text or chapter order after new chapters were inserted
 - Incomplete backup files restoring only part of your library without telling you
-- Linking a title to the wrong tracker entry after switching trackers in the link sheet
+- Linking a title to the wrong entry when switching trackers
 - Titles missing from a tracker's list when it didn't answer (settings > services > your tracker)
 - Selected favourites getting deselected when rotating or unfolding the phone
 - App closing on start when Android's WebView is turned off
