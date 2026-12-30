@@ -1,8 +1,6 @@
 package org.koitharu.kotatsu.settings.sources.migration
 
 import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.ViewGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -28,15 +26,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.viewModels
-import android.view.View
 import coil3.ImageLoader
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
@@ -45,12 +41,9 @@ import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.ui.sheet.BaseAdaptiveSheet
 import org.koitharu.kotatsu.core.ui.sheet.SheetContentPadding
-import org.koitharu.kotatsu.core.util.ext.padSheetContent
-import org.koitharu.kotatsu.databinding.SheetDuplicatesBinding
 import org.koitharu.kotatsu.favourites.ui.duplicates.MangaChoiceCard
 import org.koitharu.kotatsu.favourites.ui.duplicates.expandExpressively
 import org.koitharu.kotatsu.parsers.model.Manga
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import javax.inject.Inject
 
 /**
@@ -58,38 +51,30 @@ import javax.inject.Inject
  * cards. Reads the screen's own view model, so nothing has to be passed in but the title's id.
  */
 @AndroidEntryPoint
-class MigrationMatchSheet : BaseAdaptiveSheet<SheetDuplicatesBinding>() {
+class MigrationMatchSheet : BaseAdaptiveSheet() {
 
 	@Inject
 	lateinit var coil: ImageLoader
 
 	private val viewModel by viewModels<BrokenSourcesMigrationViewModel>(ownerProducer = { requireParentFragment() })
 
-	override fun onCreateViewBinding(inflater: LayoutInflater, container: ViewGroup?): SheetDuplicatesBinding {
-		return SheetDuplicatesBinding.inflate(inflater, container, false)
-	}
-
-	override fun onViewBindingCreated(binding: SheetDuplicatesBinding, savedInstanceState: Bundle?) {
-		super.onViewBindingCreated(binding, savedInstanceState)
+	@Composable
+	override fun Content() {
 		val seedId = requireArguments().getLong(ARG_SEED_ID)
-		binding.composeView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-		binding.composeView.setContent {
-			DropSauceTheme {
-				val state by viewModel.state.collectAsState()
-				val item = state.review.find { it.seed.id == seedId }
-				if (item?.candidates != null) {
-					MatchContent(
-						item = item,
-						imageLoader = coil,
-						onPreview = { router.openDetails(it) },
-						onChoose = { manga ->
-							viewModel.chooseReplacement(seedId, manga)
-							dismiss()
-						},
-						onClose = ::dismiss,
-					)
-				}
-			}
+		val state by viewModel.state.collectAsState()
+		val item = state.review.find { it.seed.id == seedId }
+		if (item?.candidates != null) {
+			MatchContent(
+				item = item,
+				imageLoader = coil,
+				onPreview = { router.openDetails(it) },
+				onChoose = { manga ->
+					viewModel.chooseReplacement(seedId, manga)
+					dismiss()
+				},
+				onClose = ::dismiss,
+				modifier = Modifier.padding(bottom = with(LocalDensity.current) { bottomInset.toDp() }),
+			)
 		}
 	}
 
@@ -97,8 +82,6 @@ class MigrationMatchSheet : BaseAdaptiveSheet<SheetDuplicatesBinding>() {
 		super.onStart()
 		expandExpressively()
 	}
-
-	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat) = insets.padSheetContent(v, viewBinding?.root)
 
 	companion object {
 
@@ -118,10 +101,11 @@ private fun MatchContent(
 	onPreview: (Manga) -> Unit,
 	onChoose: (Manga?) -> Unit,
 	onClose: () -> Unit,
+	modifier: Modifier = Modifier,
 ) {
 	val context = LocalContext.current
 	val seedChapters = item.seed.chaptersCount()
-	Column(modifier = Modifier.padding(top = 12.dp, bottom = 24.dp)) {
+	Column(modifier = modifier.padding(top = 12.dp, bottom = 24.dp)) {
 		Row(
 			modifier = Modifier
 				.fillMaxWidth()

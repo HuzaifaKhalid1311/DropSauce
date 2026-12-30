@@ -2,11 +2,10 @@ package org.koitharu.kotatsu.list.ui
 
 import android.graphics.Rect
 import android.os.Bundle
-import android.view.Menu
-import android.view.MenuItem
 import androidx.annotation.CallSuper
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.appcompat.view.ActionMode
+import androidx.appcompat.R as appcompatR
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -34,16 +33,15 @@ import org.koitharu.kotatsu.core.exceptions.resolve.ExceptionResolver
 import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
 import org.koitharu.kotatsu.core.model.isLocal
 import org.koitharu.kotatsu.core.nav.router
-import org.koitharu.kotatsu.core.ui.compose.ComposeHostBinding
 import org.koitharu.kotatsu.core.ui.compose.ComposePageFragment
 import org.koitharu.kotatsu.core.ui.compose.MovingContainerComposeHost
 import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
-import org.koitharu.kotatsu.core.ui.list.ListSelectionController
+import org.koitharu.kotatsu.core.ui.list.SelectionController
+import org.koitharu.kotatsu.core.ui.menu.MenuAction
+import org.koitharu.kotatsu.core.ui.topbar.addTopBarActions
 import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
 import org.koitharu.kotatsu.core.ui.util.anchorAboveNav
 import org.koitharu.kotatsu.core.ui.widgets.ChipsView
-import org.koitharu.kotatsu.core.util.ShareHelper
-import org.koitharu.kotatsu.core.util.ext.addMenuProvider
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.core.util.ext.viewLifecycleScope
@@ -54,6 +52,7 @@ import org.koitharu.kotatsu.filter.ui.FilterCoordinator
 import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.list.domain.QuickFilterListener
 import org.koitharu.kotatsu.list.ui.compose.showCategoryFilterPopup
+import org.koitharu.kotatsu.list.ui.config.ListConfigSection
 import org.koitharu.kotatsu.list.ui.model.CategoryFilter
 import org.koitharu.kotatsu.list.ui.model.ErrorFooter
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
@@ -77,12 +76,12 @@ abstract class MangaListFragment :
 
 	protected abstract val viewModel: MangaListViewModel
 	protected open val isSwipeRefreshEnabled = true
-	override val selectionMenu = R.menu.mode_remote
+	protected open val listConfigSection: ListConfigSection = ListConfigSection.General
 
 	private val isRefreshing = mutableStateOf(false)
 
 	/** In on-screen order. */
-	private val selectedItems: Set<Manga>
+	protected val selectedItems: Set<Manga>
 		get() {
 			val ids = selectedItemsIds
 			return viewModel.state.value.items.mapNotNullTo(LinkedHashSet()) { model ->
@@ -91,10 +90,10 @@ abstract class MangaListFragment :
 		}
 
 	@CallSuper
-	override fun onViewBindingCreated(binding: ComposeHostBinding, savedInstanceState: Bundle?) {
-		super.onViewBindingCreated(binding, savedInstanceState)
-		setPageContent { Content(binding.host) }
-		addMenuProvider(MangaListMenuProvider(this))
+	override fun onPageCreated(host: MovingContainerComposeHost, savedInstanceState: Bundle?) {
+		super.onPageCreated(host, savedInstanceState)
+		setPageContent { Content(host) }
+		addTopBarActions { listOf(listOptionsAction(listConfigSection)) }
 		viewModel.state.observe(viewLifecycleOwner) { state ->
 			// Between two loads the list is briefly empty; that says nothing about the selected titles.
 			if (state.hasManga || state.emptyState != null) {
@@ -102,8 +101,8 @@ abstract class MangaListFragment :
 				selectionController?.invalidate()
 			}
 		}
-		viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(binding.host.composeView, this))
-		viewModel.onActionDone.observeEvent(viewLifecycleOwner, ReversibleActionObserver(binding.host.composeView))
+		viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(host.composeView, this))
+		viewModel.onActionDone.observeEvent(viewLifecycleOwner, ReversibleActionObserver(host.composeView))
 	}
 
 	@OptIn(ExperimentalMaterial3Api::class)
@@ -179,7 +178,7 @@ abstract class MangaListFragment :
 	}
 
 	protected fun showMessage(@StringRes textRes: Int, duration: Int = Snackbar.LENGTH_SHORT) {
-		Snackbar.make(viewBinding?.host?.composeView ?: return, textRes, duration).anchorAboveNav().show()
+		Snackbar.make(pageHost?.composeView ?: return, textRes, duration).anchorAboveNav().show()
 	}
 
 	// region FavouritesPageActions
@@ -204,7 +203,7 @@ abstract class MangaListFragment :
 	override fun onCategoryFilterClick(filter: CategoryFilter, anchorBounds: Rect) {
 		val listener = viewModel as? QuickFilterListener ?: return
 		showCategoryFilterPopup(
-			anchorView = viewBinding?.host?.composeView ?: return,
+			anchorView = pageHost?.composeView ?: return,
 			anchorBounds = anchorBounds,
 			filter = filter,
 			onOptionChanged = { option, isApplied ->
@@ -280,29 +279,20 @@ abstract class MangaListFragment :
 
 	// region Selection
 
-	override fun onPrepareActionMode(controller: ListSelectionController, mode: ActionMode?, menu: Menu): Boolean {
-		menu.findItem(R.id.action_save)?.isVisible = selectedItems.none { it.isLocal }
-		menu.findItem(R.id.action_edit_override)?.isVisible = controller.count == 1
-		menu.findItem(R.id.action_select_all)?.isVisible = controller.count < viewModel.state.value.regular.size
-		return super.onPrepareActionMode(controller, mode, menu)
-	}
+	override fun selectionActions(controller: SelectionController): List<MenuAction> = listOfNotNull(
+		shareAction(::selectedItems),
+		favouriteAction(::selectedItems),
+		saveAction(::selectedItems).takeIf { selectedItems.none { it.isLocal } },
+		selectAllAction(controller, R.drawable.ic_select_group),
+	)
 
-	override fun onActionItemClicked(controller: ListSelectionController, mode: ActionMode?, item: MenuItem): Boolean {
-		when (item.itemId) {
-			R.id.action_select_all -> {
-				controller.addAll(viewModel.state.value.validIds())
-				return true
-			}
-
-			R.id.action_share -> ShareHelper(requireContext()).shareMangaLinks(selectedItems)
-			R.id.action_favourite -> router.showFavoriteDialog(selectedItems)
-			R.id.action_save -> router.showDownloadDialog(selectedItems, viewBinding?.host)
-			R.id.action_edit_override -> router.openMangaOverrideConfig(selectedItems.singleOrNull() ?: return false)
-			else -> return false
-		}
-		mode?.finish()
-		return true
-	}
+	/** Null once everything is selected. */
+	protected fun selectAllAction(
+		controller: SelectionController,
+		@DrawableRes icon: Int = appcompatR.drawable.abc_ic_menu_selectall_mtrl_alpha,
+	): MenuAction? = MenuAction(getString(android.R.string.selectAll), icon) {
+		controller.addAll(viewModel.state.value.validIds())
+	}.takeIf { controller.count < viewModel.state.value.regular.size }
 
 	// endregion
 

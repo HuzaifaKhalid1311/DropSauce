@@ -37,7 +37,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -53,6 +52,7 @@ import org.koitharu.kotatsu.core.ui.list.ScrollSections
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginStart
 import org.koitharu.kotatsu.core.ui.list.scrollSection
+import org.koitharu.kotatsu.core.ui.topbar.topBarScrollConnection
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.core.util.ext.stableMangaCoverKey
 import org.koitharu.kotatsu.parsers.model.Manga
@@ -93,7 +93,7 @@ fun OverrideEditScreen(
 		modifier = Modifier
 			.fillMaxSize()
 			.imePadding()
-			.nestedScroll(rememberNestedScrollInteropConnection())
+			.nestedScroll(topBarScrollConnection())
 			.verticalScroll(scrollState)
 			.then(sections.content)
 			.padding(start = ListMarginStart, end = ListMarginEnd, top = 8.dp)

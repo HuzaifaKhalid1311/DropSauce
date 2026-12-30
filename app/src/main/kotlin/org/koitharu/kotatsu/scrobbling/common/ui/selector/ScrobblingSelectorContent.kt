@@ -63,7 +63,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -81,6 +80,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ScrollbarBox
 import org.koitharu.kotatsu.core.ui.sheet.SheetContentPadding
+import org.koitharu.kotatsu.core.ui.sheet.rememberSheetScrollConnection
 import org.koitharu.kotatsu.details.ui.pager.SheetEmptyState
 import org.koitharu.kotatsu.favourites.ui.container.FavouriteTabModel
 import org.koitharu.kotatsu.favourites.ui.container.FavouritesCategoryTabStrip
@@ -116,6 +116,7 @@ internal fun ScrobblingSelectorContent(
 	onSearchFocusChanged: (Boolean) -> Unit,
 	onTabReselected: () -> Unit,
 	onRetry: (Throwable) -> Unit,
+	modifier: Modifier = Modifier,
 ) {
 	val content by viewModel.content.collectAsStateWithLifecycle()
 	val selected by viewModel.selectedManga.collectAsStateWithLifecycle()
@@ -132,9 +133,9 @@ internal fun ScrobblingSelectorContent(
 	val searchFocus = remember { FocusRequester() }
 
 	Column(
-		modifier = Modifier
+		modifier = modifier
 			.fillMaxSize()
-			.nestedScroll(rememberNestedScrollInteropConnection()),
+			.nestedScroll(rememberSheetScrollConnection()),
 	) {
 		// Nothing to scroll here, but it lets the sheet be dragged by this part too
 		Column(

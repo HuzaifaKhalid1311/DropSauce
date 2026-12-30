@@ -5,15 +5,18 @@ import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Rect as AndroidRect
 import android.os.Bundle
-import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.widget.Toast
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -24,12 +27,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color as ComposeColor
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.core.view.MenuCompat
+import androidx.compose.ui.unit.Constraints
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnLayout
-import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -43,6 +45,7 @@ import com.google.android.material.sidesheet.SideSheetDialog
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
@@ -59,14 +62,14 @@ import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.ChaptersSortOrder
 import org.koitharu.kotatsu.core.ui.dialog.showMultiChoiceDialog
-import org.koitharu.kotatsu.core.ui.menu.MenuPopup
-import org.koitharu.kotatsu.core.ui.sheet.AdaptiveSheetBehavior.Companion.STATE_COLLAPSED
+import org.koitharu.kotatsu.core.ui.menu.MenuAction
+import org.koitharu.kotatsu.core.ui.menu.showMenu
 import org.koitharu.kotatsu.core.ui.sheet.AdaptiveSheetBehavior.Companion.STATE_DRAGGING
 import org.koitharu.kotatsu.core.ui.sheet.AdaptiveSheetBehavior.Companion.STATE_EXPANDED
 import org.koitharu.kotatsu.core.ui.sheet.AdaptiveSheetBehavior.Companion.STATE_HIDDEN
 import org.koitharu.kotatsu.core.ui.sheet.AdaptiveSheetBehavior.Companion.STATE_SETTLING
-import org.koitharu.kotatsu.core.ui.sheet.AdaptiveSheetCallback
 import org.koitharu.kotatsu.core.ui.sheet.BaseAdaptiveSheet
+import org.koitharu.kotatsu.core.ui.sheet.CompactHandlePadding
 import org.koitharu.kotatsu.core.ui.util.PredictiveBackCallback
 import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
 import org.koitharu.kotatsu.core.util.LocaleStringComparator
@@ -75,7 +78,6 @@ import org.koitharu.kotatsu.core.util.ext.getThemeColor
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
-import org.koitharu.kotatsu.databinding.SheetChaptersPagesBinding
 import org.koitharu.kotatsu.details.ui.DetailsExpressiveActivity
 import org.koitharu.kotatsu.details.ui.DetailsViewModel
 import org.koitharu.kotatsu.details.ui.model.ChapterListItem
@@ -95,13 +97,11 @@ import org.koitharu.kotatsu.reader.ui.ReaderNavigationCallback
 import org.koitharu.kotatsu.reader.ui.ReaderState
 import org.koitharu.kotatsu.reader.ui.pager.ReaderPage
 import org.koitharu.kotatsu.reader.ui.showChapterJumpDialog
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import javax.inject.Inject
 import com.google.android.material.R as materialR
 
 @AndroidEntryPoint
-class ChaptersPagesSheet : BaseAdaptiveSheet<SheetChaptersPagesBinding>(),
-	AdaptiveSheetCallback {
+class ChaptersPagesSheet : BaseAdaptiveSheet() {
 
 	@Inject
 	lateinit var settings: AppSettings
@@ -123,7 +123,6 @@ class ChaptersPagesSheet : BaseAdaptiveSheet<SheetChaptersPagesBinding>(),
 	private var selectedChapterIds by mutableStateOf<Set<Long>>(emptySet())
 	private var selectedPageIds by mutableStateOf<Set<Long>>(emptySet())
 	private var selectedBookmarkIds by mutableStateOf<Set<Long>>(emptySet())
-	private var showHeaderActions by mutableStateOf(true)
 	private var pagesGridWidthPx by mutableIntStateOf(0)
 	private var chaptersScrollToTopTick by mutableIntStateOf(0)
 	private var pagesScrollToTopTick by mutableIntStateOf(0)
@@ -132,6 +131,14 @@ class ChaptersPagesSheet : BaseAdaptiveSheet<SheetChaptersPagesBinding>(),
 	private var startInsetPx by mutableIntStateOf(0)
 	private var endInsetPx by mutableIntStateOf(0)
 	private var bottomInsetPx by mutableIntStateOf(0)
+
+	// Height of the pager that hangs below the screen, see onSheetMoved.
+	private var offScreenPx by mutableIntStateOf(0)
+
+	private var isEpubState by mutableStateOf(false)
+	private var currentTabs by mutableStateOf(emptyList<SheetTab>())
+	private lateinit var pagerState: PagerState
+	private lateinit var chapterItemsFlow: Flow<List<ListModel>>
 
 	private var isSheetUiLocked = false
 	private var pendingCoverCleanup: (() -> Unit)? = null
@@ -149,6 +156,15 @@ class ChaptersPagesSheet : BaseAdaptiveSheet<SheetChaptersPagesBinding>(),
 			}
 		}
 	}
+
+	override val titleRes: Int
+		get() = R.string.chapters
+
+	override val handlePadding: PaddingValues
+		get() = CompactHandlePadding
+
+	override val isHandleCollapsible: Boolean
+		get() = true
 
 	override fun getTheme(): Int {
 		return if (context?.resources?.getBoolean(R.bool.is_tablet) == true) {
@@ -182,18 +198,12 @@ class ChaptersPagesSheet : BaseAdaptiveSheet<SheetChaptersPagesBinding>(),
 		}
 	}
 
-	override fun onCreateViewBinding(inflater: LayoutInflater, container: ViewGroup?): SheetChaptersPagesBinding {
-		return SheetChaptersPagesBinding.inflate(inflater, container, false)
-	}
-
-	override fun onViewBindingCreated(binding: SheetChaptersPagesBinding, savedInstanceState: Bundle?) {
-		super.onViewBindingCreated(binding, savedInstanceState)
+	override fun onSheetCreated(savedInstanceState: Bundle?) {
 		disableFitToContents()
-		binding.headerBar.setCompactDragHandle()
 
 		val args = arguments ?: Bundle.EMPTY
-		var isEpubState by mutableStateOf(viewModel.getMangaOrNull()?.isEpub == true)
-		val initialTabs = buildTabs(isEpub = isEpubState)
+		isEpubState = viewModel.getMangaOrNull()?.isEpub == true
+		currentTabs = buildTabs(isEpub = isEpubState)
 		var defaultTab = if (currentPagerPage >= 0) {
 			currentPagerPage
 		} else {
@@ -205,19 +215,16 @@ class ChaptersPagesSheet : BaseAdaptiveSheet<SheetChaptersPagesBinding>(),
 			}
 			tab
 		}
-		defaultTab = defaultTab.coerceIn(0, initialTabs.lastIndex)
+		defaultTab = defaultTab.coerceIn(0, currentTabs.lastIndex)
 		currentPagerPage = defaultTab
 
-		var currentTabs by mutableStateOf(initialTabs)
-		val sharedPagerState = PagerState(currentPage = defaultTab, pageCount = { currentTabs.size })
-		val isEmbedded = dialog == null
-		val surfaceComposeColor = ComposeColor(detailsSheetSurfaceColor())
+		pagerState = PagerState(currentPage = defaultTab, pageCount = { currentTabs.size })
 		val appContext = requireContext().applicationContext
 
 		viewModel.mangaDetails.observe(viewLifecycleOwner) { details ->
 			val epub = details?.toManga()?.isEpub == true
 			if (epub != isEpubState) {
-				val prevTab = currentTabs.getOrNull(sharedPagerState.currentPage)
+				val prevTab = currentTabs.getOrNull(pagerState.currentPage)
 				isEpubState = epub
 				val updatedTabs = buildTabs(isEpub = epub)
 				currentTabs = updatedTabs
@@ -225,9 +232,9 @@ class ChaptersPagesSheet : BaseAdaptiveSheet<SheetChaptersPagesBinding>(),
 					SheetTab.BOOKMARKS, SheetTab.HIGHLIGHTS -> updatedTabs.lastIndex
 					else -> 0
 				}.coerceIn(0, updatedTabs.lastIndex)
-				if (mapped != sharedPagerState.currentPage) {
+				if (mapped != pagerState.currentPage) {
 					viewLifecycleOwner.lifecycleScope.launch {
-						sharedPagerState.scrollToPage(mapped)
+						pagerState.scrollToPage(mapped)
 					}
 				}
 			}
@@ -239,7 +246,7 @@ class ChaptersPagesSheet : BaseAdaptiveSheet<SheetChaptersPagesBinding>(),
 			syncSheetLockAndBack()
 		}
 
-		val chapterItemsFlow = combine(
+		chapterItemsFlow = combine(
 			viewModel.chapters,
 			viewModel.chaptersQuery,
 			viewModel.isDownloadedOnly,
@@ -254,251 +261,256 @@ class ChaptersPagesSheet : BaseAdaptiveSheet<SheetChaptersPagesBinding>(),
 			}
 		}.flowOn(Dispatchers.Default)
 
-		binding.composeViewHeader.setViewCompositionStrategy(
-			ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed,
-		)
-		binding.composeViewHeader.setContent {
-			DropSauceTheme {
-				val density = LocalDensity.current
-				val scope = rememberCoroutineScope()
-				val newChaptersCount by viewModel.newChaptersCount.collectAsStateWithLifecycle()
-				val searchQuery by viewModel.chaptersQuery.collectAsStateWithLifecycle()
-				val allChapters by viewModel.chapters.collectAsStateWithLifecycle()
-				val gridScale by pagesViewModel.gridScale.collectAsStateWithLifecycle()
-
-				val tabs = currentTabs
-				val isEpub = isEpubState
-				val currentTab = tabs.getOrElse(sharedPagerState.currentPage) { SheetTab.CHAPTERS }
-				val activeSelectedCount = when (currentTab) {
-					SheetTab.CHAPTERS -> selectedChapterIds.size
-					SheetTab.PAGES -> selectedPageIds.size
-					SheetTab.BOOKMARKS, SheetTab.HIGHLIGHTS -> selectedBookmarkIds.size
-				}
-				val selectionActions = when (currentTab) {
-					SheetTab.CHAPTERS -> remember(selectedChapterIds, allChapters) {
-						buildChapterSelectionActions(allChapters)
-					}
-
-					SheetTab.PAGES -> remember(selectedPageIds) {
-						buildPageSelectionActions()
-					}
-
-					SheetTab.BOOKMARKS, SheetTab.HIGHLIGHTS -> remember(selectedBookmarkIds, isEpub) {
-						buildBookmarkSelectionActions(isEpub)
-					}
-				}
-
-				val effectiveWidth = pagesGridWidthPx.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
-				val maxGridColumns = remember(effectiveWidth) {
-					GridColumns.maxColumns(resources, effectiveWidth)
-				}
-				val currentGridColumns = remember(effectiveWidth, gridScale) {
-					GridColumns.columnsFor(resources, effectiveWidth, gridScale)
-				}
-
-				ChaptersPagesHeaderBar(
-					surfaceColor = surfaceComposeColor,
-					isEmbedded = isEmbedded,
-					tabs = tabs,
-					pagerState = sharedPagerState,
-					newChaptersCount = newChaptersCount,
-					isSearchOpen = isSearchOpen,
-					isSearchFocusReady = isSearchFocusReady,
-					searchQuery = searchQuery,
-					isGridSizeOpen = isGridSizeOpen,
-					gridColumns = currentGridColumns,
-					maxGridColumns = maxGridColumns,
-					selectedCount = activeSelectedCount,
-					selectionActions = selectionActions,
-					showActions = showHeaderActions,
-					startInset = with(density) { startInsetPx.toDp() },
-					endInset = with(density) { endInsetPx.toDp() },
-					onTabClick = { index, isReselect ->
-						if (isReselect) {
-							when (tabs.getOrNull(index)) {
-								SheetTab.CHAPTERS -> chaptersScrollToTopTick++
-								SheetTab.PAGES -> pagesScrollToTopTick++
-								SheetTab.BOOKMARKS, SheetTab.HIGHLIGHTS -> bookmarksScrollToTopTick++
-								null -> Unit
-							}
-						} else {
-							scope.launch { sharedPagerState.animateScrollToPage(index) }
-						}
-					},
-					onOpenSearch = ::openSearch,
-					onSearchQueryChange = { viewModel.performChapterSearch(it) },
-					onCloseSearch = ::closeSearch,
-					onOpenOverflowMenu = { bounds -> showChaptersOverflowMenu(binding.composeViewHeader, bounds) },
-					onOpenSelectionOverflowMenu = { overflow, bounds ->
-						showSelectionOverflowMenu(binding.composeViewHeader, overflow, bounds)
-					},
-					onOpenGridSize = ::openGridSize,
-					onGridColumnsChange = { cols ->
-						val width = pagesGridWidthPx.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
-						settings.gridSizePages = GridColumns.gridSizeFor(resources, width, cols)
-					},
-					onCloseGridSize = ::closeGridSize,
-					onClearSelection = ::clearAllSelections,
-				)
-			}
-		}
-
-		binding.composeViewPager.setViewCompositionStrategy(
-			ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed,
-		)
-		binding.composeViewPager.setContent {
-			DropSauceTheme {
-				val density = LocalDensity.current
-				val chapterItems by chapterItemsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
-				val quickFilter by viewModel.quickFilter.collectAsStateWithLifecycle(initialValue = emptyList())
-				val isGridView by viewModel.isChaptersInGridView.collectAsStateWithLifecycle()
-				val isReversed by viewModel.isChaptersReversed.collectAsStateWithLifecycle()
-				val isChaptersLoading by viewModel.isLoading.collectAsStateWithLifecycle()
-				val emptyReason by viewModel.emptyReason.collectAsStateWithLifecycle()
-				val searchQuery by viewModel.chaptersQuery.collectAsStateWithLifecycle()
-
-				val pageItems by pagesViewModel.thumbnails.collectAsStateWithLifecycle()
-				val pagesGridScale by pagesViewModel.gridScale.collectAsStateWithLifecycle()
-				val isPagesLoading by pagesViewModel.isLoading.collectAsStateWithLifecycle()
-				val isPagesLoadingUp by pagesViewModel.isLoadingUp.collectAsStateWithLifecycle()
-				val isPagesLoadingDown by pagesViewModel.isLoadingDown.collectAsStateWithLifecycle()
-
-				val bookmarkItems by bookmarksViewModel.content.collectAsStateWithLifecycle()
-				val bookmarksGridScale by bookmarksViewModel.gridScale.collectAsStateWithLifecycle()
-
-				val startDp = with(density) { startInsetPx.toDp() }
-				val endDp = with(density) { endInsetPx.toDp() }
-				val bottomDp = with(density) { bottomInsetPx.toDp() }
-
-				val tabs = currentTabs
-				val isEpub = isEpubState
-				LaunchedEffect(chapterItems) {
-					if (selectedChapterIds.isNotEmpty()) {
-						val valid = chapterItems.mapNotNullTo(HashSet()) { (it as? ChapterListItem)?.chapter?.id }
-						val pruned = selectedChapterIds.intersect(valid)
-						if (pruned != selectedChapterIds) {
-							selectedChapterIds = pruned
-							syncSheetLockAndBack()
-						}
-					}
-				}
-				LaunchedEffect(pageItems) {
-					if (selectedPageIds.isNotEmpty()) {
-						val valid = pageItems.mapNotNullTo(HashSet()) { (it as? PageThumbnail)?.page?.id }
-						val pruned = selectedPageIds.intersect(valid)
-						if (pruned != selectedPageIds) {
-							selectedPageIds = pruned
-							syncSheetLockAndBack()
-						}
-					}
-				}
-				LaunchedEffect(bookmarkItems) {
-					if (selectedBookmarkIds.isNotEmpty()) {
-						val valid = bookmarkItems.mapNotNullTo(HashSet()) { (it as? Bookmark)?.pageId }
-						val pruned = selectedBookmarkIds.intersect(valid)
-						if (pruned != selectedBookmarkIds) {
-							selectedBookmarkIds = pruned
-							syncSheetLockAndBack()
-						}
-					}
-				}
-				LaunchedEffect(sharedPagerState, tabs) {
-					snapshotFlow { sharedPagerState.currentPage }
-						.distinctUntilChanged()
-						.collect { page ->
-							currentPagerPage = page
-							tabs.getOrNull(page)?.let { settings.lastDetailsTab = it.tabId }
-						}
-				}
-
-				val isInteractionLocked = isSearchOpen || isGridSizeOpen || hasActiveSelection()
-
-				HorizontalPager(
-					state = sharedPagerState,
-					key = { tabs.getOrNull(it) ?: it },
-					beyondViewportPageCount = (tabs.size - 1).coerceAtLeast(0),
-					userScrollEnabled = tabs.size > 1 && !isInteractionLocked,
-					modifier = Modifier
-						.fillMaxSize()
-						.background(surfaceComposeColor),
-				) { pageIndex ->
-					when (tabs.getOrNull(pageIndex)) {
-						SheetTab.CHAPTERS -> ChaptersTabContent(
-							items = chapterItems,
-							quickFilter = quickFilter,
-							isGridView = isGridView,
-							isReversed = isReversed,
-							isLoading = isChaptersLoading,
-							emptyReason = emptyReason,
-							searchQuery = searchQuery,
-							selectedIds = selectedChapterIds,
-							scrollToTopTrigger = chaptersScrollToTopTick,
-							startInset = startDp,
-							endInset = endDp,
-							bottomInset = bottomDp,
-							imageLoader = coil,
-							onChapterClick = ::onChapterClick,
-							onChapterLongClick = ::onChapterLongClick,
-							onBranchSelected = viewModel::setSelectedBranch,
-						)
-
-						SheetTab.PAGES -> PagesTabContent(
-							items = pageItems,
-							gridScale = pagesGridScale,
-							isLoading = isPagesLoading,
-							isLoadingUp = isPagesLoadingUp,
-							isLoadingDown = isPagesLoadingDown,
-							emptyReason = emptyReason,
-							selectedIds = selectedPageIds,
-							scrollToTopTrigger = pagesScrollToTopTick,
-							startInset = startDp,
-							endInset = endDp,
-							bottomInset = bottomDp,
-							imageLoader = coil,
-							onGridWidthChanged = { pagesGridWidthPx = it },
-							onPageClick = ::onPageClick,
-							onPageLongClick = ::onPageLongClick,
-							onLoadPrevChapter = pagesViewModel::loadPrevChapter,
-							onLoadNextChapter = pagesViewModel::loadNextChapter,
-						)
-
-						SheetTab.BOOKMARKS, SheetTab.HIGHLIGHTS -> BookmarksTabContent(
-							items = bookmarkItems,
-							gridScale = bookmarksGridScale,
-							isEpub = isEpub,
-							selectedIds = selectedBookmarkIds,
-							scrollToTopTrigger = bookmarksScrollToTopTick,
-							startInset = startDp,
-							endInset = endDp,
-							bottomInset = bottomDp,
-							imageLoader = coil,
-							onGridWidthChanged = { pagesGridWidthPx = it },
-							onBookmarkClick = ::onBookmarkClick,
-							onBookmarkLongClick = ::onBookmarkLongClick,
-						)
-
-						null -> Unit
-					}
-				}
-			}
-		}
-
 		onBackPressedDispatcher.addCallback(viewLifecycleOwner, sheetBackCallback)
-		addSheetCallback(this, viewLifecycleOwner)
+		val snackbarHost = requireView()
 
 		viewModel.onOpenChapterInBrowser.observeEvent(viewLifecycleOwner) { url ->
 			val manga = viewModel.getMangaOrNull()
 			router.openBrowser(url = url, source = manga?.source, title = manga?.title)
 		}
-		pagesViewModel.onPageSaved.observeEvent(viewLifecycleOwner, PagesSavedObserver(binding.layoutTouchBlock))
-		pagesViewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(binding.layoutTouchBlock, this))
-		bookmarksViewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(binding.layoutTouchBlock, this))
-		bookmarksViewModel.onActionDone.observeEvent(viewLifecycleOwner, ReversibleActionObserver(binding.layoutTouchBlock))
+		pagesViewModel.onPageSaved.observeEvent(viewLifecycleOwner, PagesSavedObserver(snackbarHost))
+		pagesViewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(snackbarHost, this))
+		bookmarksViewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(snackbarHost, this))
+		bookmarksViewModel.onActionDone.observeEvent(viewLifecycleOwner, ReversibleActionObserver(snackbarHost))
 		// Embedded as the details screen's right pane (no dialog), the activity shows these messages.
 		if (dialog != null) {
-			viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(binding.layoutTouchBlock, this))
-			viewModel.onActionDone.observeEvent(viewLifecycleOwner, ReversibleActionObserver(binding.layoutTouchBlock))
-			viewModel.onDownloadStarted.observeEvent(viewLifecycleOwner, DownloadStartedObserver(binding.layoutTouchBlock))
+			viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(snackbarHost, this))
+			viewModel.onActionDone.observeEvent(viewLifecycleOwner, ReversibleActionObserver(snackbarHost))
+			viewModel.onDownloadStarted.observeEvent(viewLifecycleOwner, DownloadStartedObserver(snackbarHost))
+		}
+	}
+
+	@Composable
+	override fun Content() {
+		val surfaceColor = remember { ComposeColor(detailsSheetSurfaceColor()) }
+		Column(modifier = Modifier.fillMaxSize()) {
+			TabsHeader(surfaceColor)
+			TabsPager(surfaceColor, Modifier.weight(1f))
+		}
+	}
+
+	@Composable
+	private fun TabsHeader(surfaceColor: ComposeColor) {
+		val density = LocalDensity.current
+		val scope = rememberCoroutineScope()
+		val newChaptersCount by viewModel.newChaptersCount.collectAsStateWithLifecycle()
+		val searchQuery by viewModel.chaptersQuery.collectAsStateWithLifecycle()
+		val allChapters by viewModel.chapters.collectAsStateWithLifecycle()
+		val gridScale by pagesViewModel.gridScale.collectAsStateWithLifecycle()
+
+		val tabs = currentTabs
+		val isEpub = isEpubState
+		val currentTab = tabs.getOrElse(pagerState.currentPage) { SheetTab.CHAPTERS }
+		val activeSelectedCount = when (currentTab) {
+			SheetTab.CHAPTERS -> selectedChapterIds.size
+			SheetTab.PAGES -> selectedPageIds.size
+			SheetTab.BOOKMARKS, SheetTab.HIGHLIGHTS -> selectedBookmarkIds.size
+		}
+		val selectionActions = when (currentTab) {
+			SheetTab.CHAPTERS -> remember(selectedChapterIds, allChapters) {
+				buildChapterSelectionActions(allChapters)
+			}
+
+			SheetTab.PAGES -> remember(selectedPageIds) {
+				buildPageSelectionActions()
+			}
+
+			SheetTab.BOOKMARKS, SheetTab.HIGHLIGHTS -> remember(selectedBookmarkIds, isEpub) {
+				buildBookmarkSelectionActions(isEpub)
+			}
+		}
+
+		val effectiveWidth = pagesGridWidthPx.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+		val maxGridColumns = remember(effectiveWidth) {
+			GridColumns.maxColumns(resources, effectiveWidth)
+		}
+		val currentGridColumns = remember(effectiveWidth, gridScale) {
+			GridColumns.columnsFor(resources, effectiveWidth, gridScale)
+		}
+
+		ChaptersPagesHeaderBar(
+			surfaceColor = surfaceColor,
+			isEmbedded = dialog == null,
+			tabs = tabs,
+			pagerState = pagerState,
+			newChaptersCount = newChaptersCount,
+			isSearchOpen = isSearchOpen,
+			isSearchFocusReady = isSearchFocusReady,
+			searchQuery = searchQuery,
+			isGridSizeOpen = isGridSizeOpen,
+			gridColumns = currentGridColumns,
+			maxGridColumns = maxGridColumns,
+			selectedCount = activeSelectedCount,
+			selectionActions = selectionActions,
+			startInset = with(density) { startInsetPx.toDp() },
+			endInset = with(density) { endInsetPx.toDp() },
+			onTabClick = { index, isReselect ->
+				if (isReselect) {
+					when (tabs.getOrNull(index)) {
+						SheetTab.CHAPTERS -> chaptersScrollToTopTick++
+						SheetTab.PAGES -> pagesScrollToTopTick++
+						SheetTab.BOOKMARKS, SheetTab.HIGHLIGHTS -> bookmarksScrollToTopTick++
+						null -> Unit
+					}
+				} else {
+					scope.launch { pagerState.animateScrollToPage(index) }
+				}
+			},
+			onOpenSearch = ::openSearch,
+			onSearchQueryChange = { viewModel.performChapterSearch(it) },
+			onCloseSearch = ::closeSearch,
+			onOpenOverflowMenu = { bounds -> showChaptersOverflowMenu(requireView(), bounds) },
+			onOpenSelectionOverflowMenu = { overflow, bounds ->
+				showSelectionOverflowMenu(requireView(), overflow, bounds)
+			},
+			onOpenGridSize = ::openGridSize,
+			onGridColumnsChange = { cols ->
+				val width = pagesGridWidthPx.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+				settings.gridSizePages = GridColumns.gridSizeFor(resources, width, cols)
+			},
+			onCloseGridSize = ::closeGridSize,
+			onClearSelection = ::clearAllSelections,
+		)
+	}
+
+	@Composable
+	private fun TabsPager(surfaceColor: ComposeColor, modifier: Modifier) {
+		val density = LocalDensity.current
+		val chapterItems by chapterItemsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+		val quickFilter by viewModel.quickFilter.collectAsStateWithLifecycle(initialValue = emptyList())
+		val isGridView by viewModel.isChaptersInGridView.collectAsStateWithLifecycle()
+		val isReversed by viewModel.isChaptersReversed.collectAsStateWithLifecycle()
+		val isChaptersLoading by viewModel.isLoading.collectAsStateWithLifecycle()
+		val emptyReason by viewModel.emptyReason.collectAsStateWithLifecycle()
+		val searchQuery by viewModel.chaptersQuery.collectAsStateWithLifecycle()
+
+		val pageItems by pagesViewModel.thumbnails.collectAsStateWithLifecycle()
+		val pagesGridScale by pagesViewModel.gridScale.collectAsStateWithLifecycle()
+		val isPagesLoading by pagesViewModel.isLoading.collectAsStateWithLifecycle()
+		val isPagesLoadingUp by pagesViewModel.isLoadingUp.collectAsStateWithLifecycle()
+		val isPagesLoadingDown by pagesViewModel.isLoadingDown.collectAsStateWithLifecycle()
+
+		val bookmarkItems by bookmarksViewModel.content.collectAsStateWithLifecycle()
+		val bookmarksGridScale by bookmarksViewModel.gridScale.collectAsStateWithLifecycle()
+
+		val startDp = with(density) { startInsetPx.toDp() }
+		val endDp = with(density) { endInsetPx.toDp() }
+		val bottomDp = with(density) { bottomInsetPx.toDp() }
+
+		val tabs = currentTabs
+		val isEpub = isEpubState
+		LaunchedEffect(chapterItems) {
+			if (selectedChapterIds.isNotEmpty()) {
+				val valid = chapterItems.mapNotNullTo(HashSet()) { (it as? ChapterListItem)?.chapter?.id }
+				val pruned = selectedChapterIds.intersect(valid)
+				if (pruned != selectedChapterIds) {
+					selectedChapterIds = pruned
+					syncSheetLockAndBack()
+				}
+			}
+		}
+		LaunchedEffect(pageItems) {
+			if (selectedPageIds.isNotEmpty()) {
+				val valid = pageItems.mapNotNullTo(HashSet()) { (it as? PageThumbnail)?.page?.id }
+				val pruned = selectedPageIds.intersect(valid)
+				if (pruned != selectedPageIds) {
+					selectedPageIds = pruned
+					syncSheetLockAndBack()
+				}
+			}
+		}
+		LaunchedEffect(bookmarkItems) {
+			if (selectedBookmarkIds.isNotEmpty()) {
+				val valid = bookmarkItems.mapNotNullTo(HashSet()) { (it as? Bookmark)?.pageId }
+				val pruned = selectedBookmarkIds.intersect(valid)
+				if (pruned != selectedBookmarkIds) {
+					selectedBookmarkIds = pruned
+					syncSheetLockAndBack()
+				}
+			}
+		}
+		LaunchedEffect(pagerState, tabs) {
+			snapshotFlow { pagerState.currentPage }
+				.distinctUntilChanged()
+				.collect { page ->
+					currentPagerPage = page
+					tabs.getOrNull(page)?.let { settings.lastDetailsTab = it.tabId }
+				}
+		}
+
+		val isInteractionLocked = isSearchOpen || isGridSizeOpen || hasActiveSelection()
+
+		HorizontalPager(
+			state = pagerState,
+			key = { tabs.getOrNull(it) ?: it },
+			beyondViewportPageCount = (tabs.size - 1).coerceAtLeast(0),
+			userScrollEnabled = tabs.size > 1 && !isInteractionLocked,
+			modifier = modifier
+				.sheetScrollArea()
+				.layout { measurable, constraints ->
+					val height = (constraints.maxHeight - offScreenPx).coerceAtLeast(0)
+					val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth, height))
+					layout(placeable.width, constraints.maxHeight) { placeable.place(0, 0) }
+				}
+				.background(surfaceColor),
+		) { pageIndex ->
+			when (tabs.getOrNull(pageIndex)) {
+				SheetTab.CHAPTERS -> ChaptersTabContent(
+					items = chapterItems,
+					quickFilter = quickFilter,
+					isGridView = isGridView,
+					isReversed = isReversed,
+					isLoading = isChaptersLoading,
+					emptyReason = emptyReason,
+					searchQuery = searchQuery,
+					selectedIds = selectedChapterIds,
+					scrollToTopTrigger = chaptersScrollToTopTick,
+					startInset = startDp,
+					endInset = endDp,
+					bottomInset = bottomDp,
+					imageLoader = coil,
+					onChapterClick = ::onChapterClick,
+					onChapterLongClick = ::onChapterLongClick,
+					onBranchSelected = viewModel::setSelectedBranch,
+				)
+
+				SheetTab.PAGES -> PagesTabContent(
+					items = pageItems,
+					gridScale = pagesGridScale,
+					isLoading = isPagesLoading,
+					isLoadingUp = isPagesLoadingUp,
+					isLoadingDown = isPagesLoadingDown,
+					emptyReason = emptyReason,
+					selectedIds = selectedPageIds,
+					scrollToTopTrigger = pagesScrollToTopTick,
+					startInset = startDp,
+					endInset = endDp,
+					bottomInset = bottomDp,
+					imageLoader = coil,
+					onGridWidthChanged = { pagesGridWidthPx = it },
+					onPageClick = ::onPageClick,
+					onPageLongClick = ::onPageLongClick,
+					onLoadPrevChapter = pagesViewModel::loadPrevChapter,
+					onLoadNextChapter = pagesViewModel::loadNextChapter,
+				)
+
+				SheetTab.BOOKMARKS, SheetTab.HIGHLIGHTS -> BookmarksTabContent(
+					items = bookmarkItems,
+					gridScale = bookmarksGridScale,
+					isEpub = isEpub,
+					selectedIds = selectedBookmarkIds,
+					scrollToTopTrigger = bookmarksScrollToTopTick,
+					startInset = startDp,
+					endInset = endDp,
+					bottomInset = bottomDp,
+					imageLoader = coil,
+					onGridWidthChanged = { pagesGridWidthPx = it },
+					onBookmarkClick = ::onBookmarkClick,
+					onBookmarkLongClick = ::onBookmarkLongClick,
+				)
+
+				null -> Unit
+			}
 		}
 	}
 
@@ -520,7 +532,6 @@ class ChaptersPagesSheet : BaseAdaptiveSheet<SheetChaptersPagesBinding>(),
 
 	override fun onStart() {
 		super.onStart()
-		val sheetDialog = dialog as? BottomSheetDialog
 		applyDetailsSheetSurface()
 		// In the details screen the sheet opens half-expanded, its top level with the progress card (just
 		// under the cover in the centred layout). Keep nested list swipes for the Compose lists; only
@@ -528,14 +539,6 @@ class ChaptersPagesSheet : BaseAdaptiveSheet<SheetChaptersPagesBinding>(),
 		if (viewModel is DetailsViewModel) {
 			setHalfExpanded(anchoredHalfRatio())
 		}
-		sheetDialog?.findViewById<View>(materialR.id.design_bottom_sheet)
-			?.viewTreeObserver?.addOnPreDrawListener(fitPagerToScreen)
-	}
-
-	override fun onStop() {
-		dialog?.findViewById<View>(materialR.id.design_bottom_sheet)
-			?.viewTreeObserver?.removeOnPreDrawListener(fitPagerToScreen)
-		super.onStop()
 	}
 
 	override fun onSaveInstanceState(outState: Bundle) {
@@ -563,25 +566,16 @@ class ChaptersPagesSheet : BaseAdaptiveSheet<SheetChaptersPagesBinding>(),
 
 	// The sheet is match_parent tall, so short of full screen its bottom hangs off-screen and the lists'
 	// last items (and the fast-scroll track's end) can't be reached. Pad the pager up to the screen edge.
-	// Runs before every draw because the offset moves on drag, settle and first layout alike.
 	// While the sheet is moving the pager may only grow (so rising content is revealed live); it is
 	// trimmed once the sheet rests. Otherwise dragging the sheet away would squeeze the lists to
 	// nothing, and the only part that changes is off-screen anyway.
-	private val fitPagerToScreen = ViewTreeObserver.OnPreDrawListener {
-		fitPagerToScreen()
-		true
-	}
-
-	private fun fitPagerToScreen() {
-		val sheet = dialog?.findViewById<View>(materialR.id.design_bottom_sheet) ?: return
+	override fun onSheetMoved(sheet: View) {
 		val parent = sheet.parent as? View ?: return
-		val touchBlock = viewBinding?.layoutTouchBlock ?: return
 		val offScreen = (sheet.bottom - parent.height).coerceAtLeast(0)
-		val hidden = when (behavior?.state) {
-			STATE_DRAGGING, STATE_SETTLING, STATE_HIDDEN -> minOf(offScreen, touchBlock.paddingBottom)
+		offScreenPx = when (behavior?.state) {
+			STATE_DRAGGING, STATE_SETTLING, STATE_HIDDEN -> minOf(offScreen, offScreenPx)
 			else -> offScreen
 		}
-		if (hidden != touchBlock.paddingBottom) touchBlock.updatePadding(bottom = hidden)
 	}
 
 	/** Share of the screen below the details screen's anchor; the default when it is off screen or too low. */
@@ -595,13 +589,7 @@ class ChaptersPagesSheet : BaseAdaptiveSheet<SheetChaptersPagesBinding>(),
 
 	private fun applyDetailsSheetSurface() {
 		val surfaceColor = detailsSheetSurfaceColor()
-		viewBinding?.run {
-			root.setBackgroundColor(surfaceColor)
-			headerBar.setBackgroundColor(surfaceColor)
-			composeViewHeader.setBackgroundColor(surfaceColor)
-			layoutTouchBlock.setBackgroundColor(surfaceColor)
-			composeViewPager.setBackgroundColor(surfaceColor)
-		}
+		view?.setBackgroundColor(surfaceColor)
 		val sheetView = dialog?.findViewById<View>(materialR.id.m3_side_sheet)
 			?: dialog?.findViewById<View>(materialR.id.design_bottom_sheet)
 			?: return
@@ -622,24 +610,10 @@ class ChaptersPagesSheet : BaseAdaptiveSheet<SheetChaptersPagesBinding>(),
 	}
 
 	override fun onStateChanged(sheet: View, newState: Int) {
-		val binding = viewBinding ?: return
-		binding.layoutTouchBlock.isTouchEventsAllowed = dialog != null || newState != STATE_COLLAPSED
-		if (newState == STATE_DRAGGING || newState == STATE_SETTLING) {
-			return
-		}
-		showHeaderActions = dialog != null || newState == STATE_EXPANDED
+		super.onStateChanged(sheet, newState)
 		if (newState == STATE_EXPANDED && isSearchOpen && !isSearchFocusReady) {
 			isSearchFocusReady = true
 		}
-		binding.headerBar.setDragHandleCollapseProgress(if (newState == STATE_EXPANDED) 1f else 0f)
-	}
-
-	override fun onSlide(sheet: View, slideOffset: Float) {
-		val binding = viewBinding ?: return
-		binding.headerBar.setDragHandleCollapseFromSlide(slideOffset)
-		// Right with the move, not only before drawing: that resizes the lists a frame late, so one
-		// scrolled to its end went up with the sheet and jumped back down on every frame.
-		fitPagerToScreen()
 	}
 
 	// region Header & Mode Transitions
@@ -652,12 +626,8 @@ class ChaptersPagesSheet : BaseAdaptiveSheet<SheetChaptersPagesBinding>(),
 		sheetBackCallback.isEnabled = shouldLock
 		if (shouldLock && !isSheetUiLocked) {
 			isSheetUiLocked = true
-			// Clear off-screen bottom padding once before rising so fitPagerToScreen doesn't
-			// re-measure the Compose pager on every frame of the slide-up animation.
-			val touchBlock = viewBinding?.layoutTouchBlock
-			if (touchBlock != null && touchBlock.paddingBottom != 0) {
-				touchBlock.updatePadding(bottom = 0)
-			}
+			// Full height once before rising, so the pager isn't measured again in every frame of the way up.
+			offScreenPx = 0
 			if (behavior != null) {
 				expandAndLock()
 			} else {
@@ -712,80 +682,51 @@ class ChaptersPagesSheet : BaseAdaptiveSheet<SheetChaptersPagesBinding>(),
 	}
 
 	private fun showChaptersOverflowMenu(anchor: View, anchorBounds: AndroidRect) {
-		val popup = MenuPopup(anchor, anchorBounds.takeUnless { it.isEmpty })
-		popup.inflate(R.menu.opt_chapters)
-		popup.setForceShowIcon(true)
-		MenuCompat.setGroupDividerEnabled(popup.menu, true)
+		showMenu(anchor, anchorBounds) {
+			fun toggle(@StringRes title: Int, @DrawableRes icon: Int, isChecked: Boolean, onChange: (Boolean) -> Unit) =
+				MenuAction(getString(title), icon, isChecked = isChecked, group = 1) { onChange(!isChecked) }
 
-		popup.menu.findItem(R.id.action_reversed)?.isChecked = settings.isChaptersReverse
-		popup.menu.findItem(R.id.action_grid_view)?.isChecked = settings.isChaptersGridView
-		popup.menu.findItem(R.id.action_sort)?.subMenu?.findItem(
-			when (viewModel.chaptersSortOrder.value) {
-				ChaptersSortOrder.SOURCE -> R.id.action_sort_source
-				ChaptersSortOrder.NAME -> R.id.action_sort_by_name
-				ChaptersSortOrder.DATE -> R.id.action_sort_by_date
-			},
-		)?.isChecked = true
-		popup.menu.findItem(R.id.action_downloaded)?.let { item ->
-			item.isVisible = viewModel.mangaDetails.value?.local != null
-			item.isChecked = viewModel.isDownloadedOnly.value
+			listOfNotNull(
+				MenuAction(getString(R.string.sort_order), R.drawable.ic_sort_asc, children = ::chapterSortActions),
+				toggle(R.string.reverse_list, R.drawable.ic_revert, settings.isChaptersReverse) {
+					settings.isChaptersReverse = it
+				},
+				toggle(R.string.downloads_only, R.drawable.ic_storage, viewModel.isDownloadedOnly.value) {
+					viewModel.isDownloadedOnly.value = it
+				}.takeIf { viewModel.mangaDetails.value?.local != null },
+				toggle(R.string.chapters_grid_view, R.drawable.ic_grid, settings.isChaptersGridView) {
+					settings.isChaptersGridView = it
+				},
+				// Opens a picker rather than toggling, so it sits after the tick-box items.
+				MenuAction(
+					title = getString(R.string.merge_scanlators),
+					icon = R.drawable.ic_merge,
+					group = 1,
+					onClick = ::showMergeScanlatorsDialog,
+				).takeIf { (viewModel.mangaDetails.value?.scanlators?.size ?: 0) > 1 },
+			)
 		}
-		popup.menu.findItem(R.id.action_merge_scanlators)?.isVisible =
-			(viewModel.mangaDetails.value?.scanlators?.size ?: 0) > 1
+	}
 
-		popup.setOnMenuItemClickListener { item ->
-			when (item.itemId) {
-				R.id.action_reversed -> {
-					settings.isChaptersReverse = !item.isChecked
-					true
-				}
+	private fun chapterSortActions(): List<MenuAction> {
+		fun option(@StringRes title: Int, @DrawableRes icon: Int, order: ChaptersSortOrder) = MenuAction(
+			title = getString(title),
+			icon = icon,
+			isChecked = viewModel.chaptersSortOrder.value == order,
+			isRadio = true,
+		) { viewModel.setChaptersSortOrder(order) }
 
-				R.id.action_grid_view -> {
-					settings.isChaptersGridView = !item.isChecked
-					true
-				}
-
-				R.id.action_sort_source -> {
-					viewModel.setChaptersSortOrder(ChaptersSortOrder.SOURCE)
-					true
-				}
-
-				R.id.action_sort_by_name -> {
-					viewModel.setChaptersSortOrder(ChaptersSortOrder.NAME)
-					true
-				}
-
-				R.id.action_sort_by_date -> {
-					viewModel.setChaptersSortOrder(ChaptersSortOrder.DATE)
-					true
-				}
-
-				R.id.action_downloaded -> {
-					viewModel.isDownloadedOnly.value = !item.isChecked
-					true
-				}
-
-				R.id.action_merge_scanlators -> {
-					showMergeScanlatorsDialog()
-					true
-				}
-
-				else -> false
-			}
-		}
-		popup.show()
+		return listOf(
+			option(R.string.sort_chapters_by_source, R.drawable.ic_sort_source_order, ChaptersSortOrder.SOURCE),
+			option(R.string.sort_chapters_by_name, R.drawable.ic_sort_by_name, ChaptersSortOrder.NAME),
+			option(R.string.sort_chapters_by_date, R.drawable.ic_sort_by_date, ChaptersSortOrder.DATE),
+		)
 	}
 
 	private fun showSelectionOverflowMenu(anchor: View, actions: List<SelectionAction>, anchorBounds: AndroidRect) {
-		val popup = MenuPopup(anchor, anchorBounds.takeUnless { it.isEmpty })
-		popup.setForceShowIcon(true)
-		actions.forEachIndexed { index, action ->
-			popup.menu.add(0, index, index, action.labelRes).setIcon(action.iconRes)
+		showMenu(anchor, anchorBounds) {
+			actions.map { MenuAction(getString(it.labelRes), it.iconRes, onClick = it.onClick) }
 		}
-		popup.setOnMenuItemClickListener { item ->
-			actions.getOrNull(item.itemId)?.onClick?.invoke() != null
-		}
-		popup.show()
 	}
 
 	private fun showMergeScanlatorsDialog() {
@@ -927,7 +868,7 @@ class ChaptersPagesSheet : BaseAdaptiveSheet<SheetChaptersPagesBinding>(),
 							snapshot.isEmpty() || manga == null -> Unit
 							snapshot.size == manga.chapters?.size -> viewModel.deleteLocal()
 							else -> {
-								val hostView = viewBinding?.layoutTouchBlock
+								val hostView = view
 								LocalChaptersRemoveService.start(requireContext(), manga, snapshot)
 								try {
 									if (hostView != null) {

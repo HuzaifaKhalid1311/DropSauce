@@ -2,9 +2,8 @@ package org.koitharu.kotatsu.explore.ui
 
 import android.graphics.Rect
 import android.os.Bundle
-import android.view.Menu
-import android.view.MenuItem
-import androidx.appcompat.view.ActionMode
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.getValue
@@ -22,19 +21,20 @@ import org.koitharu.kotatsu.core.model.LocalMangaSource
 import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.model.homeUrl
 import org.koitharu.kotatsu.core.nav.router
-import org.koitharu.kotatsu.core.ui.compose.ComposeHostBinding
 import org.koitharu.kotatsu.core.ui.compose.ComposePageFragment
+import org.koitharu.kotatsu.core.ui.compose.MovingContainerComposeHost
 import org.koitharu.kotatsu.core.ui.dialog.DialogAction
 import org.koitharu.kotatsu.core.ui.dialog.showActionChoiceDialog
 import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
 import org.koitharu.kotatsu.core.ui.dialog.showComposeDialog
 import org.koitharu.kotatsu.core.ui.dialog.showMultiChoiceDialog
-import org.koitharu.kotatsu.core.ui.list.ListSelectionController
-import org.koitharu.kotatsu.core.ui.menu.MenuPopup
+import org.koitharu.kotatsu.core.ui.list.SelectionController
+import org.koitharu.kotatsu.core.ui.menu.MenuAction
+import org.koitharu.kotatsu.core.ui.menu.showMenu
+import org.koitharu.kotatsu.core.ui.topbar.addTopBarActions
 import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
 import org.koitharu.kotatsu.core.ui.util.anchorAboveNav
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
-import org.koitharu.kotatsu.core.util.ext.addMenuProvider
 import org.koitharu.kotatsu.core.util.ext.hapticFeedback
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
@@ -43,6 +43,7 @@ import org.koitharu.kotatsu.list.ui.model.TipModel
 import org.koitharu.kotatsu.main.ui.BottomBlurFactorProvider
 import org.koitharu.kotatsu.main.ui.blurFactorForContentBottom
 import org.koitharu.kotatsu.parsers.model.Manga
+import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.settings.compose.ChoiceDialogCard
 
 @AndroidEntryPoint
@@ -52,7 +53,6 @@ class ExploreFragment :
 	BottomBlurFactorProvider {
 
 	private val viewModel by viewModels<ExploreViewModel>()
-	override val selectionMenu = R.menu.mode_source
 	private var scrollState: ScrollState? = null
 	private var contentHeightPx: Int = 0
 
@@ -67,8 +67,8 @@ class ExploreFragment :
 		)
 	}
 
-	override fun onViewBindingCreated(binding: ComposeHostBinding, savedInstanceState: Bundle?) {
-		super.onViewBindingCreated(binding, savedInstanceState)
+	override fun onPageCreated(host: MovingContainerComposeHost, savedInstanceState: Bundle?) {
+		super.onPageCreated(host, savedInstanceState)
 		setPageContent {
 			val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
 			val sources by viewModel.sources.collectAsStateWithLifecycle()
@@ -79,7 +79,7 @@ class ExploreFragment :
 			val hasUpdates by viewModel.hasExtensionUpdates.collectAsStateWithLifecycle()
 			val insets = pageInsets()
 			ExploreScreen(
-				host = binding.host,
+				host = host,
 				scrollState = rememberScrollState().also { scrollState = it },
 				suggestions = suggestions,
 				sources = sources,
@@ -97,12 +97,19 @@ class ExploreFragment :
 				onContentHeightChanged = { height ->
 					if (contentHeightPx != height) {
 						contentHeightPx = height
-						viewBinding?.host?.invalidate()
+						pageHost?.invalidate()
 					}
 				},
 			)
 		}
-		addMenuProvider(ExploreMenuProvider(router, ::showLanguageFilterDialog))
+		addTopBarActions {
+			listOf(
+				MenuAction(getString(R.string.filter_by_language), R.drawable.ic_language_filter) { showLanguageFilterDialog() },
+				MenuAction(getString(R.string.extension_settings), R.drawable.ic_extension_settings) {
+					router.openExtensionsSettings()
+				},
+			)
+		}
 		var seenIds = emptySet<Long>()
 		viewModel.sources.observe(viewLifecycleOwner, Lifecycle.State.STARTED) { content ->
 			val validIds = buildSet {
@@ -113,10 +120,11 @@ class ExploreFragment :
 			// closed in the background can arrive before the extensions finish loading.
 			val controller = selectionController ?: return@observe
 			controller.retainAll(validIds + controller.snapshot().filterNot { it in seenIds })
+			controller.invalidate()
 			seenIds = seenIds + validIds
 		}
-		viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(binding.host.composeView, this))
-		viewModel.onActionDone.observeEvent(viewLifecycleOwner, ReversibleActionObserver(binding.host.composeView))
+		viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(host.composeView, this))
+		viewModel.onActionDone.observeEvent(viewLifecycleOwner, ReversibleActionObserver(host.composeView))
 		viewModel.onShowSuggestionsTip.observeEvent(viewLifecycleOwner) { showSuggestionsTip() }
 		viewModel.onShowAutoUpdateTip.observeEvent(viewLifecycleOwner) { showAutoUpdateTip() }
 	}
@@ -156,20 +164,19 @@ class ExploreFragment :
 	}
 
 	override fun onMangaLongClick(manga: Manga, anchorBounds: Rect) {
-		val hostView = viewBinding?.host?.composeView ?: return
+		val hostView = pageHost?.composeView ?: return
 		hostView.hapticFeedback(HapticEffect.LONG_PRESS)
-		val popup = MenuPopup(hostView, anchorBounds)
-		popup.menu.add(R.string.dont_suggest_again).setIcon(R.drawable.ic_dont_suggest)
-		popup.setForceShowIcon(true)
-		popup.setOnMenuItemClickListener {
-			viewModel.hideSuggestion(manga)
-			true
+		showMenu(hostView, anchorBounds) {
+			listOf(
+				MenuAction(getString(R.string.dont_suggest_again), R.drawable.ic_dont_suggest) {
+					viewModel.hideSuggestion(manga)
+				},
+			)
 		}
-		popup.show()
 	}
 
 	override fun onManageClick() {
-		actionModeDelegate.finishActionMode()
+		selectionBar.finish()
 		router.openSourcesCatalog()
 	}
 
@@ -199,7 +206,7 @@ class ExploreFragment :
 		}
 		val url = item.source.homeUrl
 		if (url == null) {
-			Snackbar.make(requireViewBinding().host.composeView, R.string.operation_not_supported, Snackbar.LENGTH_SHORT).anchorAboveNav().show()
+			Snackbar.make(checkNotNull(pageHost).composeView, R.string.operation_not_supported, Snackbar.LENGTH_SHORT).anchorAboveNav().show()
 			return
 		}
 		router.openBrowser(url = url, source = item.source, title = item.source.getTitle(requireContext()))
@@ -244,7 +251,7 @@ class ExploreFragment :
 	private fun showLanguageFilterDialog() {
 		val languages = viewModel.sourceLanguages()
 		if (languages.isEmpty()) {
-			Snackbar.make(requireViewBinding().host.composeView, R.string.no_extensions_installed, Snackbar.LENGTH_SHORT).anchorAboveNav().show()
+			Snackbar.make(checkNotNull(pageHost).composeView, R.string.no_extensions_installed, Snackbar.LENGTH_SHORT).anchorAboveNav().show()
 			return
 		}
 		// The same tick-box picker as "merge scanlators"; the count is the number of sources in that language
@@ -267,52 +274,31 @@ class ExploreFragment :
 
 	// region Selection
 
-	override fun onPrepareActionMode(controller: ListSelectionController, mode: ActionMode?, menu: Menu): Boolean {
+	override fun selectionActions(controller: SelectionController): List<MenuAction> {
 		val selectedSources = viewModel.sourcesSnapshot(controller.peekCheckedIds())
-		val isSingleSelection = selectedSources.size == 1
-		menu.findItem(R.id.action_settings)?.isVisible = isSingleSelection
-		menu.findItem(R.id.action_shortcut)?.isVisible = isSingleSelection
-		menu.findItem(R.id.action_pin)?.isVisible = selectedSources.all { !it.isPinned }
-		menu.findItem(R.id.action_unpin)?.isVisible = selectedSources.all { it.isPinned }
-		return super.onPrepareActionMode(controller, mode, menu)
-	}
-
-	override fun onActionItemClicked(controller: ListSelectionController, mode: ActionMode?, item: MenuItem): Boolean {
-		val selectedSources = viewModel.sourcesSnapshot(controller.peekCheckedIds())
-		if (selectedSources.isEmpty()) {
-			return false
+		fun action(@StringRes title: Int, @DrawableRes icon: Int, onPick: (List<MangaSource>) -> Unit) =
+			MenuAction(getString(title), icon) {
+				val sources = viewModel.sourcesSnapshot(controller.peekCheckedIds())
+				if (sources.isNotEmpty()) {
+					onPick(sources)
+					controller.clear()
+				}
+			}
+		return buildList {
+			if (selectedSources.all { !it.isPinned }) {
+				add(action(R.string.pin, R.drawable.ic_pin) { viewModel.setSourcesPinned(it, isPinned = true) })
+			}
+			if (selectedSources.all { it.isPinned }) {
+				add(action(R.string.unpin, R.drawable.ic_unpin) { viewModel.setSourcesPinned(it, isPinned = false) })
+			}
+			if (selectedSources.size == 1) {
+				add(action(R.string.settings, R.drawable.ic_extension_settings) { it.singleOrNull()?.let(router::openSourceSettings) })
+			}
+			add(action(R.string.hide, R.drawable.ic_eye_off, viewModel::hideSources))
+			if (selectedSources.size == 1) {
+				add(action(R.string.create_shortcut, R.drawable.ic_shortcut) { it.singleOrNull()?.let(viewModel::requestPinShortcut) })
+			}
 		}
-		when (item.itemId) {
-			R.id.action_settings -> {
-				val source = selectedSources.singleOrNull() ?: return false
-				router.openSourceSettings(source)
-				mode?.finish()
-			}
-
-			R.id.action_shortcut -> {
-				val source = selectedSources.singleOrNull() ?: return false
-				viewModel.requestPinShortcut(source)
-				mode?.finish()
-			}
-
-			R.id.action_pin -> {
-				viewModel.setSourcesPinned(selectedSources, isPinned = true)
-				mode?.finish()
-			}
-
-			R.id.action_unpin -> {
-				viewModel.setSourcesPinned(selectedSources, isPinned = false)
-				mode?.finish()
-			}
-
-			R.id.action_hide -> {
-				viewModel.hideSources(selectedSources)
-				mode?.finish()
-			}
-
-			else -> return false
-		}
-		return true
 	}
 
 	// endregion

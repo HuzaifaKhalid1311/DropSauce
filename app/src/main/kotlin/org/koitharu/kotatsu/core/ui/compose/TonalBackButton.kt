@@ -1,6 +1,7 @@
 package org.koitharu.kotatsu.core.ui.compose
 
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -42,14 +43,16 @@ import org.koitharu.kotatsu.core.util.ext.hapticFeedback
 import androidx.appcompat.R as appcompatR
 
 /**
- * The toolbars' back button for Compose top bars: same look, same press magnify, and holding it goes
- * to the home screen (see [org.koitharu.kotatsu.core.ui.util.attachBackHomeGesture]).
+ * Every top bar's back button. It magnifies while pressed, like the popups' corner button. Holding it for
+ * the long-press timeout gives a firm haptic and turns the arrow into a home icon; releasing after that
+ * goes to the home screen, and sliding off cancels. A plain tap still navigates up.
  */
 @Composable
 fun TonalBackButton(
 	onClick: () -> Unit,
 	modifier: Modifier = Modifier,
 	@DrawableRes icon: Int = R.drawable.ic_arrow_back,
+	@StringRes label: Int = appcompatR.string.abc_action_bar_up_description,
 	containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
 ) {
 	val view = LocalView.current
@@ -98,13 +101,13 @@ fun TonalBackButton(
 	) {
 		Icon(
 			painter = painterResource(if (isArmed) R.drawable.ic_back_home else icon),
-			contentDescription = stringResource(appcompatR.string.abc_action_bar_up_description),
+			contentDescription = stringResource(label),
 			tint = topBarIconColor(),
 			modifier = Modifier.size(22.dp),
 		)
 	}
 }
 
-/** Between a top bar's buttons and the screen edge. Toolbars add 8dp of their own on tablets. */
+/** Between a top bar's buttons and the screen edge. Tablets get 8dp more. */
 @Composable
 fun topBarSidePadding(): Dp = if (LocalConfiguration.current.smallestScreenWidthDp >= 600) 24.dp else 16.dp

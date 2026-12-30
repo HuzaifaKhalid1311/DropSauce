@@ -13,13 +13,6 @@
 		of inheriting an on-colour meant for a container it never draws.
 	-->
 	<attr name="colorTopBarIcon" format="color" />
-	<attr name="textAppearanceCollapsedTitle" format="reference" />
-	<attr name="textAppearanceExpandedTitle" format="reference" />
-	<attr name="textAppearanceExpandedTitleLarge" format="reference" />
-
-	<declare-styleable name="AdaptiveSheetHeaderBar">
-		<attr name="title" />
-	</declare-styleable>
 
 	<declare-styleable name="FaviconFallbackDrawable">
 		<attr name="backgroundColor" />

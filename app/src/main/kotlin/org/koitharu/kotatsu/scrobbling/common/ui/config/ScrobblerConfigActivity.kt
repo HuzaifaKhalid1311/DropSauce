@@ -3,12 +3,8 @@ package org.koitharu.kotatsu.scrobbling.common.ui.config
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import android.view.Gravity
 import androidx.activity.viewModels
-import androidx.appcompat.widget.Toolbar
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.ImageLoader
 import dagger.hilt.android.AndroidEntryPoint
@@ -18,9 +14,7 @@ import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.ui.compose.CollapsingComposeActivity
 import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
 import org.koitharu.kotatsu.core.util.ext.observeEvent
-import org.koitharu.kotatsu.core.util.ext.resolveDp
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerService
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -39,7 +33,10 @@ class ScrobblerConfigActivity : CollapsingComposeActivity() {
 			return
 		}
 		setTitle(viewModel.titleResId)
-		addAvatar()
+		bar.endContent = {
+			val user by viewModel.user.collectAsStateWithLifecycle()
+			ScrobblerAvatar(user, imageLoader, onClick = ::showUserDialog)
+		}
 		setPageContent { bottomInset ->
 			val items by viewModel.content.collectAsStateWithLifecycle()
 			val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
@@ -52,7 +49,7 @@ class ScrobblerConfigActivity : CollapsingComposeActivity() {
 			)
 		}
 
-		viewModel.onError.observeEvent(this, SnackbarErrorObserver(viewBinding.composeView, null))
+		viewModel.onError.observeEvent(this, SnackbarErrorObserver(composeView, null))
 		viewModel.onLoggedOut.observeEvent(this) {
 			finishAfterTransition()
 		}
@@ -74,20 +71,6 @@ class ScrobblerConfigActivity : CollapsingComposeActivity() {
 				viewModel.onAuthCodeReceived(code)
 			}
 		}
-	}
-
-	private fun addAvatar() {
-		val avatar = ComposeView(this).apply {
-			setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-			setContent {
-				DropSauceTheme {
-					val user by viewModel.user.collectAsStateWithLifecycle()
-					ScrobblerAvatar(user, imageLoader, onClick = ::showUserDialog)
-				}
-			}
-		}
-		val size = resources.resolveDp(48)
-		viewBinding.toolbar.addView(avatar, Toolbar.LayoutParams(size, size, Gravity.CENTER_VERTICAL or Gravity.END))
 	}
 
 	private fun showUserDialog() {

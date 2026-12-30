@@ -5,7 +5,6 @@ import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
-import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -19,6 +18,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -49,7 +49,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -75,17 +74,16 @@ import org.koitharu.kotatsu.core.prefs.ReaderMode
 import org.koitharu.kotatsu.core.prefs.observeAsFlow
 import org.koitharu.kotatsu.core.ui.sheet.AdaptiveSheetBehavior
 import org.koitharu.kotatsu.core.ui.sheet.BaseAdaptiveSheet
+import org.koitharu.kotatsu.core.ui.sheet.CompactHandlePadding
 import org.koitharu.kotatsu.core.ui.sheet.SheetAction
 import org.koitharu.kotatsu.core.ui.sheet.SheetActionGrid
 import org.koitharu.kotatsu.core.ui.sheet.SheetContentPadding
 import org.koitharu.kotatsu.core.ui.sheet.SheetRows
 import org.koitharu.kotatsu.core.util.ext.findParentCallback
-import org.koitharu.kotatsu.databinding.SheetReaderConfigBinding
 import org.koitharu.kotatsu.core.util.ext.isPdfUri
 import org.koitharu.kotatsu.local.data.isEpub
 import org.koitharu.kotatsu.reader.ui.ReaderViewModel
 import org.koitharu.kotatsu.reader.ui.ScreenOrientationHelper
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import org.koitharu.kotatsu.settings.compose.NavigationSettingsItem
 import org.koitharu.kotatsu.settings.compose.PreviewChoiceRow
 import org.koitharu.kotatsu.settings.compose.PreviewTile
@@ -100,7 +98,7 @@ import kotlin.math.roundToInt
 private const val EPUB_BASE_TEXT_SIZE_DP = 16f
 
 @AndroidEntryPoint
-class ReaderConfigSheet : BaseAdaptiveSheet<SheetReaderConfigBinding>() {
+class ReaderConfigSheet : BaseAdaptiveSheet() {
 
     private val viewModel by activityViewModels<ReaderViewModel>()
 
@@ -185,32 +183,13 @@ class ReaderConfigSheet : BaseAdaptiveSheet<SheetReaderConfigBinding>() {
 		customFontUiRevision++
 	}
 
-    override fun onCreateViewBinding(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-    ): SheetReaderConfigBinding {
-        return SheetReaderConfigBinding.inflate(inflater, container, false)
-    }
+	override val titleRes: Int
+		get() = R.string.options
 
-    override fun onViewBindingCreated(
-        binding: SheetReaderConfigBinding,
-        savedInstanceState: Bundle?,
-    ) {
-        super.onViewBindingCreated(binding, savedInstanceState)
-        if (viewModel.getMangaOrNull()?.isEpub == true) {
-            val padPx = (10 * resources.displayMetrics.density).roundToInt()
-            binding.headerBar.setCompactDragHandle(topPaddingPx = padPx, bottomPaddingPx = padPx)
-        } else {
-            binding.headerBar.setCompactDragHandle()
-        }
-        binding.composeView.setViewCompositionStrategy(
-            ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed,
-        )
-        binding.composeView.setContent {
-            DropSauceTheme {
-                ReaderConfigContent()
-            }
-        }
+	override val handlePadding: PaddingValues
+		get() = if (viewModel.getMangaOrNull()?.isEpub == true) PaddingValues(vertical = 10.dp) else CompactHandlePadding
+
+    override fun onSheetCreated(savedInstanceState: Bundle?) {
         // Expand synchronously, before the enter animation starts — a post{} here caused a second
         // settle (the sheet visibly lifted off and dropped back) because the expanded offset was
         // computed one frame after the animation had already begun.
@@ -250,7 +229,7 @@ class ReaderConfigSheet : BaseAdaptiveSheet<SheetReaderConfigBinding>() {
     }
 
 	@Composable
-	private fun ReaderConfigContent() {
+	override fun Content() {
 		val isEpubBook = remember { viewModel.getMangaOrNull()?.isEpub == true }
 		// Capture the nav bar inset once: the reader toggles system bars while the sheet is open,
 		// and a live navigationBarsPadding() resize makes the shown sheet jump.

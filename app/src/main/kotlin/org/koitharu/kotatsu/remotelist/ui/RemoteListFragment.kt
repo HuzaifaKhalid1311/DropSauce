@@ -2,10 +2,6 @@ package org.koitharu.kotatsu.remotelist.ui
 
 import android.os.Bundle
 import android.widget.Toast
-import android.view.Menu
-import android.view.MenuInflater
-import android.view.MenuItem
-import androidx.core.view.MenuProvider
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.snackbar.Snackbar
@@ -16,8 +12,10 @@ import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.nav.router
-import org.koitharu.kotatsu.core.ui.compose.ComposeHostBinding
-import org.koitharu.kotatsu.core.util.ext.addMenuProvider
+import org.koitharu.kotatsu.core.ui.compose.MovingContainerComposeHost
+import org.koitharu.kotatsu.core.ui.menu.MenuAction
+import org.koitharu.kotatsu.core.ui.topbar.addTopBarActions
+import org.koitharu.kotatsu.core.ui.topbar.topBar
 import org.koitharu.kotatsu.core.util.ext.getCauseUrl
 import org.koitharu.kotatsu.core.util.ext.isHttpUrl
 import org.koitharu.kotatsu.core.util.ext.observe
@@ -53,10 +51,10 @@ class RemoteListFragment : MangaListFragment(), FilterCoordinator.Owner {
         extensionUpdateInstaller = extensionUpdateInstallerFactory.create(this)
     }
 
-    override fun onViewBindingCreated(binding: ComposeHostBinding, savedInstanceState: Bundle?) {
-        super.onViewBindingCreated(binding, savedInstanceState)
-        addMenuProvider(RemoteListMenuProvider())
-        addMenuProvider(MangaSearchMenuProvider(filterCoordinator, viewModel, activity))
+    override fun onPageCreated(host: MovingContainerComposeHost, savedInstanceState: Bundle?) {
+        super.onPageCreated(host, savedInstanceState)
+        addTopBarActions(::topBarActions)
+        addMangaListSearch(filterCoordinator, viewModel)
         viewModel.onBrokenSortFallback.observeEvent(viewLifecycleOwner) {
             showMessage(R.string.source_sort_broken_warning, Snackbar.LENGTH_LONG)
         }
@@ -65,7 +63,9 @@ class RemoteListFragment : MangaListFragment(), FilterCoordinator.Owner {
         filterCoordinator.observe().distinctUntilChangedBy { it.listFilter.isEmpty() }
             .drop(1)
             .observe(viewLifecycleOwner) {
-                activity?.invalidateMenu()
+                // The first filter (a submitted search too) and the end of the last one close the search
+                topBar?.search?.close()
+                topBar?.invalidate()
             }
     }
 
@@ -131,41 +131,27 @@ class RemoteListFragment : MangaListFragment(), FilterCoordinator.Owner {
         }
     }
 
-    private inner class RemoteListMenuProvider : MenuProvider {
-
-        override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
-            menuInflater.inflate(R.menu.opt_list_remote, menu)
-        }
-
-        override fun onMenuItemSelected(menuItem: MenuItem): Boolean = when (menuItem.itemId) {
-            R.id.action_source_settings -> {
-                router.openSourceSettings(viewModel.source)
-                true
-            }
-
-            R.id.action_random -> {
-                openRandomManga(viewModel::findRandomManga)
-                true
-            }
-
-            R.id.action_filter -> {
-                router.showFilterSheet()
-                true
-            }
-
-            R.id.action_filter_reset -> {
+    private fun topBarActions() = listOfNotNull(
+        MenuAction(
+            title = getString(R.string.filter),
+            icon = R.drawable.ic_filter_funnel,
+            inBar = MenuAction.InBar.IF_ROOM,
+            order = 10,
+        ) { router.showFilterSheet() },
+        MenuAction(title = getString(R.string.random), icon = R.drawable.ic_dice, order = 30) {
+            openRandomManga(viewModel::findRandomManga)
+        },
+        if (filterCoordinator.isFilterApplied) {
+            MenuAction(title = getString(R.string.reset_filter), icon = R.drawable.ic_revert, order = 30) {
                 filterCoordinator.reset()
-                true
             }
-
-            else -> false
-        }
-
-        override fun onPrepareMenu(menu: Menu) {
-            super.onPrepareMenu(menu)
-            menu.findItem(R.id.action_filter_reset)?.isVisible = filterCoordinator.isFilterApplied
-        }
-    }
+        } else {
+            null
+        },
+        MenuAction(title = getString(R.string.settings), icon = R.drawable.ic_extension_settings, order = 50) {
+            router.openSourceSettings(viewModel.source)
+        },
+    )
 
     companion object {
 

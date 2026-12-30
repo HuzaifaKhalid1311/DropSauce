@@ -1,7 +1,6 @@
 package org.koitharu.kotatsu.core.logs
 
 import android.app.Activity
-import android.view.MenuItem
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
@@ -14,11 +13,10 @@ import kotlin.math.hypot
 private const val MAX_LABEL_CHARS = 60
 
 /**
- * Logs what the user taps and which menu items they pick while a log is being recorded, so a bug
- * report shows the steps that led to the problem. Wraps the activity window's callback: every touch
- * and every options/overflow menu selection passes through it, whatever the activity overrides.
- * Compose content has no per-element views, so its taps are not resolved (settings changes are logged
- * separately).
+ * Logs what the user taps while a log is being recorded, so a bug report shows the steps that led to
+ * the problem. Wraps the activity window's callback: every touch passes through it, whatever the
+ * activity overrides. Compose content has no per-element views, so its taps are not resolved (settings
+ * changes and picked menu entries are logged separately).
  */
 class UserActionLogger private constructor(
 	private val activity: Activity,
@@ -33,11 +31,6 @@ class UserActionLogger private constructor(
 	override fun dispatchTouchEvent(event: MotionEvent): Boolean {
 		if (AppLogger.isRecording) onTouch(event)
 		return base.dispatchTouchEvent(event)
-	}
-
-	override fun onMenuItemSelected(featureId: Int, item: MenuItem): Boolean {
-		breadcrumb("Menu") { "${activity.javaClass.simpleName}: ${item.describe()}" }
-		return base.onMenuItemSelected(featureId, item)
 	}
 
 	private fun onTouch(event: MotionEvent) {
@@ -58,11 +51,6 @@ class UserActionLogger private constructor(
 				}
 			}
 		}
-	}
-
-	private fun MenuItem.describe(): String {
-		val name = runCatching { activity.resources.getResourceEntryName(itemId) }.getOrNull() ?: "item $itemId"
-		return if (title.isNullOrBlank()) name else "$name \"$title\""
 	}
 
 	companion object {

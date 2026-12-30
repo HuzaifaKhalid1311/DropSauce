@@ -44,7 +44,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -62,6 +61,7 @@ import org.koitharu.kotatsu.core.ui.list.fastscroll.ComposeFastScroller
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginStart
 import org.koitharu.kotatsu.core.ui.list.rememberPinnedHeaderState
+import org.koitharu.kotatsu.core.ui.topbar.topBarScrollConnection
 import org.koitharu.kotatsu.core.util.ext.isAnimationsEnabled
 import org.koitharu.kotatsu.explore.ui.PagerSwitcherPill
 import org.koitharu.kotatsu.list.ui.compose.CardJoinedGap
@@ -274,7 +274,7 @@ private fun DownloadsTabPage(
 			}
 			val pinnedHeader = rememberPinnedHeaderState(listState, sections)
 
-			Box(Modifier.fillMaxSize().nestedScroll(rememberNestedScrollInteropConnection())) {
+			Box(Modifier.fillMaxSize().nestedScroll(topBarScrollConnection())) {
 				LazyColumn(
 					state = listState,
 					contentPadding = PaddingValues(

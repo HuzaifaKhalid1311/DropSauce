@@ -48,7 +48,7 @@ private val GoogleSansRounded: FontFamily = FontFamily(
 
 /**
  * Sharper, wider, extra-heavy Google Sans Flex static instance (`wght` 900, `wdth` 112.5,
- * `ROND` 35) shared with XML's `@font/gflex_topbar`. Reserved for standalone hero titles
+ * `ROND` 35), also the top bars' titles. Otherwise reserved for standalone hero titles
  * (About, Onboarding, App Lock, Eye Reminder) and hero KPI numbers in Stats so contrast
  * stays intentional.
  */

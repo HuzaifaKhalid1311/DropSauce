@@ -48,13 +48,13 @@ class BrowserActivity : BaseBrowserActivity() {
 		successCookieUrl = intent?.getStringExtra(AppRouter.KEY_SUCCESS_COOKIE_URL)
 		successCookieName = intent?.getStringExtra(AppRouter.KEY_SUCCESS_COOKIE_NAME)
 
-		viewBinding.webView.webViewClient = BrowserClient(this, adBlock)
+		webView.webViewClient = BrowserClient(this, adBlock)
 		lifecycleScope.launch {
 			try {
 				proxyProvider.applyWebViewConfig()
 			} catch (e: Exception) {
 				e.printStackTraceDebug()
-				Snackbar.make(viewBinding.root, e.getDisplayMessage(resources), Snackbar.LENGTH_LONG).show()
+				Snackbar.make(composeView, e.getDisplayMessage(resources), Snackbar.LENGTH_LONG).show()
 			}
 			// Like Mihon: the site has to see the same browser as the extension, or the cookies earned here
 			// don't work for it. Built off the main thread, it's the extension's code.
@@ -64,7 +64,7 @@ class BrowserActivity : BaseBrowserActivity() {
 				}.getOrNull()
 			}
 			if (!intent.hasExtra(AppRouter.KEY_USER_AGENT)) {
-				headers?.get(CommonHeaders.USER_AGENT)?.nullIfEmpty()?.let(viewBinding.webView::setUserAgent)
+				headers?.get(CommonHeaders.USER_AGENT)?.nullIfEmpty()?.let(webView::setUserAgent)
 			}
 			val url = intent?.dataString
 			if (url.isNullOrEmpty()) {
@@ -74,15 +74,15 @@ class BrowserActivity : BaseBrowserActivity() {
 					intent?.getStringExtra(AppRouter.KEY_TITLE) ?: getString(R.string.loading_),
 					url,
 				)
-				viewBinding.webView.loadUrl(url, headers?.toWebViewHeaders().orEmpty())
+				webView.loadUrl(url, headers?.toWebViewHeaders().orEmpty())
 			}
 		}
 	}
 
 	@Composable
 	override fun TopBarAction() = BrowserBarButton(R.drawable.ic_open_external, R.string.open_in_browser) {
-		if (!router.openExternalBrowser(viewBinding.webView.url.orEmpty(), getString(R.string.open_in_browser))) {
-			Snackbar.make(viewBinding.root, R.string.operation_not_supported, Snackbar.LENGTH_SHORT).show()
+		if (!router.openExternalBrowser(webView.url.orEmpty(), getString(R.string.open_in_browser))) {
+			Snackbar.make(composeView, R.string.operation_not_supported, Snackbar.LENGTH_SHORT).show()
 		}
 	}
 
@@ -117,13 +117,13 @@ class BrowserActivity : BaseBrowserActivity() {
 	/** Like LNReader: some novel plugins sign in with what the site keeps in its web storage. */
 	private fun saveWebStorage(onDone: () -> Unit) {
 		val source = novelRepository?.source as? LnMangaSource
-		if (!hasViewBinding() || source?.plugin?.usesWebStorage != true ||
-			viewBinding.webView.url?.siteHost() != source.plugin.site.siteHost()
+		if (!hasWebView || source?.plugin?.usesWebStorage != true ||
+			webView.url?.siteHost() != source.plugin.site.siteHost()
 		) {
 			onDone()
 			return
 		}
-		viewBinding.webView.evaluateJavascript("JSON.stringify([localStorage,sessionStorage])") { result ->
+		webView.evaluateJavascript("JSON.stringify([localStorage,sessionStorage])") { result ->
 			runCatching {
 				val stores = JSONArray(result.unwrapJsString())
 				applicationContext.getSharedPreferences("ln_${source.pluginId}_web", MODE_PRIVATE).edit {

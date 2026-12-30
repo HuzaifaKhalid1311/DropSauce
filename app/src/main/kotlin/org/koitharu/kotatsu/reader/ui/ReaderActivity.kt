@@ -25,7 +25,8 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.viewModels
 import androidx.core.net.toUri
 import dagger.Lazy
-import org.koitharu.kotatsu.core.ui.menu.MenuPopup
+import org.koitharu.kotatsu.core.ui.menu.MenuAction
+import org.koitharu.kotatsu.core.ui.menu.showMenu
 import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
@@ -129,7 +130,7 @@ import javax.inject.Inject
 
 @AndroidEntryPoint
 class ReaderActivity :
-    BaseFullscreenActivity<ActivityReaderBinding>(),
+    BaseFullscreenActivity(),
     TapGridDispatcher.OnGridTouchListener,
     ReaderConfigSheet.Callback,
     ReaderControlDelegate.OnInteractionListener,
@@ -175,6 +176,7 @@ class ReaderActivity :
     @Inject
     lateinit var networkState: NetworkState
 
+    private lateinit var viewBinding: ActivityReaderBinding
     private val topBarState = ReaderTopBarState()
     private val actionsState by lazy(LazyThreadSafetyMode.NONE) {
         ReaderActionsState(viewBinding.toolbarDocked ?: viewBinding.appbarTop, settings, imageLoader, networkState)
@@ -237,7 +239,8 @@ class ReaderActivity :
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(ActivityReaderBinding.inflate(layoutInflater))
+        viewBinding = ActivityReaderBinding.inflate(layoutInflater)
+        setContentView(viewBinding.root)
         toast = ReaderToast(viewBinding.toastView)
         infoBar = ReaderInfoBar(viewBinding.infoBar)
         viewBinding.layoutLoading.setContent { DropSauceTheme { ReaderLoadingCard(isLoadingCardShown) } }
@@ -1314,14 +1317,8 @@ class ReaderActivity :
         val location = IntArray(2).also(bar::getLocationInWindow)
         val bounds = Rect(bar.paddingLeft, bar.paddingTop, bar.width - bar.paddingRight, bar.height)
         bounds.offset(location[0], location[1])
-        MenuPopup(bar, bounds).run {
-            inflate(R.menu.opt_browser)
-            setOnMenuItemClickListener { item ->
-                (item.itemId == R.id.action_browser).also { isHandled ->
-                    if (isHandled) viewModel.openChapterInBrowser(chapterId)
-                }
-            }
-            show()
+        showMenu(bar, bounds) {
+            listOf(MenuAction(getString(R.string.open_in_browser)) { viewModel.openChapterInBrowser(chapterId) })
         }
     }
 

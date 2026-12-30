@@ -73,6 +73,7 @@ fun MihonFilterContent(
 	contentPadding: PaddingValues,
 	onContentHeight: (Int?) -> Unit,
 	onScrolledDown: (Boolean) -> Unit,
+	modifier: Modifier = Modifier,
 ) {
 	if (isLoading || isEmpty) {
 		LaunchedEffect(isLoading, isEmpty) {
@@ -80,7 +81,7 @@ fun MihonFilterContent(
 			onScrolledDown(false)
 		}
 		Box(
-			modifier = Modifier
+			modifier = modifier
 				.fillMaxSize()
 				.padding(SheetContentPadding),
 			contentAlignment = Alignment.Center,
@@ -105,7 +106,7 @@ fun MihonFilterContent(
 	}
 	LazyColumn(
 		state = listState,
-		modifier = Modifier.fillMaxSize(),
+		modifier = modifier.fillMaxSize(),
 		contentPadding = contentPadding,
 	) {
 		items(items.size) { index ->

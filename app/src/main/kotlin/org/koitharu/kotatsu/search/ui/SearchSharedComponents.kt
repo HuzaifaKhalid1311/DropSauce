@@ -161,7 +161,7 @@ fun SourceFavicon(
 }
 
 /**
- * Circular tonal button matching `TopBarNavigationButtonStyler` across the app (46dp diameter,
+ * Circular tonal button matching a lone top bar button across the app (46dp diameter,
  * 22dp icon tinted with `colorTopBarIcon`, spring press scale).
  */
 @Composable

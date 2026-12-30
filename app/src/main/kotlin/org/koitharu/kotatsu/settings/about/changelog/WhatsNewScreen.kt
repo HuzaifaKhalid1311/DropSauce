@@ -33,7 +33,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -45,6 +44,7 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginStart
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ScrollbarBox
+import org.koitharu.kotatsu.core.ui.topbar.topBarScrollConnection
 import org.koitharu.kotatsu.list.ui.compose.ExpressiveErrorState
 import org.koitharu.kotatsu.list.ui.model.ErrorState
 import org.koitharu.kotatsu.settings.compose.asDisplayTitle
@@ -62,7 +62,7 @@ fun WhatsNewScreen(
 	Box(
 		modifier = Modifier
 			.fillMaxSize()
-			.nestedScroll(rememberNestedScrollInteropConnection()),
+			.nestedScroll(topBarScrollConnection()),
 		contentAlignment = Alignment.TopCenter,
 	) {
 		when {

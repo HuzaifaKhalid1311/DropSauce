@@ -1,19 +1,21 @@
 package org.koitharu.kotatsu.favourites.ui.list
 
 import android.graphics.Rect
-import android.view.Menu
-import android.view.MenuItem
 import androidx.annotation.CallSuper
-import androidx.appcompat.view.ActionMode
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.isLocal
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.ui.compose.ComposePageFragment
-import org.koitharu.kotatsu.core.ui.list.ListSelectionController
+import org.koitharu.kotatsu.core.ui.list.SelectionController
+import org.koitharu.kotatsu.core.ui.menu.MenuAction
 import org.koitharu.kotatsu.list.domain.ListFilterOption
+import org.koitharu.kotatsu.list.ui.editAction
+import org.koitharu.kotatsu.list.ui.fixAction
+import org.koitharu.kotatsu.list.ui.markAsAction
 import org.koitharu.kotatsu.list.ui.model.ExtensionFilter
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
-import org.koitharu.kotatsu.list.ui.onMangaActionClicked
+import org.koitharu.kotatsu.list.ui.saveAction
+import org.koitharu.kotatsu.list.ui.shareAction
 import org.koitharu.kotatsu.parsers.model.Manga
 
 /** What the Favourites tab and a category opened on its own share: taps, filters and the selection. */
@@ -21,8 +23,6 @@ abstract class BaseFavouritesFragment : ComposePageFragment() {
 
 	/** The category the selection belongs to. */
 	protected abstract val selectionPage: FavouritesPageController?
-
-	final override val selectionMenu = R.menu.mode_favourites
 
 	/** "Select all" was picked before everything was loaded; the rest gets picked as it arrives. */
 	private var isSelectAllPending = false
@@ -54,7 +54,7 @@ abstract class BaseFavouritesFragment : ComposePageFragment() {
 	// region Selection
 
 	@CallSuper
-	override fun onSelectionChanged(controller: ListSelectionController, count: Int) {
+	override fun onSelectionChanged(controller: SelectionController, count: Int) {
 		super.onSelectionChanged(controller, count)
 		if (!isSelectAllPending || count == 0) selectionPage?.retainSelection(selectedIds.value)
 		if (count == 0) {
@@ -63,43 +63,38 @@ abstract class BaseFavouritesFragment : ComposePageFragment() {
 		}
 	}
 
-	override fun onPrepareActionMode(controller: ListSelectionController, mode: ActionMode?, menu: Menu): Boolean {
-		val page = selectionPage
-		val pinned = page?.pinnedIds?.value.orEmpty()
+	override fun selectionActions(controller: SelectionController): List<MenuAction> {
+		val page = selectionPage ?: return emptyList()
+		val pinned = page.pinnedIds.value
 		val ids = selectedItemsIds
 		val hasNoLocal = selectedItems.none { it.isLocal }
-		menu.findItem(R.id.action_pin)?.isVisible = ids.isNotEmpty() && ids.none { it in pinned }
-		menu.findItem(R.id.action_unpin)?.isVisible = ids.isNotEmpty() && ids.all { it in pinned }
-		menu.findItem(R.id.action_save)?.isVisible = hasNoLocal
-		menu.findItem(R.id.action_fix)?.isVisible = hasNoLocal
-		menu.findItem(R.id.action_edit_override)?.isVisible = controller.count == 1
-		menu.findItem(R.id.action_select_all)?.isVisible = !isSelectAllPending && page != null &&
-			(page.state.value.canLoadMore || controller.count < page.allLoadedMangaIds().size)
-		return super.onPrepareActionMode(controller, mode, menu)
+		return listOfNotNull(
+			selectionAction(R.string.categories, R.drawable.ic_heart) { router.showFavoriteDialog(selectedItems) },
+			selectionAction(R.string.pin, R.drawable.ic_pin) { page.setPinned(selectedItemsIds, true) }
+				.takeIf { ids.isNotEmpty() && ids.none { it in pinned } },
+			selectionAction(R.string.unpin, R.drawable.ic_unpin) { page.setPinned(selectedItemsIds, false) }
+				.takeIf { ids.isNotEmpty() && ids.all { it in pinned } },
+			selectionAction(R.string.remove, R.drawable.ic_delete) { page.removeFromFavourites(selectedItemsIds) },
+			MenuAction(getString(android.R.string.selectAll), R.drawable.ic_select_group) { selectAll(controller, page) }
+				.takeIf {
+					!isSelectAllPending && (page.state.value.canLoadMore || controller.count < page.allLoadedMangaIds().size)
+				},
+			saveAction(::selectedItems).takeIf { hasNoLocal },
+			markAsAction(controller, ::selectedItems, page::markAsRead),
+			fixAction(controller).takeIf { hasNoLocal },
+			editAction(controller, ::selectedItems),
+			shareAction(::selectedItems),
+		)
 	}
 
-	override fun onActionItemClicked(controller: ListSelectionController, mode: ActionMode?, item: MenuItem): Boolean {
-		val page = selectionPage ?: return false
-		when (item.itemId) {
-			R.id.action_pin -> page.setPinned(selectedItemsIds, true)
-			R.id.action_unpin -> page.setPinned(selectedItemsIds, false)
-			R.id.action_remove -> page.removeFromFavourites(selectedItemsIds)
-
-			R.id.action_select_all -> {
-				val loaded = page.allLoadedMangaIds()
-				isSelectAllPending = page.state.value.canLoadMore
-				controller.addAll(loaded)
-				if (isSelectAllPending) {
-					selectAllSeenIds = loaded.toSet()
-					page.requestAllItems()
-				}
-				return true
-			}
-
-			else -> return onMangaActionClicked(mode, item, selectedItemsIds, selectedItems, page::markAsRead)
+	private fun selectAll(controller: SelectionController, page: FavouritesPageController) {
+		val loaded = page.allLoadedMangaIds()
+		isSelectAllPending = page.state.value.canLoadMore
+		controller.addAll(loaded)
+		if (isSelectAllPending) {
+			selectAllSeenIds = loaded.toSet()
+			page.requestAllItems()
 		}
-		mode?.finish()
-		return true
 	}
 
 	// endregion
@@ -123,7 +118,7 @@ abstract class BaseFavouritesFragment : ComposePageFragment() {
 
 		override fun onExtensionFilterClick(filter: ExtensionFilter, anchorBounds: Rect) {
 			showFavouritesExtensionFilterPopup(
-				anchorView = viewBinding?.host?.composeView ?: return,
+				anchorView = pageHost?.composeView ?: return,
 				anchorBounds = anchorBounds,
 				initialFilter = filter,
 				pageStateFlow = page.state,

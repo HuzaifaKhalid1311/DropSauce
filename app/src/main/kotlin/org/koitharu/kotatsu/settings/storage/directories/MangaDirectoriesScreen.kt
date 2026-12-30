@@ -44,7 +44,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -55,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginStart
+import org.koitharu.kotatsu.core.ui.topbar.topBarScrollConnection
 import org.koitharu.kotatsu.core.ui.util.RoundedTopShape
 import org.koitharu.kotatsu.core.util.FileSize
 import java.io.File
@@ -101,7 +101,7 @@ internal fun MangaDirectoriesScreen(
 				modifier = Modifier
 					.fillMaxSize()
 					.clip(RoundedTopShape(radius = tileCorner, startInset = ListMarginStart, endInset = ListMarginEnd))
-					.nestedScroll(rememberNestedScrollInteropConnection()),
+					.nestedScroll(topBarScrollConnection()),
 			) {
 				items(
 					items = items,

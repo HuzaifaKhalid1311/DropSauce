@@ -29,7 +29,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -48,6 +47,7 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.os.NetworkState
 import org.koitharu.kotatsu.core.ui.image.TrimTransformation
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ScrollbarBox
+import org.koitharu.kotatsu.core.ui.topbar.topBarScrollConnection
 import org.koitharu.kotatsu.core.util.ext.coverCrossfade
 import org.koitharu.kotatsu.core.util.ext.mangaExtra
 import org.koitharu.kotatsu.core.util.ext.stableMangaCoverKey
@@ -75,7 +75,7 @@ internal fun TrackerDebugScreen(
 			contentPadding = PaddingValues(top = 8.dp, bottom = bottomInset),
 			modifier = Modifier
 				.fillMaxSize()
-				.nestedScroll(rememberNestedScrollInteropConnection()),
+				.nestedScroll(topBarScrollConnection()),
 		) {
 			// One track per manga id; the same title listed twice comes from two sources.
 			items(items, key = { it.manga.id }) { item ->

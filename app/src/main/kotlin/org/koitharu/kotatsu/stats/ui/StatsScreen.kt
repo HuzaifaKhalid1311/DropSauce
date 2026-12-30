@@ -42,7 +42,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -62,6 +61,7 @@ import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginStart
 import org.koitharu.kotatsu.core.ui.sheet.SheetContentPadding
 import org.koitharu.kotatsu.core.model.FavouriteCategory
+import org.koitharu.kotatsu.core.ui.topbar.topBarScrollConnection
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.core.util.ext.stableMangaCoverKey
 import org.koitharu.kotatsu.list.ui.compose.dropSauceChipBorder
@@ -105,7 +105,7 @@ fun StatsScreen(
 	Box(
 		modifier = Modifier
 			.fillMaxSize()
-			.nestedScroll(rememberNestedScrollInteropConnection()),
+			.nestedScroll(topBarScrollConnection()),
 	) {
 		// Only the very first load gets a progress bar, and it floats over the content rather than
 		// pushing it down — re-filtering keeps the previous numbers on screen until the new ones
@@ -124,7 +124,7 @@ fun StatsScreen(
 			state = listState,
 			modifier = Modifier
 				.fillMaxSize()
-				// cut cards under the toolbar with a card's own radius, at a card's own edges
+				// cut cards under the top bar with a card's own radius, at a card's own edges
 				.clipBelowPinnedHeader(pinnedHeader, STATS_CARD_CORNER, ListMarginStart, ListMarginEnd),
 			contentPadding = PaddingValues(top = 8.dp, bottom = bottomInset + 32.dp),
 			verticalArrangement = Arrangement.spacedBy(10.dp),

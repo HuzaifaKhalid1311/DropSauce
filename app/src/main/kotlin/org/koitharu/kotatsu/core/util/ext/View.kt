@@ -4,22 +4,13 @@ import android.content.Context
 import android.graphics.Point
 import android.graphics.Rect
 import android.os.Build
-import android.util.TypedValue
 import android.view.View
 import android.view.View.MeasureSpec
-import android.view.ViewGroup
 import android.view.WindowManager
-import android.widget.TextView
 import androidx.core.view.children
-import androidx.core.view.isVisible
-import androidx.core.view.updateLayoutParams
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.RecyclerView.ViewHolder
 import androidx.viewpager2.widget.ViewPager2
-import com.google.android.material.appbar.CollapsingToolbarLayout
-import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.ui.widgets.FitTitleCollapsingToolbarLayout
-import com.google.android.material.R as materialR
 
 fun View.hasGlobalPoint(x: Int, y: Int): Boolean {
 	if (visibility != View.VISIBLE) {
@@ -28,42 +19,6 @@ fun View.hasGlobalPoint(x: Int, y: Int): Boolean {
 	val rect = Rect()
 	getGlobalVisibleRect(rect)
 	return rect.contains(x, y)
-}
-
-/**
- * Shows/hides a stand-in for a [CollapsingToolbarLayout]'s expanded title while a search action
- * view is open. The Toolbar hides the CTL's internal title anchor during search, so the CTL stops
- * drawing the title even in the expanded (below-the-toolbar) position; this TextView takes its place
- * at the exact same spot. Must live in the CTL's parallax layer so it collapses away like the title.
- */
-fun TextView.bindExpandedSearchTitle(
-	ctl: CollapsingToolbarLayout,
-	title: CharSequence?,
-	expanded: Boolean,
-) {
-	// FitTitleCollapsingToolbarLayout keeps drawing its own expanded title while search is open,
-	// so it never needs a stand-in TextView and never shifts by even a subpixel.
-	if (ctl is FitTitleCollapsingToolbarLayout) {
-		isVisible = false
-		ctl.invalidate()
-		return
-	}
-	if (expanded) {
-		typeface = ctl.expandedTitleTypeface
-		setTextSize(TypedValue.COMPLEX_UNIT_PX, ctl.expandedTitleTextSize)
-		setTextColor(context.getThemeColor(materialR.attr.colorOnSurface))
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-			isFallbackLineSpacing = false
-		}
-		maxLines = ctl.maxLines
-		text = title
-		updateLayoutParams<ViewGroup.MarginLayoutParams> {
-			marginStart = ctl.expandedTitleMarginStart
-			marginEnd = ctl.expandedTitleMarginEnd
-			bottomMargin = ctl.expandedTitleMarginBottom
-		}
-	}
-	isVisible = expanded
 }
 
 fun View.measureHeight(): Int {

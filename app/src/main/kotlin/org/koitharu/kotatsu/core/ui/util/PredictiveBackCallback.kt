@@ -15,7 +15,7 @@ import androidx.core.animation.doOnEnd
  *
  * Material already animates its own surfaces (bottom/side sheets, the search view, the navigation
  * drawer) and the system animates whole activities, but anything the app handles itself — leaving
- * selection mode, collapsing a toolbar search, returning to the first tab — used to swallow the
+ * selection mode, closing a top bar's search, returning to the first tab — used to swallow the
  * gesture and then snap. Subclassing this instead of [OnBackPressedCallback] gives those the same
  * follow-the-finger preview: the screen shrinks back and rounds off as you drag, springs back if
  * you let go early, and settles when the action actually runs.

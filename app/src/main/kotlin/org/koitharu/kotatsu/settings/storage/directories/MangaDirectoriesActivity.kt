@@ -35,7 +35,7 @@ class MangaDirectoriesActivity : CollapsingComposeActivity() {
 			viewModel.updateList()
 			if (!pickFileTreeLauncher.tryLaunch(null)) {
 				Snackbar.make(
-					viewBinding.composeView, R.string.operation_not_supported, Snackbar.LENGTH_SHORT,
+					composeView, R.string.operation_not_supported, Snackbar.LENGTH_SHORT,
 				).anchorAboveNav().show()
 			}
 		}
@@ -57,7 +57,7 @@ class MangaDirectoriesActivity : CollapsingComposeActivity() {
 
 		viewModel.onError.observeEvent(
 			this,
-			SnackbarErrorObserver(viewBinding.root, null, exceptionResolver) {
+			SnackbarErrorObserver(composeView, null, exceptionResolver) {
 				if (it) viewModel.updateList()
 			},
 		)
@@ -66,7 +66,7 @@ class MangaDirectoriesActivity : CollapsingComposeActivity() {
 	private fun onAddDirectoryClick() {
 		if (!permissionRequestLauncher.tryLaunch(Manifest.permission.WRITE_EXTERNAL_STORAGE)) {
 			Snackbar.make(
-				viewBinding.composeView, R.string.operation_not_supported, Snackbar.LENGTH_SHORT,
+				composeView, R.string.operation_not_supported, Snackbar.LENGTH_SHORT,
 			).show()
 		}
 	}

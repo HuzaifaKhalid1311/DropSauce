@@ -46,7 +46,7 @@ private const val LEGACY_ELEVATION_DP = 3f
 
 /**
  * Place of the phone's navigation bar at the bottom of the main screen: the floating pill or, with
- * [isFloating] off, the legacy full-width bar. It slides away while scrolling, in action mode and in search.
+ * [isFloating] off, the legacy full-width bar. It slides away while scrolling, selecting and searching.
  */
 class BottomNavView @JvmOverloads constructor(
 	context: Context,

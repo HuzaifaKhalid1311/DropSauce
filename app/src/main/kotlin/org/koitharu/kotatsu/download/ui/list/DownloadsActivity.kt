@@ -3,11 +3,9 @@ package org.koitharu.kotatsu.download.ui.list
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.view.Menu
-import android.view.MenuInflater
-import android.view.MenuItem
 import androidx.activity.viewModels
-import androidx.appcompat.view.ActionMode
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -16,6 +14,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.ImageLoader
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.merge
 import okhttp3.Headers
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.browser.cloudflare.CloudFlareActivity
@@ -25,23 +24,23 @@ import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.network.CommonHeaders
 import org.koitharu.kotatsu.core.ui.compose.CollapsingComposeActivity
-import org.koitharu.kotatsu.core.ui.list.ListSelectionController
-import org.koitharu.kotatsu.core.ui.util.MenuInvalidator
+import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
+import org.koitharu.kotatsu.core.ui.list.SelectionController
+import org.koitharu.kotatsu.core.ui.menu.MenuAction
 import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.hapticFeedback
-import org.koitharu.kotatsu.core.util.ext.isAnimationsEnabled
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
-import org.koitharu.kotatsu.core.util.ext.toSet
 import org.koitharu.kotatsu.download.ui.worker.DownloadWorker
 import java.util.UUID
 import javax.inject.Inject
+import androidx.appcompat.R as appcompatR
 
 @AndroidEntryPoint
 class DownloadsActivity : CollapsingComposeActivity(),
 	DownloadActions,
-	ListSelectionController.Callback {
+	SelectionController.Callback {
 
 	@Inject
 	lateinit var scheduler: DownloadWorker.Scheduler
@@ -50,7 +49,7 @@ class DownloadsActivity : CollapsingComposeActivity(),
 	lateinit var imageLoader: ImageLoader
 
 	private val viewModel by viewModels<DownloadsViewModel>()
-	private lateinit var selectionController: ListSelectionController
+	private lateinit var selectionController: SelectionController
 	private val selectedIds = mutableStateOf(emptySet<Long>())
 	private val currentTab = mutableIntStateOf(0)
 	private val cloudflareLauncher = registerForActivityResult(CloudFlareActivity.Contract()) { resolved ->
@@ -63,11 +62,7 @@ class DownloadsActivity : CollapsingComposeActivity(),
 			currentTab.intValue = savedInstanceState.getInt(KEY_CURRENT_TAB, 0)
 		}
 
-		selectionController = ListSelectionController(
-			appCompatDelegate = delegate,
-			registryOwner = this,
-			callback = this,
-		)
+		selectionController = SelectionController(selectionBar, registryOwner = this, callback = this)
 
 		setPageContent { bottomInset ->
 			val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -78,23 +73,21 @@ class DownloadsActivity : CollapsingComposeActivity(),
 				bottomInset = bottomInset,
 				actions = this,
 				onTabChanged = { currentTab.intValue = it },
-				onScrollToTop = { appBar.setExpanded(true, isAnimationsEnabled) },
+				onScrollToTop = { bar.setExpanded(isExpanded = true, isAnimated = true) },
 			)
 		}
 
-		addMenuProvider(DownloadsMenuProvider(this, viewModel))
+		bar.addActions(this, provider = ::menuActions)
 		viewModel.uiState.observe(this) { state ->
 			if (selectionController.count > 0 && !state.isLoading) {
 				selectionController.retainAll(viewModel.allIds(isHistoryTab = currentTab.intValue == 1))
 				selectionController.invalidate()
 			}
 		}
-		viewModel.onActionDone.observeEvent(this, ReversibleActionObserver(viewBinding.composeView))
-		val menuInvalidator = MenuInvalidator(this)
-		viewModel.hasActiveWorks.observe(this, menuInvalidator)
-		viewModel.hasPausedWorks.observe(this, menuInvalidator)
-		viewModel.hasFailedWorks.observe(this, menuInvalidator)
-		viewModel.hasCancellableWorks.observe(this, menuInvalidator)
+		viewModel.onActionDone.observeEvent(this, ReversibleActionObserver(composeView))
+		viewModel.run {
+			merge(hasActiveWorks, hasPausedWorks, hasFailedWorks, hasCancellableWorks)
+		}.observe(this) { bar.invalidate() }
 		if (savedInstanceState == null) {
 			handleSolveCaptchaIntent(intent)
 		}
@@ -117,9 +110,8 @@ class DownloadsActivity : CollapsingComposeActivity(),
 	}
 
 	override fun onItemLongClick(item: DownloadItemModel) {
-		if (selectionController.startSelection(item.id.mostSignificantBits)) {
-			viewBinding.composeView.hapticFeedback(HapticEffect.LONG_PRESS)
-		}
+		selectionController.startSelection(item.id.mostSignificantBits)
+		composeView.hapticFeedback(HapticEffect.LONG_PRESS)
 	}
 
 	override fun onExpandClick(item: DownloadItemModel) {
@@ -131,7 +123,7 @@ class DownloadsActivity : CollapsingComposeActivity(),
 	private fun toggleIfSelecting(id: Long): Boolean {
 		if (!selectionController.onItemClick(id)) return false
 		val isChecked = id in selectionController.peekCheckedIds()
-		viewBinding.composeView.hapticFeedback(if (isChecked) HapticEffect.LIGHT_CLICK else HapticEffect.DESELECT)
+		composeView.hapticFeedback(if (isChecked) HapticEffect.LIGHT_CLICK else HapticEffect.DESELECT)
 		return true
 	}
 
@@ -192,73 +184,72 @@ class DownloadsActivity : CollapsingComposeActivity(),
 		scheduler.skipAll(item.id)
 	}
 
-	override fun onSelectionChanged(controller: ListSelectionController, count: Int) {
-		selectedIds.value = if (count == 0) emptySet() else controller.peekCheckedIds().toSet()
+	override fun onSelectionChanged(controller: SelectionController, count: Int) {
+		selectedIds.value = controller.snapshot()
 	}
 
-	override fun onCreateActionMode(
-		controller: ListSelectionController,
-		menuInflater: MenuInflater,
-		menu: Menu,
-	): Boolean {
-		menuInflater.inflate(R.menu.mode_downloads, menu)
-		return true
-	}
-
-	override fun onActionItemClicked(controller: ListSelectionController, mode: ActionMode?, item: MenuItem): Boolean {
-		return when (item.itemId) {
-			R.id.action_resume -> {
-				viewModel.resume(controller.snapshot())
-				mode?.finish()
-				true
+	override fun selectionActions(controller: SelectionController): List<MenuAction> {
+		val items = viewModel.snapshot(controller.peekCheckedIds())
+		fun action(@StringRes title: Int, @DrawableRes icon: Int, onPick: (Set<Long>) -> Unit) =
+			MenuAction(getString(title), icon) {
+				onPick(controller.snapshot())
+				controller.clear()
 			}
-
-			R.id.action_pause -> {
-				viewModel.pause(controller.snapshot())
-				mode?.finish()
-				true
+		return buildList {
+			if (items.isNotEmpty()) {
+				if (items.all { it.canResume }) add(action(R.string.resume, R.drawable.ic_action_resume, viewModel::resume))
+				if (items.all { it.canPause }) add(action(R.string.pause, R.drawable.ic_action_pause, viewModel::pause))
+				if (items.none { it.workState.isFinished }) {
+					add(action(android.R.string.cancel, R.drawable.ic_cancel_multiple, viewModel::cancel))
+				}
+				if (items.all { it.workState.isFinished }) add(action(R.string.remove, R.drawable.ic_delete, viewModel::remove))
 			}
-
-			R.id.action_cancel -> {
-				viewModel.cancel(controller.snapshot())
-				mode?.finish()
-				true
+			val allIds = viewModel.allIds(isHistoryTab = currentTab.intValue == 1)
+			if (items.size < allIds.size) {
+				add(
+					MenuAction(getString(android.R.string.selectAll), appcompatR.drawable.abc_ic_menu_selectall_mtrl_alpha) {
+						controller.addAll(viewModel.allIds(isHistoryTab = currentTab.intValue == 1))
+					},
+				)
 			}
-
-			R.id.action_remove -> {
-				viewModel.remove(controller.snapshot())
-				mode?.finish()
-				true
-			}
-
-			R.id.action_select_all -> {
-				controller.addAll(viewModel.allIds(isHistoryTab = currentTab.intValue == 1))
-				true
-			}
-
-			else -> false
 		}
 	}
 
-	override fun onPrepareActionMode(controller: ListSelectionController, mode: ActionMode?, menu: Menu): Boolean {
-		val snapshot = viewModel.snapshot(controller.peekCheckedIds())
-		var canPause = snapshot.isNotEmpty()
-		var canResume = snapshot.isNotEmpty()
-		var canCancel = snapshot.isNotEmpty()
-		var canRemove = snapshot.isNotEmpty()
-		for (item in snapshot) {
-			canPause = canPause and item.canPause
-			canResume = canResume and item.canResume
-			canCancel = canCancel and !item.workState.isFinished
-			canRemove = canRemove and item.workState.isFinished
+	private fun menuActions() = buildList {
+		fun button(@StringRes title: Int, @DrawableRes icon: Int, onClick: () -> Unit) =
+			add(MenuAction(getString(title), icon, inBar = MenuAction.InBar.IF_ROOM, onClick = onClick))
+		if (viewModel.hasActiveWorks.value) button(R.string.pause, R.drawable.ic_action_pause, viewModel::pauseAll)
+		if (viewModel.hasPausedWorks.value) button(R.string.resume, R.drawable.ic_action_resume, viewModel::resumeAll)
+		if (viewModel.hasFailedWorks.value) {
+			button(R.string.retry_failed, R.drawable.ic_retry_failed, viewModel::retryAllFailed)
 		}
-		menu.findItem(R.id.action_pause)?.isVisible = canPause
-		menu.findItem(R.id.action_resume)?.isVisible = canResume
-		menu.findItem(R.id.action_cancel)?.isVisible = canCancel
-		menu.findItem(R.id.action_remove)?.isVisible = canRemove
-		menu.findItem(R.id.action_select_all)?.isVisible =
-			snapshot.size < viewModel.allIds(isHistoryTab = currentTab.intValue == 1).size
-		return super.onPrepareActionMode(controller, mode, menu)
+		if (viewModel.hasCancellableWorks.value) {
+			add(MenuAction(getString(R.string.cancel_all), R.drawable.ic_cancel_multiple, onClick = ::confirmCancelAll))
+		}
+		add(MenuAction(getString(R.string.remove_completed), R.drawable.ic_delete, onClick = ::confirmRemoveCompleted))
+		add(MenuAction(getString(R.string.settings), R.drawable.ic_settings, onClick = router::openDownloadsSetting))
+	}
+
+	private fun confirmCancelAll() {
+		showConfirmDialog(
+			context = this,
+			icon = R.drawable.ic_cancel_multiple,
+			title = getString(R.string.cancel_all),
+			message = getString(R.string.cancel_all_downloads_confirm),
+			confirmLabel = getString(R.string.confirm),
+			destructive = true,
+		) { viewModel.cancelAll() }
+	}
+
+	private fun confirmRemoveCompleted() {
+		showConfirmDialog(
+			context = this,
+			icon = R.drawable.ic_clear_all,
+			title = getString(R.string.remove_completed),
+			message = getString(R.string.remove_completed_downloads_confirm),
+			confirmLabel = getString(R.string.clear),
+			destructive = true,
+		) { viewModel.removeCompleted() }
 	}
 
 	companion object {

@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.dp
 
 /**
  * Clip shape for a scrolling container: rounds only the top corners, so content disappearing under
- * the toolbar is cut with the same radius as the content's own cards instead of a flat line.
+ * the top bar is cut with the same radius as the content's own cards instead of a flat line.
  * [startInset] and [endInset] pull the rounded edges in independently on each side (for asymmetric
  * landscape system-bar insets), and the shape runs past the bottom edge to keep it square.
  */

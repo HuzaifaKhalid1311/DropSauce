@@ -1,16 +1,14 @@
 package org.koitharu.kotatsu.search.ui
 
-import android.graphics.Typeface
+import android.graphics.Rect
 import android.os.Bundle
-import android.text.StaticLayout
-import android.text.TextPaint
-import android.text.TextUtils
 import android.view.View
 import android.view.ViewGroup
-import androidx.core.content.res.ResourcesCompat
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePaddingRelative
@@ -18,7 +16,6 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.commit
 import androidx.fragment.app.commitNow
 import com.google.android.material.appbar.AppBarLayout
-import com.google.android.material.appbar.CollapsingToolbarLayout
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -32,24 +29,23 @@ import org.koitharu.kotatsu.core.model.parcelable.ParcelableMangaListFilter
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.ui.BaseActivity
-import org.koitharu.kotatsu.core.ui.menu.MenuPopup
-import org.koitharu.kotatsu.core.ui.menu.setMenuOption
+import org.koitharu.kotatsu.core.ui.menu.MenuAction
+import org.koitharu.kotatsu.core.ui.menu.showMenu
 import org.koitharu.kotatsu.core.ui.model.titleRes
-import org.koitharu.kotatsu.core.util.ViewBadge
-import org.koitharu.kotatsu.core.util.ext.bindExpandedSearchTitle
+import org.koitharu.kotatsu.core.ui.topbar.TopBarTitleStyle
+import org.koitharu.kotatsu.core.ui.topbar.showTopBar
 import org.koitharu.kotatsu.core.util.ext.buildBundle
 import org.koitharu.kotatsu.core.util.ext.consumeSystemBarsInsets
 import org.koitharu.kotatsu.core.util.ext.end
 import org.koitharu.kotatsu.core.util.ext.getParcelableExtraCompat
 import org.koitharu.kotatsu.core.util.ext.getSerializableExtraCompat
 import org.koitharu.kotatsu.core.util.ext.observe
-import org.koitharu.kotatsu.core.util.ext.setTextAndVisible
 import org.koitharu.kotatsu.core.util.ext.start
 import org.koitharu.kotatsu.databinding.ActivityMangaListBinding
 import org.koitharu.kotatsu.explore.data.MangaSourcesRepository
+import org.koitharu.kotatsu.explore.data.ResolvedSource
 import org.koitharu.kotatsu.filter.ui.FilterCoordinator
 import org.koitharu.kotatsu.mihon.MihonFilterMapper
-import org.koitharu.kotatsu.mihon.model.MihonMangaSource
 import org.koitharu.kotatsu.list.ui.preview.PreviewFragment
 import org.koitharu.kotatsu.local.ui.LocalListFragment
 import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
@@ -58,16 +54,14 @@ import org.koitharu.kotatsu.parsers.model.MangaListFilter
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.model.SortOrder
 import org.koitharu.kotatsu.remotelist.ui.RemoteListFragment
-import org.koitharu.kotatsu.settings.compose.DropSauceFonts
-import kotlin.math.roundToInt
-
-private const val SORT_BUTTON_MAX_WIDTH_FRACTION = 0.45f
 
 @AndroidEntryPoint
 class MangaListActivity :
-	BaseActivity<ActivityMangaListBinding>(),
-	AppBarOwner, View.OnClickListener,
+	BaseActivity(),
+	AppBarOwner,
 	FilterCoordinator.Owner {
+
+	private lateinit var viewBinding: ActivityMangaListBinding
 
 	override val appBar: AppBarLayout
 		get() = viewBinding.appbar
@@ -82,17 +76,16 @@ class MangaListActivity :
 
 	private lateinit var source: MangaSource
 
-	// The active language's native name, shown as the top bar's subheading.
-	private var activeLanguageName: String? = null
+	/** The active language's native name, shown after the title. */
+	private var activeLanguageName by mutableStateOf<String?>(null)
 
-	// Original (attr-defined) expanded height and title bottom margin of the collapsing toolbar,
-	// captured before growing them to make room for the language button on its own line.
-	private var expandedBaseHeight = -1
-	private var titleBaseMarginBottom = 0
+	/** Null until the list knows how it is sorted. */
+	private var sortButton by mutableStateOf<SortButtonState?>(null)
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
-		setContentView(ActivityMangaListBinding.inflate(layoutInflater))
+		viewBinding = ActivityMangaListBinding.inflate(layoutInflater)
+		setContentView(viewBinding.root)
 		val filter = intent.getParcelableExtraCompat<ParcelableMangaListFilter>(AppRouter.KEY_FILTER)?.filter
 		val sortOrder = intent.getSerializableExtraCompat<SortOrder>(AppRouter.KEY_SORT_ORDER)
 		// Collapse multi-language sources to their active variant so the screen always reflects the
@@ -100,13 +93,18 @@ class MangaListActivity :
 		val resolved = sourcesRepository.resolveActiveSource(MangaSource(intent.getStringExtra(AppRouter.KEY_SOURCE)))
 		source = resolved.source
 		activeLanguageName = resolved.languageSubtitle
-		setDisplayHomeAsUp(isEnabled = true, showUpAsClose = false)
-		viewBinding.buttonOrder.setOnClickListener(this)
-		viewBinding.buttonLanguage.setOnClickListener {
-			showLanguageMenu(it)
+		title = source.getTitle(this)
+		val bar = createTopBar(titleStyle = TopBarTitleStyle.TWO_LINES)
+		bar.expandedContent = {
+			MangaListTitleButtons(
+				bar = bar,
+				language = activeLanguageName,
+				sort = sortButton,
+				onLanguageClick = ::showLanguageMenu,
+				onSortClick = { router.showSortSheet() },
+			)
 		}
-		configureSortButton()
-		applyTitle()
+		appBar.showTopBar(bar)
 		initList(source, filter, sortOrder)
 	}
 
@@ -116,135 +114,8 @@ class MangaListActivity :
 		// variant so the user doesn't have to back out to Explore and reopen the extension.
 		val resolved = sourcesRepository.resolveActiveSource(source)
 		if (resolved.source.name != source.name) {
-			source = resolved.source
-			activeLanguageName = resolved.languageSubtitle
-			applyTitle()
-			reloadList(source)
+			switchTo(resolved)
 		}
-	}
-
-	/**
-	 * Shows the source name as the title with the active language as a text button (styled like the
-	 * sort button): inline after the expanded title when it fits without reaching the sort button,
-	 * otherwise on its own line below the name. Spans inside a CollapsingToolbarLayout title render
-	 * as overlapping ghost text during the collapse cross-fade, so the language must not be inlined
-	 * into the title itself. In both cases only the name collapses into the top bar.
-	 */
-	private fun applyTitle() {
-		val name = source.getTitle(this)
-		val lang = activeLanguageName
-		title = name
-		val ctl = viewBinding.collapsingToolbarLayout
-		ctl.title = name
-		if (expandedBaseHeight < 0) {
-			expandedBaseHeight = ctl.layoutParams.height
-			titleBaseMarginBottom = ctl.expandedTitleMarginBottom
-		}
-		if (lang.isNullOrEmpty()) {
-			viewBinding.buttonLanguage.isVisible = false
-			applyExpandedHeight(ctl, extra = 0)
-		} else {
-			viewBinding.root.doOnLayout { applyLanguage(ctl, name, lang) }
-		}
-	}
-
-	private fun applyLanguage(ctl: CollapsingToolbarLayout, name: String, lang: String) {
-		val button = viewBinding.buttonLanguage
-		button.text = lang
-		button.isVisible = true
-		// Same style as the sort button, so the same nudge puts its label on the title's baseline.
-		button.translationY = viewBinding.buttonOrder.translationY
-		val row = button.parent as View
-		val titlePaint = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply {
-			// The toolbar loads its title font async (default font until the first frame), so measure with the real one.
-			typeface = if (DropSauceFonts.useSystemFont) {
-				Typeface.DEFAULT_BOLD
-			} else {
-				ResourcesCompat.getFont(this@MangaListActivity, R.font.gflex_topbar)
-			}
-			textSize = ctl.expandedTitleTextSize
-		}
-		// Wrap the name exactly like the expanded title does (up to two lines), so the button goes
-		// after where its last line ends, not after the whole name measured as one long line.
-		val titleWidth = (ctl.width - ctl.expandedTitleMarginStart - ctl.expandedTitleMarginEnd).coerceAtLeast(0)
-		val titleLayout = StaticLayout.Builder.obtain(name, 0, name.length, titlePaint, titleWidth)
-			.setMaxLines(ctl.maxLines)
-			.setEllipsize(TextUtils.TruncateAt.END)
-			.setLineSpacing(ctl.lineSpacingAdd, ctl.lineSpacingMultiplier)
-			.setHyphenationFrequency(ctl.hyphenationFrequency)
-			.build()
-		val titleEnd = ctl.expandedTitleMarginStart + titleLayout.getLineWidth(titleLayout.lineCount - 1) +
-			resources.displayMetrics.density * 18f
-		// Offset by the button's own padding so its label (not its touch area) lines up with the text.
-		val labelWidth = button.paint.measureText(lang)
-		if (titleEnd + labelWidth <= ctl.width - ctl.expandedTitleMarginEnd) {
-			button.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-				marginStart = (titleEnd - row.paddingStart - button.paddingStart).roundToInt()
-			}
-			applyExpandedHeight(ctl, extra = 0)
-		} else {
-			// No room after the name: put the button on its own line below it, lifting the title by
-			// one line (and growing the expanded area so the title doesn't run into the nav icon).
-			button.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-				marginStart = ctl.expandedTitleMarginStart - row.paddingStart - button.paddingStart
-			}
-			applyExpandedHeight(ctl, extra = (resources.displayMetrics.density * 24f).roundToInt())
-		}
-	}
-
-	private fun applyExpandedHeight(ctl: CollapsingToolbarLayout, extra: Int) {
-		ctl.expandedTitleMarginBottom = titleBaseMarginBottom + extra
-		ctl.updateLayoutParams { height = expandedBaseHeight + extra }
-	}
-
-	/**
-	 * While a search action view is expanded, Toolbar hides the CollapsingToolbarLayout's internal
-	 * title anchor, so the CTL cannot draw the title at all — even in the expanded position below
-	 * the toolbar. Swap in a real TextView at the expanded title's exact position for the duration
-	 * of the search; it lives in the parallax layer, so it collapses away like the title would.
-	 */
-	fun setSearchExpanded(expanded: Boolean) {
-		val ctl = viewBinding.collapsingToolbarLayout
-		viewBinding.textTitleSearch.bindExpandedSearchTitle(ctl, ctl.title, expanded)
-	}
-
-	private fun configureSortButton() {
-		val button = viewBinding.buttonOrder
-		button.maxLines = 1
-		button.ellipsize = TextUtils.TruncateAt.END
-		val updateSortLayout = {
-			val rootWidth = viewBinding.root.width
-			if (rootWidth > 0) {
-				val maxWidth = (rootWidth * SORT_BUTTON_MAX_WIDTH_FRACTION).roundToInt()
-				if (button.maxWidth != maxWidth) {
-					button.maxWidth = maxWidth
-				}
-				val ctl = viewBinding.collapsingToolbarLayout
-				// Reserve only the sort button's actual width (capped at maxWidth), not the full 45% ceiling,
-				// so short labels like "Popular" or "Relevance" don't force short titles onto two lines.
-				val buttonWidth = if (button.isVisible) button.width.coerceAtMost(maxWidth) else 0
-				val newMarginEnd = buttonWidth +
-					resources.getDimensionPixelOffset(R.dimen.toolbar_button_margin) * 2
-				if (ctl.expandedTitleMarginEnd != newMarginEnd) {
-					ctl.expandedTitleMarginEnd = newMarginEnd
-					if (ctl.isInLayout) {
-						ctl.post { ctl.requestLayout() }
-					}
-					val lang = activeLanguageName
-					if (!lang.isNullOrEmpty() && ctl.width > 0) {
-						applyLanguage(ctl, source.getTitle(this), lang)
-					}
-				}
-				// The button is bottom-gravity in the parallax row, but its own vertical padding and
-				// insets leave its label sitting above the expanded title's baseline. Nudge it down so
-				// both baselines land on the same line (applyLanguage reuses it for the language button).
-				button.translationY = (button.height - button.baseline - titleBaseMarginBottom)
-					.toFloat().coerceAtLeast(0f)
-				viewBinding.buttonLanguage.translationY = button.translationY
-			}
-		}
-		button.doOnLayout { updateSortLayout() }
-		button.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateSortLayout() }
 	}
 
 	/**
@@ -261,11 +132,10 @@ class MangaListActivity :
 		}
 	}
 
-	private fun switchToLanguage(variant: MihonMangaSource) {
-		val resolved = sourcesRepository.setActiveLanguage(source, variant.language)
+	private fun switchTo(resolved: ResolvedSource) {
 		source = resolved.source
 		activeLanguageName = resolved.languageSubtitle
-		applyTitle()
+		title = source.getTitle(this)
 		reloadList(source)
 	}
 
@@ -291,29 +161,21 @@ class MangaListActivity :
 		return insets.consumeSystemBarsInsets(v, end = true)
 	}
 
-	override fun onClick(v: View) {
-		when (v.id) {
-			R.id.button_order -> router.showSortSheet()
-		}
-	}
-
-	private fun showLanguageMenu(anchor: View) {
+	private fun showLanguageMenu(anchor: View, bounds: Rect) {
 		val variants = sourcesRepository.getLanguageVariants(source)
 		if (variants.size <= 1) return
-		val popup = MenuPopup(anchor, preferBelow = true)
-		variants.forEachIndexed { index, variant ->
-			val isSelected = variant.name == source.name
-			popup.menu.add(0, index, index, variant.languageDisplayName)
-				.setMenuOption(if (isSelected) R.drawable.ic_check else 0, keepOpen = false)
-		}
-		popup.setOnMenuItemClickListener { item ->
-			val picked = variants.getOrNull(item.itemId) ?: return@setOnMenuItemClickListener false
-			if (picked.name != source.name) {
-				switchToLanguage(picked)
+		showMenu(anchor, bounds, preferBelow = true) {
+			variants.map { variant ->
+				MenuAction(
+					title = variant.languageDisplayName,
+					trailingIcon = if (variant.name == source.name) R.drawable.ic_check else 0,
+				) {
+					if (variant.name != source.name) {
+						switchTo(sourcesRepository.setActiveLanguage(source, variant.language))
+					}
+				}
 			}
-			true
 		}
-		popup.show()
 	}
 
 	fun showPreview(manga: Manga): Boolean = setSideFragment(
@@ -378,9 +240,6 @@ class MangaListActivity :
 
 	private fun initFilter(filterOwner: FilterCoordinator.Owner) {
 		val filter = filterOwner.filterCoordinator
-		val chipSort = viewBinding.buttonOrder
-		val filterBadge = ViewBadge(chipSort, this)
-		filterBadge.setMaxCharacterCount(0)
 		val isDynamic = filter.isDynamicFilter
 		filter.observe().observe(this) { snapshot ->
 			if (isDynamic) {
@@ -388,21 +247,19 @@ class MangaListActivity :
 				// wins over the in-app Popular/Latest listing; only non-sort tags count towards the
 				// "filter applied" badge. The icon says which of the two kinds is active.
 				val sortTag = snapshot.listFilter.tags.firstOrNull { it.key.startsWith(MihonFilterMapper.SORT_KEY_PREFIX) }
-				if (sortTag != null) {
-					chipSort.text = sortTag.title.substringAfter(": ")
-					chipSort.setIconResource(R.drawable.ic_sort)
-				} else if (snapshot.sortOrder == SortOrder.UPDATED) {
-					chipSort.setText(R.string.latest)
-					chipSort.setIconResource(R.drawable.ic_sort_latest)
-				} else {
-					chipSort.setText(R.string.popular)
-					chipSort.setIconResource(R.drawable.ic_sort_popular)
+				val hasBadge = snapshot.listFilter.tags.any { !it.key.startsWith(MihonFilterMapper.SORT_KEY_PREFIX) }
+				sortButton = when {
+					sortTag != null -> SortButtonState(sortTag.title.substringAfter(": "), R.drawable.ic_sort, hasBadge)
+					snapshot.sortOrder == SortOrder.UPDATED ->
+						SortButtonState(getString(R.string.latest), R.drawable.ic_sort_latest, hasBadge)
+					else -> SortButtonState(getString(R.string.popular), R.drawable.ic_sort_popular, hasBadge)
 				}
-				chipSort.isVisible = true
-				filterBadge.counter = if (snapshot.listFilter.tags.any { !it.key.startsWith(MihonFilterMapper.SORT_KEY_PREFIX) }) 1 else 0
 			} else {
-				chipSort.setTextAndVisible(snapshot.sortOrder.titleRes)
-				filterBadge.counter = if (snapshot.listFilter.hasNonSearchOptions()) 1 else 0
+				sortButton = SortButtonState(
+					title = getString(snapshot.sortOrder.titleRes),
+					icon = R.drawable.ic_sort,
+					hasBadge = snapshot.listFilter.hasNonSearchOptions(),
+				)
 			}
 		}
 	}

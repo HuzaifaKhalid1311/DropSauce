@@ -52,7 +52,7 @@ class ReaderTopBarState {
 
 private class BarAction(val icon: Int, val label: Int, val onClick: () -> Unit)
 
-/** Same sizes as the app's toolbars. [actions] is where tablets have what's in the dock on phones. */
+/** Same sizes as the app's other top bars. [actions] is where tablets have what's in the dock on phones. */
 @Composable
 fun ReaderTopBar(
 	state: ReaderTopBarState,
@@ -72,7 +72,7 @@ fun ReaderTopBar(
 			add(BarAction(R.drawable.ic_more_vert, R.string.options, onMenuClick))
 		}
 	}
-	// Toolbars of tablets are 8dp narrower on both sides, but the title doesn't move with the back button
+	// Top bars of tablets are 8dp narrower on both sides, but the title doesn't move with the back button
 	val isTablet = configuration.smallestScreenWidthDp >= 600
 	Row(
 		modifier = Modifier

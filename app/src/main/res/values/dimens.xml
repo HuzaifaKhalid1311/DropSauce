@@ -17,13 +17,10 @@
 	<dimen name="nav_tab_exit_distance_negative">-18dp</dimen>
 
 	<dimen name="grid_spacing">8dp</dimen>
-	<dimen name="list_spacing">8dp</dimen>
-	<!-- Cover corner radii; kept in sync with ShapeAppearanceOverlay.Kotatsu.Cover(.Large). -->
 	<!-- Settings-style / download tiles: radius and side margin, shared with the list top rounding. -->
 	<!-- ShapeAppearance.Kotatsu.CornerLarge, shared with the list top rounding. -->
 	<dimen name="corner_large">24dp</dimen>
 	<dimen name="tile_corner">20dp</dimen>
-	<dimen name="cover_corner">12dp</dimen>
 	<dimen name="cover_corner_large">16dp</dimen>
 	<dimen name="grid_spacing_outer">2dp</dimen>
 	<dimen name="carousel_tile_width">150dp</dimen>
@@ -36,7 +33,6 @@
 	<dimen name="screen_padding">16dp</dimen>
 	<dimen name="selection_stroke_width">2dp</dimen>
 	<dimen name="list_selector_corner">12dp</dimen>
-	<dimen name="toolbar_button_margin">10dp</dimen>
 	<!-- Diameter of the back-button circle and of each action cell in the end pill. The icon inside
 	     stays top_bar_action_icon_size; only the tonal container scales. -->
 	<dimen name="top_bar_navigation_button_size">46dp</dimen>
@@ -47,8 +43,6 @@
 	<dimen name="top_bar_action_segment_width">42dp</dimen>
 	<dimen name="top_bar_action_segment_spacing">2dp</dimen>
 	<dimen name="top_bar_action_segment_inner_corner">8dp</dimen>
-	<!-- Start margin (16) + button (46) + 10 gap, so the title sits close to the back button. -->
-	<dimen name="top_bar_title_inset_with_navigation">72dp</dimen>
 	<!-- Five per row on every phone width -->
 	<dimen name="chapter_grid_width">80dp</dimen>
 	<dimen name="side_card_offset">8dp</dimen>

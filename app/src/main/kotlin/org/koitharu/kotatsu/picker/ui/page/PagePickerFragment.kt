@@ -1,8 +1,6 @@
 package org.koitharu.kotatsu.picker.ui.page
 
 import android.os.Bundle
-import android.view.MenuItem
-import androidx.appcompat.view.ActionMode
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentSize
@@ -21,9 +19,10 @@ import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
 import org.koitharu.kotatsu.core.os.NetworkState
-import org.koitharu.kotatsu.core.ui.compose.ComposeHostBinding
 import org.koitharu.kotatsu.core.ui.compose.ComposePageFragment
-import org.koitharu.kotatsu.core.ui.list.ListSelectionController
+import org.koitharu.kotatsu.core.ui.compose.MovingContainerComposeHost
+import org.koitharu.kotatsu.core.ui.list.SelectionController
+import org.koitharu.kotatsu.core.ui.menu.MenuAction
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.details.ui.pager.PagesTabContent
@@ -41,14 +40,12 @@ class PagePickerFragment : ComposePageFragment() {
 	private val viewModel by viewModels<PagePickerViewModel>()
 
 	// A tap picks the page right away, so nothing is ever selected here.
-	override val selectionMenu = 0
+	override fun selectionActions(controller: SelectionController) = emptyList<MenuAction>()
 
-	override fun onActionItemClicked(controller: ListSelectionController, mode: ActionMode?, item: MenuItem) = false
-
-	override fun onViewBindingCreated(binding: ComposeHostBinding, savedInstanceState: Bundle?) {
-		super.onViewBindingCreated(binding, savedInstanceState)
+	override fun onPageCreated(host: MovingContainerComposeHost, savedInstanceState: Bundle?) {
+		super.onPageCreated(host, savedInstanceState)
 		setPageContent { Content() }
-		viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(binding.host.composeView, this))
+		viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(host.composeView, this))
 		viewModel.manga.observe(viewLifecycleOwner, Lifecycle.State.RESUMED) {
 			activity?.title = it?.toManga()?.title.ifNullOrEmpty { getString(R.string.pick_manga_page) }
 		}

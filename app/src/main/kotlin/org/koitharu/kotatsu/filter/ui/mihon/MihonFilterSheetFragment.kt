@@ -1,16 +1,20 @@
 package org.koitharu.kotatsu.filter.ui.mihon
 
-import android.os.Bundle
-import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewGroup
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.core.graphics.Insets
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnLayout
 import androidx.fragment.app.viewModels
@@ -18,17 +22,14 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.withCreationCallback
-import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.databinding.SheetFilterMihonBinding
+import org.koitharu.kotatsu.core.ui.sheet.AdaptiveSheetBehavior.Companion.STATE_DRAGGING
+import org.koitharu.kotatsu.core.ui.sheet.AdaptiveSheetBehavior.Companion.STATE_SETTLING
+import org.koitharu.kotatsu.core.util.ext.systemBarsInsets
 import org.koitharu.kotatsu.filter.ui.FilterCoordinator
 import org.koitharu.kotatsu.filter.ui.PinnedButtonsSheet
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 
 @AndroidEntryPoint
-class MihonFilterSheetFragment : PinnedButtonsSheet<SheetFilterMihonBinding>() {
-
-	override val headerBar get() = viewBinding?.headerBar
-	override val layoutBottom get() = viewBinding?.layoutBottom
+class MihonFilterSheetFragment : PinnedButtonsSheet() {
 
 	private val viewModel by viewModels<MihonFilterViewModel>(
 		extrasProducer = {
@@ -38,51 +39,43 @@ class MihonFilterSheetFragment : PinnedButtonsSheet<SheetFilterMihonBinding>() {
 		},
 	)
 
-	// Insets and sheet-offset driven padding for the Compose list, in pixels.
-	private val listPaddingLeft = mutableIntStateOf(0)
-	private val listPaddingRight = mutableIntStateOf(0)
-	private val listPaddingBottom = mutableIntStateOf(0)
+	private var sideInsets by mutableStateOf(Insets.NONE)
 
 	// Height the filter list needs when it fits on screen, reported by the Compose list; null when
 	// the content is taller than the viewport (or isn't measurable yet).
-	private val listContentHeight = mutableStateOf<Int?>(null)
+	private var listContentHeight: Int? = null
 
-	override fun onCreateViewBinding(inflater: LayoutInflater, container: ViewGroup?): SheetFilterMihonBinding {
-		return SheetFilterMihonBinding.inflate(inflater, container, false)
+	@Composable
+	override fun Filters(modifier: Modifier) {
+		val items by viewModel.items.collectAsState()
+		val isLoading by viewModel.isLoading.collectAsState()
+		val isEmpty by viewModel.isEmptyState.collectAsState()
+		val density = LocalDensity.current
+		MihonFilterContent(
+			items = items,
+			isLoading = isLoading,
+			isEmpty = isEmpty,
+			listener = viewModel,
+			contentPadding = remember(density) { FilterPadding(density) },
+			onContentHeight = ::onContentHeightChanged,
+			onScrolledDown = ::onScrolledDownChanged,
+			modifier = modifier,
+		)
 	}
 
-	override fun onViewBindingCreated(binding: SheetFilterMihonBinding, savedInstanceState: Bundle?) {
-		super.onViewBindingCreated(binding, savedInstanceState)
-		binding.composeView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-		binding.composeView.setContent {
-			DropSauceTheme {
-				val items by viewModel.items.collectAsState()
-				val isLoading by viewModel.isLoading.collectAsState()
-				val isEmpty by viewModel.isEmptyState.collectAsState()
-				val density = LocalDensity.current
-				MihonFilterContent(
-					items = items,
-					isLoading = isLoading,
-					isEmpty = isEmpty,
-					listener = viewModel,
-					contentPadding = with(density) {
-						PaddingValues(
-							start = listPaddingLeft.intValue.toDp(),
-							end = listPaddingRight.intValue.toDp(),
-							bottom = listPaddingBottom.intValue.toDp(),
-						)
-					},
-					onContentHeight = ::onContentHeightChanged,
-					onScrolledDown = ::onScrolledDownChanged,
-				)
-			}
-		}
-		setUpButtons(FilterCoordinator.require(this), binding.buttonSave, binding.buttonReset, onReset = viewModel::reset)
+	/** The list asks for it when it is laid out, so a drag of the sheet doesn't recompose anything. */
+	private inner class FilterPadding(private val density: Density) : PaddingValues {
+		override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp = with(density) { sideInsets.left.toDp() }
+		override fun calculateTopPadding(): Dp = 0.dp
+		override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp = with(density) { sideInsets.right.toDp() }
+		override fun calculateBottomPadding(): Dp = with(density) { filtersEndSpace().toDp() }
 	}
+
+	override fun onResetClick() = viewModel.reset()
 
 	override fun onStart() {
 		super.onStart()
-		viewBinding?.root?.doOnLayout { adjustHeightToContent() }
+		view?.doOnLayout { adjustHeightToContent() }
 	}
 
 	/**
@@ -97,10 +90,10 @@ class MihonFilterSheetFragment : PinnedButtonsSheet<SheetFilterMihonBinding>() {
 
 	/** Re-fits the sheet whenever the list reports a different content height. */
 	private fun onContentHeightChanged(height: Int?) {
-		if (listContentHeight.value == height) {
+		if (listContentHeight == height) {
 			return
 		}
-		listContentHeight.value = height
+		listContentHeight = height
 		adjustHeightToContent()
 	}
 
@@ -133,33 +126,30 @@ class MihonFilterSheetFragment : PinnedButtonsSheet<SheetFilterMihonBinding>() {
 	 * or null if the content doesn't fit (or isn't measurable yet).
 	 */
 	private fun wrappedContentHeight(): Int? {
-		val binding = viewBinding ?: return null
 		if (viewModel.isLoading.value || viewModel.isEmptyState.value) {
 			return null
 		}
-		val content = listContentHeight.value ?: return null
-		val basePadding = resources.getDimensionPixelOffset(R.dimen.margin_small)
-		// layoutBottom already carries the navigation-bar inset in its own padding
-		return binding.headerBar.height + content + basePadding + binding.layoutBottom.height
+		val content = listContentHeight ?: return null
+		// The buttons already carry the navigation bar's height
+		return with(Density(requireContext())) { handleHeight.roundToPx() + 8.dp.roundToPx() } + content + buttonsHeight
 	}
 
-	// A ratio change applied mid-settle doesn't retarget the running animation, so re-check
-	// once the sheet comes to rest.
-	override fun onSheetSettled() = adjustHeightToContent()
+	override fun onStateChanged(sheet: View, newState: Int) {
+		super.onStateChanged(sheet, newState)
+		// A ratio change applied mid-settle doesn't retarget the running animation, so re-check
+		// once the sheet comes to rest.
+		if (newState != STATE_DRAGGING && newState != STATE_SETTLING) {
+			adjustHeightToContent()
+		}
+	}
 
 	// The sheet is match_parent tall, so at rest its bottom (with the button row) hangs below
 	// the screen by `sheetTop` minus the overlaid button row — padding of that much is exactly what
 	// lets the last item scroll clear of the pinned buttons, with no dead scroll range left over.
-	override fun hiddenContentHeight(sheetTop: Int, barHeight: Int) = sheetTop
-
-	override fun setContentBottomPadding(padding: Int) {
-		listPaddingBottom.intValue = padding
-	}
+	override fun Density.hiddenContentHeight() = if (dialog is BottomSheetDialog) sheetTop else bottomInset
 
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
-		val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-		listPaddingLeft.intValue = bars.left
-		listPaddingRight.intValue = bars.right
+		sideInsets = insets.systemBarsInsets
 		return super.onApplyWindowInsets(v, insets)
 	}
 

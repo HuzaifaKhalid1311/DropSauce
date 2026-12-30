@@ -74,19 +74,6 @@
 		<item name="textAppearanceLabelLarge">@style/TextAppearance.Kotatsu.LabelLarge</item>
 		<item name="textAppearanceLabelMedium">@style/TextAppearance.Kotatsu.LabelMedium</item>
 		<item name="textAppearanceLabelSmall">@style/TextAppearance.Kotatsu.LabelSmall</item>
-		<item name="textAppearanceCollapsedTitle">@style/TextAppearance.Kotatsu.CollapsedTitle</item>
-		<item name="textAppearanceExpandedTitle">@style/TextAppearance.Kotatsu.ExpandedTitle</item>
-		<item name="textAppearanceExpandedTitleLarge">@style/TextAppearance.Kotatsu.ExpandedTitle.Large</item>
-
-		<!-- Drawables (icons) -->
-		<item name="actionModeCloseDrawable">@drawable/ic_close</item>
-		<item name="actionModeWebSearchDrawable">@drawable/abc_ic_search_api_material</item>
-		<item name="homeAsUpIndicator">@drawable/ic_arrow_back</item>
-		<item name="android:homeAsUpIndicator">@drawable/ic_arrow_back</item>
-
-		<!-- Unified top bar: a single icon colour and the app's own back/close/overflow icons -->
-		<item name="toolbarStyle">@style/Widget.Kotatsu.Toolbar</item>
-		<item name="actionOverflowButtonStyle">@style/Widget.Kotatsu.ActionButton.Overflow</item>
 
 		<!-- Base attributes -->
 		<item name="android:windowLightStatusBar" tools:targetApi="M">@bool/light_status_bar</item>
@@ -95,6 +82,7 @@
 		<item name="android:navigationBarDividerColor" tools:targetApi="o_mr1">@null</item>
 		<item name="android:enforceNavigationBarContrast" tools:targetApi="Q">false</item>
 		<item name="android:enforceStatusBarContrast" tools:targetApi="Q">false</item>
+		<!-- No action modes left, but it also picks the view AppCompat puts around every screen -->
 		<item name="windowActionModeOverlay">true</item>
 
 		<!-- System components styles -->
@@ -109,43 +97,25 @@
 		<item name="switchPreferenceCompatStyle">@style/Preference.SwitchPreferenceCompat.M3</item>
 		<item name="android:popupMenuStyle">@style/Widget.Kotatsu.PopupMenu</item>
 		<item name="popupMenuStyle">@style/Widget.Kotatsu.PopupMenu</item>
-		<item name="android:actionOverflowMenuStyle">@style/Widget.Kotatsu.PopupMenu.Overflow</item>
-		<item name="actionOverflowMenuStyle">@style/Widget.Kotatsu.PopupMenu.Overflow</item>
 		<item name="android:listPopupWindowStyle">@style/Widget.Kotatsu.PopupMenu.ListPopupWindow</item>
 		<item name="listPopupWindowStyle">@style/Widget.Kotatsu.PopupMenu.ListPopupWindow</item>
 		<item name="dropDownListViewStyle">@style/Widget.Kotatsu.PopupMenu.ListView</item>
 		<item name="android:dropDownListViewStyle">@style/Widget.Kotatsu.PopupMenu.ListView</item>
 		<item name="android:popupBackground">@drawable/m3_menu_background</item>
 		<item name="popupMenuBackground">@drawable/m3_menu_background</item>
-		<item name="actionBarPopupTheme">@style/ThemeOverlay.Kotatsu.ActionMode.Popup</item>
-		<item name="linearProgressIndicatorStyle">@style/Widget.Kotatsu.LinearProgressIndicator</item>
 		<item name="loadingIndicatorStyle">@style/Widget.Kotatsu.LoadingIndicator</item>
-		<item name="bottomSheetDragHandleStyle">@style/Widget.Kotatsu.BottomSheet.DragHandle</item>
 		<item name="preferenceTheme">@style/PreferenceThemeOverlay.Kotatsu</item>
 		<!-- Fix crash in A15 -->
 		<item name="actionButtonStyle">@style/Widget.AppCompat.ActionButton</item>
 
 		<!-- Material 3 Expressive component styles (applied to every color scheme) -->
 		<item name="materialButtonStyle">@style/Widget.Material3Expressive.Button</item>
-		<item name="materialButtonTonalStyle">@style/Widget.Material3Expressive.Button.TonalButton</item>
-		<item name="materialButtonOutlinedStyle">@style/Widget.Material3Expressive.Button.OutlinedButton</item>
-		<item name="materialButtonElevatedStyle">@style/Widget.Material3Expressive.Button.ElevatedButton</item>
 		<item name="borderlessButtonStyle">@style/Widget.Material3Expressive.Button.TextButton</item>
 		<item name="buttonBarButtonStyle">@style/Widget.Material3Expressive.Button.TextButton.Dialog</item>
 		<item name="snackbarButtonStyle">@style/Widget.Material3Expressive.Button.TextButton.Snackbar</item>
-		<item name="materialIconButtonStyle">@style/Widget.Material3Expressive.Button.IconButton.Standard</item>
-		<item name="materialIconButtonOutlinedStyle">@style/Widget.Material3Expressive.Button.IconButton.Outlined</item>
-		<item name="materialIconButtonFilledStyle">@style/Widget.Material3Expressive.Button.IconButton.Filled</item>
-		<item name="materialIconButtonFilledTonalStyle">@style/Widget.Material3Expressive.Button.IconButton.Tonal</item>
-
-		<item name="materialButtonGroupStyle">@style/Widget.Material3Expressive.MaterialButtonGroup</item>
-		<item name="materialButtonToggleGroupStyle">@style/Widget.Material3Expressive.MaterialButtonToggleGroup</item>
 
 		<!-- Collapsing top bars blend with the window background (no grey surface overlay) -->
 		<item name="appBarLayoutStyle">@style/Widget.Kotatsu.AppBarLayout</item>
-		<item name="collapsingToolbarLayoutStyle">@style/Widget.Kotatsu.CollapsingToolbar</item>
-		<item name="collapsingToolbarLayoutMediumStyle">@style/Widget.Kotatsu.CollapsingToolbar.Medium</item>
-		<item name="collapsingToolbarLayoutLargeStyle">@style/Widget.Kotatsu.CollapsingToolbar.Large</item>
 
 		<!-- Theme-tinted native scrollbars (matches ComposeFastScroller's thumb) -->
 		<item name="android:scrollbarThumbVertical">@drawable/scrollbar_thumb</item>
@@ -169,8 +139,6 @@
 	<style name="ThemeOverlay.Kotatsu" parent="ThemeOverlay.Material3.Light">
 		<item name="android:popupMenuStyle">@style/Widget.Kotatsu.PopupMenu</item>
 		<item name="popupMenuStyle">@style/Widget.Kotatsu.PopupMenu</item>
-		<item name="android:actionOverflowMenuStyle">@style/Widget.Kotatsu.PopupMenu.Overflow</item>
-		<item name="actionOverflowMenuStyle">@style/Widget.Kotatsu.PopupMenu.Overflow</item>
 		<item name="android:listPopupWindowStyle">@style/Widget.Kotatsu.PopupMenu.ListPopupWindow</item>
 		<item name="listPopupWindowStyle">@style/Widget.Kotatsu.PopupMenu.ListPopupWindow</item>
 		<item name="dropDownListViewStyle">@style/Widget.Kotatsu.PopupMenu.ListView</item>
@@ -183,20 +151,9 @@
 	<style name="ThemeOverlay.Kotatsu.Expressive" parent="ThemeOverlay.Material3Expressive.DynamicColors.DayNight">
 		<item name="colorOnSecondaryContainer">@color/dynamic_on_secondary_container</item>
 		<item name="appBarLayoutStyle">@style/Widget.Kotatsu.AppBarLayout</item>
-		<item name="collapsingToolbarLayoutStyle">@style/Widget.Kotatsu.CollapsingToolbar</item>
-		<item name="collapsingToolbarLayoutMediumStyle">@style/Widget.Kotatsu.CollapsingToolbar.Medium</item>
-		<item name="collapsingToolbarLayoutLargeStyle">@style/Widget.Kotatsu.CollapsingToolbar.Large</item>
-		<!-- The Expressive collapsing-toolbar styles shift the expanded title so the source
-		     name no longer lines up with the filter/sort button. Use the default collapsing
-		     toolbar (which keeps them aligned) on every theme. -->
-
-		<item name="toolbarStyle">@style/Widget.Kotatsu.Toolbar</item>
-		<item name="toolbarSurfaceStyle">@style/Widget.Material3Expressive.Toolbar.Surface</item>
 
 		<item name="android:popupMenuStyle">@style/Widget.Kotatsu.PopupMenu</item>
 		<item name="popupMenuStyle">@style/Widget.Kotatsu.PopupMenu</item>
-		<item name="android:actionOverflowMenuStyle">@style/Widget.Kotatsu.PopupMenu.Overflow</item>
-		<item name="actionOverflowMenuStyle">@style/Widget.Kotatsu.PopupMenu.Overflow</item>
 		<item name="android:listPopupWindowStyle">@style/Widget.Kotatsu.PopupMenu.ListPopupWindow</item>
 		<item name="listPopupWindowStyle">@style/Widget.Kotatsu.PopupMenu.ListPopupWindow</item>
 		<item name="dropDownListViewStyle">@style/Widget.Kotatsu.PopupMenu.ListView</item>
@@ -227,9 +184,6 @@
 		<item name="textAppearanceLabelLarge">@style/TextAppearance.Kotatsu.SystemFont.LabelLarge</item>
 		<item name="textAppearanceLabelMedium">@style/TextAppearance.Kotatsu.SystemFont.LabelMedium</item>
 		<item name="textAppearanceLabelSmall">@style/TextAppearance.Kotatsu.SystemFont.LabelSmall</item>
-		<item name="textAppearanceCollapsedTitle">@style/TextAppearance.Kotatsu.SystemFont.CollapsedTitle</item>
-		<item name="textAppearanceExpandedTitle">@style/TextAppearance.Kotatsu.SystemFont.ExpandedTitle</item>
-		<item name="textAppearanceExpandedTitleLarge">@style/TextAppearance.Kotatsu.SystemFont.ExpandedTitle.Large</item>
 	</style>
 
 	<!-- App Widgets -->

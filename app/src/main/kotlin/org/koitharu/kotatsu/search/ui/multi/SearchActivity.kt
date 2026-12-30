@@ -6,7 +6,6 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.view.WindowInsetsCompat
 import coil3.ImageLoader
 import dagger.hilt.android.AndroidEntryPoint
@@ -15,7 +14,6 @@ import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.ui.BaseActivity
 import org.koitharu.kotatsu.core.util.ShareHelper
 import org.koitharu.kotatsu.core.util.ext.observeEvent
-import org.koitharu.kotatsu.databinding.ActivitySearchBinding
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.search.domain.SearchKind
@@ -23,7 +21,7 @@ import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import javax.inject.Inject
 
 @AndroidEntryPoint
-class SearchActivity : BaseActivity<ActivitySearchBinding>() {
+class SearchActivity : BaseActivity() {
 
 	@Inject
 	lateinit var coil: ImageLoader
@@ -32,11 +30,7 @@ class SearchActivity : BaseActivity<ActivitySearchBinding>() {
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
-		setContentView(ActivitySearchBinding.inflate(layoutInflater))
-
-		viewBinding.composeView.setViewCompositionStrategy(
-			ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed,
-		)
+		setContentView(composeView)
 
 		val actions = object : SearchResultsActions {
 			override fun onBackClick() {
@@ -100,12 +94,12 @@ class SearchActivity : BaseActivity<ActivitySearchBinding>() {
 			override fun onSaveSelected(ids: Set<Long>) {
 				val items = viewModel.getItems(ids)
 				if (items.isNotEmpty()) {
-					router.showDownloadDialog(items, viewBinding.composeView)
+					router.showDownloadDialog(items, composeView)
 				}
 			}
 		}
 
-		viewBinding.composeView.setContent {
+		composeView.setContent {
 			val kind by viewModel.kind.collectAsState()
 			val isNovelScope by viewModel.novelScope.collectAsState()
 			val pinnedOnly by viewModel.pinnedOnly.collectAsState()
@@ -133,7 +127,7 @@ class SearchActivity : BaseActivity<ActivitySearchBinding>() {
 			}
 		}
 
-		viewModel.onError.observeEvent(this, SnackbarErrorObserver(viewBinding.composeView, null))
+		viewModel.onError.observeEvent(this, SnackbarErrorObserver(composeView, null))
 	}
 
 	// Let Compose consume systemBars & displayCutout insets directly.

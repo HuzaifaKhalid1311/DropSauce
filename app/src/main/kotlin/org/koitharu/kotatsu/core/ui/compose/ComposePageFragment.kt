@@ -2,12 +2,11 @@ package org.koitharu.kotatsu.core.ui.compose
 
 import android.os.Bundle
 import android.view.LayoutInflater
-import android.view.Menu
-import android.view.MenuInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.annotation.CallSuper
-import androidx.annotation.MenuRes
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -20,15 +19,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.graphics.Insets
 import androidx.core.view.WindowInsetsCompat
-import androidx.viewbinding.ViewBinding
 import coil3.ImageLoader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.core.ui.BaseFragment
-import org.koitharu.kotatsu.core.ui.list.ListSelectionController
+import org.koitharu.kotatsu.core.ui.list.SelectionController
+import org.koitharu.kotatsu.core.ui.menu.MenuAction
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.consumeAll
-import org.koitharu.kotatsu.core.util.ext.findAppCompatDelegate
 import org.koitharu.kotatsu.core.util.ext.hapticFeedback
 import org.koitharu.kotatsu.core.util.ext.systemBarsInsets
 import org.koitharu.kotatsu.core.util.ext.toSet
@@ -36,28 +34,23 @@ import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
 import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import javax.inject.Inject
 
-class ComposeHostBinding(
-	val host: MovingContainerComposeHost,
-) : ViewBinding {
-	override fun getRoot(): View = host
-}
-
 /** What a page drawn edge to edge has to keep clear for the system bars and cutouts. */
 @Immutable
 class PageInsets(val start: Dp, val end: Dp, val bottom: Dp)
 
-/** A page of the main screen drawn in Compose, with items that can be picked for the action menu. */
+/** A page of the main screen drawn in Compose, with items that can be picked for the selection bar. */
 abstract class ComposePageFragment :
-	BaseFragment<ComposeHostBinding>(),
-	ListSelectionController.Callback {
+	BaseFragment(),
+	SelectionController.Callback {
 
 	@Inject
 	lateinit var coil: ImageLoader
 
-	@get:MenuRes
-	protected abstract val selectionMenu: Int
+	/** Null while the page has no view. */
+	var pageHost: MovingContainerComposeHost? = null
+		private set
 
-	protected var selectionController: ListSelectionController? = null
+	protected var selectionController: SelectionController? = null
 		private set
 
 	/** Compose's own scope: scroll animations need its frame clock. */
@@ -73,19 +66,20 @@ abstract class ComposePageFragment :
 	protected val selectedItemsIds: Set<Long>
 		get() = selectionController?.snapshot().orEmpty()
 
-	override fun onCreateViewBinding(
+	final override fun onCreateView(
 		inflater: LayoutInflater,
 		container: ViewGroup?,
-	) = ComposeHostBinding(MovingContainerComposeHost(inflater.context))
+		savedInstanceState: Bundle?,
+	): View = MovingContainerComposeHost(inflater.context).also { pageHost = it }
+
+	final override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+		super.onViewCreated(view, savedInstanceState)
+		onPageCreated(view as MovingContainerComposeHost, savedInstanceState)
+	}
 
 	@CallSuper
-	override fun onViewBindingCreated(binding: ComposeHostBinding, savedInstanceState: Bundle?) {
-		super.onViewBindingCreated(binding, savedInstanceState)
-		selectionController = ListSelectionController(
-			appCompatDelegate = checkNotNull(findAppCompatDelegate()),
-			registryOwner = this,
-			callback = this,
-		)
+	protected open fun onPageCreated(host: MovingContainerComposeHost, savedInstanceState: Bundle?) {
+		selectionController = SelectionController(selectionBar, registryOwner = this, callback = this)
 	}
 
 	@CallSuper
@@ -93,6 +87,7 @@ abstract class ComposePageFragment :
 		selectionController = null
 		composeScope = null
 		lazyGridState = null
+		pageHost = null
 		super.onDestroyView()
 	}
 
@@ -117,7 +112,7 @@ abstract class ComposePageFragment :
 	}
 
 	protected fun setPageContent(content: @Composable () -> Unit) {
-		requireViewBinding().host.composeView.setContent {
+		checkNotNull(pageHost).composeView.setContent {
 			val scope = rememberCoroutineScope().also { composeScope = it }
 			DisposableEffect(scope) {
 				onDispose {
@@ -151,24 +146,21 @@ abstract class ComposePageFragment :
 	}
 
 	protected fun startSelection(id: Long) {
-		if (selectionController?.startSelection(id) == true) {
-			view?.hapticFeedback(HapticEffect.LONG_PRESS)
-		}
+		selectionController?.startSelection(id) ?: return
+		view?.hapticFeedback(HapticEffect.LONG_PRESS)
 	}
 
 	@CallSuper
-	override fun onSelectionChanged(controller: ListSelectionController, count: Int) {
+	override fun onSelectionChanged(controller: SelectionController, count: Int) {
 		selectedIds.value = if (count == 0) emptySet() else controller.peekCheckedIds().toSet()
 	}
 
-	override fun onCreateActionMode(
-		controller: ListSelectionController,
-		menuInflater: MenuInflater,
-		menu: Menu,
-	): Boolean {
-		menuInflater.inflate(selectionMenu, menu)
-		return true
-	}
+	/** An entry of the selection bar that ends the selection once it is done. */
+	internal fun selectionAction(@StringRes title: Int, @DrawableRes icon: Int, onPick: () -> Unit) =
+		MenuAction(getString(title), icon) {
+			onPick()
+			selectionController?.clear()
+		}
 }
 
 /** Animated from nearby, so a long list doesn't roll all the way up. */

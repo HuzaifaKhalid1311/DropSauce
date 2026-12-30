@@ -1,11 +1,7 @@
 package org.koitharu.kotatsu.settings.sources.migration
 
 import android.os.Bundle
-import android.view.Menu
-import android.view.MenuItem
 import android.view.View
-import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.view.ActionMode
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -34,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,65 +41,66 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.viewModels
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.ui.BaseActivity
 import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
+import org.koitharu.kotatsu.core.ui.list.SelectionController
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginStart
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ScrollbarBox
-import org.koitharu.kotatsu.core.ui.util.applySelectionActionLimit
+import org.koitharu.kotatsu.core.ui.menu.MenuAction
 import org.koitharu.kotatsu.core.ui.util.RoundedTopShape
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
+import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
 import javax.inject.Inject
 
 @AndroidEntryPoint
-class SourceMangaListFragment : BaseComposeSettingsFragment(0) {
+class SourceMangaListFragment : BaseComposeSettingsFragment(0), SelectionController.Callback {
 
 	@Inject
 	lateinit var imageLoader: ImageLoader
 
 	private val viewModel by viewModels<SourceMangaListViewModel>()
-	private var actionMode: ActionMode? = null
+	private lateinit var selectionController: SelectionController
+	private val selectedIds = mutableStateOf(emptySet<Long>())
 
 	@Composable
 	override fun Content() {
 		val state by viewModel.state.collectAsState()
 		SourceMangaListScreen(
 			state = state,
+			selectedIds = selectedIds.value,
 			imageLoader = imageLoader,
 			onMangaClick = { manga ->
-				if (state.selectedIds.isEmpty()) {
-					router.openDetails(manga)
-				} else {
-					viewModel.toggleSelection(manga.id)
-				}
+				if (!selectionController.onItemClick(manga.id)) router.openDetails(manga)
 			},
-			onMangaLongClick = { viewModel.toggleSelection(it.id) },
+			onMangaLongClick = { manga ->
+				if (!selectionController.onItemClick(manga.id)) selectionController.startSelection(manga.id)
+			},
 		)
 	}
 
 	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
 		super.onViewCreated(view, savedInstanceState)
-		viewLifecycleOwner.lifecycleScope.launch {
-			viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-				viewModel.state
-					.map { it.selectedIds }
-					.distinctUntilChanged()
-					.collect(::syncActionMode)
-			}
-		}
+		selectionController = SelectionController(
+			bar = (requireActivity() as BaseActivity).selectionBar,
+			registryOwner = this,
+			callback = this,
+		)
+		viewModel.state.observe(viewLifecycleOwner) { selectionController.invalidate() }
+	}
+
+	override fun onDestroyView() {
+		// A tablet can open another page beside the selection
+		selectionController.clear()
+		super.onDestroyView()
 	}
 
 	override fun onResume() {
@@ -110,90 +108,47 @@ class SourceMangaListFragment : BaseComposeSettingsFragment(0) {
 		(activity as? org.koitharu.kotatsu.settings.SettingsActivity)?.setSectionTitle(viewModel.sourceTitle)
 	}
 
-	private fun syncActionMode(selectedIds: Set<Long>) {
-		if (selectedIds.isEmpty()) {
-			actionMode?.finish()
-			return
-		}
-		if (actionMode == null) {
-			actionMode = (requireActivity() as AppCompatActivity).startSupportActionMode(actionModeCallback)
-		}
-		actionMode?.title = selectedIds.size.toString()
-		actionMode?.invalidate()
+	override fun onSelectionChanged(controller: SelectionController, count: Int) {
+		selectedIds.value = controller.snapshot()
 	}
 
-	private val actionModeCallback = object : ActionMode.Callback {
-		override fun onCreateActionMode(mode: ActionMode, menu: Menu): Boolean {
-			menu.add(Menu.NONE, ACTION_REMOVE, Menu.NONE, R.string.remove_from_favourites_and_history).apply {
-				setIcon(R.drawable.ic_delete)
-				setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
+	override fun selectionActions(controller: SelectionController): List<MenuAction> {
+		val allIds = viewModel.state.value.manga.map { it.id }
+		val checkedIds = controller.peekCheckedIds()
+		val range = allIds.subList(
+			allIds.indexOfFirst { it in checkedIds }.coerceAtLeast(0),
+			allIds.indexOfLast { it in checkedIds } + 1,
+		)
+		return buildList {
+			add(
+				MenuAction(getString(R.string.remove_from_favourites_and_history), R.drawable.ic_delete) {
+					confirmRemove(controller)
+				},
+			)
+			if (range.size > controller.count) {
+				add(MenuAction(getString(R.string.select_range), R.drawable.ic_select_range) { controller.addAll(range) })
 			}
-			menu.add(Menu.NONE, ACTION_SELECT_RANGE, Menu.NONE, R.string.select_range).apply {
-				setIcon(R.drawable.ic_select_range)
-				setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
-			}
-			menu.add(Menu.NONE, ACTION_SELECT_ALL, Menu.NONE, android.R.string.selectAll).apply {
-				setIcon(R.drawable.ic_select_group)
-				setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
-			}
-			return true
-		}
-
-		override fun onPrepareActionMode(mode: ActionMode, menu: Menu): Boolean {
-			val state = viewModel.state.value
-			mode.title = state.selectedIds.size.toString()
-			menu.findItem(ACTION_SELECT_ALL)?.isVisible = state.selectedIds.size < state.manga.size
-			val selectedIndices = state.manga.mapIndexedNotNull { index, manga ->
-				index.takeIf { manga.id in state.selectedIds }
-			}
-			menu.findItem(ACTION_SELECT_RANGE)?.isVisible =
-				selectedIndices.size >= 2 &&
-					selectedIndices.last() - selectedIndices.first() + 1 > selectedIndices.size
-			menu.applySelectionActionLimit()
-			return true
-		}
-
-		override fun onActionItemClicked(mode: ActionMode, item: MenuItem): Boolean {
-			return when (item.itemId) {
-				ACTION_REMOVE -> {
-					showConfirmDialog(
-						context = requireContext(),
-						icon = R.drawable.ic_delete,
-						title = getString(R.string.remove_from_favourites_and_history),
-						message = getString(R.string.remove_from_favourites_and_history_confirm),
-						confirmLabel = getString(R.string.remove),
-						destructive = true,
-					) {
-						viewModel.removeSelected()
-						mode.finish()
-					}
-					true
-				}
-
-				ACTION_SELECT_RANGE -> {
-					viewModel.selectRange()
-					true
-				}
-
-				ACTION_SELECT_ALL -> {
-					viewModel.selectAll()
-					true
-				}
-
-				else -> false
+			if (controller.count < allIds.size) {
+				add(MenuAction(getString(android.R.string.selectAll), R.drawable.ic_select_group) { controller.addAll(allIds) })
 			}
 		}
+	}
 
-		override fun onDestroyActionMode(mode: ActionMode) {
-			actionMode = null
-			viewModel.clearSelection()
+	private fun confirmRemove(controller: SelectionController) {
+		showConfirmDialog(
+			context = requireContext(),
+			icon = R.drawable.ic_delete,
+			title = getString(R.string.remove_from_favourites_and_history),
+			message = getString(R.string.remove_from_favourites_and_history_confirm),
+			confirmLabel = getString(R.string.remove),
+			destructive = true,
+		) {
+			viewModel.remove(controller.snapshot())
+			controller.clear()
 		}
 	}
 
 	companion object {
-		private const val ACTION_REMOVE = 0x524D56
-		private const val ACTION_SELECT_RANGE = 0x524E47
-		private const val ACTION_SELECT_ALL = 0x53414C
 		const val ARG_SOURCE_KEYS = "source_keys"
 		const val ARG_SOURCE_TITLE = "source_title"
 
@@ -207,6 +162,7 @@ class SourceMangaListFragment : BaseComposeSettingsFragment(0) {
 @Composable
 private fun SourceMangaListScreen(
 	state: SourceMangaListState,
+	selectedIds: Set<Long>,
 	imageLoader: ImageLoader,
 	onMangaClick: (Manga) -> Unit,
 	onMangaLongClick: (Manga) -> Unit,
@@ -227,14 +183,14 @@ private fun SourceMangaListScreen(
 			state = listState,
 			modifier = Modifier
 				.fillMaxSize()
-				// cut rows under the toolbar with a row's own radius, at a row's own edges
+				// cut rows under the top bar with a row's own radius, at a row's own edges
 				.clip(RoundedTopShape(radius = 12.dp, startInset = ListMarginStart, endInset = ListMarginEnd)),
 		) {
 			items(state.manga, key = Manga::id) { manga ->
 				SourceMangaRow(
 					manga = manga,
 					imageLoader = imageLoader,
-					isSelected = manga.id in state.selectedIds,
+					isSelected = manga.id in selectedIds,
 					onClick = { onMangaClick(manga) },
 					onLongClick = { onMangaLongClick(manga) },
 				)

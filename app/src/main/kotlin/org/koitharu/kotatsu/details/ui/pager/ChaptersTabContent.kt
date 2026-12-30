@@ -61,7 +61,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -84,6 +83,7 @@ import org.koitharu.kotatsu.core.ui.list.fastscroll.ComposeFastScroller
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginStart
 import org.koitharu.kotatsu.core.ui.list.rememberPinnedHeaderState
+import org.koitharu.kotatsu.core.ui.sheet.rememberSheetScrollConnection
 import org.koitharu.kotatsu.core.ui.widgets.ChipsView
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
@@ -120,7 +120,7 @@ internal fun ChaptersTabContent(
 ) {
 	val context = LocalContext.current
 	val density = LocalDensity.current
-	val nestedScrollInterop = rememberNestedScrollInteropConnection()
+	val nestedScrollInterop = rememberSheetScrollConnection()
 	val listState = rememberLazyListState()
 	val gridState = rememberLazyGridState()
 	val chapterRowHeightPx = with(density) { dimensionResource(R.dimen.chapter_list_item_height).toPx() }

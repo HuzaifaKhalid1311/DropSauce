@@ -1,11 +1,9 @@
 package org.koitharu.kotatsu.favourites.ui.categories
 
 import android.os.Bundle
-import android.view.Menu
-import android.view.MenuInflater
-import android.view.MenuItem
 import androidx.activity.viewModels
-import androidx.appcompat.view.ActionMode
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -18,12 +16,12 @@ import org.koitharu.kotatsu.core.model.FavouriteCategory
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.ui.compose.CollapsingComposeActivity
 import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
-import org.koitharu.kotatsu.core.ui.list.ListSelectionController
+import org.koitharu.kotatsu.core.ui.list.SelectionController
+import org.koitharu.kotatsu.core.ui.menu.MenuAction
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.hapticFeedback
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
-import org.koitharu.kotatsu.core.util.ext.toSet
 import org.koitharu.kotatsu.list.ui.model.ListModel
 import org.koitharu.kotatsu.list.ui.model.LoadingState
 import javax.inject.Inject
@@ -32,22 +30,34 @@ import javax.inject.Inject
 class FavouriteCategoriesActivity :
 	CollapsingComposeActivity(),
 	CategoriesActions,
-	ListSelectionController.Callback {
+	SelectionController.Callback {
 
 	@Inject
 	lateinit var imageLoader: ImageLoader
 
 	private val viewModel by viewModels<FavouritesCategoriesViewModel>()
-	private lateinit var selectionController: ListSelectionController
+	private lateinit var selectionController: SelectionController
 	private val selectedIds = mutableStateOf(emptySet<Long>())
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
-		selectionController = ListSelectionController(
-			appCompatDelegate = delegate,
-			registryOwner = this,
-			callback = this,
-		)
+		selectionController = SelectionController(selectionBar, registryOwner = this, callback = this)
+		bar.addActions(this) {
+			listOf(
+				MenuAction(
+					title = getString(R.string.category_order),
+					icon = R.drawable.ic_categories_order,
+					inBar = MenuAction.InBar.ALWAYS,
+					onClick = router::showCategoriesOrderSheet,
+				),
+				MenuAction(
+					title = getString(R.string.default_category),
+					icon = R.drawable.ic_bolt,
+					inBar = MenuAction.InBar.ALWAYS,
+					onClick = router::showDefaultCategoryDialog,
+				),
+			)
+		}
 		setPageContent { bottomInset ->
 			val items by viewModel.content.collectAsStateWithLifecycle()
 			CategoriesScreen(
@@ -64,29 +74,10 @@ class FavouriteCategoriesActivity :
 				selectionController.invalidate()
 			}
 		}
-		viewModel.onError.observeEvent(this, SnackbarErrorObserver(viewBinding.composeView, null))
+		viewModel.onError.observeEvent(this, SnackbarErrorObserver(composeView, null))
 		viewModel.onCategoriesOrderReset.observeEvent(this) {
-			Snackbar.make(viewBinding.composeView, R.string.category_order_reset, Snackbar.LENGTH_SHORT).show()
+			Snackbar.make(composeView, R.string.category_order_reset, Snackbar.LENGTH_SHORT).show()
 		}
-	}
-
-	override fun onCreateOptionsMenu(menu: Menu): Boolean {
-		menuInflater.inflate(R.menu.opt_categories, menu)
-		return super.onCreateOptionsMenu(menu)
-	}
-
-	override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
-		R.id.action_categories_order -> {
-			router.showCategoriesOrderSheet()
-			true
-		}
-
-		R.id.action_default_category -> {
-			router.showDefaultCategoryDialog()
-			true
-		}
-
-		else -> super.onOptionsItemSelected(item)
 	}
 
 	override fun onCategoryClick(category: FavouriteCategory) {
@@ -96,9 +87,8 @@ class FavouriteCategoriesActivity :
 	}
 
 	override fun onCategoryLongClick(category: FavouriteCategory) {
-		if (selectionController.startSelection(category.id)) {
-			viewBinding.composeView.hapticFeedback(HapticEffect.LONG_PRESS)
-		}
+		selectionController.startSelection(category.id)
+		composeView.hapticFeedback(HapticEffect.LONG_PRESS)
 	}
 
 	override fun onEditClick(category: FavouriteCategory) {
@@ -120,50 +110,33 @@ class FavouriteCategoriesActivity :
 	private fun toggleIfSelecting(id: Long): Boolean {
 		if (!selectionController.onItemClick(id)) return false
 		val isChecked = id in selectionController.peekCheckedIds()
-		viewBinding.composeView.hapticFeedback(if (isChecked) HapticEffect.LIGHT_CLICK else HapticEffect.DESELECT)
+		composeView.hapticFeedback(if (isChecked) HapticEffect.LIGHT_CLICK else HapticEffect.DESELECT)
 		return true
 	}
 
-	override fun onSelectionChanged(controller: ListSelectionController, count: Int) {
-		selectedIds.value = if (count == 0) emptySet() else controller.peekCheckedIds().toSet()
+	override fun onSelectionChanged(controller: SelectionController, count: Int) {
+		selectedIds.value = controller.snapshot()
 	}
 
-	override fun onCreateActionMode(
-		controller: ListSelectionController,
-		menuInflater: MenuInflater,
-		menu: Menu,
-	): Boolean {
-		menuInflater.inflate(R.menu.mode_category, menu)
-		return true
-	}
-
-	override fun onPrepareActionMode(controller: ListSelectionController, mode: ActionMode?, menu: Menu): Boolean {
+	override fun selectionActions(controller: SelectionController): List<MenuAction> {
 		val categories = viewModel.getCategories(controller.peekCheckedIds())
-		menu.findItem(R.id.action_show)?.isVisible =
-			categories.isNotEmpty() && categories.none { it.isVisibleInLibrary }
-		menu.findItem(R.id.action_hide)?.isVisible =
-			categories.isNotEmpty() && categories.all { it.isVisibleInLibrary }
-		return super.onPrepareActionMode(controller, mode, menu)
-	}
-
-	override fun onActionItemClicked(controller: ListSelectionController, mode: ActionMode?, item: MenuItem): Boolean {
-		return when (item.itemId) {
-			R.id.action_show, R.id.action_hide -> {
-				viewModel.setIsVisible(controller.snapshot(), item.itemId == R.id.action_show)
-				mode?.finish()
-				true
+		fun visibility(@StringRes title: Int, @DrawableRes icon: Int, isVisible: Boolean) = MenuAction(getString(title), icon) {
+			viewModel.setIsVisible(controller.snapshot(), isVisible)
+			controller.clear()
+		}
+		return buildList {
+			if (categories.isNotEmpty() && categories.none { it.isVisibleInLibrary }) {
+				add(visibility(R.string.show, R.drawable.ic_eye, isVisible = true))
 			}
-
-			R.id.action_remove -> {
-				confirmDeleteCategories(controller.snapshot(), mode)
-				true
+			if (categories.isNotEmpty() && categories.all { it.isVisibleInLibrary }) {
+				add(visibility(R.string.hide, R.drawable.ic_eye_off, isVisible = false))
 			}
-
-			else -> false
+			add(MenuAction(getString(R.string.remove), R.drawable.ic_delete, onClick = ::confirmDeleteCategories))
 		}
 	}
 
-	private fun confirmDeleteCategories(ids: Set<Long>, mode: ActionMode?) {
+	private fun confirmDeleteCategories() {
+		val ids = selectionController.snapshot()
 		showConfirmDialog(
 			context = this,
 			icon = R.drawable.ic_delete,
@@ -173,7 +146,7 @@ class FavouriteCategoriesActivity :
 			destructive = true,
 		) {
 			viewModel.deleteCategories(ids)
-			mode?.finish()
+			selectionController.clear()
 		}
 	}
 }

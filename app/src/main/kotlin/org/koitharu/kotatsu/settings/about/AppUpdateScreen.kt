@@ -45,7 +45,6 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -54,6 +53,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.ui.topbar.topBarScrollConnection
 import org.koitharu.kotatsu.list.ui.compose.ExpressiveErrorState
 import org.koitharu.kotatsu.list.ui.model.ErrorState
 import org.koitharu.kotatsu.settings.about.changelog.ReleaseNotes
@@ -82,7 +82,7 @@ fun AppUpdateContent(
 	Box(
 		modifier = Modifier
 			.fillMaxSize()
-			.nestedScroll(rememberNestedScrollInteropConnection()),
+			.nestedScroll(topBarScrollConnection()),
 		contentAlignment = Alignment.TopCenter,
 	) {
 		when {

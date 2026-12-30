@@ -144,7 +144,6 @@ internal fun ChaptersPagesHeaderBar(
 	maxGridColumns: Int,
 	selectedCount: Int,
 	selectionActions: List<SelectionAction>,
-	showActions: Boolean,
 	startInset: Dp,
 	endInset: Dp,
 	onTabClick: (index: Int, isReselect: Boolean) -> Unit,
@@ -203,7 +202,6 @@ internal fun ChaptersPagesHeaderBar(
 					isSearchOpen = isSearchOpen,
 					isSearchFocusReady = isSearchFocusReady,
 					searchQuery = searchQuery,
-					showActions = showActions,
 					onTabClick = onTabClick,
 					onOpenSearch = onOpenSearch,
 					onSearchQueryChange = onSearchQueryChange,
@@ -239,7 +237,6 @@ private fun NormalHeaderRow(
 	isSearchOpen: Boolean,
 	isSearchFocusReady: Boolean,
 	searchQuery: String,
-	showActions: Boolean,
 	onTabClick: (index: Int, isReselect: Boolean) -> Unit,
 	onOpenSearch: () -> Unit,
 	onSearchQueryChange: (String) -> Unit,
@@ -283,7 +280,7 @@ private fun NormalHeaderRow(
 					.height(controlHeight),
 				contentAlignment = Alignment.CenterStart,
 			) {
-				// Tabs / title return smoothly when search closes, matching Toolbar's inline SearchView.
+				// Tabs / title return smoothly when search closes, matching the top bars' inline search.
 				androidx.compose.animation.AnimatedVisibility(
 					visible = !isSearchOpen,
 					enter = fadeIn(tween(INLINE_SEARCH_EXIT_MS, easing = InlineSearchEasing)),
@@ -311,7 +308,7 @@ private fun NormalHeaderRow(
 				}
 
 				// Inline search matching Extension Manager / Settings: back button scales in place,
-				// only the SearchView field (with its subtle neutral bottom line) slides in from right.
+				// only the search field (with its subtle neutral bottom line) slides in from right.
 				if (isSearchOpen) {
 					Row(
 						modifier = Modifier.fillMaxWidth(),
@@ -356,74 +353,72 @@ private fun NormalHeaderRow(
 				}
 			}
 
-			if (showActions) {
-				AnimatedContent(
-					targetState = currentTab == SheetTab.CHAPTERS,
-					transitionSpec = {
-						fadeIn(motion.fastEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec())
-					},
-					label = "tabActions",
-				) { isChapters ->
-					if (isChapters) {
-						// Match Extension Manager: ⋮ keeps its exact right-segment D-shape and width
-						// so it never jumps or morphs when search opens; only 🔍 hides while searching.
-						val overflowSegment = @Composable {
+			AnimatedContent(
+				targetState = currentTab == SheetTab.CHAPTERS,
+				transitionSpec = {
+					fadeIn(motion.fastEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec())
+				},
+				label = "tabActions",
+			) { isChapters ->
+				if (isChapters) {
+					// Match Extension Manager: ⋮ keeps its exact right-segment D-shape and width
+					// so it never jumps or morphs when search opens; only 🔍 hides while searching.
+					val overflowSegment = @Composable {
+						TonalActionSegment(
+							iconRes = R.drawable.ic_more_vert,
+							contentDescription = stringResource(R.string.options),
+							tint = iconTint,
+							shape = RoundedCornerShape(
+								topStart = innerCorner,
+								bottomStart = innerCorner,
+								topEnd = controlHeight / 2,
+								bottomEnd = controlHeight / 2,
+							),
+							width = segmentWidth,
+							height = controlHeight,
+							modifier = Modifier.onGloballyPositioned { overflowCoords[0] = it },
+							onClick = { onOpenOverflowMenu(overflowCoords[0].windowBounds()) },
+						)
+					}
+					if (isSearchOpen) {
+						overflowSegment()
+					} else {
+						Row(
+							horizontalArrangement = Arrangement.spacedBy(segmentGap),
+							verticalAlignment = Alignment.CenterVertically,
+							modifier = Modifier.graphicsLayer {
+								val p = actionReturnProgress.value
+								alpha = p
+								translationX = -searchSlidePx * 0.4f * rtlDir * (1f - p)
+							},
+						) {
 							TonalActionSegment(
-								iconRes = R.drawable.ic_more_vert,
-								contentDescription = stringResource(R.string.options),
+								iconRes = R.drawable.ic_search,
+								contentDescription = stringResource(R.string.search_chapters),
 								tint = iconTint,
 								shape = RoundedCornerShape(
-									topStart = innerCorner,
-									bottomStart = innerCorner,
-									topEnd = controlHeight / 2,
-									bottomEnd = controlHeight / 2,
+									topStart = controlHeight / 2,
+									bottomStart = controlHeight / 2,
+									topEnd = innerCorner,
+									bottomEnd = innerCorner,
 								),
 								width = segmentWidth,
 								height = controlHeight,
-								modifier = Modifier.onGloballyPositioned { overflowCoords[0] = it },
-								onClick = { onOpenOverflowMenu(overflowCoords[0].windowBounds()) },
+								onClick = onOpenSearch,
 							)
-						}
-						if (isSearchOpen) {
 							overflowSegment()
-						} else {
-							Row(
-								horizontalArrangement = Arrangement.spacedBy(segmentGap),
-								verticalAlignment = Alignment.CenterVertically,
-								modifier = Modifier.graphicsLayer {
-									val p = actionReturnProgress.value
-									alpha = p
-									translationX = -searchSlidePx * 0.4f * rtlDir * (1f - p)
-								},
-							) {
-								TonalActionSegment(
-									iconRes = R.drawable.ic_search,
-									contentDescription = stringResource(R.string.search_chapters),
-									tint = iconTint,
-									shape = RoundedCornerShape(
-										topStart = controlHeight / 2,
-										bottomStart = controlHeight / 2,
-										topEnd = innerCorner,
-										bottomEnd = innerCorner,
-									),
-									width = segmentWidth,
-									height = controlHeight,
-									onClick = onOpenSearch,
-								)
-								overflowSegment()
-							}
 						}
-					} else {
-						TonalActionSegment(
-							iconRes = R.drawable.ic_size_large,
-							contentDescription = stringResource(R.string.grid_size),
-							tint = iconTint,
-							shape = CircleShape,
-							width = controlHeight,
-							height = controlHeight,
-							onClick = onOpenGridSize,
-						)
 					}
+				} else {
+					TonalActionSegment(
+						iconRes = R.drawable.ic_size_large,
+						contentDescription = stringResource(R.string.grid_size),
+						tint = iconTint,
+						shape = CircleShape,
+						width = controlHeight,
+						height = controlHeight,
+						onClick = onOpenGridSize,
+					)
 				}
 			}
 		}

@@ -51,7 +51,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -64,6 +63,7 @@ import androidx.core.graphics.Insets
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ComposeFastScroller
 import org.koitharu.kotatsu.core.ui.sheet.SheetContentPadding
+import org.koitharu.kotatsu.core.ui.sheet.rememberSheetScrollConnection
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.filter.ui.model.TagCatalogItem
 import org.koitharu.kotatsu.list.ui.compose.ExpressiveErrorState
@@ -88,15 +88,16 @@ internal fun TagsCatalogContent(
 	onQueryChange: (String) -> Unit,
 	onSearchFocusChange: (Boolean) -> Unit,
 	onTagClick: (TagCatalogItem) -> Unit,
+	modifier: Modifier = Modifier,
 ) {
 	val density = LocalDensity.current
 	val listState = rememberLazyListState()
 	var query by rememberSaveable { mutableStateOf(initialQuery) }
 	LaunchedEffect(query) { onQueryChange(query) }
 	Column(
-		modifier = Modifier
+		modifier = modifier
 			.fillMaxSize()
-			.nestedScroll(rememberNestedScrollInteropConnection())
+			.nestedScroll(rememberSheetScrollConnection())
 			.absolutePadding(
 				left = with(density) { insets.left.toDp() },
 				right = with(density) { insets.right.toDp() },

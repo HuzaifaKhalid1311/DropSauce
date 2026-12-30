@@ -1,6 +1,5 @@
 package org.koitharu.kotatsu.settings.sources.catalog
 
-import android.view.Menu
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.TargetBasedAnimation
@@ -64,7 +63,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -97,7 +95,9 @@ import org.koitharu.kotatsu.core.ui.list.fastscroll.ComposeFastScroller
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginStart
 import org.koitharu.kotatsu.core.ui.list.rememberPinnedHeaderState
-import org.koitharu.kotatsu.core.ui.menu.MenuPopup
+import org.koitharu.kotatsu.core.ui.menu.MenuAction
+import org.koitharu.kotatsu.core.ui.menu.showMenu
+import org.koitharu.kotatsu.core.ui.topbar.topBarScrollConnection
 import org.koitharu.kotatsu.core.ui.widgets.ChipsView.ChipModel
 import org.koitharu.kotatsu.core.util.LocaleComparator
 import org.koitharu.kotatsu.core.util.ext.isAnimationsEnabled
@@ -219,15 +219,10 @@ private fun CatalogFilters(viewModel: SourcesCatalogViewModel, imageLoader: Imag
 		onOtherChipClick = { chip, bounds ->
 			if (chip.isDropdown) {
 				val sorted = locales.sortedWith(compareBy(nullsFirst(LocaleComparator())) { it?.toLocale() })
-				MenuPopup(anchor, bounds, preferBelow = true).apply {
-					sorted.forEachIndexed { index, language ->
-						menu.add(Menu.NONE, Menu.NONE, index, language?.let(::getExternalExtensionLanguageLabel) ?: all)
+				showMenu(anchor, bounds, preferBelow = true) {
+					sorted.map { language ->
+						MenuAction(language?.let(::getExternalExtensionLanguageLabel) ?: all) { viewModel.setLocale(language) }
 					}
-					setOnMenuItemClickListener {
-						viewModel.setLocale(sorted[it.order])
-						true
-					}
-					show()
 				}
 			} else {
 				viewModel.cycleContentFilter()
@@ -327,7 +322,7 @@ private fun CatalogList(
 			}
 		}
 		val pinnedHeader = rememberPinnedHeaderState(state, sections)
-		Box(Modifier.fillMaxSize().nestedScroll(rememberNestedScrollInteropConnection())) {
+		Box(Modifier.fillMaxSize().nestedScroll(topBarScrollConnection())) {
 			LazyColumn(
 				state = state,
 				contentPadding = PaddingValues(bottom = bottomInset + 64.dp),

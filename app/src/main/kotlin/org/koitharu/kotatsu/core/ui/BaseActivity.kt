@@ -9,65 +9,66 @@ import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.view.KeyEvent
-import android.view.Menu
-import android.view.MenuItem
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
-import androidx.annotation.CallSuper
+import androidx.annotation.DrawableRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.appcompat.view.ActionMode
-import androidx.appcompat.widget.Toolbar
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.app.ActivityCompat
 import androidx.core.view.OnApplyWindowInsetsListener
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.viewbinding.ViewBinding
 import dagger.hilt.android.EntryPointAccessors
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import org.koitharu.kotatsu.BuildConfig
-import androidx.core.view.children
-import com.google.android.material.appbar.AppBarLayout
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.exceptions.resolve.ExceptionResolver
 import org.koitharu.kotatsu.core.nav.AppRouter
-import org.koitharu.kotatsu.core.ui.util.ActionModeDelegate
+import org.koitharu.kotatsu.core.ui.topbar.SelectionBarHost
+import org.koitharu.kotatsu.core.ui.topbar.TopBarState
+import org.koitharu.kotatsu.core.ui.topbar.TopBarTitleStyle
 import org.koitharu.kotatsu.core.ui.util.ActivityRecreationHandle
 import org.koitharu.kotatsu.core.ui.util.PredictiveBackCallback
 import org.koitharu.kotatsu.core.ui.util.predictiveBackTarget
-import org.koitharu.kotatsu.core.ui.util.applyTonalTopBarStyle
-import org.koitharu.kotatsu.core.util.ext.adjustPopupMenuIcons
 import org.koitharu.kotatsu.core.util.ext.getThemeDrawable
 import org.koitharu.kotatsu.core.util.ext.isWebViewUnavailable
-import org.koitharu.kotatsu.core.util.ext.setOptionalIconsVisibleCompat
 import org.koitharu.kotatsu.core.util.ext.withHiddenStatusBar
 import org.koitharu.kotatsu.main.ui.protect.ScreenshotPolicyHelper
 import org.koitharu.kotatsu.settings.compose.DropSauceFonts
 
-abstract class BaseActivity<B : ViewBinding> :
+abstract class BaseActivity :
 	AppCompatActivity(),
 	OnApplyWindowInsetsListener,
 	ScreenshotPolicyHelper.ContentContainer {
 
 	private var isAmoledTheme = false
 
-	lateinit var viewBinding: B
-		private set
+	/** What a screen without a layout of its own is drawn in: hand it to [setContentView], alone or inside a frame. */
+	protected val composeView by lazy(LazyThreadSafetyMode.NONE) {
+		ComposeView(this).apply {
+			id = R.id.composeView
+			setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+		}
+	}
 
 	protected lateinit var exceptionResolver: ExceptionResolver
 		private set
 
+	/** Shows what is selected on this screen, see [org.koitharu.kotatsu.core.ui.list.SelectionController]. */
 	@JvmField
-	val actionModeDelegate = ActionModeDelegate(
-		backPreviewTargetProvider = { predictiveBackTarget() },
-	)
+	val selectionBar = SelectionBarHost(this)
+
+	/** Null on a screen that draws its own top bar or has none. */
+	var topBar: TopBarState? = null
+		private set
 
 	protected lateinit var entryPoint: BaseActivityEntryPoint
 
@@ -125,7 +126,7 @@ abstract class BaseActivity<B : ViewBinding> :
 	}
 
 	private fun applyStatusBarVisibility(hidden: Boolean) {
-		if (this is BaseFullscreenActivity<*>) {
+		if (this is BaseFullscreenActivity) {
 			return
 		}
 		val controller = WindowCompat.getInsetsController(window, window.decorView)
@@ -139,9 +140,9 @@ abstract class BaseActivity<B : ViewBinding> :
 
 	/**
 	 * When this activity is being recreated in place by a theme/colour-scheme change there is no
-	 * enter transition, so the freshly-inflated toolbar visibly settles (the back button and title
-	 * reflow into place). Fade the whole window in briefly to mask that one-off jank. Normal
-	 * navigation and configuration changes (rotation) don't set the flag, so they're unaffected.
+	 * enter transition, so the new screen visibly settles into place. Fade the whole window in briefly
+	 * to mask that one-off jank. Normal navigation and configuration changes (rotation) don't set the
+	 * flag, so they're unaffected.
 	 */
 	private fun maybePlayRecreateFadeIn() {
 		if (!ActivityRecreationHandle.isAnimatedRecreateInProgress) {
@@ -158,7 +159,8 @@ abstract class BaseActivity<B : ViewBinding> :
 
 	override fun onPostCreate(savedInstanceState: Bundle?) {
 		super.onPostCreate(savedInstanceState)
-		onBackPressedDispatcher.addCallback(actionModeDelegate)
+		// Once and here, so that whatever a page opens on top of a selection later goes first
+		onBackPressedDispatcher.addCallback(selectionBar)
 	}
 
 	override fun onNewIntent(intent: Intent) {
@@ -166,97 +168,56 @@ abstract class BaseActivity<B : ViewBinding> :
 		super.onNewIntent(intent)
 	}
 
-	@Deprecated("Use ViewBinding", level = DeprecationLevel.ERROR)
+	@Deprecated("Its insets would not be handled", level = DeprecationLevel.ERROR)
 	override fun setContentView(layoutResID: Int) = throw UnsupportedOperationException()
 
-	@Deprecated("Use ViewBinding", level = DeprecationLevel.ERROR)
-	override fun setContentView(view: View?) = throw UnsupportedOperationException()
-
-	protected fun setContentView(binding: B) {
-		this.viewBinding = binding
-		val root = binding.root
+	/** [view] is an inflated layout or, for a screen that is Compose only, [composeView]. */
+	override fun setContentView(view: View?) {
+		checkNotNull(view)
 		// Compose puts its own insets listener on a ComposeView, so ours needs a view around it.
-		val host = if (root is ComposeView) FrameLayout(this).apply { addView(root) } else root
+		val host = if (view is ComposeView) FrameLayout(this).apply { addView(view) } else view
 		super.setContentView(host)
 		ViewCompat.setOnApplyWindowInsetsListener(host) { _, insets ->
-			onApplyWindowInsets(root, if (entryPoint.settings.isStatusBarHidden) insets.withHiddenStatusBar() else insets)
-		}
-		applyNavPinnedToAppBar(root)
-		val toolbar = (root.findViewById<View>(R.id.toolbar) as? Toolbar)
-		toolbar?.let {
-			setSupportActionBar(it)
-			it.applyTonalTopBarStyle()
-			takeOverToolbarBackHandling(it)
+			onApplyWindowInsets(view, if (entryPoint.settings.isStatusBarHidden) insets.withHiddenStatusBar() else insets)
 		}
 	}
 
-	/**
-	 * "Pin navigation UI" means the top bar does not hide on scroll. Only bars that would scroll
-	 * away completely need pinning: one marked `exitUntilCollapsed` already keeps its toolbar on
-	 * screen, and stripping its scroll flag would freeze the large title expanded instead.
-	 * MainActivity toggles its own app bar live; every other screen is short-lived, so applying
-	 * this once as the content is set is enough.
-	 */
-	private fun applyNavPinnedToAppBar(root: View) {
-		if (!entryPoint.settings.isNavBarPinned) {
-			return
-		}
-		val appBar = root.findViewById<View>(R.id.appbar) as? AppBarLayout ?: return
-		for (child in appBar.children) {
-			val lp = child.layoutParams as? AppBarLayout.LayoutParams ?: continue
-			val flags = lp.scrollFlags
-			if (flags and AppBarLayout.LayoutParams.SCROLL_FLAG_EXIT_UNTIL_COLLAPSED != 0) {
-				continue
-			}
-			val scrollFlags = flags and AppBarLayout.LayoutParams.SCROLL_FLAG_SCROLL.inv()
-			if (scrollFlags != flags) {
-				lp.scrollFlags = scrollFlags
-				child.layoutParams = lp
-			}
-		}
-	}
-
-	/**
-	 * Toolbar registers its own back callback at PRIORITY_OVERLAY, which outranks the keyboard's:
-	 * with an expanded search action view, the first back gesture collapsed the search instead of
-	 * only hiding the IME. Opting out and collapsing from the ordinary back dispatcher restores the
-	 * expected order — back hides the keyboard first, the next one closes the search.
-	 */
-	private fun takeOverToolbarBackHandling(toolbar: Toolbar) {
-		toolbar.setBackInvokedCallbackEnabled(false)
-		val callback = object : PredictiveBackCallback(toolbar.hasExpandedActionView()) {
-			override val backPreviewTarget: View?
-				get() = predictiveBackTarget()
+	/** Makes the state of this screen's Compose top bar. Its title is the activity's, so [setTitle] still changes it. */
+	protected fun createTopBar(
+		@DrawableRes navigationIcon: Int = R.drawable.ic_arrow_back,
+		isCollapsing: Boolean = true,
+		titleStyle: TopBarTitleStyle = TopBarTitleStyle.FIT,
+	): TopBarState = TopBarState(
+		title = title?.toString().orEmpty(),
+		navigationIcon = navigationIcon,
+		isCollapsing = isCollapsing,
+		titleStyle = titleStyle,
+		onNavigateUp = { onSupportNavigateUp() },
+	).also {
+		topBar = it
+		// The keyboard takes the first Back and a selection the next, then this closes the search
+		val searchBack = object : PredictiveBackCallback(false) {
+			override val backPreviewTarget get() = predictiveBackTarget()
 
 			override fun onBackConfirmed() {
-				if (toolbar.hasExpandedActionView()) {
-					toolbar.collapseActionView()
-				} else {
-					// Nothing to collapse — step aside and let whoever is next handle it.
-					isEnabled = false
-					onBackPressedDispatcher.onBackPressed()
-				}
+				it.search?.close()
 			}
 		}
-		onBackPressedDispatcher.addCallback(this, callback)
-		toolbar.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-			callback.isEnabled = toolbar.hasExpandedActionView()
-		}
+		onBackPressedDispatcher.addCallback(this, searchBack)
+		it.onSearchOpenChanged = { isOpen -> searchBack.isEnabled = isOpen }
 	}
 
-	protected fun setDisplayHomeAsUp(isEnabled: Boolean, showUpAsClose: Boolean) {
-		supportActionBar?.run {
-			setDisplayHomeAsUpEnabled(isEnabled)
-			if (showUpAsClose) {
-				setHomeAsUpIndicator(R.drawable.ic_close)
-			}
-		}
-		(findViewById<View>(R.id.toolbar) as? Toolbar)?.applyTonalTopBarStyle()
+	override fun onTitleChanged(title: CharSequence?, color: Int) {
+		super.onTitleChanged(title, color)
+		topBar?.title = title?.toString().orEmpty()
 	}
 
-	override fun onPostResume() {
-		super.onPostResume()
-		(findViewById<View>(R.id.toolbar) as? Toolbar)?.applyTonalTopBarStyle()
+	override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+		if (event.keyCode == KeyEvent.KEYCODE_MENU && topBar?.hasOverflow == true) {
+			if (event.action == KeyEvent.ACTION_UP) topBar?.openOverflow()
+			return true
+		}
+		return super.dispatchKeyEvent(event)
 	}
 
 	override fun onSupportNavigateUp(): Boolean {
@@ -284,35 +245,6 @@ abstract class BaseActivity<B : ViewBinding> :
 		return super.onKeyDown(keyCode, event)
 	}
 
-	override fun onPreparePanel(featureId: Int, view: View?, menu: Menu): Boolean {
-		menu.setOptionalIconsVisibleCompat(true)
-		menu.adjustPopupMenuIcons(
-			resources = resources,
-			shouldSkip = { it.requiresActionButtonCompat() },
-		)
-		return super.onPreparePanel(featureId, view, menu)
-	}
-
-	private fun MenuItem.requiresActionButtonCompat(): Boolean {
-		return runCatching {
-			javaClass.getMethod("requiresActionButton").invoke(this) as? Boolean
-		}.getOrNull() == true
-	}
-
-
-
-	@CallSuper
-	override fun onSupportActionModeStarted(mode: ActionMode) {
-		super.onSupportActionModeStarted(mode)
-		actionModeDelegate.onSupportActionModeStarted(mode, window)
-	}
-
-	@CallSuper
-	override fun onSupportActionModeFinished(mode: ActionMode) {
-		super.onSupportActionModeFinished(mode)
-		actionModeDelegate.onSupportActionModeFinished(mode, window)
-	}
-
 	protected open fun dispatchNavigateUp() {
 		val upIntent = parentActivityIntent
 		if (upIntent != null) {
@@ -330,9 +262,9 @@ abstract class BaseActivity<B : ViewBinding> :
 		intent?.putExtra(AppRouter.KEY_DATA, intent.data)
 	}
 
-	protected fun setContentViewWebViewSafe(viewBindingProducer: () -> B): Boolean {
+	protected fun setContentViewWebViewSafe(viewProducer: () -> View): Boolean {
 		return try {
-			setContentView(viewBindingProducer())
+			setContentView(viewProducer())
 			true
 		} catch (e: Exception) {
 			if (e.isWebViewUnavailable()) {
@@ -344,8 +276,6 @@ abstract class BaseActivity<B : ViewBinding> :
 			}
 		}
 	}
-
-	protected fun hasViewBinding() = ::viewBinding.isInitialized
 
 	private companion object {
 

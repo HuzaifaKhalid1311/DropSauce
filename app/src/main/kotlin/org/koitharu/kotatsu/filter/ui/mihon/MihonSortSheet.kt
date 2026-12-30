@@ -48,7 +48,7 @@ class MihonSortSheet : SortOrderSheet() {
 	)
 
 	@Composable
-	override fun Content() {
+	override fun Rows() {
 		val sortState by viewModel.state.collectAsState()
 		val isExpanded by viewModel.isSourceSectionExpanded.collectAsState()
 		val state = sortState ?: return

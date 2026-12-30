@@ -180,7 +180,7 @@ class MainNavigationDelegate(
 		// hides the current fragment and shows the target instead of destroying/recreating it. This
 		// preserves the fragment's ViewModel, loaded content and scroll position, so returning to a
 		// tab is instant instead of triggering a full reload. Hidden tabs are capped at STARTED so
-		// their RESUMED-bound menu providers stay inactive and don't leak into the visible toolbar.
+		// their RESUMED-bound menu entries stay inactive and don't leak into the visible top bar.
 		val tag = fragmentClass.name
 		val current = primaryFragment
 		val transition = resolveTabTransition(current, itemId)

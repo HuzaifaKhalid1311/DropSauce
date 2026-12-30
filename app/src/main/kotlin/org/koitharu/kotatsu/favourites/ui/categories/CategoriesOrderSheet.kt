@@ -1,6 +1,5 @@
 package org.koitharu.kotatsu.favourites.ui.categories
 
-import android.os.Bundle
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -12,7 +11,6 @@ import androidx.compose.ui.unit.dp
 import androidx.fragment.app.viewModels
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.databinding.SheetSortOrderBinding
 import org.koitharu.kotatsu.favourites.domain.model.CategoriesOrder
 import org.koitharu.kotatsu.list.ui.sort.SortOrderSheet
 import org.koitharu.kotatsu.list.ui.sort.SortRow
@@ -23,13 +21,11 @@ class CategoriesOrderSheet : SortOrderSheet() {
 
 	private val viewModel by viewModels<CategoriesOrderViewModel>()
 
-	override fun onViewBindingCreated(binding: SheetSortOrderBinding, savedInstanceState: Bundle?) {
-		super.onViewBindingCreated(binding, savedInstanceState)
-		binding.headerBar.setTitle(R.string.category_order)
-	}
+	override val titleRes: Int
+		get() = R.string.category_order
 
 	@Composable
-	override fun Content() {
+	override fun Rows() {
 		val current by viewModel.order.collectAsState()
 		Column(modifier = Modifier.padding(vertical = 8.dp)) {
 			CategoriesOrder.Type.entries.forEach { type ->

@@ -2,10 +2,8 @@ package org.koitharu.kotatsu.tracker.ui.feed
 
 import android.graphics.Rect as AndroidRect
 import android.os.Bundle
-import android.view.Menu
-import android.view.MenuItem
 import android.view.View
-import androidx.appcompat.view.ActionMode
+import androidx.appcompat.R as appcompatR
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.getValue
@@ -18,12 +16,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
+import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.nav.router
-import org.koitharu.kotatsu.core.ui.compose.ComposeHostBinding
+import org.koitharu.kotatsu.core.ui.compose.MovingContainerComposeHost
 import org.koitharu.kotatsu.core.ui.compose.ComposePageFragment
-import org.koitharu.kotatsu.core.ui.list.ListSelectionController
+import org.koitharu.kotatsu.core.ui.list.SelectionController
+import org.koitharu.kotatsu.core.ui.menu.MenuAction
+import org.koitharu.kotatsu.core.ui.topbar.addTopBarActions
 import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
-import org.koitharu.kotatsu.core.util.ext.addMenuProvider
 import org.koitharu.kotatsu.core.util.ext.consumeAllSystemBarsInsets
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
@@ -43,7 +43,6 @@ class FeedFragment :
 	BottomBlurFactorProvider {
 
 	private val viewModel by viewModels<FeedViewModel>()
-	override val selectionMenu = R.menu.mode_feed
 	private var lazyListState: LazyListState? = null
 
 	override fun getBottomBlurFactor(screenBottomInContainer: Float, barOverlap: Float): Float {
@@ -51,8 +50,8 @@ class FeedFragment :
 		return lazyListState?.bottomBlurFactor(screenBottomInContainer, barOverlap) ?: 0f
 	}
 
-	override fun onViewBindingCreated(binding: ComposeHostBinding, savedInstanceState: Bundle?) {
-		super.onViewBindingCreated(binding, savedInstanceState)
+	override fun onPageCreated(host: MovingContainerComposeHost, savedInstanceState: Bundle?) {
+		super.onPageCreated(host, savedInstanceState)
 		setPageContent {
 			val items by viewModel.content.collectAsStateWithLifecycle()
 			val workState by viewModel.workState.collectAsStateWithLifecycle()
@@ -61,7 +60,7 @@ class FeedFragment :
 			val isSwipeEnabled by viewModel.isSwipeGesturesEnabled.collectAsStateWithLifecycle()
 			val insets = pageInsets()
 			FeedScreen(
-				host = binding.host,
+				host = host,
 				listState = rememberLazyListState().also { lazyListState = it },
 				items = items,
 				selectedIds = selectedIds.value,
@@ -77,7 +76,7 @@ class FeedFragment :
 			)
 		}
 
-		addMenuProvider(FeedMenuProvider(binding.host.composeView, viewModel, router))
+		addTopBarActions(::menuActions)
 
 		viewModel.content.observe(viewLifecycleOwner, Lifecycle.State.STARTED) { rows ->
 			val controller = selectionController
@@ -86,11 +85,8 @@ class FeedFragment :
 				controller.invalidate()
 			}
 		}
-		viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(binding.host.composeView, this))
-		viewModel.onActionDone.observeEvent(viewLifecycleOwner, ReversibleActionObserver(binding.host.composeView))
-		viewModel.isRunning.observe(viewLifecycleOwner, Lifecycle.State.STARTED) { activity?.invalidateMenu() }
-		viewModel.unreadCount.observe(viewLifecycleOwner, Lifecycle.State.STARTED) { activity?.invalidateMenu() }
-		viewModel.totalCount.observe(viewLifecycleOwner, Lifecycle.State.STARTED) { activity?.invalidateMenu() }
+		viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(host.composeView, this))
+		viewModel.onActionDone.observeEvent(viewLifecycleOwner, ReversibleActionObserver(host.composeView))
 	}
 
 	override fun scrollContentToTop(scope: CoroutineScope, smooth: Boolean) {
@@ -133,7 +129,7 @@ class FeedFragment :
 	}
 
 	override fun onCategoryFilterClick(filter: CategoryFilter, anchorBounds: AndroidRect) {
-		val anchor = viewBinding?.host?.composeView ?: return
+		val anchor = pageHost?.composeView ?: return
 		showCategoryFilterPopup(
 			anchorView = anchor,
 			anchorBounds = anchorBounds,
@@ -183,36 +179,45 @@ class FeedFragment :
 
 	// region Selection
 
-	override fun onPrepareActionMode(controller: ListSelectionController, mode: ActionMode?, menu: Menu): Boolean {
-		menu.findItem(R.id.action_select_all)?.isVisible =
-			controller.count < viewModel.feedIds().size
-		return super.onPrepareActionMode(controller, mode, menu)
-	}
-
-	override fun onActionItemClicked(
-		controller: ListSelectionController,
-		mode: ActionMode?,
-		item: MenuItem,
-	): Boolean = when (item.itemId) {
-		R.id.action_mark_read -> {
-			viewModel.markAsRead(controller.snapshot())
-			mode?.finish()
-			true
-		}
-
-		R.id.action_remove -> {
-			viewModel.remove(controller.snapshot())
-			mode?.finish()
-			true
-		}
-
-		R.id.action_select_all -> {
+	override fun selectionActions(controller: SelectionController) = listOfNotNull(
+		selectionAction(R.string.mark_as_read, R.drawable.ic_eye_check) { viewModel.markAsRead(controller.snapshot()) },
+		selectionAction(R.string.delete, R.drawable.ic_delete) { viewModel.remove(controller.snapshot()) },
+		MenuAction(getString(android.R.string.selectAll), appcompatR.drawable.abc_ic_menu_selectall_mtrl_alpha) {
 			controller.addAll(viewModel.feedIds())
-			true
-		}
-
-		else -> false
-	}
+		}.takeIf { controller.count < viewModel.feedIds().size },
+	)
 
 	// endregion
+
+	private fun menuActions() = buildList {
+		if (viewModel.isRunning.value) {
+			add(MenuAction(getString(R.string.stop_update), R.drawable.ic_stop, order = 50, onClick = viewModel::stopUpdate))
+		} else {
+			add(MenuAction(getString(R.string.update), R.drawable.ic_retry, order = 50, onClick = viewModel::update))
+		}
+		if (viewModel.unreadCount.value > 0) {
+			add(
+				MenuAction(
+					title = getString(R.string.mark_all_as_read),
+					icon = R.drawable.ic_mark_all_read,
+					order = 55,
+					onClick = viewModel::markAllAsRead,
+				),
+			)
+		}
+		add(
+			MenuAction(
+				title = getString(R.string.clear_feed),
+				icon = R.drawable.ic_clear_all,
+				isEnabled = viewModel.totalCount.value > 0,
+				order = 65,
+			) { showClearFeedDialog(requireContext(), viewModel) },
+		)
+		add(
+			MenuAction(getString(R.string.feed_settings), R.drawable.ic_tracker_settings, order = 70) {
+				startActivity(AppRouter.trackerSettingsIntent(requireContext()))
+			},
+		)
+		add(MenuAction(getString(R.string.debug_logs), R.drawable.ic_script, order = 75, onClick = router::openTrackerDebug))
+	}
 }

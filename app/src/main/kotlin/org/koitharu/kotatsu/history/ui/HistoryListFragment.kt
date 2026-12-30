@@ -1,39 +1,49 @@
 package org.koitharu.kotatsu.history.ui
 
 import android.os.Bundle
-import android.view.Menu
-import android.view.MenuItem
-import androidx.appcompat.view.ActionMode
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.getValue
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.CoroutineScope
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
 import org.koitharu.kotatsu.core.model.isLocal
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.prefs.AppSettings
-import org.koitharu.kotatsu.core.ui.compose.ComposeHostBinding
 import org.koitharu.kotatsu.core.ui.compose.ComposePageFragment
+import org.koitharu.kotatsu.core.ui.compose.MovingContainerComposeHost
 import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
+import org.koitharu.kotatsu.core.ui.dialog.showSingleChoiceDialog
 import org.koitharu.kotatsu.core.ui.list.ListCheckpoint
-import org.koitharu.kotatsu.core.ui.list.ListSelectionController
-import org.koitharu.kotatsu.core.ui.util.MenuInvalidator
+import org.koitharu.kotatsu.core.ui.list.SelectionController
+import org.koitharu.kotatsu.core.ui.menu.MenuAction
+import org.koitharu.kotatsu.core.ui.topbar.addTopBarActions
 import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
-import org.koitharu.kotatsu.core.util.ext.addMenuProvider
 import org.koitharu.kotatsu.core.util.ext.hapticFeedback
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.list.domain.ListFilterOption
+import org.koitharu.kotatsu.list.domain.ListSortOrder
+import org.koitharu.kotatsu.list.ui.config.ListConfigSection
+import org.koitharu.kotatsu.list.ui.editAction
+import org.koitharu.kotatsu.list.ui.favouriteAction
+import org.koitharu.kotatsu.list.ui.fixAction
+import org.koitharu.kotatsu.list.ui.listOptionsAction
+import org.koitharu.kotatsu.list.ui.markAsAction
 import org.koitharu.kotatsu.list.ui.model.ListModel
 import org.koitharu.kotatsu.list.ui.model.LoadingState
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.list.ui.model.rowId
-import org.koitharu.kotatsu.list.ui.onMangaActionClicked
+import org.koitharu.kotatsu.list.ui.saveAction
+import org.koitharu.kotatsu.list.ui.shareAction
 import org.koitharu.kotatsu.main.ui.BottomBlurFactorProvider
 import org.koitharu.kotatsu.main.ui.bottomBlurFactor
 import org.koitharu.kotatsu.main.ui.owners.ListCheckpointOwner
@@ -50,7 +60,6 @@ class HistoryListFragment :
 	lateinit var settings: AppSettings
 
 	private val viewModel by viewModels<HistoryListViewModel>()
-	override val selectionMenu = R.menu.mode_history
 
 	private var checkpoint: ListCheckpoint? = null
 
@@ -72,13 +81,13 @@ class HistoryListFragment :
 		return lazyGridState?.bottomBlurFactor(screenBottomInContainer, barOverlap) ?: 0f
 	}
 
-	override fun onViewBindingCreated(binding: ComposeHostBinding, savedInstanceState: Bundle?) {
-		super.onViewBindingCreated(binding, savedInstanceState)
+	override fun onPageCreated(host: MovingContainerComposeHost, savedInstanceState: Bundle?) {
+		super.onPageCreated(host, savedInstanceState)
 		checkpoint = ListCheckpoint(CHECKPOINT_SCOPE, settings).also {
 			it.attach(
 				gridState = { lazyGridState },
 				items = { viewModel.content.value },
-				hapticView = { viewBinding?.host },
+				hapticView = { pageHost },
 				button = (activity as? ListCheckpointOwner)?.listCheckpointButton,
 				onDisableRequested = ::confirmDisableCheckpoint,
 				onRevealHidden = ::revealCheckpointRow,
@@ -92,7 +101,7 @@ class HistoryListFragment :
 			val titleTapToRead by viewModel.isTitleTapToReadEnabled.collectAsStateWithLifecycle()
 			val insets = pageInsets()
 			HistoryScreen(
-				host = binding.host,
+				host = host,
 				gridState = rememberLazyGridState().also { lazyGridState = it },
 				items = items,
 				settingsListMode = listMode,
@@ -107,8 +116,7 @@ class HistoryListFragment :
 			)
 		}
 
-		addMenuProvider(HistoryListMenuProvider(binding.root.context, router, settings, viewModel))
-		viewModel.isStatsEnabled.observe(viewLifecycleOwner, Lifecycle.State.STARTED, MenuInvalidator(requireActivity()))
+		addTopBarActions(::menuActions)
 
 		viewModel.content.observe(viewLifecycleOwner, Lifecycle.State.STARTED) { list ->
 			val controller = selectionController
@@ -118,8 +126,8 @@ class HistoryListFragment :
 			onHistoryChanged(list)
 			checkpoint?.onContentChanged()
 		}
-		viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(binding.host.composeView, this))
-		viewModel.onActionDone.observeEvent(viewLifecycleOwner, ReversibleActionObserver(binding.host.composeView))
+		viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(host.composeView, this))
+		viewModel.onActionDone.observeEvent(viewLifecycleOwner, ReversibleActionObserver(host.composeView))
 	}
 
 	override fun onResume() {
@@ -291,7 +299,7 @@ class HistoryListFragment :
 
 	// region Selection
 
-	override fun onSelectionChanged(controller: ListSelectionController, count: Int) {
+	override fun onSelectionChanged(controller: SelectionController, count: Int) {
 		if (count > 0) {
 			checkpoint?.hide()
 		}
@@ -303,22 +311,85 @@ class HistoryListFragment :
 		}
 	}
 
-	override fun onPrepareActionMode(controller: ListSelectionController, mode: ActionMode?, menu: Menu): Boolean {
+	override fun selectionActions(controller: SelectionController): List<MenuAction> {
 		val hasNoLocal = selectedItems.none { it.isLocal }
-		val isSingleSelection = controller.count == 1
-		menu.findItem(R.id.action_save)?.isVisible = hasNoLocal
-		menu.findItem(R.id.action_fix)?.isVisible = hasNoLocal
-		menu.findItem(R.id.action_edit_override)?.isVisible = isSingleSelection
-		return super.onPrepareActionMode(controller, mode, menu)
+		return listOfNotNull(
+			favouriteAction(::selectedItems),
+			saveAction(::selectedItems).takeIf { hasNoLocal },
+			selectionAction(R.string.remove, R.drawable.ic_delete) { viewModel.removeFromHistory(controller.snapshot()) },
+			shareAction(::selectedItems),
+			markAsAction(controller, ::selectedItems, viewModel::markAsRead),
+			fixAction(controller).takeIf { hasNoLocal },
+			editAction(controller, ::selectedItems),
+		)
 	}
 
-	override fun onActionItemClicked(controller: ListSelectionController, mode: ActionMode?, item: MenuItem): Boolean {
-		if (item.itemId != R.id.action_remove) {
-			return onMangaActionClicked(mode, item, selectedItemsIds, selectedItems, viewModel::markAsRead)
+	// endregion
+
+	// region Menu
+
+	private fun menuActions() = buildList {
+		val sections = viewModel.content.value.filterIsInstance<HistorySection>()
+		if (sections.any { it.isCollapsed }) {
+			add(
+				MenuAction(
+					title = getString(R.string.expand_all),
+					icon = R.drawable.ic_expand_all,
+					order = 5,
+					onClick = viewModel::expandAllSections,
+				),
+			)
+		} else if (sections.isNotEmpty()) {
+			add(
+				MenuAction(
+					title = getString(R.string.collapse_all),
+					icon = R.drawable.ic_collapse_all,
+					order = 5,
+					onClick = viewModel::collapseAllSections,
+				),
+			)
 		}
-		viewModel.removeFromHistory(selectedItemsIds)
-		mode?.finish()
-		return true
+		add(MenuAction(getString(R.string.clear_history), R.drawable.ic_delete_all, order = 10, onClick = ::showClearHistoryDialog))
+		// History only sorts by date: one item that shows its direction and flips it on tap.
+		add(
+			MenuAction(
+				title = getString(R.string.sort_by_date),
+				icon = R.drawable.ic_sort_date,
+				order = 35,
+				trailingIcon = if (settings.historySortOrder.isAscending) R.drawable.ic_arrow_up else R.drawable.ic_arrow_down,
+				keepOpen = true,
+			) {
+				settings.historySortOrder = settings.historySortOrder.pick(ListSortOrder.Type.LAST_READ)
+			},
+		)
+		add(listOptionsAction(ListConfigSection.History))
+		if (viewModel.isStatsEnabled.value) {
+			add(MenuAction(getString(R.string.statistics), R.drawable.ic_timelapse, order = 40, onClick = router::openStatistic))
+		}
+	}
+
+	private fun showClearHistoryDialog() {
+		showSingleChoiceDialog(
+			context = requireContext(),
+			icon = R.drawable.ic_delete_all,
+			title = getString(R.string.clear_history),
+			options = listOf(
+				getString(R.string.last_2_hours),
+				getString(R.string.today),
+				getString(R.string.not_in_favorites),
+				getString(R.string.clear_all_history),
+			),
+			selectedIndex = 1,
+			confirmLabel = getString(R.string.clear),
+			destructive = true,
+		) { selection ->
+			when (selection) {
+				0 -> viewModel.clearHistory(Instant.now().minus(2, ChronoUnit.HOURS))
+				1 -> viewModel.clearHistory(LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant())
+				2 -> viewModel.removeNotFavorite()
+				3 -> viewModel.clearHistory(null)
+			}
+		}
 	}
 
 	// endregion

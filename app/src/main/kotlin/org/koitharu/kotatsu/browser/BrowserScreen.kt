@@ -1,8 +1,6 @@
 package org.koitharu.kotatsu.browser
 
-import android.content.Context
 import android.graphics.Rect
-import android.view.ViewGroup
 import android.webkit.WebView
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -42,7 +40,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -55,29 +52,13 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.graphics.Insets
-import androidx.viewbinding.ViewBinding
 import org.koitharu.kotatsu.core.ui.compose.topBarSidePadding
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.TonalBackButton
 import org.koitharu.kotatsu.core.ui.compose.topBarIconColor
 import org.koitharu.kotatsu.core.ui.compose.windowBounds
 
-/** The one [WebView] of the page, driven by the activity, and the Compose screen it is shown in. */
-class BrowserBinding(context: Context) : ViewBinding {
-
-	// First, so that a missing WebView is noticed before anything else is made
-	val webView = WebView(context).apply {
-		layoutParams = ViewGroup.LayoutParams(
-			ViewGroup.LayoutParams.MATCH_PARENT,
-			ViewGroup.LayoutParams.MATCH_PARENT,
-		)
-	}
-	private val composeView = ComposeView(context)
-
-	override fun getRoot(): ComposeView = composeView
-}
-
-/** [progress] is in percent, null when it isn't known. */
+/** Shows [webView], which the activity drives. [progress] is in percent, null when it isn't known. */
 @Composable
 fun BrowserScreen(
 	webView: WebView,
@@ -119,7 +100,7 @@ private fun LoadingBar(progress: Int?) {
 	}
 }
 
-/** Same sizes and colours as the app's toolbars. */
+/** Same sizes and colours as the app's other top bars. */
 @Composable
 fun BrowserTopBar(
 	title: CharSequence,
@@ -157,7 +138,7 @@ fun BrowserTopBar(
 @Composable
 internal fun BarText(text: CharSequence, style: TextStyle, color: Color) = Text(
 	text = text.toString(),
-	// Toolbars don't use the line height, but keep the font's own padding
+	// Without the style's line height, but with the font's own padding
 	style = style.copy(
 		lineHeight = TextUnit.Unspecified,
 		platformStyle = PlatformTextStyle(includeFontPadding = true),
@@ -203,6 +184,6 @@ fun BrowserBarButton(
 	}
 }
 
-/** Slightly see-through, like the toolbars' buttons. */
+/** Slightly see-through. */
 @Composable
 private fun buttonColor() = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.85f)

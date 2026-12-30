@@ -1,58 +1,39 @@
 package org.koitharu.kotatsu.suggestions.ui
 
 import android.os.Bundle
-import android.view.Menu
-import android.view.MenuInflater
-import android.view.MenuItem
-import androidx.core.view.MenuProvider
 import androidx.fragment.app.viewModels
 import com.google.android.material.snackbar.Snackbar
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.nav.router
-import org.koitharu.kotatsu.core.ui.compose.ComposeHostBinding
-import org.koitharu.kotatsu.core.util.ext.addMenuProvider
+import org.koitharu.kotatsu.core.ui.compose.MovingContainerComposeHost
+import org.koitharu.kotatsu.core.ui.menu.MenuAction
+import org.koitharu.kotatsu.core.ui.topbar.addTopBarActions
 import org.koitharu.kotatsu.list.ui.MangaListFragment
+import org.koitharu.kotatsu.list.ui.config.ListConfigSection
 
 class SuggestionsFragment : MangaListFragment() {
 
 	override val viewModel by viewModels<SuggestionsViewModel>()
+	override val listConfigSection = ListConfigSection.Suggestions
 
-	override fun onViewBindingCreated(binding: ComposeHostBinding, savedInstanceState: Bundle?) {
-		super.onViewBindingCreated(binding, savedInstanceState)
-		addMenuProvider(SuggestionMenuProvider())
+	override fun onPageCreated(host: MovingContainerComposeHost, savedInstanceState: Bundle?) {
+		super.onPageCreated(host, savedInstanceState)
+		addTopBarActions {
+			listOf(
+				MenuAction(getString(R.string.update), R.drawable.ic_updated, order = 50) {
+					viewModel.updateSuggestions()
+					showMessage(R.string.suggestions_updating, Snackbar.LENGTH_LONG)
+				},
+				MenuAction(getString(R.string.settings), R.drawable.ic_suggestion_checked, order = 90) {
+					router.openSuggestionsSettings()
+				},
+			)
+		}
 	}
 
 	/** Pull-to-refresh regenerates the suggestions, same as the "Update" menu item. */
 	override fun onRefresh() {
 		super.onRefresh()
 		showMessage(R.string.suggestions_updating, Snackbar.LENGTH_LONG)
-	}
-
-	private inner class SuggestionMenuProvider : MenuProvider {
-
-		override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
-			menuInflater.inflate(R.menu.opt_suggestions, menu)
-		}
-
-		override fun onPrepareMenu(menu: Menu) {
-			super.onPrepareMenu(menu)
-			menu.findItem(R.id.action_settings_suggestions)?.isVisible =
-				menu.findItem(R.id.action_settings) == null
-		}
-
-		override fun onMenuItemSelected(menuItem: MenuItem): Boolean = when (menuItem.itemId) {
-			R.id.action_update -> {
-				viewModel.updateSuggestions()
-				showMessage(R.string.suggestions_updating, Snackbar.LENGTH_LONG)
-				true
-			}
-
-			R.id.action_settings_suggestions -> {
-				router.openSuggestionsSettings()
-				true
-			}
-
-			else -> false
-		}
 	}
 }

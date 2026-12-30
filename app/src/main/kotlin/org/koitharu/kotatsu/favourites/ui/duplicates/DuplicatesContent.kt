@@ -1,7 +1,5 @@
 package org.koitharu.kotatsu.favourites.ui.duplicates
 
-import android.view.View
-import org.koitharu.kotatsu.core.ui.menu.MenuPopup
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,7 +26,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,7 +33,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
@@ -44,16 +44,16 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.parser.favicon.faviconUri
-import org.koitharu.kotatsu.core.util.ext.adjustPopupMenuIcons
+import org.koitharu.kotatsu.core.ui.compose.windowBounds
+import org.koitharu.kotatsu.core.ui.menu.MenuAction
+import org.koitharu.kotatsu.core.ui.menu.showMenu
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
-import org.koitharu.kotatsu.core.util.ext.setOptionalIconsVisibleCompat
 import org.koitharu.kotatsu.list.domain.ReadingProgress
 import org.koitharu.kotatsu.parsers.model.Manga
 import kotlin.math.roundToInt
@@ -180,61 +180,41 @@ private fun Header(
 				)
 			}
 		}
-		// MenuPopup positions itself against a real View, so an empty one is parked under the button:
-		// anchoring to the Compose root instead would drop the menu from the sheet's own corner.
-		val anchor = remember { mutableStateOf<View?>(null) }
-		Box(contentAlignment = Alignment.Center) {
-			AndroidView(
-				factory = { View(it) },
-				update = { anchor.value = it },
-				modifier = Modifier.size(44.dp),
+		val view = LocalView.current
+		val coordinates = remember { arrayOfNulls<LayoutCoordinates>(1) }
+		IconButton(
+			onClick = {
+				showMenu(view, coordinates[0].windowBounds()) {
+					listOf(
+						MenuAction(
+							title = view.resources.getString(R.string.duplicates_migrate_progress),
+							icon = R.drawable.ic_progress_migrate,
+							isChecked = isProgressMigrated,
+						) { onMigrateProgressChanged(!isProgressMigrated) },
+						MenuAction(
+							title = view.resources.getString(R.string.duplicates_stop_checking),
+							icon = R.drawable.ic_eye_off,
+							onClick = onDisableCheck,
+						),
+					)
+				}
+			},
+			enabled = enabled,
+			modifier = Modifier
+				.size(44.dp)
+				.onPlaced { coordinates[0] = it },
+		) {
+			Icon(
+				painter = painterResource(R.drawable.ic_more_vert),
+				contentDescription = stringResource(R.string.more),
+				// Explicit: this sits on the bare sheet, where LocalContentColor is not theme-aware
+				// and the icon would come out near-invisible in one of the two themes.
+				tint = MaterialTheme.colorScheme.onSurfaceVariant,
+				// top_bar_action_icon_size is the app-wide toolbar/overflow icon size; anything else
+				// reads as a different, odd-sized control next to every other menu in the app.
+				modifier = Modifier.size(dimensionResource(R.dimen.top_bar_action_icon_size)),
 			)
-			IconButton(
-				onClick = {
-					anchor.value?.let {
-						showOverflowMenu(it, isProgressMigrated, onDisableCheck, onMigrateProgressChanged)
-					}
-				},
-				enabled = enabled,
-				modifier = Modifier.size(44.dp),
-			) {
-				Icon(
-					painter = painterResource(R.drawable.ic_more_vert),
-					contentDescription = stringResource(R.string.more),
-					// Explicit: this sits on the bare sheet, where LocalContentColor is not theme-aware
-					// and the icon would come out near-invisible in one of the two themes.
-					tint = MaterialTheme.colorScheme.onSurfaceVariant,
-					// top_bar_action_icon_size is the app-wide toolbar/overflow icon size; anything else
-					// reads as a different, odd-sized control next to every other menu in the app.
-					modifier = Modifier.size(dimensionResource(R.dimen.top_bar_action_icon_size)),
-				)
-			}
 		}
-	}
-}
-
-/** [MenuPopup] rather than Compose's `DropdownMenu`, so this overflow matches every other three-dot menu. */
-private fun showOverflowMenu(
-	anchor: View,
-	isProgressMigrated: Boolean,
-	onDisableCheck: () -> Unit,
-	onMigrateProgressChanged: (Boolean) -> Unit,
-) {
-	MenuPopup(anchor).apply {
-		inflate(R.menu.opt_duplicates)
-		setForceShowIcon(true)
-		menu.setOptionalIconsVisibleCompat(true)
-		menu.findItem(R.id.action_migrate_progress).isChecked = isProgressMigrated
-		menu.adjustPopupMenuIcons(anchor.resources)
-		setOnMenuItemClickListener { item ->
-			when (item.itemId) {
-				R.id.action_migrate_progress -> onMigrateProgressChanged(!isProgressMigrated)
-				R.id.action_stop_checking -> onDisableCheck()
-				else -> return@setOnMenuItemClickListener false
-			}
-			true
-		}
-		show()
 	}
 }
 

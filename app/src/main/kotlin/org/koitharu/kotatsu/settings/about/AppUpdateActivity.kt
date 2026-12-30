@@ -9,57 +9,47 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
 import android.os.Bundle
-import android.view.Gravity
-import android.view.View
-import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.coordinatorlayout.widget.CoordinatorLayout
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.core.content.ContextCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.updatePaddingRelative
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.BuildConfig
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.nav.router
-import org.koitharu.kotatsu.core.ui.BaseActivity
+import org.koitharu.kotatsu.core.ui.compose.CollapsingComposeActivity
 import org.koitharu.kotatsu.core.util.FileSize
-import org.koitharu.kotatsu.core.util.ext.end
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.observeEvent
-import org.koitharu.kotatsu.core.util.ext.padTopBar
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
-import org.koitharu.kotatsu.core.util.ext.start
-import org.koitharu.kotatsu.core.util.ext.systemBarsInsets
-import org.koitharu.kotatsu.databinding.ActivityStatsBinding
 import org.koitharu.kotatsu.settings.about.changelog.toReleaseNotes
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 @AndroidEntryPoint
-class AppUpdateActivity : BaseActivity<ActivityStatsBinding>() {
+class AppUpdateActivity : CollapsingComposeActivity() {
+
+	override val isListPage: Boolean
+		get() = false
 
 	private val viewModel: AppUpdateViewModel by viewModels()
 	private lateinit var downloadReceiver: UpdateDownloadReceiver
 	private var isAutoDownloadStarted = false
 
-	private val bottomInset = mutableIntStateOf(0)
 	private val errorText = mutableStateOf<String?>(null)
-	private lateinit var dockComposeView: ComposeView
 
 	private val permissionRequest = registerForActivityResult(
 		ActivityResultContracts.RequestPermission(),
@@ -73,8 +63,6 @@ class AppUpdateActivity : BaseActivity<ActivityStatsBinding>() {
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
-		setContentView(ActivityStatsBinding.inflate(layoutInflater))
-		setDisplayHomeAsUp(isEnabled = true, showUpAsClose = false)
 		setTitle(R.string.update_available)
 		downloadReceiver = UpdateDownloadReceiver(viewModel)
 
@@ -95,105 +83,86 @@ class AppUpdateActivity : BaseActivity<ActivityStatsBinding>() {
 			}
 		}
 
-		viewBinding.composeView.setViewCompositionStrategy(
-			ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed,
-		)
-		viewBinding.composeView.setContent {
-			DropSauceTheme {
-				val version by viewModel.nextVersion.collectAsState()
-				val fetchError by viewModel.fetchError.collectAsState()
-				val isDownloading by viewModel.isDownloading.collectAsState()
+		setPageContent { bottomInset ->
+			Box {
+				Changelog(bottomInset)
+				ActionDock(bottomInset, Modifier.align(Alignment.BottomCenter))
+			}
+		}
+	}
 
-				LaunchedEffect(version) {
-					if (version != null &&
-						intent?.getBooleanExtra(AppRouter.KEY_AUTO_DOWNLOAD, false) == true &&
-						!isAutoDownloadStarted
-					) {
-						isAutoDownloadStarted = true
-						doUpdate()
-					}
-				}
+	@Composable
+	private fun Changelog(bottomInset: Dp) {
+		val version by viewModel.nextVersion.collectAsState()
+		val fetchError by viewModel.fetchError.collectAsState()
+		val isDownloading by viewModel.isDownloading.collectAsState()
 
-				val release = remember(version) {
-					version?.let { v ->
-						val formatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
-							.withZone(ZoneId.systemDefault())
-						val date = runCatching { formatter.format(Instant.parse(v.publishedAt)) }.getOrDefault("")
-						v.toReleaseNotes(date)
-					}
-				}
-				val apkSizeText = remember(version) {
-					version?.takeIf { it.apkSize > 0L }?.let { FileSize.BYTES.format(this, it.apkSize) }.orEmpty()
-				}
-
-				AppUpdateContent(
-					release = release,
-					currentVersion = BuildConfig.VERSION_NAME,
-					apkSizeText = apkSizeText,
-					isDownloading = isDownloading,
-					fetchError = fetchError,
-					bottomInset = with(LocalDensity.current) { bottomInset.intValue.toDp() },
-					onRetryFetch = viewModel::fetchUpdate,
-				)
+		LaunchedEffect(version) {
+			if (version != null &&
+				intent?.getBooleanExtra(AppRouter.KEY_AUTO_DOWNLOAD, false) == true &&
+				!isAutoDownloadStarted
+			) {
+				isAutoDownloadStarted = true
+				doUpdate()
 			}
 		}
 
-		// Anchored directly to the CoordinatorLayout so it stays pinned above the navigation bar
-		// while the collapsing app bar scrolls the changelog content above it.
-		dockComposeView = ComposeView(this).apply {
-			setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-			setContent {
-				DropSauceTheme {
-					val version by viewModel.nextVersion.collectAsState()
-					val isDownloading by viewModel.isDownloading.collectAsState()
-					val downloadProgress by viewModel.downloadProgress.collectAsState()
-					val downloadState by viewModel.downloadState.collectAsState()
-					val installIntent by viewModel.installIntent.collectAsState()
-					if (version != null) {
-						val stateError = when (downloadState) {
-							DownloadManager.STATUS_FAILED -> getString(R.string.error_occurred)
-							DownloadManager.STATUS_PAUSED -> getString(R.string.downloads_paused)
-							else -> null
-						}
-						UpdateActionDock(
-							isDownloading = isDownloading,
-							downloadProgress = downloadProgress,
-							isReadyToInstall = installIntent != null,
-							errorMessage = stateError ?: errorText.value,
-							bottomInset = with(LocalDensity.current) { bottomInset.intValue.toDp() },
-							onUpdateClick = ::doUpdate,
-							onCancelDownload = {
-								errorText.value = null
-								viewModel.cancelDownload()
-							},
-						)
-					}
-				}
+		val release = remember(version) {
+			version?.let { v ->
+				val formatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+					.withZone(ZoneId.systemDefault())
+				val date = runCatching { formatter.format(Instant.parse(v.publishedAt)) }.getOrDefault("")
+				v.toReleaseNotes(date)
 			}
 		}
-		viewBinding.root.addView(
-			dockComposeView,
-			CoordinatorLayout.LayoutParams(
-				ViewGroup.LayoutParams.MATCH_PARENT,
-				ViewGroup.LayoutParams.WRAP_CONTENT,
-			).apply {
-				gravity = Gravity.BOTTOM
-			},
+		val apkSizeText = remember(version) {
+			version?.takeIf { it.apkSize > 0L }?.let { FileSize.BYTES.format(this, it.apkSize) }.orEmpty()
+		}
+
+		AppUpdateContent(
+			release = release,
+			currentVersion = BuildConfig.VERSION_NAME,
+			apkSizeText = apkSizeText,
+			isDownloading = isDownloading,
+			fetchError = fetchError,
+			bottomInset = bottomInset,
+			onRetryFetch = viewModel::fetchUpdate,
 		)
+	}
+
+	/** Stays above the navigation bar while the changelog scrolls behind it. */
+	@Composable
+	private fun ActionDock(bottomInset: Dp, modifier: Modifier) {
+		val version by viewModel.nextVersion.collectAsState()
+		val isDownloading by viewModel.isDownloading.collectAsState()
+		val downloadProgress by viewModel.downloadProgress.collectAsState()
+		val downloadState by viewModel.downloadState.collectAsState()
+		val installIntent by viewModel.installIntent.collectAsState()
+		if (version != null) {
+			val stateError = when (downloadState) {
+				DownloadManager.STATUS_FAILED -> getString(R.string.error_occurred)
+				DownloadManager.STATUS_PAUSED -> getString(R.string.downloads_paused)
+				else -> null
+			}
+			UpdateActionDock(
+				isDownloading = isDownloading,
+				downloadProgress = downloadProgress,
+				isReadyToInstall = installIntent != null,
+				errorMessage = stateError ?: errorText.value,
+				bottomInset = bottomInset,
+				onUpdateClick = ::doUpdate,
+				onCancelDownload = {
+					errorText.value = null
+					viewModel.cancelDownload()
+				},
+				modifier = modifier,
+			)
+		}
 	}
 
 	override fun onDestroy() {
 		unregisterReceiver(downloadReceiver)
 		super.onDestroy()
-	}
-
-	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
-		val bars = insets.systemBarsInsets
-		viewBinding.appbar.padTopBar(bars)
-		viewBinding.composeView.updatePaddingRelative(start = bars.start(v), end = bars.end(v))
-		dockComposeView.updatePaddingRelative(start = bars.start(v), end = bars.end(v))
-		bottomInset.intValue = bars.bottom
-		return insets
 	}
 
 	private fun doUpdate() {
@@ -216,7 +185,7 @@ class AppUpdateActivity : BaseActivity<ActivityStatsBinding>() {
 	private fun openInBrowser() {
 		val latestVersion = viewModel.nextVersion.value ?: return
 		if (!router.openExternalBrowser(latestVersion.url, getString(R.string.open_in_browser))) {
-			Snackbar.make(viewBinding.composeView, R.string.operation_not_supported, Snackbar.LENGTH_SHORT).show()
+			Snackbar.make(composeView, R.string.operation_not_supported, Snackbar.LENGTH_SHORT).show()
 		}
 	}
 

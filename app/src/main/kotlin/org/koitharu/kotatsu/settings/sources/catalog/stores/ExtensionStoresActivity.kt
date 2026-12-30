@@ -2,8 +2,6 @@ package org.koitharu.kotatsu.settings.sources.catalog.stores
 
 import android.content.Intent
 import android.os.Bundle
-import android.view.Menu
-import android.view.MenuItem
 import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,6 +29,7 @@ import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.ui.compose.CollapsingComposeActivity
+import org.koitharu.kotatsu.core.ui.menu.MenuAction
 import org.koitharu.kotatsu.core.ui.dialog.DialogCornerAction
 import org.koitharu.kotatsu.core.ui.dialog.ExpressiveDialogCard
 import org.koitharu.kotatsu.core.ui.dialog.showComposeDialog
@@ -58,6 +57,15 @@ class ExtensionStoresActivity : CollapsingComposeActivity() {
 				onOpenLink = ::openLink,
 			)
 		}
+		bar.addActions(this) {
+			listOf(
+				MenuAction(
+					title = getString(R.string.refresh_stores),
+					icon = R.drawable.ic_sync,
+					inBar = MenuAction.InBar.IF_ROOM,
+				) { lifecycleScope.launch { viewModel.retry() } },
+			)
+		}
 		// After a rotation the link was already handled.
 		if (savedInstanceState == null) handleAddStoreIntent(intent)
 	}
@@ -66,19 +74,6 @@ class ExtensionStoresActivity : CollapsingComposeActivity() {
 		super.onNewIntent(intent)
 		setIntent(intent)
 		handleAddStoreIntent(intent)
-	}
-
-	override fun onCreateOptionsMenu(menu: Menu): Boolean {
-		menuInflater.inflate(R.menu.opt_extension_stores, menu)
-		return true
-	}
-
-	override fun onOptionsItemSelected(item: MenuItem): Boolean {
-		if (item.itemId == R.id.action_refresh) {
-			lifecycleScope.launch { viewModel.retry() }
-			return true
-		}
-		return super.onOptionsItemSelected(item)
 	}
 
 	private fun openLink(url: String) {

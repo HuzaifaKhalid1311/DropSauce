@@ -2,15 +2,13 @@ package org.koitharu.kotatsu.details.ui
 
 import android.app.Activity
 import android.net.Uri
-import android.view.Menu
-import android.view.MenuInflater
-import android.view.MenuItem
 import android.view.View
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.ActivityResultCallback
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.core.content.pm.ShortcutManagerCompat
-import androidx.core.view.MenuProvider
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.snackbar.Snackbar
@@ -23,17 +21,19 @@ import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.os.AppShortcutManager
 import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
+import org.koitharu.kotatsu.core.ui.menu.MenuAction
 import org.koitharu.kotatsu.core.util.ext.isHttpUrl
 import org.koitharu.kotatsu.core.util.ext.toFileNameSafe
 import org.koitharu.kotatsu.local.data.input.PdfPages
 import org.koitharu.kotatsu.local.data.isEpub
+import org.koitharu.kotatsu.parsers.model.Manga
 
 class DetailsMenuProvider(
 	private val activity: FragmentActivity,
 	private val viewModel: DetailsViewModel,
 	private val snackbarHost: View,
 	private val appShortcutManager: AppShortcutManager,
-) : MenuProvider, ActivityResultCallback<ActivityResult> {
+) : ActivityResultCallback<ActivityResult> {
 
 	private val activityForResultLauncher = activity.registerForActivityResult(
 		ActivityResultContracts.StartActivityForResult(),
@@ -48,102 +48,90 @@ class DetailsMenuProvider(
 	private val router: AppRouter
 		get() = activity.router
 
-	override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
-		menuInflater.inflate(R.menu.opt_details, menu)
-	}
+	/** The buttons and the 3-dot menu of the top bar, for what is known about the title right now. */
+	fun actions(): List<MenuAction> = buildList {
+		val manga = viewModel.getMangaOrNull()
+		val isLocal = manga?.source == LocalMangaSource
 
-	override fun onPrepareMenu(menu: Menu) {
-		val manga = viewModel.manga.value
-		menu.findItem(R.id.action_share).isVisible = manga != null && AppRouter.isShareSupported(manga)
-		menu.findItem(R.id.action_save).isVisible = manga?.source != null && manga.source != LocalMangaSource
-		menu.findItem(R.id.action_delete).isVisible = manga?.source == LocalMangaSource
-		menu.findItem(R.id.action_browser).isVisible = manga?.publicUrl?.isHttpUrl() == true
-		menu.findItem(R.id.action_alternatives).isVisible = manga?.source != LocalMangaSource
-		menu.findItem(R.id.action_shortcut).isVisible = ShortcutManagerCompat.isRequestPinShortcutSupported(activity)
-		menu.findItem(R.id.action_scrobbling).isVisible = viewModel.isScrobblingAvailable
-		menu.findItem(R.id.action_online).isVisible = viewModel.remoteManga.value != null
-		menu.findItem(R.id.action_stats).isVisible = viewModel.isStatsAvailable.value
+		fun add(
+			@StringRes title: Int,
+			@DrawableRes icon: Int,
+			inBar: MenuAction.InBar = MenuAction.InBar.NEVER,
+			onClick: (Manga) -> Unit,
+		) = add(
+			MenuAction(activity.getString(title), icon, inBar) {
+				viewModel.getMangaOrNull()?.let(onClick)
+			},
+		)
+
+		if (manga != null && !isLocal) {
+			add(R.string.download, R.drawable.ic_download, MenuAction.InBar.IF_ROOM) {
+				router.showDownloadDialog(it, snackbarHost)
+			}
+		}
+		if (isLocal) {
+			add(R.string.delete, R.drawable.ic_delete) { confirmDelete(it) }
+		}
+		add(R.string.edit, R.drawable.ic_edit) {
+			// Pass the pristine source manga so the editor always shows the true original
+			// title/cover, independent of any previously saved override.
+			val original = viewModel.getSourceMangaOrNull() ?: it
+			activityForResultLauncher.launch(AppRouter.overrideEditIntent(activity, original))
+		}
+		if (manga != null && AppRouter.isShareSupported(manga)) {
+			add(R.string.share, R.drawable.ic_share, MenuAction.InBar.IF_ROOM) { router.showShareDialog(it) }
+		}
+		if (viewModel.isScrobblingAvailable) {
+			add(R.string.tracking, R.drawable.ic_sync) { router.showScrobblingSelectorSheet(it, null) }
+		}
+		if (viewModel.isStatsAvailable.value) {
+			add(R.string.statistics, R.drawable.ic_timelapse) { router.showStatisticSheet(it) }
+		}
+		add(R.string.find_similar, R.drawable.ic_heart_outline) { router.openSearch(it.title) }
+		if (!isLocal) {
+			add(R.string.alternatives, R.drawable.ic_list_group) { router.openAlternatives(it) }
+		}
+		if (viewModel.remoteManga.value != null) {
+			add(R.string.online_variant, R.drawable.ic_web) { viewModel.remoteManga.value?.let(router::openDetails) }
+		}
+		if (manga?.publicUrl?.isHttpUrl() == true) {
+			add(R.string.open_in_browser, R.drawable.ic_open_external) {
+				router.openBrowser(url = it.publicUrl, source = it.source, title = it.title)
+			}
+		}
+		if (ShortcutManagerCompat.isRequestPinShortcutSupported(activity)) {
+			add(R.string.create_shortcut, R.drawable.ic_shortcut) { requestShortcut(it) }
+		}
 		// Novels and local books only — there is nothing to put in an epub for an image manga.
-		menu.findItem(R.id.action_export_epub).isVisible = manga?.isEpub == true
-		menu.findItem(R.id.action_convert_epub).isVisible = PdfPages.isTextSupported && viewModel.getLocalPdfManga() != null
-	}
-
-	override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
-		val manga = viewModel.getMangaOrNull() ?: return false
-		when (menuItem.itemId) {
-			R.id.action_share -> {
-				router.showShareDialog(manga)
-			}
-
-			R.id.action_delete -> {
-				showConfirmDialog(
-					context = activity,
-					icon = R.drawable.ic_delete,
-					title = activity.getString(R.string.delete_manga),
-					message = activity.getString(R.string.text_delete_local_manga, manga.title),
-					confirmLabel = activity.getString(R.string.delete),
-					destructive = true,
-				) { viewModel.deleteLocal() }
-			}
-
-			R.id.action_save -> {
-				router.showDownloadDialog(manga, snackbarHost)
-			}
-
-			R.id.action_browser -> {
-				router.openBrowser(url = manga.publicUrl, source = manga.source, title = manga.title)
-			}
-
-			R.id.action_online -> {
-				router.openDetails(viewModel.remoteManga.value ?: return false)
-			}
-
-			R.id.action_related -> {
-				router.openSearch(manga.title)
-			}
-
-			R.id.action_alternatives -> {
-				router.openAlternatives(manga)
-			}
-
-			R.id.action_stats -> {
-				router.showStatisticSheet(manga)
-			}
-
-			R.id.action_scrobbling -> {
-				router.showScrobblingSelectorSheet(manga, null)
-			}
-
-			R.id.action_shortcut -> {
-				activity.lifecycleScope.launch {
-					if (!appShortcutManager.requestPinShortcut(manga)) {
-						Snackbar.make(snackbarHost, R.string.operation_not_supported, Snackbar.LENGTH_SHORT)
-							.show()
-					}
-				}
-			}
-
-			R.id.action_export_epub -> {
+		if (manga?.isEpub == true) {
+			add(R.string.export_epub, R.drawable.ic_export_notes) {
 				if (viewModel.getLocalEpubFile() == null) {
 					Snackbar.make(snackbarHost, R.string.export_epub_nothing, Snackbar.LENGTH_LONG).show()
 				} else {
-					exportEpubLauncher.launch("${manga.title.toFileNameSafe()}.epub")
+					exportEpubLauncher.launch("${it.title.toFileNameSafe()}.epub")
 				}
 			}
-
-			R.id.action_convert_epub -> viewModel.convertPdfToEpub()
-
-			R.id.action_edit_override -> {
-				// Pass the pristine source manga so the editor always shows the true original
-				// title/cover, independent of any previously saved override.
-				val original = viewModel.getSourceMangaOrNull() ?: manga
-				val intent = AppRouter.overrideEditIntent(activity, original)
-				activityForResultLauncher.launch(intent)
-			}
-
-			else -> return false
 		}
-		return true
+		if (PdfPages.isTextSupported && viewModel.getLocalPdfManga() != null) {
+			add(R.string.convert_to_epub, R.drawable.ic_convert_to_text) { viewModel.convertPdfToEpub() }
+		}
+	}
+
+	private fun confirmDelete(manga: Manga) = showConfirmDialog(
+		context = activity,
+		icon = R.drawable.ic_delete,
+		title = activity.getString(R.string.delete_manga),
+		message = activity.getString(R.string.text_delete_local_manga, manga.title),
+		confirmLabel = activity.getString(R.string.delete),
+		destructive = true,
+	) { viewModel.deleteLocal() }
+
+	private fun requestShortcut(manga: Manga) {
+		activity.lifecycleScope.launch {
+			if (!appShortcutManager.requestPinShortcut(manga)) {
+				Snackbar.make(snackbarHost, R.string.operation_not_supported, Snackbar.LENGTH_SHORT).show()
+			}
+		}
 	}
 
 	/**

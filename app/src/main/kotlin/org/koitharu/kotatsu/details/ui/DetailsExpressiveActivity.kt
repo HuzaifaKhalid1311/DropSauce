@@ -11,12 +11,15 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.core.graphics.ColorUtils
+import androidx.core.graphics.Insets
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -37,7 +40,9 @@ import org.koitharu.kotatsu.core.os.AppShortcutManager
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.ui.BaseActivity
 import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
-import org.koitharu.kotatsu.core.ui.util.MenuInvalidator
+import org.koitharu.kotatsu.core.ui.topbar.TopBar
+import org.koitharu.kotatsu.core.ui.topbar.TopBarState
+import org.koitharu.kotatsu.core.ui.topbar.TopBarTitleStyle
 import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
 import org.koitharu.kotatsu.core.util.ext.getThemeColor
 import org.koitharu.kotatsu.core.util.ext.observe
@@ -45,13 +50,13 @@ import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.favourites.ui.categories.select.DefaultCategoryDialog
 import org.koitharu.kotatsu.core.util.ext.toUriOrNull
 import org.koitharu.kotatsu.parsers.util.nullIfEmpty
-import org.koitharu.kotatsu.databinding.ActivityDetailsExpressiveBinding
 import org.koitharu.kotatsu.details.service.MangaPrefetchService
 import org.koitharu.kotatsu.details.ui.model.ChapterListItem
 import org.koitharu.kotatsu.details.ui.pager.ChaptersPagesSheet
 import org.koitharu.kotatsu.details.ui.pager.ChaptersPagesSheet.Companion.detailsSheetSurfaceColor
 import org.koitharu.kotatsu.download.ui.worker.DownloadStartedObserver
 import org.koitharu.kotatsu.parsers.model.Manga
+import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import org.koitharu.kotatsu.settings.compose.rememberBooleanPref
 import org.koitharu.kotatsu.settings.compose.rememberDetailsBackdropBlurPref
 import coil3.ImageLoader
@@ -67,8 +72,7 @@ import kotlin.math.roundToInt
  * oversized rounded poster, playful stat pills, and large tactile cards.
  */
 @AndroidEntryPoint
-class DetailsExpressiveActivity :
-	BaseActivity<ActivityDetailsExpressiveBinding>() {
+class DetailsExpressiveActivity : BaseActivity() {
 
 	@Inject lateinit var coil: ImageLoader
 	@Inject lateinit var settings: AppSettings
@@ -78,7 +82,8 @@ class DetailsExpressiveActivity :
 
 	/** The quick-add button asked for a default category; the title is added once one is picked. */
 	private var isQuickFavouritePending = false
-	private lateinit var menuProvider: DetailsMenuProvider
+	private lateinit var frame: DetailsFrame
+	private lateinit var bar: TopBarState
 
 	/** Where the chapters popup's top edge opens, on screen (px); NaN until laid out. */
 	var chaptersSheetTop = Float.NaN
@@ -88,36 +93,30 @@ class DetailsExpressiveActivity :
 	private val bottomInset = mutableIntStateOf(0)
 	private var isDarkTheme = false
 
-	// Pull-to-refresh is only allowed when the content is scrolled to the top, so the gesture never
-	// fires mid-scroll. The chapters list now lives in a modal sheet, so it can't interfere here.
-	private var contentAtTop = true
-
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
-		setContentView(ActivityDetailsExpressiveBinding.inflate(layoutInflater))
+		// Both buttons float over the page at all times, wherever it is scrolled to
+		bar = createTopBar(isCollapsing = false, titleStyle = TopBarTitleStyle.NONE)
+		frame = DetailsFrame(composeView)
+		setContentView(frame.root)
 		WindowCompat.setDecorFitsSystemWindows(window, false)
 		isDarkTheme = ColorUtils.calculateLuminance(getThemeColor(android.R.attr.colorBackground)) <= 0.5
 		WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = !isDarkTheme
-		setDisplayHomeAsUp(isEnabled = true, showUpAsClose = false)
-		supportActionBar?.setDisplayShowTitleEnabled(false)
 		setupChaptersPane()
 		setupContent()
-		setupSwipeRefresh()
 
-		menuProvider = DetailsMenuProvider(
+		val menuProvider = DetailsMenuProvider(
 			activity = this,
 			viewModel = viewModel,
-			snackbarHost = viewBinding.composeView,
+			snackbarHost = composeView,
 			appShortcutManager = shortcutManager,
 		)
-		addMenuProvider(menuProvider)
-
-		val menuInvalidator = MenuInvalidator(this)
-		viewModel.isStatsAvailable.observe(this, Lifecycle.State.STARTED, menuInvalidator)
-		viewModel.remoteManga.observe(this, Lifecycle.State.STARTED, menuInvalidator)
+		bar.addActions(this, provider = menuProvider::actions)
+		viewModel.isStatsAvailable.observe(this, Lifecycle.State.STARTED) { bar.invalidate() }
+		viewModel.remoteManga.observe(this, Lifecycle.State.STARTED) { bar.invalidate() }
 		viewModel.mangaDetails.observe(this, Lifecycle.State.STARTED) {
 			it?.let { d -> title = d.toManga().title }
-			invalidateOptionsMenu()
+			bar.invalidate()
 		}
 		viewModel.onTrackingProgressSynced.observeEvent(this) { chapter ->
 			Toast.makeText(
@@ -128,14 +127,14 @@ class DetailsExpressiveActivity :
 		}
 		viewModel.onActionDone
 			.filterNot { router.isChapterPagesSheetShown() }
-			.observeEvent(this, ReversibleActionObserver(viewBinding.composeView))
+			.observeEvent(this, ReversibleActionObserver(composeView))
 		viewModel.onError
 			.filterNot { router.isChapterPagesSheetShown() }
 			.observeEvent(
 				this,
 				DetailsErrorObserver(
 					activity = this,
-					snackbarHost = viewBinding.composeView,
+					snackbarHost = composeView,
 					bottomSheet = null,
 					viewModel = viewModel,
 					resolver = exceptionResolver,
@@ -144,7 +143,7 @@ class DetailsExpressiveActivity :
 		viewModel.onMangaRemoved.observeEvent(this) { finishAfterTransition() }
 		viewModel.onPdfConverted.observeEvent(this) { book ->
 			if (book == null) {
-				Snackbar.make(viewBinding.composeView, R.string.convert_to_epub_no_text, Snackbar.LENGTH_LONG).show()
+				Snackbar.make(composeView, R.string.convert_to_epub_no_text, Snackbar.LENGTH_LONG).show()
 			} else {
 				showConfirmDialog(
 					context = this,
@@ -179,7 +178,7 @@ class DetailsExpressiveActivity :
 		}
 		viewModel.onDownloadStarted
 			.filterNot { router.isChapterPagesSheetShown() }
-			.observeEvent(this, DownloadStartedObserver(viewBinding.composeView))
+			.observeEvent(this, DownloadStartedObserver(composeView))
 		viewModel.chapters.observe(this, Lifecycle.State.STARTED, PrefetchObserver(this, viewModel::getSourceMangaOrNull))
 	}
 
@@ -224,50 +223,46 @@ class DetailsExpressiveActivity :
 			onIncognitoClick = { openReader(isIncognitoMode = true) },
 			onForgetHistoryClick = { viewModel.removeFromHistory() },
 			// The two-pane layout always shows the chapters, so there's nothing to open.
-			onChaptersClick = if (viewBinding.containerChapters == null) {
+			onChaptersClick = if (frame.containerChapters == null) {
 				{ router.showChapterPagesSheet() }
 			} else {
 				null
 			},
 			onChaptersSheetAnchorMoved = { chaptersSheetTop = it },
 		)
-		val hasSharedBackdrop = viewBinding.composeViewBackdrop != null
-		viewBinding.composeViewBackdrop?.apply {
-			setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-			setContent {
-				org.koitharu.kotatsu.settings.compose.DropSauceTheme {
-					val details by viewModel.mangaDetails.collectAsStateWithLifecycle()
-					val coverRefreshes by viewModel.coverRefreshes.collectAsStateWithLifecycle()
-					val backdropUrl by viewModel.backdropUrl.collectAsStateWithLifecycle()
-					val isBackdropEnabled by rememberBooleanPref(AppSettings.KEY_DETAILS_BACKDROP, true)
-					val backdropBlurAmount by rememberDetailsBackdropBlurPref(AppSettings.KEY_DETAILS_BACKDROP_BLUR_AMOUNT, 2)
-					val surface = MaterialTheme.colorScheme.surface
-					Box(
-						modifier = Modifier
-							.fillMaxSize()
-							.background(surface),
-					) {
-						if (isBackdropEnabled && backdropUrl != null) {
-							ExpressiveBackdrop(
-								url = backdropUrl!!,
-								coverRefreshes = coverRefreshes,
-								manga = details?.toManga(),
-								imageLoader = coil,
-								surface = surface,
-								blurAmount = backdropBlurAmount,
-							)
-						}
+		val hasSharedBackdrop = frame.composeViewBackdrop != null
+		frame.composeViewBackdrop?.setContent {
+			DropSauceTheme {
+				val details by viewModel.mangaDetails.collectAsStateWithLifecycle()
+				val coverRefreshes by viewModel.coverRefreshes.collectAsStateWithLifecycle()
+				val backdropUrl by viewModel.backdropUrl.collectAsStateWithLifecycle()
+				val isBackdropEnabled by rememberBooleanPref(AppSettings.KEY_DETAILS_BACKDROP, true)
+				val backdropBlurAmount by rememberDetailsBackdropBlurPref(AppSettings.KEY_DETAILS_BACKDROP_BLUR_AMOUNT, 2)
+				val surface = MaterialTheme.colorScheme.surface
+				Box(
+					modifier = Modifier
+						.fillMaxSize()
+						.background(surface),
+				) {
+					if (isBackdropEnabled && backdropUrl != null) {
+						ExpressiveBackdrop(
+							url = backdropUrl!!,
+							coverRefreshes = coverRefreshes,
+							manga = details?.toManga(),
+							imageLoader = coil,
+							surface = surface,
+							blurAmount = backdropBlurAmount,
+						)
 					}
 				}
 			}
 		}
 
-		viewBinding.composeView.setViewCompositionStrategy(
-			ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed,
-		)
-		viewBinding.composeView.setContent {
-			org.koitharu.kotatsu.settings.compose.DropSauceTheme {
-				val density = androidx.compose.ui.platform.LocalDensity.current
+		composeView.setContent {
+			DropSauceTheme {
+				val density = LocalDensity.current
+				val scrollState = rememberScrollState()
+				val topInsetDp = with(density) { topInset.intValue.toDp() }
 				val details by viewModel.mangaDetails.collectAsStateWithLifecycle()
 				val history by viewModel.historyInfo.collectAsStateWithLifecycle()
 				val loading by viewModel.isLoading.collectAsStateWithLifecycle()
@@ -285,30 +280,41 @@ class DetailsExpressiveActivity :
 				val isBackdropEnabled by rememberBooleanPref(AppSettings.KEY_DETAILS_BACKDROP, true)
 				val backdropBlurAmount by rememberDetailsBackdropBlurPref(AppSettings.KEY_DETAILS_BACKDROP_BLUR_AMOUNT, 2)
 
-				DetailsExpressiveScreen(
-					details = details,
-					tags = tags,
-					historyInfo = history,
-					isLoading = loading,
-					favouriteCount = favs.size,
-					favouriteLabel = favLabel,
-					scrobblings = scrob,
-					related = related,
-					localSize = localSize,
-					sourceTitle = srcTitle,
-					imageLoader = coil,
-					coverUrl = coverUrl,
-					coverRefreshes = coverRefreshes,
-					backdropUrl = backdropUrl,
-					isBackdropEnabled = isBackdropEnabled,
-					backdropBlurAmount = backdropBlurAmount,
-					showBackdrop = !hasSharedBackdrop,
-					style = settings.detailsUiMode,
-					topInset = with(density) { topInset.intValue.toDp() },
-					bottomContentPadding = with(density) { bottomInset.intValue.toDp() },
-					onScroll = ::onContentScroll,
-					actions = actions,
-				)
+				Box {
+					DetailsPullToRefresh(
+						isRefreshing = loading,
+						scrollState = scrollState,
+						topInset = topInsetDp,
+						onRefresh = viewModel::reload,
+					) {
+						DetailsExpressiveScreen(
+							details = details,
+							tags = tags,
+							historyInfo = history,
+							isLoading = loading,
+							favouriteCount = favs.size,
+							favouriteLabel = favLabel,
+							scrobblings = scrob,
+							related = related,
+							localSize = localSize,
+							sourceTitle = srcTitle,
+							imageLoader = coil,
+							coverUrl = coverUrl,
+							coverRefreshes = coverRefreshes,
+							backdropUrl = backdropUrl,
+							isBackdropEnabled = isBackdropEnabled,
+							backdropBlurAmount = backdropBlurAmount,
+							showBackdrop = !hasSharedBackdrop,
+							style = settings.detailsUiMode,
+							topInset = topInsetDp,
+							bottomContentPadding = with(density) { bottomInset.intValue.toDp() },
+							scrollState = scrollState,
+							actions = actions,
+						)
+					}
+					// Touches beside its buttons don't reach the page
+					TopBar(bar, Modifier.pointerInput(Unit) {})
+				}
 			}
 		}
 	}
@@ -318,7 +324,7 @@ class DetailsExpressiveActivity :
 		val fm = supportFragmentManager
 		val pane = fm.findFragmentByTag(TAG_CHAPTERS_PANE)
 		val popup = fm.fragments.filterIsInstance<ChaptersPagesSheet>().firstOrNull { it !== pane }
-		val container = viewBinding.containerChapters
+		val container = frame.containerChapters
 		if (container == null) {
 			if (pane == null) return
 			val reopen = pane.arguments?.getBoolean(RETURN_TO_SHEET) == true || viewModel.chaptersQuery.value.isNotEmpty()
@@ -366,24 +372,13 @@ class DetailsExpressiveActivity :
 		container.clipToOutline = true
 	}
 
-	private fun setupSwipeRefresh() {
-		val swipeRefresh = viewBinding.swipeRefreshLayout
-		swipeRefresh.setOnRefreshListener { viewModel.reload() }
-		viewModel.isLoading.observe(this, Lifecycle.State.STARTED) { swipeRefresh.isRefreshing = it }
-		updateSwipeRefreshEnabled()
-	}
-
-	private fun updateSwipeRefreshEnabled() {
-		viewBinding.swipeRefreshLayout.isEnabled = contentAtTop
-	}
-
 	// Opens the reader for the current/first chapter, mirroring the read button's behaviour: it bails
 	// out with a hint if the last-read chapter is no longer available, and surfaces a toast when an
 	// incognito session is started so the mode change is obvious.
 	private fun openReader(isIncognitoMode: Boolean) {
 		val manga = viewModel.getMangaOrNull() ?: return
 		if (viewModel.historyInfo.value.isChapterMissing) {
-			Snackbar.make(viewBinding.composeView, R.string.chapter_is_missing, Snackbar.LENGTH_SHORT).show()
+			Snackbar.make(composeView, R.string.chapter_is_missing, Snackbar.LENGTH_SHORT).show()
 			return
 		}
 		val intentBuilder = ReaderIntent.Builder(this)
@@ -398,27 +393,18 @@ class DetailsExpressiveActivity :
 		}
 	}
 
-	// The back button (top-left) and the action (overflow) pill (top-right) both stay pinned/floating
-	// at all times, regardless of scroll position. No surface scrim fades in and the toolbar title
-	// stays hidden, so the bar never turns into a solid bar on scroll. We only track whether the
-	// content is at the top so pull-to-refresh is enabled only there.
-	private fun onContentScroll(scrollY: Int) {
-		contentAtTop = scrollY <= 0
-		updateSwipeRefreshEnabled()
-	}
-
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
 		val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
 		val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
 		topInset.intValue = bars.top
 		bottomInset.intValue = bars.bottom
 		val rtl = v.layoutDirection == View.LAYOUT_DIRECTION_RTL
-		val split = viewBinding.containerChapters != null
+		val split = frame.containerChapters != null
 		val left = if (split && rtl) 0 else safe.left
 		val right = if (split && !rtl) 0 else safe.right
-		viewBinding.swipeRefreshLayout.updatePadding(left = left, right = right)
-		viewBinding.appbar.updatePadding(left = left, right = right, top = bars.top)
-		viewBinding.containerChapters?.let { sidebar ->
+		composeView.updatePadding(left = left, right = right)
+		bar.insets = Insets.of(0, bars.top, 0, 0)
+		frame.containerChapters?.let { sidebar ->
 			val gapPx = (resources.displayMetrics.density * 14f).roundToInt()
 			val endSafe = if (rtl) safe.left else safe.right
 			sidebar.updateLayoutParams<ViewGroup.MarginLayoutParams> {
@@ -428,9 +414,6 @@ class DetailsExpressiveActivity :
 				marginEnd = endSafe + gapPx
 			}
 		}
-		// Match the rest of the app: rest the refresh indicator just under the status bar (the same
-		// offset the old details screen used), not pushed down below the whole top bar.
-		viewBinding.swipeRefreshLayout.setProgressViewOffset(false, bars.top, bars.top + 180)
 		return insets
 	}
 

@@ -39,7 +39,7 @@ class AlternativesActivity : CollapsingComposeActivity() {
 			)
 		}
 
-		viewModel.onError.observeEvent(this, SnackbarErrorObserver(viewBinding.composeView, null))
+		viewModel.onError.observeEvent(this, SnackbarErrorObserver(composeView, null))
 		viewModel.onMigrated.observeEvent(this) {
 			Toast.makeText(this, R.string.migration_completed, Toast.LENGTH_SHORT).show()
 			router.openDetails(it)

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.graphics.Insets
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.net.toUri
@@ -50,13 +49,12 @@ import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.core.util.ext.systemBarsInsets
 import org.koitharu.kotatsu.core.util.ext.tryLaunch
-import org.koitharu.kotatsu.databinding.ActivityProtectBinding
 import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import javax.inject.Inject
 
 /** Full-screen cover viewer: hosts [ImageScreen] and runs the image request, the save picker and sharing. */
 @AndroidEntryPoint
-class ImageActivity : BaseActivity<ActivityProtectBinding>(), ImageRequest.Listener {
+class ImageActivity : BaseActivity(), ImageRequest.Listener {
 
 	@Inject
 	lateinit var coil: ImageLoader
@@ -90,16 +88,13 @@ class ImageActivity : BaseActivity<ActivityProtectBinding>(), ImageRequest.Liste
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
-		setContentView(ActivityProtectBinding.inflate(layoutInflater))
+		setContentView(composeView)
 		imageView = SubsamplingScaleImageView(this).apply {
 			// Coil loads the picture at its original size into a view without a size of its own
 			layoutParams = ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT)
 		}
 		val manga = intent.getParcelableExtraCompat<ParcelableManga>(AppRouter.KEY_MANGA)?.manga
-		viewBinding.composeView.setViewCompositionStrategy(
-			ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed,
-		)
-		viewBinding.composeView.setContent {
+		composeView.setContent {
 			DropSauceTheme {
 				val isSaving by viewModel.isLoading.collectAsStateWithLifecycle()
 				ImageScreen(
@@ -120,7 +115,7 @@ class ImageActivity : BaseActivity<ActivityProtectBinding>(), ImageRequest.Liste
 				)
 			}
 		}
-		viewModel.onError.observeEvent(this, SnackbarErrorObserver(viewBinding.root, null))
+		viewModel.onError.observeEvent(this, SnackbarErrorObserver(composeView, null))
 		viewModel.onImageSaved.observeEvent(this, ::onImageSaved)
 		viewModel.onImageReadyToShare.observeEvent(this) { ShareHelper(this).shareImage(it) }
 		viewModel.coverUrl.observe(this) { url ->
@@ -187,7 +182,7 @@ class ImageActivity : BaseActivity<ActivityProtectBinding>(), ImageRequest.Liste
 			}?.substringBeforeLast('.')?.plus(".png")
 		}
 		if (name == null || !saveLauncher.tryLaunch(name)) {
-			Snackbar.make(viewBinding.root, R.string.operation_not_supported, Snackbar.LENGTH_SHORT).show()
+			Snackbar.make(composeView, R.string.operation_not_supported, Snackbar.LENGTH_SHORT).show()
 		}
 	}
 
@@ -197,7 +192,7 @@ class ImageActivity : BaseActivity<ActivityProtectBinding>(), ImageRequest.Liste
 	}
 
 	private fun onImageSaved(uri: Uri) {
-		Snackbar.make(viewBinding.root, R.string.page_saved, Snackbar.LENGTH_LONG)
+		Snackbar.make(composeView, R.string.page_saved, Snackbar.LENGTH_LONG)
 			.setAction(R.string.share) {
 				ShareHelper(this).shareImage(uri)
 			}.show()

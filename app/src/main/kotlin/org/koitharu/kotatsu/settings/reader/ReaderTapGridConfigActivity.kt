@@ -6,7 +6,6 @@ import android.os.Bundle
 import android.view.View
 import androidx.activity.viewModels
 import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -31,7 +30,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.LinkAnnotation
@@ -48,7 +46,6 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.viewbinding.ViewBinding
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.core.ui.compose.topBarSidePadding
 import org.koitharu.kotatsu.R
@@ -62,8 +59,8 @@ import org.koitharu.kotatsu.core.ui.dialog.ExpressiveChoiceRow
 import org.koitharu.kotatsu.core.ui.dialog.ExpressiveDialogCard
 import org.koitharu.kotatsu.core.ui.dialog.showComposeDialog
 import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
-import org.koitharu.kotatsu.core.ui.menu.MenuPopup
-import org.koitharu.kotatsu.core.util.ext.adjustPopupMenuIcons
+import org.koitharu.kotatsu.core.ui.menu.MenuAction
+import org.koitharu.kotatsu.core.ui.menu.showMenu
 import org.koitharu.kotatsu.core.util.ext.consumeAllSystemBarsInsets
 import org.koitharu.kotatsu.reader.data.TapGridSettings
 import org.koitharu.kotatsu.reader.domain.TapGridArea
@@ -74,14 +71,13 @@ import org.koitharu.kotatsu.settings.compose.SettingsSearchHighlight
 import org.koitharu.kotatsu.settings.compose.asHero
 
 @AndroidEntryPoint
-class ReaderTapGridConfigActivity : BaseActivity<ViewBinding>() {
+class ReaderTapGridConfigActivity : BaseActivity() {
 
 	private val viewModel: ReaderTapGridConfigViewModel by viewModels()
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
-		val composeView = ComposeView(this)
-		setContentView(ViewBinding { composeView })
+		setContentView(composeView)
 		val settings = entryPoint.settings
 		val bubbleZoom = settings.observeAsFlow(AppSettings.KEY_SPEECH_BUBBLE_ZOOM) { isSpeechBubbleZoomEnabled }
 		composeView.setContent {
@@ -109,19 +105,12 @@ class ReaderTapGridConfigActivity : BaseActivity<ViewBinding>() {
 	}
 
 	private fun showMenu(anchorBounds: Rect) {
-		MenuPopup(viewBinding.root, anchorBounds).apply {
-			fun add(@StringRes title: Int, @DrawableRes icon: Int, onClick: () -> Unit) {
-				menu.add(title).setIcon(icon).setOnMenuItemClickListener {
-					onClick()
-					true
-				}
-			}
-			add(R.string.tap_grid_presets, R.drawable.ic_tap_grid_presets, ::showPresetSelector)
-			add(R.string.reset, R.drawable.ic_revert, ::confirmReset)
-			add(R.string.disable_all, R.drawable.ic_disable, viewModel::disableAll)
-			menu.adjustPopupMenuIcons(resources)
-			setForceShowIcon(true)
-			show()
+		showMenu(composeView, anchorBounds) {
+			listOf(
+				MenuAction(getString(R.string.tap_grid_presets), R.drawable.ic_tap_grid_presets, onClick = ::showPresetSelector),
+				MenuAction(getString(R.string.reset), R.drawable.ic_revert, onClick = ::confirmReset),
+				MenuAction(getString(R.string.disable_all), R.drawable.ic_disable, onClick = viewModel::disableAll),
+			)
 		}
 	}
 

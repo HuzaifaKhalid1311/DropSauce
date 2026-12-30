@@ -3,7 +3,10 @@
 package org.koitharu.kotatsu.details.ui
 
 import android.os.Build
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -12,23 +15,30 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.pullToRefresh
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -39,7 +49,9 @@ import coil3.request.crossfade
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.prefs.DetailsUiMode
 import org.koitharu.kotatsu.core.ui.widgets.ChipsView
+import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
+import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
 import org.koitharu.kotatsu.details.data.MangaDetails
 import org.koitharu.kotatsu.details.ui.model.HistoryInfo
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
@@ -73,6 +85,56 @@ class DetailsExpressiveActions(
 	val onChaptersSheetAnchorMoved: (Float) -> Unit,
 )
 
+/** Where the circle of a SwipeRefreshLayout with a 180px offset rested, for the indicator that is 8dp bigger. */
+private const val INDICATOR_OFFSET_PX = 180
+private val IndicatorSpace = 44.dp
+
+/** The loading indicator shows below the status bar while [isRefreshing], and follows a swipe down on the page. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun DetailsPullToRefresh(
+	isRefreshing: Boolean,
+	scrollState: ScrollState,
+	topInset: Dp,
+	onRefresh: () -> Unit,
+	content: @Composable () -> Unit,
+) {
+	val haptic = rememberHapticEffect()
+	val state = rememberPullToRefreshState()
+	// Only for swipes that start at the very top, not for one that scrolls up to it
+	var isEnabled by remember { mutableStateOf(true) }
+	Box(
+		modifier = Modifier
+			.fillMaxSize()
+			.pointerInput(scrollState) {
+				awaitEachGesture {
+					awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+					isEnabled = scrollState.value == 0
+				}
+			}
+			.pullToRefresh(
+				isRefreshing = isRefreshing,
+				state = state,
+				enabled = isEnabled,
+				threshold = 64.dp, // SwipeRefreshLayout's
+				onRefresh = {
+					haptic(HapticEffect.GESTURE_END)
+					onRefresh()
+				},
+			),
+	) {
+		content()
+		PullToRefreshDefaults.LoadingIndicator(
+			state = state,
+			isRefreshing = isRefreshing,
+			maxDistance = with(LocalDensity.current) { INDICATOR_OFFSET_PX.toDp() } + IndicatorSpace,
+			modifier = Modifier
+				.align(Alignment.TopCenter)
+				.padding(top = topInset),
+		)
+	}
+}
+
 @Composable
 fun DetailsExpressiveScreen(
 	details: MangaDetails?,
@@ -95,18 +157,13 @@ fun DetailsExpressiveScreen(
 	style: DetailsUiMode,
 	topInset: Dp,
 	bottomContentPadding: Dp,
-	onScroll: (Int) -> Unit,
+	scrollState: ScrollState,
 	actions: DetailsExpressiveActions,
 ) {
 	val manga = details?.toManga()
 
 	val scheme = MaterialTheme.colorScheme
 	val accentColor = scheme.primary
-	val scrollState = rememberScrollState()
-
-	LaunchedEffect(scrollState) {
-		snapshotFlow { scrollState.value }.collect(onScroll)
-	}
 
 	BoxWithConstraints(
 		modifier = Modifier

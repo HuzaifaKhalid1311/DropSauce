@@ -1,7 +1,5 @@
 package org.koitharu.kotatsu.details.ui.scrobbling
 
-import android.view.View
-import org.koitharu.kotatsu.core.ui.menu.MenuPopup
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -46,7 +44,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
@@ -56,14 +57,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.ui.compose.windowBounds
+import org.koitharu.kotatsu.core.ui.menu.MenuAction
+import org.koitharu.kotatsu.core.ui.menu.showMenu
 import org.koitharu.kotatsu.core.ui.sheet.SheetContentPadding
 import org.koitharu.kotatsu.core.ui.sheet.SheetSection
-import org.koitharu.kotatsu.core.util.ext.adjustPopupMenuIcons
-import org.koitharu.kotatsu.core.util.ext.setOptionalIconsVisibleCompat
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerService
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblingInfo
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblingStatus
@@ -348,52 +349,29 @@ private fun OverflowMenu(
 	onEdit: () -> Unit,
 	onUnregister: () -> Unit,
 ) {
-	// A real View to hang the menu off: Compose has no window token of its own to anchor to.
-	val anchor = remember { mutableStateOf<View?>(null) }
-	Box(contentAlignment = Alignment.Center) {
-		AndroidView(
-			factory = { View(it) },
-			update = { anchor.value = it },
-			modifier = Modifier.size(40.dp),
-		)
-		IconButton(
-			onClick = {
-				anchor.value?.let { showOverflowMenu(it, onOpenInBrowser, onEdit, onUnregister) }
-			},
-			colors = IconButtonDefaults.filledTonalIconButtonColors(),
-			modifier = Modifier.size(40.dp),
-		) {
-			Icon(
-				painter = painterResource(R.drawable.ic_more_vert),
-				contentDescription = stringResource(R.string.more),
-				modifier = Modifier.size(dimensionResource(R.dimen.top_bar_action_icon_size)),
-			)
-		}
-	}
-}
-
-/** [MenuPopup] rather than Compose's `DropdownMenu`, so this overflow matches every other three-dot menu. */
-private fun showOverflowMenu(
-	anchor: View,
-	onOpenInBrowser: () -> Unit,
-	onEdit: () -> Unit,
-	onUnregister: () -> Unit,
-) {
-	MenuPopup(anchor).apply {
-		inflate(R.menu.opt_scrobbling)
-		setForceShowIcon(true)
-		menu.setOptionalIconsVisibleCompat(true)
-		menu.adjustPopupMenuIcons(anchor.resources)
-		setOnMenuItemClickListener { item ->
-			when (item.itemId) {
-				R.id.action_browser -> onOpenInBrowser()
-				R.id.action_edit -> onEdit()
-				R.id.action_unregister -> onUnregister()
-				else -> return@setOnMenuItemClickListener false
+	val view = LocalView.current
+	val coordinates = remember { arrayOfNulls<LayoutCoordinates>(1) }
+	IconButton(
+		onClick = {
+			showMenu(view, coordinates[0].windowBounds()) {
+				val resources = view.resources
+				listOf(
+					MenuAction(resources.getString(R.string.open_in_browser), R.drawable.ic_open_external, onClick = onOpenInBrowser),
+					MenuAction(resources.getString(R.string.edit), R.drawable.ic_edit, onClick = onEdit),
+					MenuAction(resources.getString(R.string.remove), R.drawable.ic_delete, onClick = onUnregister),
+				)
 			}
-			true
-		}
-		show()
+		},
+		colors = IconButtonDefaults.filledTonalIconButtonColors(),
+		modifier = Modifier
+			.size(40.dp)
+			.onPlaced { coordinates[0] = it },
+	) {
+		Icon(
+			painter = painterResource(R.drawable.ic_more_vert),
+			contentDescription = stringResource(R.string.more),
+			modifier = Modifier.size(dimensionResource(R.dimen.top_bar_action_icon_size)),
+		)
 	}
 }
 

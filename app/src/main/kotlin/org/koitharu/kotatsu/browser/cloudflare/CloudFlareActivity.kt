@@ -34,8 +34,8 @@ import org.koitharu.kotatsu.core.network.MangaHttpClient
 import org.koitharu.kotatsu.core.network.cookies.MutableCookieJar
 import org.koitharu.kotatsu.core.parser.MangaRepository
 import org.koitharu.kotatsu.core.prefs.SourceSettings
-import org.koitharu.kotatsu.core.ui.menu.MenuPopup
-import org.koitharu.kotatsu.core.util.ext.adjustPopupMenuIcons
+import org.koitharu.kotatsu.core.ui.menu.MenuAction
+import org.koitharu.kotatsu.core.ui.menu.showMenu
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.parsers.model.MangaSource
@@ -81,14 +81,14 @@ class CloudFlareActivity : BaseBrowserActivity() {
 
 	override fun onCreate2(source: MangaSource, repository: MangaRepository?) {
 		if (isHidden) {
-			viewBinding.root.alpha = 0.01f
+			composeView.alpha = 0.01f
 			window.addFlags(
 				WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
 					WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
 			)
 			hiddenTimeoutJob = lifecycleScope.launch {
 				delay(HIDDEN_TIMEOUT_MS)
-				viewBinding.webView.stopLoading()
+				webView.stopLoading()
 				finishAfterTransition()
 			}
 		}
@@ -108,24 +108,19 @@ class CloudFlareActivity : BaseBrowserActivity() {
 			} else {
 				CloudFlareClient(cookieJar, this@CloudFlareActivity, adBlock, url)
 			}
-			viewBinding.webView.webViewClient = cfClient
+			webView.webViewClient = cfClient
 			onTitleChanged(getString(R.string.loading_), url)
-			viewBinding.webView.loadUrl(url)
+			webView.loadUrl(url)
 		}
 	}
 
 	@Composable
 	override fun TopBarAction() = BrowserBarButton(R.drawable.ic_more_vert, R.string.more_options, onClick = ::showMenu)
 
-	private fun showMenu(anchorBounds: Rect) = MenuPopup(viewBinding.root, anchorBounds).run {
-		menu.add(R.string.try_again).setIcon(R.drawable.ic_retry)
-		menu.adjustPopupMenuIcons(resources)
-		setForceShowIcon(true)
-		setOnMenuItemClickListener {
-			restartCheck()
-			true
+	private fun showMenu(anchorBounds: Rect) {
+		showMenu(composeView, anchorBounds) {
+			listOf(MenuAction(getString(R.string.try_again), R.drawable.ic_retry, onClick = ::restartCheck))
 		}
-		show()
 	}
 
 	override fun finish() {
@@ -208,10 +203,10 @@ class CloudFlareActivity : BaseBrowserActivity() {
 	}
 
 	private fun showSnackbar(message: CharSequence) {
-		if (isFinishing || isDestroyed || !viewBinding.root.isAttachedToWindow) {
+		if (isFinishing || isDestroyed || !composeView.isAttachedToWindow) {
 			return
 		}
-		Snackbar.make(viewBinding.root, message, Snackbar.LENGTH_LONG).show()
+		Snackbar.make(composeView, message, Snackbar.LENGTH_LONG).show()
 	}
 
 	private suspend fun verifyClearance(url: String): Boolean = runCatchingCancellable {
@@ -244,13 +239,13 @@ class CloudFlareActivity : BaseBrowserActivity() {
 
 	private fun restartCheck() {
 		lifecycleScope.launch {
-			viewBinding.webView.stopLoading()
+			webView.stopLoading()
 			yield()
 			cfClient.reset()
 			val targetUrl = intent?.dataString?.toHttpUrlOrNull()
 			if (targetUrl != null) {
 				clearCfCookies(targetUrl)
-				viewBinding.webView.loadUrl(targetUrl.toString())
+				webView.loadUrl(targetUrl.toString())
 			}
 		}
 	}

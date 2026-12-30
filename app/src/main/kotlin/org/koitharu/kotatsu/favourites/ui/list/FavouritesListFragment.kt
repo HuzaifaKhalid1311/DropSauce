@@ -7,11 +7,9 @@ import androidx.compose.runtime.getValue
 import androidx.fragment.app.viewModels
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
-import org.koitharu.kotatsu.core.nav.router
-import org.koitharu.kotatsu.core.ui.compose.ComposeHostBinding
-import org.koitharu.kotatsu.core.ui.util.MenuInvalidator
+import org.koitharu.kotatsu.core.ui.compose.MovingContainerComposeHost
+import org.koitharu.kotatsu.core.ui.topbar.addTopBarActions
 import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
-import org.koitharu.kotatsu.core.util.ext.addMenuProvider
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 
@@ -27,8 +25,8 @@ class FavouritesListFragment : BaseFavouritesFragment() {
 	override val selectionPage: FavouritesPageController
 		get() = viewModel.page
 
-	override fun onViewBindingCreated(binding: ComposeHostBinding, savedInstanceState: Bundle?) {
-		super.onViewBindingCreated(binding, savedInstanceState)
+	override fun onPageCreated(host: MovingContainerComposeHost, savedInstanceState: Bundle?) {
+		super.onPageCreated(host, savedInstanceState)
 		val page = viewModel.page
 		val actions = PageActions(page)
 		setPageContent {
@@ -40,7 +38,7 @@ class FavouritesListFragment : BaseFavouritesFragment() {
 			val insets = pageInsets()
 
 			FavouritesPageContent(
-				host = binding.host,
+				host = host,
 				gridState = rememberLazyGridState(),
 				state = pageState,
 				settingsListMode = listMode,
@@ -57,20 +55,11 @@ class FavouritesListFragment : BaseFavouritesFragment() {
 			)
 		}
 
-		addMenuProvider(
-			FavouritesListMenuProvider(
-				router = router,
-				categoryIdProvider = { page.categoryId },
-				sortOrderProvider = { page.sortOrder.value },
-				onSortOrderSelected = page::setSortOrder,
-			),
-		)
-		// Standalone FavouritesActivity inflates its toolbar menu once on create before the Room query resolves.
-		page.sortOrder.observe(viewLifecycleOwner, MenuInvalidator(requireActivity()))
+		addTopBarActions { favouritesListActions(page.categoryId, page.sortOrder.value, page::setSortOrder) }
 		page.state.observe(viewLifecycleOwner) { onPageChanged(page, it) }
 
-		viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(binding.host.composeView, this))
-		viewModel.onActionDone.observeEvent(viewLifecycleOwner, ReversibleActionObserver(binding.host.composeView))
+		viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(host.composeView, this))
+		viewModel.onActionDone.observeEvent(viewLifecycleOwner, ReversibleActionObserver(host.composeView))
 	}
 
 	companion object {

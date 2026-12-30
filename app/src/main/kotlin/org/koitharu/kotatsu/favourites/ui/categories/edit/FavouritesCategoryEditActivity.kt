@@ -1,40 +1,37 @@
 package org.koitharu.kotatsu.favourites.ui.categories.edit
 
 import android.os.Bundle
-import android.view.View
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.core.view.WindowInsetsCompat
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.FavouriteCategory
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.ui.unit.dp
-import org.koitharu.kotatsu.core.ui.BaseActivity
+import org.koitharu.kotatsu.core.ui.compose.CollapsingComposeActivity
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ScrollbarBox
-import org.koitharu.kotatsu.core.util.ext.consumeAllSystemBarsInsets
+import org.koitharu.kotatsu.core.ui.topbar.TopBarTextButton
+import org.koitharu.kotatsu.core.ui.topbar.TopBarTitleStyle
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.getSerializableCompat
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
-import org.koitharu.kotatsu.core.util.ext.systemBarsInsets
-import org.koitharu.kotatsu.databinding.ActivityCategoryEditBinding
 import org.koitharu.kotatsu.list.domain.ListSortOrder
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 
 /**
- * Create/edit a favourites category. The activity owns the window — toolbar, Save button and the
- * form state — while [FavouritesCategoryEditScreen] renders everything below the toolbar.
+ * Create/edit a favourites category. The activity owns the window — top bar, Save button and the
+ * form state — while [FavouritesCategoryEditScreen] renders everything below the top bar.
  */
 @AndroidEntryPoint
-class FavouritesCategoryEditActivity :
-	BaseActivity<ActivityCategoryEditBinding>(),
-	View.OnClickListener {
+class FavouritesCategoryEditActivity : CollapsingComposeActivity() {
+
+	override val isListPage: Boolean
+		get() = false
 
 	private val viewModel by viewModels<FavouritesCategoryEditViewModel>()
 
@@ -45,7 +42,7 @@ class FavouritesCategoryEditActivity :
 	private val isDownloadEnabled = mutableStateOf(false)
 	private val isShelfEnabled = mutableStateOf(true)
 	private val error = mutableStateOf<String?>(null)
-	private val bottomInset = mutableIntStateOf(0)
+	private val canSave = mutableStateOf(false)
 
 	/** The category loads asynchronously; seed the form from it once, never over user edits. */
 	private var isSeeded = false
@@ -57,56 +54,61 @@ class FavouritesCategoryEditActivity :
 	 */
 	private lateinit var baseline: FormState
 
+	override fun createBar() = createTopBar(
+		navigationIcon = R.drawable.ic_close,
+		isCollapsing = false,
+		titleStyle = TopBarTitleStyle.TWO_LINES,
+	)
+
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
-		setContentView(ActivityCategoryEditBinding.inflate(layoutInflater))
-		setDisplayHomeAsUp(isEnabled = true, showUpAsClose = true)
 		baseline = FormState(sortOrder = viewModel.defaultSortOrder)
-		viewBinding.buttonDone.setOnClickListener(this)
-		viewBinding.composeView.setViewCompositionStrategy(
-			ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed,
-		)
-		viewBinding.composeView.setContent {
-			DropSauceTheme {
-				val density = LocalDensity.current
-				val isLoading by viewModel.isLoading.collectAsState()
-				val isTrackerSectionVisible by viewModel.isTrackerEnabled.collectAsState()
+		bar.endContent = {
+			TopBarTextButton(
+				text = stringResource(R.string.save),
+				isEnabled = canSave.value,
+				modifier = Modifier.padding(horizontal = 10.dp),
+				onClick = ::save,
+			)
+		}
+		setPageContent { bottomInset ->
+			val isLoading by viewModel.isLoading.collectAsState()
+			val isTrackerSectionVisible by viewModel.isTrackerEnabled.collectAsState()
 
-				val scrollState = rememberScrollState()
-				ScrollbarBox(scrollState, bottomPadding = with(density) { bottomInset.intValue.toDp() } + 24.dp) {
-					FavouritesCategoryEditScreen(
-						name = name.value,
-						onNameChange = {
-							name.value = it
-							updateDoneButton()
-						},
-						sortOrder = sortOrder.value,
-						onSortOrderChange = {
-							sortOrder.value = it
-							updateDoneButton()
-						},
-						isTrackerSectionVisible = isTrackerSectionVisible,
-						isTrackerEnabled = isTrackerEnabled.value,
-						onTrackerChange = {
-							isTrackerEnabled.value = it
-							updateDoneButton()
-						},
-						isDownloadEnabled = isDownloadEnabled.value,
-						onDownloadChange = {
-							isDownloadEnabled.value = it
-							updateDoneButton()
-						},
-						isShelfEnabled = isShelfEnabled.value,
-						onShelfChange = {
-							isShelfEnabled.value = it
-							updateDoneButton()
-						},
-						error = error.value,
-						enabled = !isLoading,
-						bottomInset = with(density) { bottomInset.intValue.toDp() },
-						scrollState = scrollState,
-					)
-				}
+			val scrollState = rememberScrollState()
+			ScrollbarBox(scrollState, bottomPadding = bottomInset + 24.dp) {
+				FavouritesCategoryEditScreen(
+					name = name.value,
+					onNameChange = {
+						name.value = it
+						updateDoneButton()
+					},
+					sortOrder = sortOrder.value,
+					onSortOrderChange = {
+						sortOrder.value = it
+						updateDoneButton()
+					},
+					isTrackerSectionVisible = isTrackerSectionVisible,
+					isTrackerEnabled = isTrackerEnabled.value,
+					onTrackerChange = {
+						isTrackerEnabled.value = it
+						updateDoneButton()
+					},
+					isDownloadEnabled = isDownloadEnabled.value,
+					onDownloadChange = {
+						isDownloadEnabled.value = it
+						updateDoneButton()
+					},
+					isShelfEnabled = isShelfEnabled.value,
+					onShelfChange = {
+						isShelfEnabled.value = it
+						updateDoneButton()
+					},
+					error = error.value,
+					enabled = !isLoading,
+					bottomInset = bottomInset,
+					scrollState = scrollState,
+				)
 			}
 		}
 
@@ -116,17 +118,6 @@ class FavouritesCategoryEditActivity :
 		viewModel.onError.observeEvent(this) { e ->
 			error.value = e.getDisplayMessage(resources)
 		}
-	}
-
-	override fun onApplyWindowInsets(
-		v: View,
-		insets: WindowInsetsCompat
-	): WindowInsetsCompat {
-		val barsInsets = insets.systemBarsInsets
-		// The bottom inset is handed to Compose instead so the form can scroll under the nav bar.
-		viewBinding.root.setPadding(barsInsets.left, barsInsets.top, barsInsets.right, 0)
-		bottomInset.intValue = barsInsets.bottom
-		return insets.consumeAllSystemBarsInsets()
 	}
 
 	override fun onSaveInstanceState(outState: Bundle) {
@@ -151,18 +142,14 @@ class FavouritesCategoryEditActivity :
 		updateDoneButton()
 	}
 
-	override fun onClick(v: View) {
-		when (v.id) {
-			R.id.button_done -> viewModel.save(
-				title = name.value.trim(),
-				sortOrder = sortOrder.value,
-				isTrackerEnabled = isTrackerEnabled.value,
-				// A category that is not tracked can never produce new chapters to download.
-				isNewChaptersDownloadEnabled = isDownloadEnabled.value && isTrackerEnabled.value,
-				isVisibleOnShelf = isShelfEnabled.value,
-			)
-		}
-	}
+	private fun save() = viewModel.save(
+		title = name.value.trim(),
+		sortOrder = sortOrder.value,
+		isTrackerEnabled = isTrackerEnabled.value,
+		// A category that is not tracked can never produce new chapters to download.
+		isNewChaptersDownloadEnabled = isDownloadEnabled.value && isTrackerEnabled.value,
+		isVisibleOnShelf = isShelfEnabled.value,
+	)
 
 	private fun onCategoryChanged(category: FavouriteCategory?) {
 		setTitle(if (category == null) R.string.create_category else R.string.edit_category)
@@ -198,7 +185,7 @@ class FavouritesCategoryEditActivity :
 	)
 
 	private fun updateDoneButton() {
-		viewBinding.buttonDone.isEnabled = name.value.isNotBlank() &&
+		canSave.value = name.value.isNotBlank() &&
 			!viewModel.isLoading.value &&
 			currentFormState() != baseline
 	}

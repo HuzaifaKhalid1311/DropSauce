@@ -38,7 +38,7 @@ import org.koitharu.kotatsu.settings.compose.SwitchSettingsItem
 import androidx.compose.material3.SheetValue
 
 /**
- * Content of [FavouritesCategoryEditActivity]. The activity still owns the toolbar and its Save
+ * Content of [FavouritesCategoryEditActivity]. The activity owns the top bar and its Save
  * button; everything below it lives here.
  */
 @Composable

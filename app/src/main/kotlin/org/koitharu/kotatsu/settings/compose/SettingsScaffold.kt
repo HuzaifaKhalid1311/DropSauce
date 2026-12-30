@@ -24,7 +24,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -35,6 +34,7 @@ import org.koitharu.kotatsu.core.ui.list.clipBelowPinnedHeader
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginStart
 import org.koitharu.kotatsu.core.ui.list.rememberPinnedHeaderState
+import org.koitharu.kotatsu.core.ui.topbar.topBarScrollConnection
 import org.koitharu.kotatsu.settings.SettingsActivity
 
 /**
@@ -87,7 +87,7 @@ fun SettingsScaffold(
 	Box(
 		modifier = modifier
 			.fillMaxSize()
-			.nestedScroll(rememberNestedScrollInteropConnection())
+			.nestedScroll(topBarScrollConnection())
 			.onGloballyPositioned {
 				viewportTop.floatValue = it.positionInWindow().y
 				viewportHeight.intValue = it.size.height

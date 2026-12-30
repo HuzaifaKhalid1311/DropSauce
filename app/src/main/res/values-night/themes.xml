@@ -5,7 +5,6 @@
 		<item name="android:navigationBarColor">@android:color/transparent</item>
 		<item name="android:windowBackground">?android:colorBackground</item>
 		<item name="popupMenuStyle">@style/Widget.Kotatsu.PopupMenu</item>
-		<item name="actionOverflowMenuStyle">@style/Widget.Kotatsu.PopupMenu.Overflow</item>
 		<item name="listPopupWindowStyle">@style/Widget.Kotatsu.PopupMenu.ListPopupWindow</item>
 		<item name="dropDownListViewStyle">@style/Widget.Kotatsu.PopupMenu.ListView</item>
 		<item name="android:dropDownListViewStyle">@style/Widget.Kotatsu.PopupMenu.ListView</item>

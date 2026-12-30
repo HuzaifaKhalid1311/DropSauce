@@ -1,11 +1,10 @@
 package org.koitharu.kotatsu.scrobbling.bulk
 
 import android.os.Bundle
-import android.view.Menu
-import android.view.MenuInflater
-import android.view.MenuItem
 import android.view.View
 import android.widget.Toast
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -54,7 +53,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.view.MenuProvider
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
@@ -75,6 +73,8 @@ import org.koitharu.kotatsu.core.ui.list.clipBelowPinnedHeader
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ComposeFastScroller
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ScrollbarBox
 import org.koitharu.kotatsu.core.ui.list.rememberPinnedHeaderState
+import org.koitharu.kotatsu.core.ui.menu.MenuAction
+import org.koitharu.kotatsu.core.ui.topbar.topBar
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.core.util.ext.observe
@@ -159,36 +159,17 @@ class BulkTrackFragment : BaseComposeSettingsFragment(R.string.bulk_track) {
 		viewModel.state
 			.map { !it.isLoading && !it.isSetup }
 			.distinctUntilChanged()
-			.observe(viewLifecycleOwner) { activity?.invalidateMenu() }
-		addToolbarMenuProvider(object : MenuProvider {
-			override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
-				val current = viewModel.state.value
-				if (!current.isLoading && !current.isSetup) {
-					menu.add(Menu.NONE, MENU_CANCEL, Menu.NONE, R.string.bulk_track_reset).apply {
-						setIcon(R.drawable.ic_bulk_cancel)
-						setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
-					}
-				}
-				menu.add(Menu.NONE, MENU_INFO, Menu.NONE, R.string.bulk_track_information).apply {
-					setIcon(R.drawable.ic_info)
-					setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
-				}
-			}
-
-			override fun onMenuItemSelected(menuItem: MenuItem): Boolean = when (menuItem.itemId) {
-				MENU_CANCEL -> {
-					confirmReset()
-					true
-				}
-
-				MENU_INFO -> {
-					viewModel.toggleInfo()
-					true
-				}
-
-				else -> false
-			}
-		})
+			.observe(viewLifecycleOwner) { topBar?.invalidate() }
+		addToolbarActions {
+			fun button(@StringRes title: Int, @DrawableRes icon: Int, onClick: () -> Unit) =
+				MenuAction(getString(title), icon, inBar = MenuAction.InBar.ALWAYS, onClick = onClick)
+			val current = viewModel.state.value
+			listOfNotNull(
+				button(R.string.bulk_track_reset, R.drawable.ic_bulk_cancel, ::confirmReset)
+					.takeIf { !current.isLoading && !current.isSetup },
+				button(R.string.bulk_track_information, R.drawable.ic_info, viewModel::toggleInfo),
+			)
+		}
 	}
 
 	private fun onPrimaryAction() {
@@ -231,11 +212,6 @@ class BulkTrackFragment : BaseComposeSettingsFragment(R.string.bulk_track) {
 		) {
 			viewModel.reset()
 		}
-	}
-
-	private companion object {
-		const val MENU_CANCEL = 0x42544A
-		const val MENU_INFO = 0x42544B
 	}
 }
 

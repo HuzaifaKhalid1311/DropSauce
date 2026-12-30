@@ -18,12 +18,11 @@ import javax.inject.Inject
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.ui.BaseActivity
-import org.koitharu.kotatsu.databinding.ActivityProtectBinding
 import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 
 @AndroidEntryPoint
 class ProtectActivity :
-	BaseActivity<ActivityProtectBinding>(),
+	BaseActivity(),
 	AuthenticationResultCallback {
 
 	@Inject
@@ -40,8 +39,8 @@ class ProtectActivity :
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 		window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-		setContentView(ActivityProtectBinding.inflate(layoutInflater))
-		viewBinding.composeView.setContent {
+		setContentView(composeView)
+		composeView.setContent {
 			DropSauceTheme {
 				ProtectScreen(
 					isPinMode = isPinMode,
@@ -60,7 +59,7 @@ class ProtectActivity :
 		// Biometric mode auto-prompts; PIN mode waits for input instead (the field takes focus itself).
 		if (!isPinMode && isAutoPromptPending) {
 			isAutoPromptPending = false
-			viewBinding.root.post { startUnlockFlow() }
+			composeView.post { startUnlockFlow() }
 		}
 	}
 

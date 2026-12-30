@@ -1,9 +1,5 @@
 package org.koitharu.kotatsu.filter.ui.sheet
 
-import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.ViewGroup
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -13,10 +9,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import androidx.core.view.updatePadding
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.titleResId
 import org.koitharu.kotatsu.core.nav.router
@@ -28,41 +24,20 @@ import org.koitharu.kotatsu.core.ui.sheet.SheetSection
 import org.koitharu.kotatsu.core.ui.sheet.SheetSelectorField
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.getDisplayName
-import org.koitharu.kotatsu.databinding.SheetFilterBinding
 import org.koitharu.kotatsu.filter.ui.FilterCoordinator
 import org.koitharu.kotatsu.filter.ui.PinnedButtonsSheet
 import org.koitharu.kotatsu.filter.ui.model.FilterProperty
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 
-class FilterSheetFragment : PinnedButtonsSheet<SheetFilterBinding>() {
+class FilterSheetFragment : PinnedButtonsSheet() {
 
-	override val headerBar get() = viewBinding?.headerBar
-	override val layoutBottom get() = viewBinding?.layoutBottom
+	override fun onResetClick() = FilterCoordinator.require(this).clearSavedFilter()
 
-	override fun onCreateViewBinding(inflater: LayoutInflater, container: ViewGroup?): SheetFilterBinding {
-		return SheetFilterBinding.inflate(inflater, container, false)
-	}
-
-	override fun onViewBindingCreated(binding: SheetFilterBinding, savedInstanceState: Bundle?) {
-		super.onViewBindingCreated(binding, savedInstanceState)
-		val filter = FilterCoordinator.require(this)
-		binding.composeView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-		binding.composeView.setContent {
-			DropSauceTheme {
-				Content(filter)
-			}
-		}
-		setUpButtons(filter, binding.buttonSave, binding.buttonReset, onReset = filter::clearSavedFilter)
-	}
-
-	override fun hiddenContentHeight(sheetTop: Int, barHeight: Int) = systemBarsBottom + barHeight + sheetTop
-
-	override fun setContentBottomPadding(padding: Int) {
-		viewBinding?.scrollView?.updatePadding(bottom = padding)
-	}
+	override fun Density.hiddenContentHeight() =
+		bottomInset + if (dialog is BottomSheetDialog) buttonsHeight + sheetTop else 0
 
 	@Composable
-	private fun Content(filter: FilterCoordinator) {
+	override fun Filters(modifier: Modifier) {
+		val filter = FilterCoordinator.require(this)
 		val context = LocalContext.current
 		val sortOrder by filter.sortOrder.collectAsState()
 		val locale by filter.locale.collectAsState()
@@ -71,7 +46,11 @@ class FilterSheetFragment : PinnedButtonsSheet<SheetFilterBinding>() {
 		val contentRating by filter.contentRating.collectAsState()
 		val isMultipleTagsSupported = remember { filter.capabilities.isMultipleTagsSupported }
 
-		Column(modifier = Modifier.padding(bottom = 8.dp)) {
+		ScrollingContent(
+			modifier = modifier,
+			hasBottomLine = true,
+			endSpace = { 24.dp.roundToPx() + filtersEndSpace() },
+		) {
 			// Single-choice properties keep the "pick one" affordance of the spinners they replace.
 			if (!sortOrder.isEmpty()) {
 				SheetSection(title = stringResource(R.string.sort_order)) {

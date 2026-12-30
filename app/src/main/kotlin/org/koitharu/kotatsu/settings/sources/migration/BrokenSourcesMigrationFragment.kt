@@ -1,9 +1,6 @@
 package org.koitharu.kotatsu.settings.sources.migration
 
 import android.os.Bundle
-import android.view.Menu
-import android.view.MenuInflater
-import android.view.MenuItem
 import android.view.View
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
@@ -62,7 +59,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
-import androidx.core.view.MenuProvider
 import androidx.fragment.app.viewModels
 import dagger.hilt.android.AndroidEntryPoint
 import coil3.ImageLoader
@@ -85,6 +81,7 @@ import org.koitharu.kotatsu.core.ui.list.fastscroll.ComposeFastScroller
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ScrollbarBox
 import org.koitharu.kotatsu.core.ui.list.rememberPinnedHeaderState
+import org.koitharu.kotatsu.core.ui.menu.MenuAction
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.main.ui.nav.DrawablePainter
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
@@ -197,24 +194,16 @@ class BrokenSourcesMigrationFragment :
 				Toast.LENGTH_LONG,
 			).show()
 		}
-		addToolbarMenuProvider(object : MenuProvider {
-			override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
-				menu.add(Menu.NONE, MENU_INFO, Menu.NONE, R.string.migration_information).apply {
-					setIcon(R.drawable.ic_info)
-					setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
-				}
-			}
-
-			override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
-				if (menuItem.itemId != MENU_INFO) return false
-				viewModel.toggleInfo()
-				return true
-			}
-		})
-	}
-
-	private companion object {
-		const val MENU_INFO = 0x4D4947
+		addToolbarActions {
+			listOf(
+				MenuAction(
+					title = getString(R.string.migration_information),
+					icon = R.drawable.ic_info,
+					inBar = MenuAction.InBar.ALWAYS,
+					onClick = viewModel::toggleInfo,
+				),
+			)
+		}
 	}
 }
 

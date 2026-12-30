@@ -1,10 +1,7 @@
 package org.koitharu.kotatsu.list.ui.config
 
-import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -14,21 +11,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.viewModels
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.prefs.ListMode
 import org.koitharu.kotatsu.core.ui.sheet.BaseAdaptiveSheet
+import org.koitharu.kotatsu.core.ui.sheet.CompactHandlePadding
 import org.koitharu.kotatsu.core.ui.sheet.SheetContentPadding
 import org.koitharu.kotatsu.core.ui.sheet.SheetRows
-import org.koitharu.kotatsu.core.util.ext.padSheetContent
-import org.koitharu.kotatsu.databinding.SheetListModeBinding
 import org.koitharu.kotatsu.list.ui.GridColumns
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import org.koitharu.kotatsu.settings.compose.PreviewChoiceRow
 import org.koitharu.kotatsu.settings.compose.SettingsGroup
 import org.koitharu.kotatsu.settings.compose.SliderSettingsItem
@@ -36,33 +29,26 @@ import org.koitharu.kotatsu.settings.compose.SwitchSettingsItem
 import org.koitharu.kotatsu.settings.compose.listModePreviewOptions
 
 @AndroidEntryPoint
-class ListConfigBottomSheet : BaseAdaptiveSheet<SheetListModeBinding>() {
+class ListConfigBottomSheet : BaseAdaptiveSheet() {
 
 	private val viewModel by viewModels<ListConfigViewModel>()
 
-	override fun onCreateViewBinding(
-		inflater: LayoutInflater,
-		container: ViewGroup?,
-	) = SheetListModeBinding.inflate(inflater, container, false)
+	override val titleRes: Int
+		get() = R.string.list_options
 
-	override fun onViewBindingCreated(binding: SheetListModeBinding, savedInstanceState: Bundle?) {
-		super.onViewBindingCreated(binding, savedInstanceState)
-		binding.headerBar.setCompactDragHandle()
-		binding.composeView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-		binding.composeView.setContent {
-			DropSauceTheme {
-				SheetRows {
-					Content()
-				}
-			}
+	override val handlePadding: PaddingValues
+		get() = CompactHandlePadding
+
+	@Composable
+	override fun Content() = ScrollingContent {
+		SheetRows {
+			Options()
 		}
 	}
 
-	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat) = insets.padSheetContent(v, viewBinding?.scrollView)
-
 	// Built from the same rows as Settings > Appearance, so the two always look alike.
 	@Composable
-	private fun Content() {
+	private fun Options() {
 		// The view model exposes plain settings-backed properties rather than flows, so the sheet holds
 		// its own state and writes straight through on change.
 		var mode by remember { mutableStateOf(viewModel.listMode) }

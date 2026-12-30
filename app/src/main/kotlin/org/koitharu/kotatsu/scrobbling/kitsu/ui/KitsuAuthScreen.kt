@@ -36,7 +36,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalAutofillManager
-import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentType
@@ -48,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginStart
+import org.koitharu.kotatsu.core.ui.topbar.topBarScrollConnection
 import com.google.android.material.R as materialR
 
 private const val MAX_INPUT_LENGTH = 512
@@ -89,7 +89,7 @@ internal fun KitsuAuthScreen(
 			Column(
 				modifier = Modifier
 					.weight(1f, fill = false)
-					.nestedScroll(rememberNestedScrollInteropConnection())
+					.nestedScroll(topBarScrollConnection())
 					.verticalScroll(rememberScrollState())
 					.padding(top = 8.dp),
 				verticalArrangement = Arrangement.spacedBy(12.dp),

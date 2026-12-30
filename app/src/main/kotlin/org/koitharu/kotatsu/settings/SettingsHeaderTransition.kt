@@ -2,11 +2,12 @@ package org.koitharu.kotatsu.settings
 
 import android.animation.ValueAnimator
 import android.view.animation.DecelerateInterpolator
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.view.doOnPreDraw
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.motion.MotionUtils
-import org.koitharu.kotatsu.core.ui.widgets.FitTitleCollapsingToolbarLayout
+import org.koitharu.kotatsu.core.ui.topbar.TopBarState
 import org.koitharu.kotatsu.core.util.ext.isAnimationsEnabled
 import kotlin.math.roundToInt
 import com.google.android.material.R as materialR
@@ -17,7 +18,7 @@ import com.google.android.material.R as materialR
  */
 internal class SettingsHeaderTransition(
 	private val appBar: AppBarLayout,
-	private val titleLayout: FitTitleCollapsingToolbarLayout,
+	private val bar: TopBarState,
 ) {
 
 	// Those of the pages' own MaterialSharedAxis
@@ -27,7 +28,9 @@ internal class SettingsHeaderTransition(
 		materialR.attr.motionEasingEmphasizedInterpolator,
 		DecelerateInterpolator(),
 	)
-	private val behavior = (appBar.layoutParams as CoordinatorLayout.LayoutParams).behavior as AppBarLayout.Behavior
+	private val behavior by lazy { // there is none before the first layout
+		(appBar.layoutParams as CoordinatorLayout.LayoutParams).behavior as AppBarLayout.Behavior
+	}
 	private var animator: ValueAnimator? = null
 	private var fraction = 1f
 
@@ -39,14 +42,15 @@ internal class SettingsHeaderTransition(
 	/** Call it before the title changes. */
 	fun start() {
 		animator?.cancel()
-		titleLayout.previousTitle = titleLayout.title?.toString()
+		bar.previousTitle = bar.title
 		setFraction(0f)
 	}
 
 	/** Follows the back gesture. */
 	fun setFraction(value: Float) {
 		fraction = value
-		titleLayout.titleProgress = value
+		bar.titleProgress = value
+		Snapshot.sendApplyNotifications() // or the bar would only hear about it in the next frame
 	}
 
 	fun finish(isCollapsed: Boolean) {

@@ -2,26 +2,8 @@
 <androidx.constraintlayout.widget.ConstraintLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
-    <com.google.android.material.appbar.AppBarLayout
-        android:id="@+id/appbar"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:fitsSystemWindows="false"
-        app:layout_constraintEnd_toEndOf="@id/container_master"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent">
-
-        <com.google.android.material.appbar.MaterialToolbar
-            android:id="@id/toolbar"
-            android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
-            app:titleTextAppearance="?attr/textAppearanceCollapsedTitle" />
-
-    </com.google.android.material.appbar.AppBarLayout>
 
     <androidx.fragment.app.FragmentContainerView
         android:id="@+id/container_master"
@@ -45,21 +27,16 @@
         app:layout_constraintStart_toEndOf="@id/container_master"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <TextView
-        android:id="@+id/textView_header"
+    <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/header_section"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="?listPreferredItemPaddingStart"
         android:layout_marginTop="@dimen/screen_padding"
         android:layout_marginEnd="?listPreferredItemPaddingEnd"
-        android:gravity="center_vertical|start"
-        android:padding="8dp"
-        android:singleLine="true"
-        android:textAppearance="?textAppearanceTitleSmall"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@id/foldHingeSpacer"
-        app:layout_constraintTop_toTopOf="parent"
-        tools:text="@string/appearance" />
+        app:layout_constraintTop_toTopOf="parent" />
 
     <androidx.fragment.app.FragmentContainerView
         android:id="@id/container"
@@ -68,7 +45,7 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@id/foldHingeSpacer"
-        app:layout_constraintTop_toBottomOf="@id/textView_header" />
+        app:layout_constraintTop_toBottomOf="@id/header_section" />
 
     <View
         android:layout_width="1dp"
@@ -79,16 +56,25 @@
         app:layout_constraintStart_toEndOf="@id/container_master"
         app:layout_constraintTop_toTopOf="parent" />
 
+    <!-- Covers everything but the bar with the search field. SettingsActivity keeps the results below that. -->
     <FrameLayout
         android:id="@+id/container_search"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="?android:windowBackground"
+        android:clickable="true"
+        android:focusable="false"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
+
+    <com.google.android.material.appbar.AppBarLayout
+        android:id="@+id/appbar"
         android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:visibility="gone"
-        app:layout_behavior="com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
+        android:layout_height="wrap_content"
+        android:fitsSystemWindows="false"
+        app:layout_constraintEnd_toEndOf="@id/container_master"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/appbar" />
+        app:layout_constraintTop_toTopOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>
 

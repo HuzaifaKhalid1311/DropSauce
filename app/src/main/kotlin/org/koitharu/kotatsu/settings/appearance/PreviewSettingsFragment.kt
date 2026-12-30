@@ -612,7 +612,7 @@ private fun PreviewStatusBar() {
 }
 
 /**
- * Mirrors TopBarNavigationButtonStyler (the treatment every toolbar gets): a translucent tonal circle
+ * Mirrors the buttons of every top bar ([org.koitharu.kotatsu.core.ui.topbar.TopBar]): a tonal circle
  * for back, and a connected group of tonal segments for the actions (share + overflow).
  */
 @Composable

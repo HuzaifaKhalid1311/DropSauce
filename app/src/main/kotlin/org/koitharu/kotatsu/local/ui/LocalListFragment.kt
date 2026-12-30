@@ -2,23 +2,24 @@ package org.koitharu.kotatsu.local.ui
 
 import android.Manifest
 import android.os.Bundle
-import android.view.MenuItem
-import androidx.appcompat.view.ActionMode
 import androidx.fragment.app.viewModels
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.LocalMangaSource
 import org.koitharu.kotatsu.core.nav.router
-import org.koitharu.kotatsu.core.ui.compose.ComposeHostBinding
+import org.koitharu.kotatsu.core.ui.compose.MovingContainerComposeHost
 import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
-import org.koitharu.kotatsu.core.ui.list.ListSelectionController
-import org.koitharu.kotatsu.core.util.ext.addMenuProvider
+import org.koitharu.kotatsu.core.ui.list.SelectionController
+import org.koitharu.kotatsu.core.ui.menu.MenuAction
+import org.koitharu.kotatsu.core.ui.topbar.addTopBarActions
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.core.util.ext.tryLaunch
 import org.koitharu.kotatsu.filter.ui.FilterCoordinator
 import org.koitharu.kotatsu.list.ui.MangaListFragment
-import org.koitharu.kotatsu.remotelist.ui.MangaSearchMenuProvider
+import org.koitharu.kotatsu.list.ui.editAction
+import org.koitharu.kotatsu.list.ui.favouriteAction
 import org.koitharu.kotatsu.remotelist.ui.RemoteListFragment
+import org.koitharu.kotatsu.remotelist.ui.addMangaListSearch
 import org.koitharu.kotatsu.settings.storage.registerForStorageAccess
 
 /** Local storage: the downloaded and imported titles. */
@@ -26,7 +27,6 @@ import org.koitharu.kotatsu.settings.storage.registerForStorageAccess
 class LocalListFragment : MangaListFragment(), FilterCoordinator.Owner {
 
 	override val viewModel by viewModels<LocalListViewModel>()
-	override val selectionMenu = R.menu.mode_local
 
 	override val filterCoordinator: FilterCoordinator
 		get() = viewModel.filterCoordinator
@@ -47,10 +47,10 @@ class LocalListFragment : MangaListFragment(), FilterCoordinator.Owner {
 		arguments = args
 	}
 
-	override fun onViewBindingCreated(binding: ComposeHostBinding, savedInstanceState: Bundle?) {
-		super.onViewBindingCreated(binding, savedInstanceState)
-		addMenuProvider(LocalListMenuProvider(this) { router.showImportDialog() })
-		addMenuProvider(MangaSearchMenuProvider(filterCoordinator, viewModel, activity))
+	override fun onPageCreated(host: MovingContainerComposeHost, savedInstanceState: Bundle?) {
+		super.onPageCreated(host, savedInstanceState)
+		addTopBarActions(::menuActions)
+		addMangaListSearch(filterCoordinator, viewModel)
 		viewModel.onMangaRemoved.observeEvent(viewLifecycleOwner) { showMessage(R.string.removal_completed) }
 	}
 
@@ -71,13 +71,17 @@ class LocalListFragment : MangaListFragment(), FilterCoordinator.Owner {
 
 	override fun onTipSecondaryClick() = router.openDirectoriesSettings()
 
-	override fun onActionItemClicked(controller: ListSelectionController, mode: ActionMode?, item: MenuItem): Boolean {
-		if (item.itemId != R.id.action_remove) {
-			return super.onActionItemClicked(controller, mode, item)
-		}
+	override fun selectionActions(controller: SelectionController) = listOfNotNull(
+		favouriteAction(::selectedItems),
+		MenuAction(getString(R.string.delete), R.drawable.ic_delete) { confirmDelete(controller) },
+		editAction(controller, ::selectedItems),
+		selectAllAction(controller),
+	)
+
+	private fun confirmDelete(controller: SelectionController) {
 		val ids = controller.snapshot()
 		showConfirmDialog(
-			context = context ?: return false,
+			context = context ?: return,
 			icon = R.drawable.ic_delete,
 			title = getString(R.string.delete_manga),
 			message = getString(R.string.text_delete_local_manga_batch),
@@ -85,8 +89,31 @@ class LocalListFragment : MangaListFragment(), FilterCoordinator.Owner {
 			destructive = true,
 		) {
 			viewModel.delete(ids)
-			mode?.finish()
+			controller.clear()
 		}
-		return true
+	}
+
+	private fun menuActions() = buildList {
+		// Comes after everything else
+		add(
+			MenuAction(
+				title = getString(R.string._import),
+				icon = R.drawable.ic_add,
+				inBar = MenuAction.InBar.IF_ROOM,
+				order = Int.MAX_VALUE,
+				onClick = router::showImportDialog,
+			),
+		)
+		if (router.isFilterSupported()) {
+			add(MenuAction(getString(R.string.filter), R.drawable.ic_filter_menu, order = 30, onClick = router::showFilterSheet))
+		}
+		add(
+			MenuAction(
+				title = getString(R.string.directories),
+				icon = R.drawable.ic_folder_file,
+				order = 80,
+				onClick = router::openDirectoriesSettings,
+			),
+		)
 	}
 }

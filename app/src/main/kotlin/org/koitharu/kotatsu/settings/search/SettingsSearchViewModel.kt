@@ -51,26 +51,18 @@ class SettingsSearchViewModel @Inject constructor(
 	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Lazily, query.value != null)
 
 	val onNavigateToPreference = MutableEventFlow<SettingsItem>()
-	val currentQuery: String
-		get() = query.value.orEmpty()
 
-	fun onQueryChanged(value: String) {
-		if (query.value != null) {
-			query.value = value
-		}
-	}
+	/** Null while there is no search. */
+	val currentQuery: String?
+		get() = query.value
 
-	fun discardSearch() {
-		query.value = null
-	}
-
-	fun startSearch() {
-		query.value = query.value.orEmpty()
+	fun onQueryChanged(value: String?) {
+		query.value = value
 	}
 
 	fun navigateToPreference(item: SettingsItem) {
 		if (query.value == null) return // a second tap while the results fade out
-		discardSearch()
+		query.value = null
 		onNavigateToPreference.call(item)
 	}
 

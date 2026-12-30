@@ -30,7 +30,7 @@ class KitsuAuthActivity : CollapsingComposeActivity() {
 			val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
 			KitsuAuthScreen(bottomInset, isLoading, viewModel::signIn)
 		}
-		viewModel.onError.observeEvent(this, SnackbarErrorObserver(viewBinding.composeView, null))
+		viewModel.onError.observeEvent(this, SnackbarErrorObserver(composeView, null))
 		viewModel.onSignedIn.observeEvent(this) {
 			router.openScrobblerSettings(ScrobblerService.KITSU)
 			finishAfterTransition()

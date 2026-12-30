@@ -3,6 +3,8 @@ package org.koitharu.kotatsu.browser
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.webkit.WebView
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -28,7 +30,7 @@ import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import javax.inject.Inject
 
 @AndroidEntryPoint
-abstract class BaseBrowserActivity : BaseActivity<BrowserBinding>() {
+abstract class BaseBrowserActivity : BaseActivity() {
 
 	@Inject
 	lateinit var proxyProvider: ProxyProvider
@@ -38,6 +40,13 @@ abstract class BaseBrowserActivity : BaseActivity<BrowserBinding>() {
 
 	@Inject
 	lateinit var adBlock: AdBlock
+
+	protected lateinit var webView: WebView
+		private set
+
+	/** False when the phone has no WebView; the activity is closing then. */
+	protected val hasWebView: Boolean
+		get() = ::webView.isInitialized
 
 	private var barTitle by mutableStateOf<CharSequence>("")
 	private var barSubtitle by mutableStateOf<CharSequence?>(null)
@@ -54,33 +63,37 @@ abstract class BaseBrowserActivity : BaseActivity<BrowserBinding>() {
 			get() = predictiveBackTarget()
 
 		override fun onBackConfirmed() {
-			viewBinding.webView.goBack()
+			webView.goBack()
 		}
 	}
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
-		if (!setContentViewWebViewSafe { BrowserBinding(this) }) {
+		val isContentSet = setContentViewWebViewSafe {
+			webView = WebView(this).apply { layoutParams = ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT) }
+			composeView
+		}
+		if (!isContentSet) {
 			return
 		}
 		barTitle = title
-		viewBinding.root.setContent {
+		composeView.setContent {
 			DropSauceTheme {
-				BrowserScreen(viewBinding.webView, keyboardHeight, isLoading, loadingProgress) {
+				BrowserScreen(webView, keyboardHeight, isLoading, loadingProgress) {
 					if (isTopBarVisible) {
 						BrowserTopBar(barTitle, barSubtitle, barInsets, ::onCloseClick) { TopBarAction() }
 					}
 				}
 			}
 		}
-		viewBinding.webView.webChromeClient = ProgressChromeClient(this)
-		onBackPressedCallback.isEnabled = viewBinding.webView.canGoBack()
+		webView.webChromeClient = ProgressChromeClient(this)
+		onBackPressedCallback.isEnabled = webView.canGoBack()
 		onBackPressedDispatcher.addCallback(onBackPressedCallback)
 
 		val mangaSource = MangaSource(intent?.getStringExtra(AppRouter.KEY_SOURCE))
 		val repository = mangaRepositoryFactory.create(mangaSource)
 		val userAgent = intent?.getStringExtra(AppRouter.KEY_USER_AGENT)?.nullIfEmpty()
-		viewBinding.webView.configureForParser(userAgent)
+		webView.configureForParser(userAgent)
 
 		onCreate2(mangaSource, repository)
 	}
@@ -95,7 +108,7 @@ abstract class BaseBrowserActivity : BaseActivity<BrowserBinding>() {
 	protected abstract fun TopBarAction()
 
 	private fun onCloseClick() {
-		viewBinding.webView.stopLoading()
+		webView.stopLoading()
 		finishAfterTransition()
 	}
 
@@ -108,7 +121,7 @@ abstract class BaseBrowserActivity : BaseActivity<BrowserBinding>() {
 		barInsets = barsInsets
 		// The page makes room for the keyboard. The padding only moves the scrollbars, WebView ignores it for the page.
 		keyboardHeight = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
-		viewBinding.webView.updatePadding(
+		webView.updatePadding(
 			left = barsInsets.left,
 			right = barsInsets.right,
 			bottom = barsInsets.bottom - keyboardHeight,
@@ -117,20 +130,20 @@ abstract class BaseBrowserActivity : BaseActivity<BrowserBinding>() {
 	}
 
 	override fun onPause() {
-		viewBinding.webView.onPause()
+		webView.onPause()
 		super.onPause()
 	}
 
 	override fun onResume() {
 		super.onResume()
-		viewBinding.webView.onResume()
+		webView.onResume()
 	}
 
 	override fun onDestroy() {
-		if (hasViewBinding()) {
-			viewBinding.webView.stopLoading()
-			(viewBinding.webView.parent as? ViewGroup)?.removeView(viewBinding.webView)
-			viewBinding.webView.destroy()
+		if (hasWebView) {
+			webView.stopLoading()
+			(webView.parent as? ViewGroup)?.removeView(webView)
+			webView.destroy()
 		}
 		super.onDestroy()
 	}
@@ -152,6 +165,6 @@ abstract class BaseBrowserActivity : BaseActivity<BrowserBinding>() {
 	}
 
 	fun onHistoryChanged() {
-		onBackPressedCallback.isEnabled = viewBinding.webView.canGoBack()
+		onBackPressedCallback.isEnabled = webView.canGoBack()
 	}
 }

@@ -1,14 +1,14 @@
 package org.koitharu.kotatsu.favourites.ui.duplicates
 
 import android.os.Bundle
-import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewGroup
 import android.widget.Toast
-import androidx.compose.runtime.getValue
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.core.view.WindowInsetsCompat
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.fragment.app.viewModels
 import coil3.ImageLoader
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -23,10 +23,7 @@ import org.koitharu.kotatsu.core.ui.sheet.BaseAdaptiveSheet
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
-import org.koitharu.kotatsu.core.util.ext.padSheetContent
-import org.koitharu.kotatsu.databinding.SheetDuplicatesBinding
 import org.koitharu.kotatsu.parsers.model.Manga
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import javax.inject.Inject
 import com.google.android.material.R as materialR
 
@@ -36,57 +33,48 @@ import com.google.android.material.R as materialR
  * title at a time — see [DuplicatesViewModel] for how a batch is drained.
  */
 @AndroidEntryPoint
-class DuplicatesSheet : BaseAdaptiveSheet<SheetDuplicatesBinding>() {
+class DuplicatesSheet : BaseAdaptiveSheet() {
 
 	@Inject
 	lateinit var coil: ImageLoader
 
 	private val viewModel by viewModels<DuplicatesViewModel>()
 
-	override fun onCreateViewBinding(inflater: LayoutInflater, container: ViewGroup?): SheetDuplicatesBinding {
-		return SheetDuplicatesBinding.inflate(inflater, container, false)
-	}
-
-	override fun onViewBindingCreated(binding: SheetDuplicatesBinding, savedInstanceState: Bundle?) {
-		super.onViewBindingCreated(binding, savedInstanceState)
-		binding.composeView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-		binding.composeView.setContent {
-			DropSauceTheme {
-				val state by viewModel.state.collectAsState()
-				if (state is DuplicatesState.Ask) {
-					DuplicatesContent(
-						state = state as DuplicatesState.Ask,
-						imageLoader = coil,
-						onSkip = viewModel::skip,
-						onAddAnyway = viewModel::addAnyway,
-						// Preview opens the real details screen; the sheet survives behind it and is
-						// still waiting on this same card when the user comes back.
-						onPreview = { router.openDetails(it.manga) },
-						onReplace = { viewModel.replaceWith(it.manga) },
-						onDisableCheck = viewModel::disableDuplicateCheck,
-						onMigrateProgressChanged = viewModel::setProgressMigrated,
-					)
-				}
-			}
-		}
-
+	override fun onSheetCreated(savedInstanceState: Bundle?) {
 		setContentVisible(false)
 		viewModel.state.observe(viewLifecycleOwner, ::onStateChanged)
 		viewModel.onFinished.observeEvent(viewLifecycleOwner, ::onFinished)
 		viewModel.onMigrated.observeEvent(viewLifecycleOwner, ::onMigrated)
 		viewModel.onError.observeEvent(viewLifecycleOwner) { e ->
-			Toast.makeText(binding.root.context, e.getDisplayMessage(resources), Toast.LENGTH_LONG).show()
+			Toast.makeText(requireContext(), e.getDisplayMessage(resources), Toast.LENGTH_LONG).show()
+		}
+	}
+
+	@Composable
+	override fun Content() {
+		val state = viewModel.state.collectAsState().value as? DuplicatesState.Ask ?: return
+		Box(Modifier.padding(bottom = with(LocalDensity.current) { bottomInset.toDp() })) {
+			DuplicatesContent(
+				state = state,
+				imageLoader = coil,
+				onSkip = viewModel::skip,
+				onAddAnyway = viewModel::addAnyway,
+				// Preview opens the real details screen; the sheet survives behind it and is
+				// still waiting on this same card when the user comes back.
+				onPreview = { router.openDetails(it.manga) },
+				onReplace = { viewModel.replaceWith(it.manga) },
+				onDisableCheck = viewModel::disableDuplicateCheck,
+				onMigrateProgressChanged = viewModel::setProgressMigrated,
+			)
 		}
 	}
 
 	override fun onStart() {
 		super.onStart()
-		// The sheet's own view only exists from here on, so re-apply — onViewBindingCreated can't reach it.
+		// The sheet's own view only exists from here on, so re-apply — onSheetCreated can't reach it.
 		setContentVisible(viewModel.state.value !is DuplicatesState.Checking)
 		expandExpressively()
 	}
-
-	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat) = insets.padSheetContent(v, viewBinding?.root)
 
 	private fun onStateChanged(state: DuplicatesState) {
 		when (state) {
@@ -135,7 +123,7 @@ class DuplicatesSheet : BaseAdaptiveSheet<SheetDuplicatesBinding>() {
 	 */
 	private fun setContentVisible(isVisible: Boolean) {
 		val alpha = if (isVisible) 1f else 0f
-		viewBinding?.root?.alpha = alpha
+		view?.alpha = alpha
 		dialog?.findViewById<View>(materialR.id.design_bottom_sheet)?.alpha = alpha
 		dialog?.findViewById<View>(materialR.id.m3_side_sheet)?.alpha = alpha
 		dialog?.window?.setDimAmount(if (isVisible) DEFAULT_DIM else 0f)
@@ -151,7 +139,7 @@ class DuplicatesSheet : BaseAdaptiveSheet<SheetDuplicatesBinding>() {
  * Opens a sheet fully expanded with the extra-rounded expressive top. Call from onStart: the sheet's
  * own view only exists from there.
  */
-internal fun BaseAdaptiveSheet<*>.expandExpressively() {
+internal fun BaseAdaptiveSheet.expandExpressively() {
 	(dialog as? BottomSheetDialog)?.let { sheetDialog ->
 		// Open straight to the expanded state. `isFitToContents` stays on, so "expanded" still means
 		// exactly the content's height for a short list — it just stops a long list opening at the

@@ -17,6 +17,7 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.exceptions.resolve.DialogErrorObserver
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.ui.BaseActivity
+import org.koitharu.kotatsu.core.ui.topbar.showTopBar
 import org.koitharu.kotatsu.core.util.ext.consume
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
@@ -31,11 +32,13 @@ import java.io.File
 import javax.inject.Inject
 
 @AndroidEntryPoint
-class PageImagePickActivity : BaseActivity<ActivityPickerBinding>(),
+class PageImagePickActivity : BaseActivity(),
 	AppBarOwner {
 
 	@Inject
 	lateinit var pageSaveHelperFactory: PageSaveHelper.Factory
+
+	private lateinit var viewBinding: ActivityPickerBinding
 
 	override val appBar: AppBarLayout
 		get() = viewBinding.appbar
@@ -45,8 +48,9 @@ class PageImagePickActivity : BaseActivity<ActivityPickerBinding>(),
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
-		setContentView(ActivityPickerBinding.inflate(layoutInflater))
-		setDisplayHomeAsUp(isEnabled = true, showUpAsClose = false)
+		viewBinding = ActivityPickerBinding.inflate(layoutInflater)
+		setContentView(viewBinding.root)
+		appBar.showTopBar(createTopBar(isCollapsing = false))
 		pageSaveHelper = pageSaveHelperFactory.create(this)
 		viewModel.onError.observeEvent(this, DialogErrorObserver(viewBinding.container, null))
 		viewModel.onFileReady.observeEvent(this, ::finishWithResult)

@@ -3,6 +3,8 @@ package org.koitharu.kotatsu.search.ui.multi
 import android.graphics.Rect as AndroidRect
 import android.view.View
 import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -97,12 +99,11 @@ import org.koitharu.kotatsu.core.ui.compose.windowBounds
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ComposeFastScroller
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginStart
-import org.koitharu.kotatsu.core.ui.menu.MenuPopup
+import org.koitharu.kotatsu.core.ui.menu.MenuAction
+import org.koitharu.kotatsu.core.ui.menu.showMenu
 import org.koitharu.kotatsu.core.ui.util.RoundedTopShape
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
-import org.koitharu.kotatsu.core.util.ext.adjustPopupMenuIcons
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
-import org.koitharu.kotatsu.core.util.ext.setOptionalIconsVisibleCompat
 import org.koitharu.kotatsu.list.ui.compose.ExpressiveEmptyState
 import org.koitharu.kotatsu.list.ui.compose.MangaGridCard
 import org.koitharu.kotatsu.list.ui.compose.MangaItemActions
@@ -487,62 +488,41 @@ private fun showSearchFilterMenu(
 	onPinnedOnlyChanged: (Boolean) -> Unit,
 	onLocalOnlyChanged: (Boolean) -> Unit,
 ) {
-	val popup = MenuPopup(anchorView, anchorBounds)
-	popup.inflate(R.menu.popup_search_kind)
-	popup.setForceShowIcon(true)
-	val menu = popup.menu
-	menu.setOptionalIconsVisibleCompat(true)
-	menu.adjustPopupMenuIcons(anchorView.resources)
-	menu.findItem(
-		when (kind) {
-			SearchKind.SIMPLE -> R.id.action_kind_simple
-			SearchKind.TITLE -> R.id.action_kind_title
-			SearchKind.AUTHOR -> R.id.action_kind_author
-			SearchKind.TAG -> R.id.action_kind_tag
-		},
-	)?.isChecked = true
-	menu.findItem(R.id.action_filter_pinned_only)?.run {
-		isChecked = pinnedOnly
-		// Pinned sources are not searched at all in local-only mode.
-		isEnabled = !localOnly
+	val resources = anchorView.resources
+	fun option(@StringRes title: Int, @DrawableRes icon: Int, option: SearchKind) = MenuAction(
+		title = resources.getString(title),
+		icon = icon,
+		isChecked = option == kind,
+		isRadio = true,
+	) { onKindSelected(option) }
+	showMenu(anchorView, anchorBounds) {
+		listOf(
+			MenuAction(
+				title = resources.getString(R.string.search_by),
+				icon = R.drawable.ic_search_by,
+				children = {
+					listOf(
+						option(R.string.search_kind_default, R.drawable.ic_search_kind_default, SearchKind.SIMPLE),
+						option(R.string.name, R.drawable.ic_search_kind_title, SearchKind.TITLE),
+						option(R.string.author, R.drawable.ic_search_kind_author, SearchKind.AUTHOR),
+						option(R.string.genre, R.drawable.ic_search_kind_genre, SearchKind.TAG),
+					)
+				},
+			),
+			MenuAction(
+				title = resources.getString(R.string.pinned_sources_only),
+				icon = R.drawable.ic_search_pinned_only,
+				isChecked = pinnedOnly,
+				// Pinned sources are not searched at all in local-only mode.
+				isEnabled = !localOnly,
+			) { onPinnedOnlyChanged(!pinnedOnly) },
+			MenuAction(
+				title = resources.getString(R.string.local_library_only),
+				icon = R.drawable.ic_search_local_only,
+				isChecked = localOnly,
+			) { onLocalOnlyChanged(!localOnly) },
+		)
 	}
-	menu.findItem(R.id.action_filter_local_only)?.isChecked = localOnly
-	popup.setOnMenuItemClickListener { item ->
-		when (item.itemId) {
-			R.id.action_filter_pinned_only -> {
-				onPinnedOnlyChanged(!pinnedOnly)
-				true
-			}
-
-			R.id.action_filter_local_only -> {
-				onLocalOnlyChanged(!localOnly)
-				true
-			}
-
-			R.id.action_kind_simple -> {
-				onKindSelected(SearchKind.SIMPLE)
-				true
-			}
-
-			R.id.action_kind_title -> {
-				onKindSelected(SearchKind.TITLE)
-				true
-			}
-
-			R.id.action_kind_author -> {
-				onKindSelected(SearchKind.AUTHOR)
-				true
-			}
-
-			R.id.action_kind_tag -> {
-				onKindSelected(SearchKind.TAG)
-				true
-			}
-
-			else -> false
-		}
-	}
-	popup.show()
 }
 
 /**

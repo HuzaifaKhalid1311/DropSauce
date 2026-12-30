@@ -35,42 +35,7 @@ class SourceMangaListViewModel @Inject constructor(
 		load()
 	}
 
-	fun toggleSelection(mangaId: Long) {
-		_state.update { current ->
-			current.copy(
-				selectedIds = current.selectedIds.toMutableSet().apply {
-					if (!add(mangaId)) remove(mangaId)
-				},
-			)
-		}
-	}
-
-	fun clearSelection() {
-		_state.update { it.copy(selectedIds = emptySet()) }
-	}
-
-	fun selectAll() {
-		_state.update { current ->
-			current.copy(selectedIds = current.manga.mapTo(linkedSetOf()) { it.id })
-		}
-	}
-
-	fun selectRange() {
-		_state.update { current ->
-			val selectedIndices = current.manga.mapIndexedNotNull { index, manga ->
-				index.takeIf { manga.id in current.selectedIds }
-			}
-			if (selectedIndices.size < 2) return@update current
-			val range = selectedIndices.first()..selectedIndices.last()
-			current.copy(
-				selectedIds = current.selectedIds + range.map { current.manga[it].id },
-			)
-		}
-	}
-
-	fun removeSelected() {
-		val ids = state.value.selectedIds
-		if (ids.isEmpty()) return
+	fun remove(ids: Set<Long>) {
 		viewModelScope.launch {
 			withContext(Dispatchers.IO) {
 				database.withTransaction {
@@ -81,10 +46,7 @@ class SourceMangaListViewModel @Inject constructor(
 				}
 			}
 			_state.update { current ->
-				current.copy(
-					manga = current.manga.filterNot { it.id in ids },
-					selectedIds = emptySet(),
-				)
+				current.copy(manga = current.manga.filterNot { it.id in ids })
 			}
 		}
 	}
@@ -102,5 +64,4 @@ class SourceMangaListViewModel @Inject constructor(
 data class SourceMangaListState(
 	val isLoading: Boolean = true,
 	val manga: List<Manga> = emptyList(),
-	val selectedIds: Set<Long> = emptySet(),
 )

@@ -7,12 +7,19 @@ import android.view.ViewGroup
 import androidx.activity.BackEventCompat
 import androidx.activity.addCallback
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.doOnLayout
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
+import androidx.core.view.updatePadding
 import androidx.core.view.updatePaddingRelative
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
@@ -20,7 +27,6 @@ import androidx.fragment.app.commit
 import androidx.fragment.app.commitNow
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.appbar.AppBarLayout
-import com.google.android.material.appbar.CollapsingToolbarLayout
 import com.google.android.material.transition.MaterialSharedAxis
 import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
@@ -30,16 +36,16 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.MangaSource
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.ui.BaseActivity
-import org.koitharu.kotatsu.core.ui.widgets.FitTitleCollapsingToolbarLayout
+import org.koitharu.kotatsu.core.ui.topbar.PinnedHeight
+import org.koitharu.kotatsu.core.ui.topbar.TopBarSearch
+import org.koitharu.kotatsu.core.ui.topbar.showTopBar
 import org.koitharu.kotatsu.core.util.ext.end
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.core.util.ext.start
-import org.koitharu.kotatsu.core.util.ext.bindExpandedSearchTitle
-import org.koitharu.kotatsu.core.util.ext.textAndVisible
-import android.widget.TextView
 import org.koitharu.kotatsu.databinding.ActivitySettingsBinding
 import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
+import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import org.koitharu.kotatsu.settings.search.SettingsItem
 import org.koitharu.kotatsu.settings.search.SettingsSearchFragment
 import org.koitharu.kotatsu.settings.search.SettingsSearchViewModel
@@ -47,11 +53,14 @@ import org.koitharu.kotatsu.settings.sources.ExtensionsSettingsFragment
 import org.koitharu.kotatsu.settings.sources.SourceSettingsFragment
 import org.koitharu.kotatsu.settings.tracker.TrackerSettingsFragment
 import org.koitharu.kotatsu.sync.SyncFeature
+import kotlin.math.roundToInt
 
 @AndroidEntryPoint
 class SettingsActivity :
-	BaseActivity<ActivitySettingsBinding>(),
+	BaseActivity(),
 	AppBarOwner {
+
+	private lateinit var viewBinding: ActivitySettingsBinding
 
 	override val appBar: AppBarLayout
 		get() = viewBinding.appbar
@@ -61,6 +70,7 @@ class SettingsActivity :
 
 	private val viewModel: SettingsSearchViewModel by viewModels()
 	internal val selectedSection = mutableStateOf<Class<out Fragment>?>(null)
+	private val sectionTitle = mutableStateOf("")
 	private var isPoppingBackStackForSection = false
 
 	/** Whether the title was up in the top bar on each page of the back stack, to put it back there on return. */
@@ -68,11 +78,7 @@ class SettingsActivity :
 	private var isRecreated = false
 
 	/** Null in the two-pane layout, where the title doesn't move. */
-	private val headerTransition by lazy {
-		findViewById<FitTitleCollapsingToolbarLayout>(R.id.collapsingToolbarLayout)?.let {
-			SettingsHeaderTransition(appBar, it)
-		}
-	}
+	private var headerTransition: SettingsHeaderTransition? = null
 	private var isGoingBack = false
 	private var titleBeforeBack: CharSequence? = null
 
@@ -88,24 +94,40 @@ class SettingsActivity :
 		}
 	}
 
-	override fun setTitle(title: CharSequence?) {
-		super.setTitle(title)
-		findViewById<CollapsingToolbarLayout>(R.id.collapsingToolbarLayout)?.title = title
-	}
-
-	override fun setTitle(titleId: Int) {
-		setTitle(getText(titleId))
-	}
-
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
-		setContentView(ActivitySettingsBinding.inflate(layoutInflater))
-		setDisplayHomeAsUp(isEnabled = true, showUpAsClose = false)
+		viewBinding = ActivitySettingsBinding.inflate(layoutInflater)
+		setContentView(viewBinding.root)
+		val fm = supportFragmentManager
+		val bar = createTopBar(isCollapsing = !isMasterDetails)
+		bar.search = TopBarSearch(
+			hint = getString(R.string.search),
+			query = viewModel.currentQuery,
+			// Only the settings home has the button
+			isAvailable = { isMasterDetails || fm.findFragmentById(R.id.container) is RootSettingsFragment },
+			onSubmit = { true },
+			onQueryChange = viewModel::onQueryChanged,
+		)
+		appBar.showTopBar(bar)
+		if (!isMasterDetails) headerTransition = SettingsHeaderTransition(appBar, bar)
+		viewBinding.headerSection?.setContent {
+			DropSauceTheme {
+				Text(
+					text = sectionTitle.value,
+					style = MaterialTheme.typography.titleSmall,
+					color = MaterialTheme.colorScheme.onSurface,
+					maxLines = 1,
+					overflow = TextOverflow.Ellipsis,
+					modifier = Modifier.padding(8.dp),
+				)
+			}
+		}
 		isRecreated = savedInstanceState != null
 		savedInstanceState?.getBooleanArray(STATE_COLLAPSED_HEADERS)?.let { collapsedHeaders.addAll(it.asIterable()) }
-		val fm = supportFragmentManager
+		if (savedInstanceState?.getBoolean(STATE_COLLAPSED_BEFORE_SEARCH) == true) collapsedBeforeSearch = true
 		fm.addOnBackStackChangedListener(object : FragmentManager.OnBackStackChangedListener {
-			override fun onBackStackChanged() = Unit
+			// The buttons change right as the pages set off, for a back swipe too
+			override fun onBackStackChanged() = bar.invalidate()
 
 			// Called for each of the two pages, and for a back swipe as soon as it starts
 			override fun onBackStackChangeStarted(fragment: Fragment, pop: Boolean) {
@@ -154,11 +176,12 @@ class SettingsActivity :
 				}
 			}
 		} else if (intent.action == null) {
+			// Back closes a search first
 			fun updateBack() {
-				backToSections.isEnabled = fm.backStackEntryCount == 0 &&
+				backToSections.isEnabled = !viewModel.isSearchActive.value && fm.backStackEntryCount == 0 &&
 					fm.findFragmentById(R.id.container)?.let { it !is RootSettingsFragment } == true
 			}
-			updateBack()
+			viewModel.isSearchActive.observe(this) { updateBack() }
 			fm.addOnBackStackChangedListener { updateBack() }
 		}
 		viewModel.isSearchActive.observe(this, ::toggleSearchMode)
@@ -169,6 +192,7 @@ class SettingsActivity :
 	override fun onSaveInstanceState(outState: Bundle) {
 		super.onSaveInstanceState(outState)
 		outState.putBooleanArray(STATE_COLLAPSED_HEADERS, collapsedHeaders.toBooleanArray())
+		outState.putBoolean(STATE_COLLAPSED_BEFORE_SEARCH, collapsedBeforeSearch == true)
 	}
 
 	private fun isHeaderCollapsed() = headerTransition?.isCollapsed == true
@@ -189,39 +213,34 @@ class SettingsActivity :
 
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
 		val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-		val isTablet = viewBinding.containerMaster != null
 		viewBinding.appbar.updatePaddingRelative(
 			start = bars.start(v),
 			top = bars.top,
-			end = if (isTablet) 0 else bars.end(v),
+			end = if (isMasterDetails) 0 else bars.end(v),
 		)
-		viewBinding.textViewHeader?.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+		viewBinding.headerSection?.updateLayoutParams<ViewGroup.MarginLayoutParams> {
 			marginEnd = bars.end(v)
 			topMargin = bars.top
+		}
+		if (isMasterDetails) {
+			viewBinding.containerSearch.updatePadding(
+				top = bars.top + (PinnedHeight.value * resources.displayMetrics.density).roundToInt(),
+			)
 		}
 		return insets
 	}
 
-	/**
-	 * While the search action view is expanded, Toolbar hides the CollapsingToolbarLayout's title
-	 * anchor, so the CTL cannot draw the title even in the expanded position. Swap in a real
-	 * TextView at the expanded title's exact position for the duration of the search.
-	 */
-	private fun applySearchTitleOverlay(isSearchActive: Boolean) {
-		val ctl = findViewById<CollapsingToolbarLayout>(R.id.collapsingToolbarLayout) ?: return
-		findViewById<TextView>(R.id.text_title_search)?.bindExpandedSearchTitle(ctl, ctl.title, isSearchActive)
-	}
-
 	fun setSectionTitle(title: CharSequence?) {
-		if (!hasViewBinding()) return
-		viewBinding.textViewHeader?.apply {
-			textAndVisible = title
+		if (!::viewBinding.isInitialized) return
+		viewBinding.headerSection?.apply {
+			sectionTitle.value = title?.toString().orEmpty()
+			isVisible = !title.isNullOrEmpty()
 			selectedSection.value = supportFragmentManager.findFragmentById(R.id.container)?.javaClass
 		} ?: setTitle(title ?: getString(R.string.settings))
 	}
 
 	fun openFragment(fragmentClass: Class<out Fragment>, args: Bundle?, isFromRoot: Boolean) {
-		viewModel.discardSearch()
+		topBar?.search?.close()
 		val fm = supportFragmentManager
 		if (isMasterDetails && isFromRoot && fm.backStackEntryCount > 0 && !fm.isStateSaved) {
 			isPoppingBackStackForSection = true
@@ -269,13 +288,12 @@ class SettingsActivity :
 
 	private fun toggleSearchMode(isEnabled: Boolean) {
 		if (isEnabled) {
-			collapsedBeforeSearch = isHeaderCollapsed()
+			if (collapsedBeforeSearch == null) collapsedBeforeSearch = isHeaderCollapsed()
 		} else {
 			collapsedBeforeSearch?.let { appBar.setExpanded(!it, false) }
 			// Not right away: opening a result ends the search too, and may only get here after this
 			appBar.post { collapsedBeforeSearch = null }
 		}
-		applySearchTitleOverlay(isEnabled)
 		if (isEnabled &&
 			supportFragmentManager.findFragmentById(R.id.container_search) == null
 		) {
@@ -302,9 +320,6 @@ class SettingsActivity :
 				}
 				.start()
 		}
-		if (!isEnabled) {
-			invalidateOptionsMenu()
-		}
 	}
 
 	private fun openDefaultFragment() {
@@ -326,6 +341,7 @@ class SettingsActivity :
 		supportFragmentManager.commit {
 			setReorderingAllowed(true)
 			replace(R.id.container, fragment)
+			runOnCommit { topBar?.invalidate() }
 		}
 	}
 
@@ -363,5 +379,6 @@ class SettingsActivity :
 
 	private companion object {
 		const val STATE_COLLAPSED_HEADERS = "collapsed_headers"
+		const val STATE_COLLAPSED_BEFORE_SEARCH = "collapsed_before_search"
 	}
 }

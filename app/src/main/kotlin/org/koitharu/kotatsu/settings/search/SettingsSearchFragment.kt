@@ -53,7 +53,6 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginStart
 import org.koitharu.kotatsu.core.ui.util.RoundedTopShape
-import org.koitharu.kotatsu.core.util.ext.getThemeDrawable
 import org.koitharu.kotatsu.list.ui.compose.ExpressiveEmptyState
 import org.koitharu.kotatsu.list.ui.model.EmptyState
 import org.koitharu.kotatsu.settings.compose.CategoryPalette
@@ -70,8 +69,6 @@ class SettingsSearchFragment : Fragment() {
 		container: ViewGroup?,
 		savedInstanceState: Bundle?,
 	): View = ComposeView(requireContext()).apply {
-		// Hides the page below
-		background = requireContext().getThemeDrawable(android.R.attr.windowBackground)
 		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
 		setContent {
 			DropSauceTheme {

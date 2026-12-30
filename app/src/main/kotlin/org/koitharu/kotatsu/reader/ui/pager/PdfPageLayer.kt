@@ -552,7 +552,7 @@ class PdfPageLayer(
 
 		override fun onCreateActionMode(mode: ActionMode, menu: Menu): Boolean {
 			menu.add(Menu.NONE, android.R.id.copy, 0, android.R.string.copy)
-			menu.add(Menu.NONE, R.id.action_share, 1, R.string.share)
+			menu.add(Menu.NONE, ACTION_SHARE, 1, R.string.share)
 			menu.add(Menu.NONE, android.R.id.selectAll, 2, android.R.string.selectAll)
 			menu.add(Menu.NONE, ACTION_DICTIONARY, 3, R.string.dictionary)
 			menu.add(Menu.NONE, ACTION_HIGHLIGHT, 4, R.string.highlight)
@@ -579,7 +579,7 @@ class PdfPageLayer(
 					Toast.makeText(context, R.string.copied_to_clipboard, Toast.LENGTH_SHORT).show()
 				}
 
-				R.id.action_share -> context.startActivity(
+				ACTION_SHARE -> context.startActivity(
 					Intent.createChooser(
 						Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, sel.text),
 						null,
@@ -636,5 +636,6 @@ class PdfPageLayer(
 		private const val ACTION_DICTIONARY = 0x456001
 		private const val ACTION_HIGHLIGHT = 0x456002
 		private const val ACTION_REMOVE_HIGHLIGHT = 0x456003
+		private const val ACTION_SHARE = 0x456004
 	}
 }

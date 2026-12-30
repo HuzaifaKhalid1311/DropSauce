@@ -1,24 +1,13 @@
 package org.koitharu.kotatsu.core.ui.menu
 
-import android.annotation.SuppressLint
 import android.graphics.Rect
-import android.graphics.drawable.Drawable
-import android.view.Menu
-import android.view.MenuInflater
-import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
-import androidx.annotation.DrawableRes
-import androidx.annotation.MenuRes
-import androidx.appcompat.view.SupportMenuInflater
-import androidx.appcompat.view.menu.MenuBuilder
-import androidx.appcompat.view.menu.MenuItemImpl
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -72,16 +61,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
@@ -89,6 +72,10 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -97,7 +84,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
-import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -107,93 +93,30 @@ import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.util.ext.getThemeColor
 import org.koitharu.kotatsu.settings.compose.DropSauceTheme
-import java.util.WeakHashMap
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.roundToInt
-import com.google.android.material.chip.Chip
 import com.google.android.material.R as materialR
 
-private class MenuOptionConfig(
-	@DrawableRes val trailingIcon: Int,
-	val keepOpen: Boolean,
-)
-
-// Items marked with setMenuOption(): their trailing icon (0 for none) and whether picking keeps the menu open.
-// Only touched on the main thread.
-private val optionConfigs = WeakHashMap<MenuItem, MenuOptionConfig>()
-
 /**
- * Makes this item an option: shows [trailingIcon] (0 for none) after its title instead of a leading icon.
- * When [keepOpen] is true, picking it reloads the rows in place instead of dismissing the menu.
+ * Shows a menu that blooms out of [anchor] and folds back into it. For something drawn in Compose, [anchor] is
+ * the ComposeView (`LocalView.current`) and [bounds] is where the button is in the window
+ * ([org.koitharu.kotatsu.core.ui.compose.windowBounds]).
+ *
+ * [actions] is read again when a sub-menu opens or closes and after a tap on an entry that keeps the menu open.
+ * Returns false when there is nothing to show.
  */
-fun MenuItem.setMenuOption(@DrawableRes trailingIcon: Int, keepOpen: Boolean = true): MenuItem = apply {
-	optionConfigs[this] = MenuOptionConfig(trailingIcon, keepOpen)
-}
-
-/** Drop-in for appcompat's PopupMenu that shows the app's Compose menu instead. */
-@SuppressLint("RestrictedApi")
-class MenuPopup(
-	private val anchor: View,
-	private val anchorBounds: Rect? = null,
-	private val preferBelow: Boolean = anchor is Chip,
-) {
-
-	private val builder = MenuBuilder(anchor.context)
-	private var onItemClick: ((MenuItem) -> Boolean)? = null
-	private var onDismiss: (() -> Unit)? = null
-	private var forceShowIcon = false
-
-	val menu: Menu get() = builder
-
-	val menuInflater: MenuInflater get() = SupportMenuInflater(anchor.context)
-
-	init {
-		builder.setCallback(object : MenuBuilder.Callback {
-			override fun onMenuItemSelected(menu: MenuBuilder, item: MenuItem) = onItemClick?.invoke(item) == true
-
-			override fun onMenuModeChange(menu: MenuBuilder) = Unit
-		})
-	}
-
-	fun inflate(@MenuRes menuRes: Int) = menuInflater.inflate(menuRes, builder)
-
-	fun setForceShowIcon(forceShow: Boolean) {
-		forceShowIcon = forceShow
-	}
-
-	fun setOnMenuItemClickListener(listener: (MenuItem) -> Boolean) {
-		onItemClick = listener
-	}
-
-	fun setOnDismissListener(listener: () -> Unit) {
-		onDismiss = listener
-	}
-
-	fun show() {
-		showExpressiveMenu(anchor, builder, builder.visibleItems, forceShowIcon, anchorBounds, preferBelow) {
-			onDismiss?.invoke()
-		}
-	}
-}
-
-/**
- * Shows [items] of [menu] as a menu that blooms out of [anchor] and folds back into it. Picking an
- * item dispatches it through [menu], exactly like the platform popup did.
- */
-@SuppressLint("RestrictedApi")
-fun showExpressiveMenu(
+fun showMenu(
 	anchor: View,
-	menu: MenuBuilder,
-	items: List<MenuItemImpl>,
-	forceShowIcon: Boolean = false,
-	anchorBounds: Rect? = null,
-	preferBelow: Boolean = anchor is Chip,
+	bounds: Rect? = null,
+	preferBelow: Boolean = false,
 	onDismiss: () -> Unit = {},
-) {
-	val root = anchor.rootView as? ViewGroup ?: return
-	if (items.isEmpty() || !anchor.isAttachedToWindow) return
-	val bounds = anchorBounds ?: run {
+	actions: () -> List<MenuAction>,
+): Boolean {
+	val root = anchor.rootView as? ViewGroup ?: return false
+	if (!anchor.isAttachedToWindow) return false
+	val rows = actions()
+	if (rows.isEmpty()) return false
+	val anchorBounds = bounds?.takeUnless { it.isEmpty } ?: run {
 		val location = IntArray(2).also { anchor.getLocationInWindow(it) }
 		Rect(location[0], location[1], location[0] + anchor.width, location[1] + anchor.height)
 	}
@@ -208,53 +131,17 @@ fun showExpressiveMenu(
 		// @color/selector_overlay, the old row selector.
 		highlight = Color(ColorUtils.setAlphaComponent(context.getThemeColor(materialR.attr.colorOnSurface), 69)),
 	)
-	fun tinted(drawable: Drawable?) = drawable?.mutate()?.apply { setTint(colors.content.toArgb()) }?.let(::DrawablePainter)
-	fun toEntries(owner: MenuBuilder, items: List<MenuItemImpl>, forceIcons: Boolean): List<MenuEntry> =
-		items.mapIndexed { index, item ->
-			val showIcon = forceIcons || item.shouldShowIcon()
-			val optionConfig = optionConfigs[item]
-			MenuEntry(
-				item = item,
-				title = item.title?.toString().orEmpty(),
-				// Tinted in place, like the old row's ImageView did.
-				icon = tinted(item.icon?.takeIf { showIcon }),
-				// A forced icon column keeps its space on rows without an icon, like the old rows.
-				reservesIconSpace = forceIcons,
-				isEnabled = item.isEnabled,
-				check = when {
-					!item.isCheckable -> CheckMark.NONE
-					item.isExclusiveCheckable -> CheckMark.RADIO
-					else -> CheckMark.BOX
-				},
-				isChecked = item.isChecked,
-				// Menus that ask for group dividers (MenuCompat.setGroupDividerEnabled) get a line where the group changes.
-				hasDividerAbove = owner.isGroupDividerEnabled && index > 0 && items[index - 1].groupId != item.groupId,
-				// A sub-menu's rows keep an icon column whenever the row that opens it does and any of them has an icon.
-				subEntries = (item.subMenu as? MenuBuilder)?.let { sub ->
-					{ toEntries(sub, sub.visibleItems, showIcon && sub.visibleItems.any { it.icon != null }) }
-				},
-				isOption = optionConfig != null,
-				keepOpenOnClick = optionConfig?.keepOpen == true,
-				trailingIcon = optionConfig?.trailingIcon?.takeIf { it != 0 }?.let { tinted(ContextCompat.getDrawable(context, it)) },
-			)
-		}
-	val backIcon = checkNotNull(tinted(ContextCompat.getDrawable(context, R.drawable.ic_arrow_back)))
 	val overlay = ComposeView(context)
 	overlay.setContent {
 		DropSauceTheme {
 			ExpressiveMenuOverlay(
-				loadEntries = { toEntries(menu, items, forceShowIcon) },
-				backIcon = backIcon,
-				anchor = bounds,
+				initialRows = rows,
+				load = actions,
+				anchor = anchorBounds,
 				preferBelow = preferBelow,
 				safeArea = safeArea?.let { Rect(it.left, it.top, it.right, it.bottom) } ?: Rect(),
 				colors = colors,
-				// The menu is closed on dismiss instead, so tapping outside notifies its owner too, like before.
-				onItemClick = { menu.performItemAction(it, MenuBuilder.FLAG_PERFORM_NO_CLOSE) },
-				onDismiss = {
-					menu.close()
-					onDismiss()
-				},
+				onDismiss = onDismiss,
 				onClosed = { wasKeyboard ->
 					overlay.post {
 						root.removeView(overlay)
@@ -265,29 +152,13 @@ fun showExpressiveMenu(
 		}
 	}
 	root.addView(overlay, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+	return true
 }
 
 private class MenuColors(val content: Color, val surface: Color, val outline: Color, val highlight: Color)
 
-private enum class CheckMark { NONE, BOX, RADIO }
-
-private class MenuEntry(
-	val item: MenuItem,
-	val title: String,
-	val icon: Painter?,
-	val reservesIconSpace: Boolean,
-	val isEnabled: Boolean,
-	val check: CheckMark,
-	val isChecked: Boolean,
-	val hasDividerAbove: Boolean,
-	val subEntries: (() -> List<MenuEntry>)?, // read when the sub-menu opens
-	val isOption: Boolean,
-	val keepOpenOnClick: Boolean,
-	val trailingIcon: Painter?,
-)
-
 /** What the card shows: the root rows, or a sub-menu opened from [opener] with a back row on top. */
-private class MenuPage(val opener: MenuEntry?, val parent: MenuPage?, val load: () -> List<MenuEntry>)
+private class MenuPage(val opener: MenuAction?, val parent: MenuPage?, val load: () -> List<MenuAction>)
 
 /**
  * Where the card ended up. The side it grows to is decided once; opening a sub-menu only shrinks the
@@ -326,13 +197,12 @@ private const val ROW_REVEAL_SHARE = 0.4f // of a row's height the edge must pas
 
 @Composable
 private fun ExpressiveMenuOverlay(
-	loadEntries: () -> List<MenuEntry>,
-	backIcon: Painter,
+	initialRows: List<MenuAction>,
+	load: () -> List<MenuAction>,
 	anchor: Rect,
 	preferBelow: Boolean,
 	safeArea: Rect,
 	colors: MenuColors,
-	onItemClick: (MenuItem) -> Unit,
 	onDismiss: () -> Unit,
 	onClosed: (wasKeyboard: Boolean) -> Unit,
 ) {
@@ -342,8 +212,8 @@ private fun ExpressiveMenuOverlay(
 	var geometry by remember { mutableStateOf<MenuGeometry?>(null) }
 	var isClosing by remember { mutableStateOf(false) }
 	// Opening a sub-menu swaps the rows in place, like the platform popup did.
-	var page by remember { mutableStateOf(MenuPage(opener = null, parent = null, load = loadEntries)) }
-	var rows by remember { mutableStateOf(loadEntries()) }
+	var page by remember { mutableStateOf(MenuPage(opener = null, parent = null, load = load)) }
+	var rows by remember { mutableStateOf(initialRows) }
 	fun open(target: MenuPage) {
 		page = target
 		rows = target.load()
@@ -397,22 +267,7 @@ private fun ExpressiveMenuOverlay(
 				MenuCard(
 					entries = rows,
 					// The row that opened a sub-menu comes back on top of it with a back arrow
-					header = page.opener?.let { opener ->
-						MenuEntry(
-							item = opener.item,
-							title = opener.title,
-							icon = backIcon,
-							reservesIconSpace = false,
-							isEnabled = true,
-							check = CheckMark.NONE,
-							isChecked = false,
-							hasDividerAbove = false,
-							subEntries = null,
-							isOption = false,
-							keepOpenOnClick = false,
-							trailingIcon = null,
-						)
-					},
+					header = page.opener?.let { MenuAction(title = it.title, icon = R.drawable.ic_arrow_back) },
 					onHeaderClick = { if (!isClosing) page.parent?.let(::open) },
 					colors = colors,
 					geometry = { geometry },
@@ -422,17 +277,16 @@ private fun ExpressiveMenuOverlay(
 					contentAlpha = { contentAlpha.value },
 					requestInitialFocus = isKeyboard,
 					onItemClick = { entry ->
-						val subEntries = entry.subEntries
 						when {
 							isClosing -> Unit
-							subEntries != null -> open(MenuPage(opener = entry, parent = page, load = subEntries))
-							entry.keepOpenOnClick -> {
-								onItemClick(entry.item)
+							entry.children != null -> open(MenuPage(opener = entry, parent = page, load = entry.children))
+							entry.keepOpen -> {
+								entry.onClick()
 								rows = page.load()
 							}
 
 							else -> {
-								onItemClick(entry.item)
+								entry.onClick()
 								close()
 							}
 						}
@@ -457,7 +311,7 @@ private fun ExpressiveMenuOverlay(
 			val spaceBelow = max(bottom - downTop, 0)
 			val spaceAbove = max(upBottom - top, 0)
 			val rowCount = rows.size + if (page.opener != null) 1 else 0
-			val dividerCount = (if (page.opener != null) 1 else 0) + rows.count { it.hasDividerAbove }
+			val dividerCount = (if (page.opener != null) 1 else 0) + rows.indices.count(rows::hasDividerAbove)
 			val naturalHeight = rowCount * ItemHeight.roundToPx() +
 				dividerCount * 9.dp.roundToPx() +
 				CardPadding.roundToPx() * 2
@@ -506,8 +360,8 @@ private fun ExpressiveMenuOverlay(
 
 @Composable
 private fun MenuCard(
-	entries: List<MenuEntry>,
-	header: MenuEntry?,
+	entries: List<MenuAction>,
+	header: MenuAction?,
 	onHeaderClick: () -> Unit,
 	colors: MenuColors,
 	geometry: () -> MenuGeometry?,
@@ -516,10 +370,12 @@ private fun MenuCard(
 	surfaceAlpha: () -> Float,
 	contentAlpha: () -> Float,
 	requestInitialFocus: Boolean,
-	onItemClick: (MenuEntry) -> Unit,
+	onItemClick: (MenuAction) -> Unit,
 ) {
 	var cardCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
 	val focusRequester = remember { FocusRequester() }
+	// One icon is enough for all rows to keep the space of theirs.
+	val hasIconColumn = entries.any { it.icon != 0 }
 	val firstFocusable = entries.indexOfFirst { it.isEnabled }
 	// The old rows' text resolved to the theme's textAppearanceBodyLarge (gflex_body 16sp), same as this.
 	val textStyle = MaterialTheme.typography.bodyLarge
@@ -556,9 +412,10 @@ private fun MenuCard(
 				.verticalScroll(rememberScrollState())
 				.padding(CardPadding),
 		) {
-			if (header != null) key(header.item) {
+			if (header != null) key(header.title) {
 				MenuRow(
 					entry = header,
+					hasIconColumn = true,
 					colors = colors,
 					textStyle = textStyle.copy(fontWeight = FontWeight.Bold),
 					cardCoordinates = { cardCoordinates },
@@ -575,8 +432,8 @@ private fun MenuCard(
 						.background(colors.content.copy(alpha = 0.12f)),
 				)
 			}
-			entries.forEachIndexed { index, entry -> key(entry.item) {
-				if (entry.hasDividerAbove) {
+			entries.forEachIndexed { index, entry -> key(entry.title) {
+				if (entries.hasDividerAbove(index)) {
 					Box(
 						Modifier
 							.padding(horizontal = ItemPadding, vertical = 4.dp)
@@ -587,6 +444,7 @@ private fun MenuCard(
 				}
 				MenuRow(
 					entry = entry,
+					hasIconColumn = hasIconColumn,
 					colors = colors,
 					textStyle = textStyle,
 					cardCoordinates = { cardCoordinates },
@@ -605,7 +463,8 @@ private fun MenuCard(
 
 @Composable
 private fun MenuRow(
-	entry: MenuEntry,
+	entry: MenuAction,
+	hasIconColumn: Boolean,
 	colors: MenuColors,
 	textStyle: TextStyle,
 	cardCoordinates: () -> LayoutCoordinates?,
@@ -653,13 +512,20 @@ private fun MenuRow(
 				interactionSource = interactionSource,
 				indication = LocalIndication.current,
 				enabled = entry.isEnabled,
-				role = Role.Button,
+				role = when {
+					entry.isChecked == null -> Role.Button
+					entry.isRadio -> Role.RadioButton
+					else -> Role.Checkbox
+				},
 				onClick = onClick,
 			)
+			.semantics {
+				entry.isChecked?.let { if (entry.isRadio) selected = it else toggleableState = ToggleableState(it) }
+			}
 			.padding(horizontal = ItemPadding),
 		verticalAlignment = Alignment.CenterVertically,
 	) {
-		if (entry.icon != null || entry.reservesIconSpace) {
+		if (hasIconColumn) {
 			Box(
 				Modifier
 					.size(22.dp)
@@ -670,7 +536,14 @@ private fun MenuRow(
 						scaleY = scaleX
 					},
 			) {
-				entry.icon?.let { Image(painter = it, contentDescription = null, contentScale = ContentScale.Inside) }
+				if (entry.icon != 0) {
+					Icon(
+						painter = painterResource(entry.icon),
+						contentDescription = null,
+						tint = colors.content,
+						modifier = Modifier.fillMaxSize(),
+					)
+				}
 			}
 			Spacer(Modifier.width(ItemPadding))
 		}
@@ -692,33 +565,36 @@ private fun MenuRow(
 				overflow = TextOverflow.Ellipsis,
 				modifier = Modifier.weight(1f),
 			)
-			if (entry.check != CheckMark.NONE) Spacer(Modifier.width(ItemPadding))
-			when (entry.check) {
-				CheckMark.NONE -> Unit
-				CheckMark.BOX -> Checkbox(
-					checked = entry.isChecked,
-					onCheckedChange = null,
-					colors = CheckboxDefaults.colors(
-						checkedColor = colors.content,
-						uncheckedColor = colors.content,
-						checkmarkColor = colors.surface,
-					),
-				)
-
-				CheckMark.RADIO -> RadioButton(
-					selected = entry.isChecked,
-					onClick = null,
-					colors = RadioButtonDefaults.colors(selectedColor = colors.content, unselectedColor = colors.content),
-				)
+			if (entry.isChecked != null) {
+				Spacer(Modifier.width(ItemPadding))
+				if (entry.isRadio) {
+					RadioButton(
+						selected = entry.isChecked,
+						onClick = null,
+						colors = RadioButtonDefaults.colors(selectedColor = colors.content, unselectedColor = colors.content),
+					)
+				} else {
+					Checkbox(
+						checked = entry.isChecked,
+						onCheckedChange = null,
+						colors = CheckboxDefaults.colors(
+							checkedColor = colors.content,
+							uncheckedColor = colors.content,
+							checkmarkColor = colors.surface,
+						),
+					)
+				}
 			}
-			if (entry.isOption) {
+			if (entry.trailingIcon != null) {
 				Spacer(Modifier.width(ItemPadding))
 				// Every option keeps the slot, so the card doesn't change width as the icon moves between rows
 				Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
-					entry.trailingIcon?.let { Image(painter = it, contentDescription = null) }
+					if (entry.trailingIcon != 0) {
+						Icon(painterResource(entry.trailingIcon), contentDescription = null, tint = colors.content)
+					}
 				}
 			}
-			if (entry.subEntries != null) {
+			if (entry.children != null) {
 				Spacer(Modifier.width(ItemPadding))
 				// Same box as the leading icons; the drawable's own 8x12dp size is too faint here.
 				Icon(
@@ -732,19 +608,7 @@ private fun MenuRow(
 	}
 }
 
-/** Draws a menu item's drawable as-is, the way the old row's ImageView did. */
-private class DrawablePainter(private val drawable: Drawable) : Painter() {
-
-	override val intrinsicSize: Size
-		get() = Size(drawable.intrinsicWidth.toFloat(), drawable.intrinsicHeight.toFloat())
-
-	override fun DrawScope.onDraw() {
-		drawIntoCanvas {
-			drawable.setBounds(0, 0, size.width.roundToInt(), size.height.roundToInt())
-			drawable.draw(it.nativeCanvas)
-		}
-	}
-}
+private fun List<MenuAction>.hasDividerAbove(index: Int) = index > 0 && this[index - 1].group != this[index].group
 
 /** The card's visible part: a round dot on the anchor that stretches into a pill, then unrolls into the card. */
 private class BloomShape(

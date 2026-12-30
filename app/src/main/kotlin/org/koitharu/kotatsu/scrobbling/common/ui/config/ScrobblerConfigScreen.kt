@@ -44,7 +44,6 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
@@ -69,6 +68,7 @@ import org.koitharu.kotatsu.core.ui.image.TrimTransformation
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ComposeFastScroller
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginStart
+import org.koitharu.kotatsu.core.ui.topbar.topBarScrollConnection
 import org.koitharu.kotatsu.core.ui.util.RoundedTopShape
 import org.koitharu.kotatsu.core.util.ext.coverCrossfade
 import org.koitharu.kotatsu.list.ui.compose.ExpressiveEmptyState
@@ -100,7 +100,7 @@ internal fun ScrobblerConfigScreen(
 	Box(
 		modifier = Modifier
 			.fillMaxSize()
-			.nestedScroll(rememberNestedScrollInteropConnection()),
+			.nestedScroll(topBarScrollConnection()),
 	) {
 		val emptyState = items.singleOrNull() as? EmptyState
 		if (emptyState != null) {

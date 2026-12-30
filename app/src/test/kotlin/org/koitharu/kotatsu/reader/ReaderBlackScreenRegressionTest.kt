@@ -38,8 +38,8 @@ class ReaderBlackScreenRegressionTest {
 		val onDestroy = source
 			.substringAfter("overridefunonDestroy(){")
 			.substringBefore("openfunonLoadingStateChanged(")
-		val removeCall = "(viewBinding.webView.parentas?ViewGroup)?.removeView(viewBinding.webView)"
-		val destroyCall = "viewBinding.webView.destroy()"
+		val removeCall = "(webView.parentas?ViewGroup)?.removeView(webView)"
+		val destroyCall = "webView.destroy()"
 		val superCall = "super.onDestroy()"
 		val removeIndex = onDestroy.indexOf(removeCall)
 		val destroyIndex = onDestroy.indexOf(destroyCall)

@@ -9,7 +9,6 @@ import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup.MarginLayoutParams
 import androidx.activity.viewModels
-import androidx.appcompat.view.ActionMode
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.IntState
 import androidx.compose.runtime.collectAsState
@@ -24,7 +23,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.graphics.Insets
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.core.view.MenuProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.children
@@ -34,9 +32,6 @@ import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withResumed
@@ -66,7 +61,9 @@ import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
 import org.koitharu.kotatsu.core.ui.dialog.showTextInputDialog
 import org.koitharu.kotatsu.core.ui.list.ListCheckpointPill
 import org.koitharu.kotatsu.core.ui.list.ListCheckpointState
-import org.koitharu.kotatsu.core.ui.menu.MenuPopup
+import org.koitharu.kotatsu.core.ui.menu.MenuAction
+import org.koitharu.kotatsu.core.ui.menu.showMenu
+import org.koitharu.kotatsu.core.ui.topbar.SelectionBarHost
 import org.koitharu.kotatsu.core.ui.util.FadingAppbarMediator
 import org.koitharu.kotatsu.core.ui.util.StatusBarScrim
 import org.koitharu.kotatsu.core.util.ext.applySystemAnimatorScale
@@ -74,7 +71,6 @@ import org.koitharu.kotatsu.core.util.ext.consume
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
-import org.koitharu.kotatsu.core.util.ext.setOptionalIconsVisibleCompat
 import org.koitharu.kotatsu.core.util.ext.start
 import org.koitharu.kotatsu.databinding.ActivityMainBinding
 import org.koitharu.kotatsu.details.service.MangaPrefetchService
@@ -93,7 +89,6 @@ import org.koitharu.kotatsu.main.ui.topbar.MainTopBar
 import org.koitharu.kotatsu.main.ui.welcome.OnboardingActivity
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaSource
-import org.koitharu.kotatsu.remotelist.ui.MangaSearchMenuProvider
 import org.koitharu.kotatsu.search.domain.SearchKind
 import org.koitharu.kotatsu.search.domain.joinTagQuery
 import org.koitharu.kotatsu.search.ui.suggestion.SearchOverlayActions
@@ -108,8 +103,9 @@ private const val COLD_START_MAX_MS = 3000L
 private const val KEY_SEARCH_OPEN = "search_open"
 
 @AndroidEntryPoint
-class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNavOwner, ListCheckpointOwner,
+class MainActivity : BaseActivity(), AppBarOwner, BottomNavOwner, ListCheckpointOwner,
 	MainNavigationDelegate.OnFragmentChangedListener,
+	SelectionBarHost.Listener,
 	View.OnLayoutChangeListener {
 
 	@Inject
@@ -120,10 +116,10 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 
 	private val viewModel by viewModels<MainViewModel>()
 	private val searchSuggestionViewModel by viewModels<SearchSuggestionViewModel>()
+	private lateinit var viewBinding: ActivityMainBinding
 	private lateinit var navState: NavBarState
 	private lateinit var navigationDelegate: MainNavigationDelegate
 	private lateinit var fadingAppbarMediator: FadingAppbarMediator
-	private val overflowMenuProviders = mutableListOf<OverflowMenuProviderEntry>()
 	private val isSearchOpen = MutableStateFlow(false)
 	private var lastBottomInset = 0
 	private val shrinkFabRunnable = Runnable { viewBinding.fab?.isExtended = false }
@@ -169,7 +165,8 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 			finish()
 			return
 		}
-		setContentView(ActivityMainBinding.inflate(layoutInflater))
+		viewBinding = ActivityMainBinding.inflate(layoutInflater)
+		setContentView(viewBinding.root)
 		// Android 12+ plays the intro and then fades the splash out itself, so a fast start would cut the intro off.
 		// Only a fresh launch at the task root comes with a splash; recreations and in-app starts have none to wait for.
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && savedInstanceState == null && isTaskRoot) {
@@ -181,6 +178,17 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		}
 
 		viewBinding.statusBarScrim.background = StatusBarScrim.drawable(this)
+
+		// Only holds the 3-dot menu's entries, the bar itself is MainTopBar
+		createTopBar().addActions(this) {
+			val isIncognito = viewModel.isIncognitoModeEnabled.value
+			listOf(
+				MenuAction(getString(R.string.incognito_mode), R.drawable.ic_incognito, isChecked = isIncognito, order = 100) {
+					viewModel.setIncognitoMode(!isIncognito)
+				},
+			)
+		}
+		selectionBar.addListener(this)
 
 		setupNavigation()
 		setupCheckpointPill()
@@ -204,8 +212,6 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 			}
 		}
 		navigationDelegate.onCreate(this)
-
-		addMainOverflowMenuProvider(MainMenuProvider(viewModel))
 
 		val exitCallback = ExitCallback(this, viewBinding.container, isSearchOpen)
 		onBackPressedDispatcher.addCallback(exitCallback)
@@ -233,6 +239,8 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 			hasAppUpdate.value = update != null
 			showUpdatePrompt.value = update != null && viewModel.shouldPromptUpdate(update)
 		}
+		// The first value of the flow comes too late for the first frame
+		if (settings.isNavBarPinned) setNavbarPinned(true)
 		viewModel.isBottomNavPinned.observe(this, ::setNavbarPinned)
 		viewBinding.bottomNav?.addOnLayoutChangeListener(this)
 		settings.observe(AppSettings.KEY_BAR_BLUR).observe(this) { onBarBlurChanged() }
@@ -265,21 +273,8 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		adjustAppbar(topFragment = fragment, transition = transition)
 		barBlur?.invalidate()
 		if (fromUser) {
-			actionModeDelegate.finishActionMode()
+			selectionBar.finish()
 			viewBinding.appbar.setExpanded(true)
-		}
-	}
-
-	override fun onSupportNavigateUp(): Boolean {
-		if (!isSearchOpen.value) {
-			openSearch()
-		}
-		return true
-	}
-
-	override fun addMenuProvider(provider: MenuProvider, owner: LifecycleOwner, state: Lifecycle.State) {
-		if (provider !is MangaSearchMenuProvider) { // do not duplicate search menu item
-			addMainOverflowMenuProvider(provider, owner, state)
 		}
 	}
 
@@ -332,9 +327,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 					endInset = endDp,
 					onSettingsClick = { router.openSettings() },
 					onSearchClick = { bounds -> openSearch(bounds) },
-					onOverflowClick = { bounds ->
-						showMainOverflowMenu(viewBinding.layoutSearch, bounds.takeUnless { it.isEmpty })
-					},
+					onOverflowClick = ::showOverflowMenu,
 					onSearchPillBoundsChanged = { bounds -> latestSearchPillBounds = bounds },
 				)
 			}
@@ -570,44 +563,6 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		isSearchOpen.value = false
 	}
 
-	private fun addMainOverflowMenuProvider(
-		provider: MenuProvider,
-		owner: LifecycleOwner? = null,
-		state: Lifecycle.State = Lifecycle.State.CREATED,
-	) {
-		val entry = OverflowMenuProviderEntry(provider, owner, state)
-		overflowMenuProviders += entry
-		owner?.lifecycle?.addObserver(
-			LifecycleEventObserver { _, event ->
-				if (event == Lifecycle.Event.ON_DESTROY) {
-					overflowMenuProviders -= entry
-				}
-			},
-		)
-	}
-
-	private fun showMainOverflowMenu(anchor: View, anchorBounds: Rect? = null) {
-		val providers = overflowMenuProviders
-			.filter { it.isActive }
-			.map { it.provider }
-		val popup = MenuPopup(anchor, anchorBounds)
-		val menu = popup.menu
-		providers.forEach { it.onCreateMenu(menu, popup.menuInflater) }
-		providers.forEach { it.onPrepareMenu(menu) }
-		if (!menu.hasVisibleItems()) {
-			return
-		}
-		menu.setOptionalIconsVisibleCompat(true)
-		popup.setForceShowIcon(true)
-		popup.setOnMenuItemClickListener { item ->
-			providers.any { it.onMenuItemSelected(item) }
-		}
-		popup.setOnDismissListener {
-			providers.forEach { it.onMenuClosed(menu) }
-		}
-		popup.show()
-	}
-
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
 		val typeMask = WindowInsetsCompat.Type.systemBars()
 		val barsInsets = insets.getInsets(typeMask)
@@ -667,20 +622,25 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		}
 	}
 
-	override fun onSupportActionModeStarted(mode: ActionMode) {
-		super.onSupportActionModeStarted(mode)
+	private fun showOverflowMenu(anchorBounds: Rect) {
+		val topBar = topBar ?: return
+		// This screen has its own search, the one of Local storage is only for its separate page
+		topBar.search = null
+		showMenu(viewBinding.layoutSearch, anchorBounds) { topBar.readActions() }
+	}
+
+	override fun onSelectionStarted() {
 		adjustFabVisibility()
 		bottomNav?.hide()
-		viewBinding.layoutSearch.fadeOutForActionMode()
+		viewBinding.layoutSearch.fadeOutForSelection()
 		updateContainerBottomMargin()
 	}
 
-	override fun onSupportActionModeFinished(mode: ActionMode) {
-		super.onSupportActionModeFinished(mode)
+	override fun onSelectionFinished() {
 		adjustFabVisibility()
 		bottomNav?.show()
-		actionModeDelegate.runAfterActionModeExit {
-			viewBinding.layoutSearch.fadeInAfterActionMode()
+		selectionBar.runAfterExit {
+			viewBinding.layoutSearch.fadeInAfterSelection()
 			updateContainerBottomMargin()
 		}
 	}
@@ -765,7 +725,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		// (landscape, tablets) carries it in its header on every tab, like the floating bar does. Only
 		// the legacy bottom bar keeps a FAB, inside the history tab, where it doesn't cover other lists.
 		val useFloatingContinue = viewBinding.bottomNav != null && !settings.isLegacyNavigationBar
-		if (!useFloatingContinue && isResumeEnabled && !actionModeDelegate.isActionModeStarted &&
+		if (!useFloatingContinue && isResumeEnabled && !selectionBar.isActive &&
 			!isSearchOpened && (viewBinding.navRail != null || fragment is HistoryListFragment)
 		) {
 			showMainFab()
@@ -921,12 +881,12 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		}
 	}
 
-	private fun View.fadeOutForActionMode() {
+	private fun View.fadeOutForSelection() {
 		animate().cancel()
 		isInvisible = false
 		animate()
 			.alpha(0f)
-			.setDuration(ACTION_MODE_TOP_BAR_FADE_DURATION_MS)
+			.setDuration(SELECTION_TOP_BAR_FADE_DURATION_MS)
 			.applySystemAnimatorScale(context)
 			.withEndAction {
 				isInvisible = true
@@ -935,14 +895,14 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 			.start()
 	}
 
-	private fun View.fadeInAfterActionMode() {
+	private fun View.fadeInAfterSelection() {
 		animate().cancel()
 		val targetAlpha = fadingAppbarMediator.targetAlpha
 		alpha = 0f
 		isInvisible = false
 		animate()
 			.alpha(targetAlpha)
-			.setDuration(ACTION_MODE_TOP_BAR_FADE_DURATION_MS)
+			.setDuration(SELECTION_TOP_BAR_FADE_DURATION_MS)
 			.applySystemAnimatorScale(context)
 			.withEndAction {
 				alpha = targetAlpha
@@ -975,16 +935,6 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 	private companion object {
 
 		private const val FAB_SHRINK_DELAY_MS = 1500L
-		private const val ACTION_MODE_TOP_BAR_FADE_DURATION_MS = 150L
+		private const val SELECTION_TOP_BAR_FADE_DURATION_MS = 150L
 	}
-}
-
-private data class OverflowMenuProviderEntry(
-	val provider: MenuProvider,
-	val owner: LifecycleOwner?,
-	val minState: Lifecycle.State,
-) {
-
-	val isActive: Boolean
-		get() = owner?.lifecycle?.currentState?.isAtLeast(minState) ?: true
 }

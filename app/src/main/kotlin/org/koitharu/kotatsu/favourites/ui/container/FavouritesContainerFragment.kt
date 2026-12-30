@@ -6,7 +6,6 @@ import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.AnimationUtils
-import androidx.appcompat.view.ActionMode
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -47,24 +46,25 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.prefs.AppSettings
-import org.koitharu.kotatsu.core.ui.compose.ComposeHostBinding
+import org.koitharu.kotatsu.core.ui.compose.MovingContainerComposeHost
 import org.koitharu.kotatsu.core.ui.compose.rememberCoordinatorBarScrollConnection
 import org.koitharu.kotatsu.core.ui.compose.scrollToTop
-import org.koitharu.kotatsu.core.ui.list.ListSelectionController
-import org.koitharu.kotatsu.core.ui.util.ActionModeListener
-import org.koitharu.kotatsu.core.ui.util.PopupMenuMediator
+import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
+import org.koitharu.kotatsu.core.ui.list.SelectionController
+import org.koitharu.kotatsu.core.ui.menu.MenuAction
+import org.koitharu.kotatsu.core.ui.menu.showMenu
+import org.koitharu.kotatsu.core.ui.topbar.addTopBarActions
 import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
-import org.koitharu.kotatsu.core.util.ext.addMenuProvider
 import org.koitharu.kotatsu.core.util.ext.hapticFeedback
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.core.util.ext.viewLifecycleScope
 import org.koitharu.kotatsu.favourites.ui.list.BaseFavouritesFragment
 import org.koitharu.kotatsu.favourites.ui.list.FavouritesListFragment.Companion.NO_ID
-import org.koitharu.kotatsu.favourites.ui.list.FavouritesListMenuProvider
 import org.koitharu.kotatsu.favourites.ui.list.FavouritesPageContent
 import org.koitharu.kotatsu.favourites.ui.list.FavouritesPageController
+import org.koitharu.kotatsu.favourites.ui.list.favouritesListActions
 import org.koitharu.kotatsu.list.ui.compose.ExpressiveEmptyState
 import org.koitharu.kotatsu.list.ui.compose.rememberFilterChipHeightPx
 import org.koitharu.kotatsu.list.ui.model.EmptyState
@@ -85,7 +85,6 @@ private const val KEY_SELECTION_CATEGORY_ID = "selection_category_id"
 @AndroidEntryPoint
 class FavouritesContainerFragment :
 	BaseFavouritesFragment(),
-	ActionModeListener,
 	BottomBlurFactorProvider {
 
 	@Inject
@@ -122,8 +121,8 @@ class FavouritesContainerFragment :
 		outState.putLong(KEY_SELECTION_CATEGORY_ID, selectionCategoryId)
 	}
 
-	override fun onViewBindingCreated(binding: ComposeHostBinding, savedInstanceState: Bundle?) {
-		super.onViewBindingCreated(binding, savedInstanceState)
+	override fun onPageCreated(host: MovingContainerComposeHost, savedInstanceState: Bundle?) {
+		super.onPageCreated(host, savedInstanceState)
 		restoredCategoryId = if (savedInstanceState?.containsKey(KEY_SELECTED_CATEGORY_ID) == true) {
 			savedInstanceState.getLong(KEY_SELECTED_CATEGORY_ID)
 		} else {
@@ -154,7 +153,7 @@ class FavouritesContainerFragment :
 			dragController.updateTabs(tabs)
 		}
 
-		val context = binding.host.context
+		val context = host.context
 		val tabsView = ComposeView(context).apply {
 			clipChildren = false
 			clipToPadding = false
@@ -195,7 +194,7 @@ class FavouritesContainerFragment :
 
 			// Hoisted once above HorizontalPager so disposing an offscreen page never kills nested
 			// scroll and newly composed pages never inflate/measure Android Chip Views mid-swipe.
-			val barScrollConnection = rememberCoordinatorBarScrollConnection(binding.host)
+			val barScrollConnection = rememberCoordinatorBarScrollConnection(host)
 			val chipHeightPx = rememberFilterChipHeightPx()
 			var pagerWidthPx by remember { mutableIntStateOf(0) }
 			var pagerHeightPx by remember { mutableIntStateOf(0) }
@@ -209,7 +208,7 @@ class FavouritesContainerFragment :
 				gridStates.keys.retainAll(validTabIds)
 				viewModel.releaseStalePages(validTabIds)
 				if (isSelecting && selectionCategoryId !in validTabIds) {
-					actionModeDelegate.finishActionMode()
+					selectionBar.finish()
 				}
 				if (currentTabs.isEmpty()) return@LaunchedEffect
 
@@ -343,7 +342,7 @@ class FavouritesContainerFragment :
 							}
 
 							FavouritesPageContent(
-								host = binding.host,
+								host = host,
 								gridState = gridState,
 								state = pageState,
 								settingsListMode = listMode,
@@ -371,34 +370,10 @@ class FavouritesContainerFragment :
 		if (!isHidden && !isTabsAttachDeferred) {
 			attachTabsToAppBar()
 		}
-		actionModeDelegate.addListener(this)
 		viewModel.isEmpty.observe(viewLifecycleOwner, Lifecycle.State.STARTED, ::onEmptyStateChanged)
-		addMenuProvider(FavouritesContainerMenuProvider(router, ::openRandomFromCurrentTab))
-		addMenuProvider(
-			FavouritesListMenuProvider(
-				router = router,
-				categoryIdProvider = {
-					val page = pagerState?.currentPage
-					page?.let { tabsState.value.getOrNull(it)?.id } ?: activeCategoryId
-				},
-				sortOrderProvider = {
-					val id = pagerState?.currentPage?.let { tabsState.value.getOrNull(it)?.id }
-					id?.let { viewModel.pageControllerOrNull(it)?.sortOrder?.value }
-						?: viewModel.activeSortOrder.value
-				},
-				onSortOrderSelected = { order ->
-					val id = pagerState?.currentPage?.let { tabsState.value.getOrNull(it)?.id }
-					if (id != null) {
-						viewModel.pageController(id).setSortOrder(order)
-					} else {
-						viewModel.setActiveSortOrder(order)
-					}
-				},
-				isVisibleProvider = { viewModel.categories.value.isNotEmpty() },
-			),
-		)
-		viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(binding.host.composeView, this))
-		viewModel.onActionDone.observeEvent(viewLifecycleOwner, ReversibleActionObserver(binding.host.composeView))
+		addTopBarActions(::menuActions)
+		viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(host.composeView, this))
+		viewModel.onActionDone.observeEvent(viewLifecycleOwner, ReversibleActionObserver(host.composeView))
 	}
 
 	override fun onPause() {
@@ -406,15 +381,47 @@ class FavouritesContainerFragment :
 		cancelActiveDrag()
 	}
 
+	/** The category on screen, which only becomes the active one once the pager rests. */
+	private fun currentCategoryId(): Long? = pagerState?.currentPage?.let { tabsState.value.getOrNull(it)?.id }
+
+	private fun menuActions() = buildList {
+		add(MenuAction(getString(R.string.random), R.drawable.ic_dice, order = 30, onClick = ::openRandomFromCurrentTab))
+		if (viewModel.categories.value.isNotEmpty()) {
+			val id = currentCategoryId()
+			addAll(
+				favouritesListActions(
+					categoryId = id ?: activeCategoryId,
+					sortOrder = id?.let { viewModel.pageControllerOrNull(it)?.sortOrder?.value }
+						?: viewModel.activeSortOrder.value,
+					onSortOrderSelected = { order ->
+						if (id != null) {
+							viewModel.pageController(id).setSortOrder(order)
+						} else {
+							viewModel.setActiveSortOrder(order)
+						}
+					},
+				),
+			)
+		}
+		add(
+			MenuAction(
+				title = getString(R.string.manage_categories),
+				icon = R.drawable.ic_list_group,
+				order = 48,
+				onClick = router::openFavoriteCategories,
+			),
+		)
+	}
+
 	private fun openRandomFromCurrentTab() {
-		val categoryId = pagerState?.currentPage?.let { tabsState.value.getOrNull(it)?.id } ?: activeCategoryId
+		val categoryId = currentCategoryId() ?: activeCategoryId
 		viewLifecycleScope.launch {
 			val manga = withContext(Dispatchers.Default) { viewModel.findRandomManga(categoryId) }
 			if (!isResumed) return@launch
 			if (manga != null) {
 				router.openDetails(manga)
 			} else {
-				viewBinding?.host?.composeView?.let { anchor ->
+				pageHost?.composeView?.let { anchor ->
 					Snackbar.make(anchor, R.string.nothing_found, Snackbar.LENGTH_SHORT)
 						.setAnchorView((activity as? BottomNavOwner)?.snackbarAnchor)
 						.show()
@@ -438,7 +445,6 @@ class FavouritesContainerFragment :
 		detachTabsFromAppBar()
 		tabsComposeView?.disposeComposition()
 		tabsComposeView = null
-		actionModeDelegate.removeListener(this)
 		pagerState = null
 		gridStates.clear()
 		super.onDestroyView()
@@ -496,12 +502,6 @@ class FavouritesContainerFragment :
 		}
 	}
 
-	override fun onActionModeStarted(mode: ActionMode) = Unit
-
-	override fun onActionModeFinished(mode: ActionMode) {
-		cancelActiveDrag()
-	}
-
 	private fun onEmptyStateChanged(isEmpty: Boolean) {
 		tabsComposeView?.isGone = isEmpty
 	}
@@ -551,7 +551,7 @@ class FavouritesContainerFragment :
 					if (!isAdded) return@moveToCategory
 					if (moved) {
 						view?.hapticFeedback(HapticEffect.CONFIRM)
-						actionModeDelegate.finishActionMode()
+						selectionBar.finish()
 					} else {
 						view?.hapticFeedback(HapticEffect.REJECT)
 					}
@@ -565,7 +565,7 @@ class FavouritesContainerFragment :
 	}
 
 	private fun attachDragOverlay() {
-		// Mount on decorView (above ActionBarContextView) so landscape drags aren't clipped behind ActionMode.
+		// Mount on decorView so landscape drags aren't hidden behind the selection bar.
 		val root = (activity?.window?.decorView as? ViewGroup)
 			?: activity?.findViewById<ViewGroup>(android.R.id.content)
 			?: return
@@ -590,11 +590,42 @@ class FavouritesContainerFragment :
 
 	private fun showTabPopupMenu(tab: FavouriteTabModel, boundsInWindow: Rect) {
 		val tabsView = tabsComposeView ?: return
-		val provider = FavouriteTabPopupMenuProvider(tabsView.context, router, viewModel, tab.id)
-		PopupMenuMediator(provider).show(tabsView, boundsInWindow)
+		if (showMenu(tabsView, boundsInWindow) { tabActions(tab.id) }) {
+			tabsView.hapticFeedback(HapticEffect.LONG_PRESS)
+		}
 	}
 
-	override fun onSelectionChanged(controller: ListSelectionController, count: Int) {
+	private fun tabActions(categoryId: Long): List<MenuAction> {
+		val update = MenuAction(getString(R.string.update), R.drawable.ic_tab_update) { viewModel.updateCategory(categoryId) }
+		val hide = MenuAction(getString(R.string.hide), R.drawable.ic_eye_off) { viewModel.hide(categoryId) }
+		return if (categoryId == NO_ID) {
+			listOf(
+				update,
+				hide,
+				MenuAction(getString(R.string.manage), R.drawable.ic_list_group, onClick = router::openFavoriteCategories),
+			)
+		} else {
+			listOf(
+				update,
+				MenuAction(getString(R.string.edit), R.drawable.ic_edit) { router.openFavoriteCategoryEdit(categoryId) },
+				MenuAction(getString(R.string.delete), R.drawable.ic_delete) { confirmDeleteCategory(categoryId) },
+				hide,
+			)
+		}
+	}
+
+	private fun confirmDeleteCategory(categoryId: Long) {
+		showConfirmDialog(
+			context = requireContext(),
+			icon = R.drawable.ic_delete,
+			title = getString(R.string.remove_category),
+			message = getString(R.string.categories_delete_confirm),
+			confirmLabel = getString(R.string.remove),
+			destructive = true,
+		) { viewModel.deleteCategory(categoryId) }
+	}
+
+	override fun onSelectionChanged(controller: SelectionController, count: Int) {
 		super.onSelectionChanged(controller, count)
 		if (count == 0) cancelActiveDrag()
 	}
