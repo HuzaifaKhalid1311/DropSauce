@@ -111,7 +111,7 @@ class SelectionBarHost(private val activity: ComponentActivity) : PredictiveBack
 		current = controller
 		val state = SelectionBarState(
 			insets = ViewCompat.getRootWindowInsets(decor)?.let { insets ->
-				val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+				val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
 				// The rest of the screen keeps the place of a hidden status bar too
 				Insets.of(bars.left, insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.statusBars()).top, bars.right, 0)
 			} ?: Insets.NONE,

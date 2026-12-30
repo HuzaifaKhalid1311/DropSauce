@@ -4,6 +4,7 @@
 
 ### Improved
 - Redesigned categories, alternatives, settings search, the genre picker and the tracker link sheet
+- Faster and lighter all round: source and extension pages no longer keep redrawing while you're not touching them
 - Android's backup to your Google account no longer includes tracker logins or the app lock (sign in again after restoring)
 - Restoring a new backup turns off password-protected proxies (set up again in settings > storage & network > proxy)
 
