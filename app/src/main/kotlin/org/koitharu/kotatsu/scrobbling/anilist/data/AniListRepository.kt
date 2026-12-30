@@ -1,6 +1,7 @@
 package org.koitharu.kotatsu.scrobbling.anilist.data
 
 import android.content.Context
+import dagger.Lazy
 import dagger.hilt.android.qualifiers.ApplicationContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -45,7 +46,7 @@ private const val KEY_SCORE_FORMAT = "score_format"
 @Singleton
 class AniListRepository @Inject constructor(
 	@ApplicationContext context: Context,
-	@ScrobblerType(ScrobblerService.ANILIST) okHttp: OkHttpClient,
+	@ScrobblerType(ScrobblerService.ANILIST) okHttp: Lazy<OkHttpClient>,
 	@ScrobblerType(ScrobblerService.ANILIST) storage: ScrobblerStorage,
 	db: MangaDatabase,
 	private val settings: AppSettings,

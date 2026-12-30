@@ -1,6 +1,7 @@
 package org.koitharu.kotatsu.scrobbling.mal.data
 
 import android.content.Context
+import dagger.Lazy
 import dagger.hilt.android.qualifiers.ApplicationContext
 import okhttp3.FormBody
 import okhttp3.HttpUrl
@@ -41,7 +42,7 @@ private val NOVEL_MEDIA_TYPES = setOf("novel", "light_novel")
 @Singleton
 class MALRepository @Inject constructor(
 	@ApplicationContext context: Context,
-	@ScrobblerType(ScrobblerService.MAL) okHttp: OkHttpClient,
+	@ScrobblerType(ScrobblerService.MAL) okHttp: Lazy<OkHttpClient>,
 	@ScrobblerType(ScrobblerService.MAL) storage: ScrobblerStorage,
 	db: MangaDatabase,
 	private val settings: AppSettings,

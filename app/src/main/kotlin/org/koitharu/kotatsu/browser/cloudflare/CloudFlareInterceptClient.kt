@@ -3,6 +3,7 @@ package org.koitharu.kotatsu.browser.cloudflare
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
+import dagger.Lazy
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.koitharu.kotatsu.core.network.CloudFlareInterceptor
@@ -27,19 +28,21 @@ class CloudFlareInterceptClient(
 	callback: CloudFlareActivity,
 	adBlock: AdBlock,
 	targetUrl: String,
-	baseHttpClient: OkHttpClient,
+	baseHttpClient: Lazy<OkHttpClient>,
 ) : CloudFlareClient(cookieJar, callback, adBlock = adBlock, targetUrl = targetUrl) {
 
 	private val targetUri = runCatching { URI(targetUrl) }.getOrNull()
 
 	// Derived from the base client to keep proxy/DoH/SSL config,
 	// minus CloudFlareInterceptor which would throw on the challenge page we need to display
-	private val httpClient = baseHttpClient.newBuilder().apply {
-		interceptors().removeAll { it is CloudFlareInterceptor }
-		connectTimeout(15, TimeUnit.SECONDS)
-		readTimeout(15, TimeUnit.SECONDS)
-		callTimeout(30, TimeUnit.SECONDS)
-	}.build()
+	private val httpClient by lazy {
+		baseHttpClient.get().newBuilder().apply {
+			interceptors().removeAll { it is CloudFlareInterceptor }
+			connectTimeout(15, TimeUnit.SECONDS)
+			readTimeout(15, TimeUnit.SECONDS)
+			callTimeout(30, TimeUnit.SECONDS)
+		}.build()
+	}
 
 	override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
 		if (request == null || !shouldReplayRequest(request)) {

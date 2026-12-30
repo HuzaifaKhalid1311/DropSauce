@@ -123,7 +123,7 @@ object ScrobblingModule {
 					addInterceptor(CurlLoggingInterceptor())
 				}
 			}.build()
-		return KitsuRepository(okHttp, storage, database, settings)
+		return KitsuRepository({ okHttp }, storage, database, settings)
 	}
 
 	@Provides

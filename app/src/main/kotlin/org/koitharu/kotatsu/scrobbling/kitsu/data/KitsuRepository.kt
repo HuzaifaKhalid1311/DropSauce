@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.scrobbling.kitsu.data
 
+import dagger.Lazy
 import org.koitharu.kotatsu.scrobbling.common.data.deleteRemote
 import okhttp3.FormBody
 import okhttp3.MediaType.Companion.toMediaType
@@ -41,7 +42,7 @@ private val KITSU_DATE_FORMAT: DateTimeFormatter = DateTimeFormatter
 	.withZone(ZoneOffset.UTC)
 
 class KitsuRepository(
-	okHttp: OkHttpClient,
+	okHttp: Lazy<OkHttpClient>,
 	storage: ScrobblerStorage,
 	db: MangaDatabase,
 	private val settings: AppSettings,

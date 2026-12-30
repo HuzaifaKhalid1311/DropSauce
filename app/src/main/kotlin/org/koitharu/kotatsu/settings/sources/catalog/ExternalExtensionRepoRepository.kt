@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.settings.sources.catalog
 
+import dagger.Lazy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.decodeFromByteArray
@@ -16,7 +17,7 @@ import javax.inject.Singleton
 
 @Singleton
 class ExternalExtensionRepoRepository @Inject constructor(
-	@BaseHttpClient private val okHttpClient: OkHttpClient,
+	@BaseHttpClient private val okHttpClient: Lazy<OkHttpClient>,
 ) {
 
 	private val json = Json {
@@ -144,7 +145,7 @@ class ExternalExtensionRepoRepository @Inject constructor(
 		val builder = Request.Builder().url(url).get()
 		if (cacheOnly) builder.cacheControl(okhttp3.CacheControl.FORCE_CACHE)
 		else if (forceRefresh) builder.cacheControl(okhttp3.CacheControl.FORCE_NETWORK)
-		okHttpClient.newCall(builder.build()).execute().use { response ->
+		okHttpClient.get().newCall(builder.build()).execute().use { response ->
 			if (!response.isSuccessful) {
 				throw IllegalStateException("Unable to load repo: HTTP ${response.code}")
 			}

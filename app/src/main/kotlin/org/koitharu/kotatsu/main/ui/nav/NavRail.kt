@@ -150,7 +150,7 @@ fun NavRail(state: NavBarState, onWidthChange: (Int) -> Unit) {
 						enabled = state.isContinueEnabled,
 						hasShadow = true,
 						expansion = { motion.expansion },
-						labelAlpha = { if (state.isExpanded) 1f else 0f },
+						labelAlpha = { motion.wideLabelAlpha },
 						onClick = { state.onContinueClick() },
 						onLongClick = { state.onContinueLongClick() },
 					)

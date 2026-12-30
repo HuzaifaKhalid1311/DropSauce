@@ -14,6 +14,7 @@ import androidx.activity.result.ActivityResultCaller
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
+import dagger.Lazy
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -57,7 +58,7 @@ class ExtensionUpdateInstaller @AssistedInject constructor(
 	private val sessionInstaller: SessionInstaller,
 	private val extensionLoader: MihonExtensionLoader,
 	private val extensionManager: MihonExtensionManager,
-	@BaseHttpClient private val httpClient: OkHttpClient,
+	@BaseHttpClient private val httpClient: Lazy<OkHttpClient>,
 ) {
 
 	private var pendingResult: CompletableDeferred<Boolean>? = null
@@ -105,7 +106,7 @@ class ExtensionUpdateInstaller @AssistedInject constructor(
 		val apk = File(context.cacheDir, "$EXTENSION_APK_PREFIX$packageName.apk")
 		try {
 			withContext(Dispatchers.IO) {
-				httpClient.downloadTo(repoRepository.resolveApkUrl(owner.indexUrl, entry.apkName), apk)
+				httpClient.get().downloadTo(repoRepository.resolveApkUrl(owner.indexUrl, entry.apkName), apk)
 			}
 			if (!isValidExtensionApk(apk, packageName)) {
 				return Result.INVALID

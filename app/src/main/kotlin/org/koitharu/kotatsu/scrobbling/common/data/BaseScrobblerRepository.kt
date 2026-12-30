@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.scrobbling.common.data
 
+import dagger.Lazy
 import okhttp3.FormBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -12,10 +13,14 @@ import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerUser
 /** What is the same for every tracker: the signed-in account and the local links. */
 abstract class BaseScrobblerRepository(
 	private val service: ScrobblerService,
-	protected val okHttp: OkHttpClient,
+	private val okHttpLazy: Lazy<OkHttpClient>,
 	protected val storage: ScrobblerStorage,
 	protected val db: MangaDatabase,
 ) : ScrobblerRepository {
+
+	// Built on first use: trackers are created on the main thread, where making a client is too slow
+	protected val okHttp: OkHttpClient
+		get() = okHttpLazy.get()
 
 	final override val isAuthorized: Boolean
 		get() = storage.accessToken != null

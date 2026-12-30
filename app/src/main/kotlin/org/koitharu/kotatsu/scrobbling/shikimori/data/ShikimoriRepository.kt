@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.scrobbling.shikimori.data
 
+import dagger.Lazy
 import org.koitharu.kotatsu.scrobbling.common.data.deleteRemote
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -38,7 +39,7 @@ private const val MANGA_PAGE_SIZE = 10
 @Singleton
 class ShikimoriRepository @Inject constructor(
 	@ApplicationContext context: Context,
-	@ScrobblerType(ScrobblerService.SHIKIMORI) okHttp: OkHttpClient,
+	@ScrobblerType(ScrobblerService.SHIKIMORI) okHttp: Lazy<OkHttpClient>,
 	@ScrobblerType(ScrobblerService.SHIKIMORI) storage: ScrobblerStorage,
 	db: MangaDatabase,
 ) : BaseScrobblerRepository(ScrobblerService.SHIKIMORI, okHttp, storage, db) {

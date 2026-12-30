@@ -1,6 +1,7 @@
 package org.koitharu.kotatsu.scrobbling.comick.data
 
 import android.content.Context
+import dagger.Lazy
 import dagger.hilt.android.qualifiers.ApplicationContext
 import okhttp3.FormBody
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -51,7 +52,7 @@ private val STATUSES = listOf("reading", "completed", "on_hold", "dropped", "pla
 @Singleton
 class ComickRepository @Inject constructor(
 	@ApplicationContext private val context: Context,
-	@ScrobblerType(ScrobblerService.COMICK) okHttp: OkHttpClient,
+	@ScrobblerType(ScrobblerService.COMICK) okHttp: Lazy<OkHttpClient>,
 	@ScrobblerType(ScrobblerService.COMICK) storage: ScrobblerStorage,
 	db: MangaDatabase,
 ) : BaseScrobblerRepository(ScrobblerService.COMICK, okHttp, storage, db) {

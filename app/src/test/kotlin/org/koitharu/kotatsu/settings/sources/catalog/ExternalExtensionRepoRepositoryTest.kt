@@ -30,7 +30,7 @@ class ExternalExtensionRepoRepositoryTest {
 		}
 
 		val result = kotlinx.coroutines.runBlocking {
-			ExternalExtensionRepoRepository(client).validateStore("https://example.com/extensions")
+			ExternalExtensionRepoRepository({ client }).validateStore("https://example.com/extensions")
 		}
 
 		assertEquals("Original Store", result.store.name)
@@ -46,7 +46,7 @@ class ExternalExtensionRepoRepositoryTest {
 		}
 
 		val result = kotlinx.coroutines.runBlocking {
-			ExternalExtensionRepoRepository(client).validateStore("https://example.com/community/extensions/")
+			ExternalExtensionRepoRepository({ client }).validateStore("https://example.com/community/extensions/")
 		}
 
 		// Host only: extensionStoreUrlLabel dropped the path, which printed most of the url back.
@@ -69,7 +69,7 @@ class ExternalExtensionRepoRepositoryTest {
 		}
 
 		val result = kotlinx.coroutines.runBlocking {
-			ExternalExtensionRepoRepository(client).validateStore("https://example.com/index.min.json")
+			ExternalExtensionRepoRepository({ client }).validateStore("https://example.com/index.min.json")
 		}
 
 		assertEquals("Community Store", result.store.name)
@@ -79,7 +79,7 @@ class ExternalExtensionRepoRepositoryTest {
 
 	@Test
 	fun `resolveApkUrl places apk in apk subdirectory relative to repo base`() {
-		val repository = ExternalExtensionRepoRepository(OkHttpClient())
+		val repository = ExternalExtensionRepoRepository({ OkHttpClient() })
 		val resolved = repository.resolveApkUrl(
 			repoUrl = "https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.min.json",
 			apkName = "tachiyomi-all.ahottie-v1.4.2.apk",
@@ -92,7 +92,7 @@ class ExternalExtensionRepoRepositoryTest {
 
 	@Test
 	fun `resolveApkUrl works with index pb url`() {
-		val repository = ExternalExtensionRepoRepository(OkHttpClient())
+		val repository = ExternalExtensionRepoRepository({ OkHttpClient() })
 		val resolved = repository.resolveApkUrl(
 			repoUrl = "https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.pb",
 			apkName = "tachiyomi-all.ahottie-v1.4.2.apk",
@@ -105,7 +105,7 @@ class ExternalExtensionRepoRepositoryTest {
 
 	@Test
 	fun `resolveApkUrl works with base url without index json`() {
-		val repository = ExternalExtensionRepoRepository(OkHttpClient())
+		val repository = ExternalExtensionRepoRepository({ OkHttpClient() })
 		val resolved = repository.resolveApkUrl(
 			repoUrl = "https://raw.githubusercontent.com/keiyoushi/extensions/repo",
 			apkName = "tachiyomi-all.ahottie-v1.4.2.apk",
@@ -118,7 +118,7 @@ class ExternalExtensionRepoRepositoryTest {
 
 	@Test
 	fun `resolveApkUrl keeps absolute apk urls unchanged`() {
-		val repository = ExternalExtensionRepoRepository(OkHttpClient())
+		val repository = ExternalExtensionRepoRepository({ OkHttpClient() })
 		val resolved = repository.resolveApkUrl(
 			repoUrl = "https://example.com/index.min.json",
 			apkName = "https://cdn.example.com/ext.apk",
@@ -128,7 +128,7 @@ class ExternalExtensionRepoRepositoryTest {
 
 	@Test
 	fun `resolveIconUrl constructs icon url from package name`() {
-		val repository = ExternalExtensionRepoRepository(OkHttpClient())
+		val repository = ExternalExtensionRepoRepository({ OkHttpClient() })
 		val resolved = repository.resolveIconUrl(
 			repoUrl = "https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.min.json",
 			packageName = "eu.kanade.tachiyomi.extension.all.weebdex",
@@ -216,7 +216,7 @@ class ExternalExtensionRepoRepositoryTest {
 		}
 
 		val result = kotlinx.coroutines.runBlocking {
-			ExternalExtensionRepoRepository(client).validateStore("https://example.com/repo")
+			ExternalExtensionRepoRepository({ client }).validateStore("https://example.com/repo")
 		}
 
 		assertEquals("Keiyoushi Test", result.store.name)
@@ -257,7 +257,7 @@ class ExternalExtensionRepoRepositoryTest {
 		}
 
 		val result = kotlinx.coroutines.runBlocking {
-			ExternalExtensionRepoRepository(client).validateStore("https://example.com/repo/index.min.json")
+			ExternalExtensionRepoRepository({ client }).validateStore("https://example.com/repo/index.min.json")
 		}
 
 		assertEquals("https://example.com/repo/index.pb", result.store.indexUrl)
@@ -291,7 +291,7 @@ class ExternalExtensionRepoRepositoryTest {
 		}
 
 		val result = kotlinx.coroutines.runBlocking {
-			ExternalExtensionRepoRepository(client).validateStore("https://example.com/repo/index.pb")
+			ExternalExtensionRepoRepository({ client }).validateStore("https://example.com/repo/index.pb")
 		}
 
 		assertEquals("Gzip Store", result.store.name)

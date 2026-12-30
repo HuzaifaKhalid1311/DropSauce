@@ -12,6 +12,7 @@ import androidx.collection.set
 import androidx.core.net.toFile
 import androidx.core.net.toUri
 import com.davemorrissey.labs.subscaleview.ImageSource
+import dagger.Lazy
 import dagger.hilt.android.ActivityRetainedLifecycle
 import dagger.hilt.android.scopes.ActivityRetainedScoped
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -81,7 +82,7 @@ import kotlin.coroutines.CoroutineContext
 class PageLoader @Inject constructor(
 	@LocalizedAppContext private val context: Context,
 	lifecycle: ActivityRetainedLifecycle,
-	@MangaHttpClient private val okHttp: OkHttpClient,
+	@MangaHttpClient private val okHttp: Lazy<OkHttpClient>,
 	@PageCache private val cache: LocalStorageCache,
 	private val settings: AppSettings,
 	private val mangaRepositoryFactory: MangaRepository.Factory,
@@ -473,7 +474,7 @@ class PageLoader @Inject constructor(
 						// discard its request can regenerate signatures or other stateful headers.
 						val imageHeaders = repo.getImageRequestHeaders(pageUrl, page)
 						val request = createPageRequest(pageUrl, page.source, imageHeaders)
-						imageProxyInterceptor.interceptPageRequest(request, okHttp)
+						imageProxyInterceptor.interceptPageRequest(request, okHttp.get())
 					}
 				response.ensureSuccess().use { r ->
 					r.body.withProgress(progress).use {

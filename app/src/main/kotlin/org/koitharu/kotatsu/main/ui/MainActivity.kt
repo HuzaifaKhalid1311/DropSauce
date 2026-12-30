@@ -628,7 +628,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 			bottom = barsInsets.bottom,
 		)
 		// No top inset for the side bar: the empty space above its buttons is there for the status bar.
-		navState.startInset = barsInsets.start(v)
+		navState.startInset = maxOf(barsInsets.start(v), cutoutInsets.start(v))
 		navState.bottomInset = barsInsets.bottom
 		updateCheckpointMargin(barsInsets.bottom)
 		// No status bar to protect when it is hidden (the inset can still be non-zero on

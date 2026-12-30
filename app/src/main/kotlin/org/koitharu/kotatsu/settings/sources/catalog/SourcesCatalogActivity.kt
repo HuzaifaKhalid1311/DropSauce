@@ -17,6 +17,7 @@ import androidx.core.content.pm.PackageInfoCompat
 import androidx.lifecycle.lifecycleScope
 import coil3.ImageLoader
 import com.google.android.material.snackbar.Snackbar
+import dagger.Lazy
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -74,7 +75,7 @@ class SourcesCatalogActivity : CollapsingComposeActivity() {
 
 	@Inject
 	@BaseHttpClient
-	lateinit var httpClient: OkHttpClient
+	lateinit var httpClient: Lazy<OkHttpClient>
 
 	private val viewModel by viewModels<SourcesCatalogViewModel>()
 	private val isAutoMigrate by lazy(LazyThreadSafetyMode.NONE) {
@@ -302,7 +303,7 @@ class SourcesCatalogActivity : CollapsingComposeActivity() {
 		lifecycleScope.launch {
 			val result = runCatching {
 				withContext(Dispatchers.IO) {
-					httpClient.downloadTo(requestModel.url, File(cacheDir, fileName))
+					httpClient.get().downloadTo(requestModel.url, File(cacheDir, fileName))
 				}
 			}
 			if (result.isSuccess) {
@@ -342,7 +343,7 @@ class SourcesCatalogActivity : CollapsingComposeActivity() {
 
 	private fun downloadText(url: String): String {
 		val request = Request.Builder().url(url).get().build()
-		return httpClient.newCall(request).execute().use { response ->
+		return httpClient.get().newCall(request).execute().use { response ->
 			if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
 			response.body.string()
 		}

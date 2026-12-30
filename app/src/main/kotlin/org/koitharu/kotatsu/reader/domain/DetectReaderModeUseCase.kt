@@ -4,6 +4,7 @@ import android.util.Size
 import org.koitharu.kotatsu.core.image.BitmapDecoderCompat
 import androidx.core.net.toFile
 import androidx.core.net.toUri
+import dagger.Lazy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -35,7 +36,7 @@ class DetectReaderModeUseCase @Inject constructor(
 	private val dataRepository: MangaDataRepository,
 	private val settings: AppSettings,
 	private val mangaRepositoryFactory: MangaRepository.Factory,
-	@MangaHttpClient private val okHttpClient: OkHttpClient,
+	@MangaHttpClient private val okHttpClient: Lazy<OkHttpClient>,
 	private val imageProxyInterceptor: ImageProxyInterceptor,
 ) {
 
@@ -108,7 +109,7 @@ class DetectReaderModeUseCase @Inject constructor(
 				val response = repository.getImageStream(url, page)
 					?: imageProxyInterceptor.interceptPageRequest(
 						PageLoader.createPageRequest(url, page.source),
-						okHttpClient,
+						okHttpClient.get(),
 					)
 				response.use {
 					runInterruptible(Dispatchers.IO) {

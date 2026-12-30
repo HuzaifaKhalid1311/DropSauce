@@ -23,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
@@ -188,9 +187,7 @@ fun PillButton(
 				onClick()
 			},
 			shapes = IconButtonDefaults.shapes(),
-			modifier = Modifier
-				.graphicsLayer(alpha = if (enabled) 1f else 0.38f)
-				.collapseAction(pill),
+			modifier = Modifier.collapseAction(pill),
 			enabled = enabled,
 			colors = IconButtonDefaults.iconButtonColors(
 				containerColor = containerColor,

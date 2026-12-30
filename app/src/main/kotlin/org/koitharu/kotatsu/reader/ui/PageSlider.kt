@@ -121,6 +121,7 @@ internal fun PageSlider(state: ReaderActionsState, isInTopBar: Boolean) {
 			isShown = isEnabled && (state.isSliderPressed || isFocused) &&
 				!state.isSliderSmooth && !state.isScrubPreviewEnabled,
 			isRtl = isRtl,
+			isBelow = isInTopBar,
 		)
 		PageScrubPreview(state, isRtl, isBelow = isInTopBar)
 	}
@@ -293,9 +294,9 @@ private fun DrawScope.drawTrack(
 	}
 }
 
-/** The page number above the thumb, for chapters without page pictures. */
+/** The page number above the thumb ([isBelow]: under it), for chapters without page pictures. */
 @Composable
-private fun ThumbLabel(state: ReaderActionsState, isShown: Boolean, isRtl: Boolean) {
+private fun ThumbLabel(state: ReaderActionsState, isShown: Boolean, isRtl: Boolean, isBelow: Boolean) {
 	val reveal = animateFloatAsState(
 		targetValue = if (isShown) 1f else 0f,
 		animationSpec = if (isShown) tween(400, easing = Emphasized) else tween(150, easing = EmphasizedAccelerate),
@@ -303,14 +304,14 @@ private fun ThumbLabel(state: ReaderActionsState, isShown: Boolean, isRtl: Boole
 	)
 	val isGone by remember { derivedStateOf { reveal.value == 0f } }
 	if (!isShown && isGone) return
-	// It grows out of a point below it: the padding leaves room for that
-	ThumbPopup({ state.sliderValue }, state, isRtl, isBelow = false, gap = 2.dp - 8.dp, margin = 2.dp) {
+	// It grows out of a point at the thumb: the padding leaves room for that
+	ThumbPopup({ state.sliderValue }, state, isRtl, isBelow, gap = 2.dp - 8.dp, margin = 2.dp) {
 		Box(
 			contentAlignment = Alignment.Center,
 			modifier = Modifier
-				.padding(bottom = 8.dp)
+				.padding(top = if (isBelow) 8.dp else 0.dp, bottom = if (isBelow) 0.dp else 8.dp)
 				.graphicsLayer {
-					transformOrigin = TransformOrigin(0.5f, 1.2f)
+					transformOrigin = TransformOrigin(0.5f, if (isBelow) -0.2f else 1.2f)
 					scaleX = reveal.value
 					scaleY = reveal.value
 				}

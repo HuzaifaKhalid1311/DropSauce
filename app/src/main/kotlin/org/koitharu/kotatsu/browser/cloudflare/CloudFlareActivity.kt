@@ -8,6 +8,7 @@ import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.snackbar.Snackbar
+import dagger.Lazy
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -61,11 +62,11 @@ class CloudFlareActivity : BaseBrowserActivity() {
 
 	@Inject
 	@MangaHttpClient
-	lateinit var okHttpClient: OkHttpClient
+	lateinit var okHttpClient: Lazy<OkHttpClient>
 
 	@Inject
 	@BaseHttpClient
-	lateinit var baseHttpClient: OkHttpClient
+	lateinit var baseHttpClient: Lazy<OkHttpClient>
 
 	@Inject
 	lateinit var captchaHandler: CaptchaHandler
@@ -228,7 +229,7 @@ class CloudFlareActivity : BaseBrowserActivity() {
 				}
 				.build()
 			// MangaHttpClient's CloudFlareInterceptor throws if the challenge is still active
-			okHttpClient.newCall(request).execute().use { response ->
+			okHttpClient.get().newCall(request).execute().use { response ->
 				android.util.Log.i(TAG, "verify clearance: url=$url status=${response.code}")
 				response.isSuccessful
 			}

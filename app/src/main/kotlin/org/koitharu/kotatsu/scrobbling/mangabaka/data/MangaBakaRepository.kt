@@ -1,6 +1,7 @@
 package org.koitharu.kotatsu.scrobbling.mangabaka.data
 
 import android.content.Context
+import dagger.Lazy
 import dagger.hilt.android.qualifiers.ApplicationContext
 import okhttp3.FormBody
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -46,7 +47,7 @@ private const val RATING_MAX = 100
 @Singleton
 class MangaBakaRepository @Inject constructor(
 	@ApplicationContext context: Context,
-	@ScrobblerType(ScrobblerService.MANGABAKA) okHttp: OkHttpClient,
+	@ScrobblerType(ScrobblerService.MANGABAKA) okHttp: Lazy<OkHttpClient>,
 	@ScrobblerType(ScrobblerService.MANGABAKA) storage: ScrobblerStorage,
 	db: MangaDatabase,
 	private val settings: AppSettings,
