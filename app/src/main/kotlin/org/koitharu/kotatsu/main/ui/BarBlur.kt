@@ -1,6 +1,5 @@
 package org.koitharu.kotatsu.main.ui
 
-import android.graphics.Color
 import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
 import android.os.Build
@@ -9,10 +8,8 @@ import android.view.ViewTreeObserver
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
-import com.google.android.material.color.MaterialColors
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.main.ui.nav.BottomNavView
-import com.google.android.material.R as materialR
 import kotlin.math.roundToInt
 
 /**
@@ -73,10 +70,9 @@ fun LazyListState.bottomBlurFactor(screenBottomInContainer: Float, barOverlap: F
 }
 
 /**
- * Progressive blur + surface fade over the content behind the status bar and the floating nav pill,
- * ported from AirSync's ProgressiveBlurModifier. Zones are re-measured every frame, so the bottom one
- * shrinks away as the pill slides off on scroll or as the list's end clears the nav bar. Android 13+
- * only (RuntimeShader).
+ * Progressive blur over the content behind the status bar and the floating nav pill.
+ * Zones are re-measured every frame, so the bottom one shrinks away as the pill slides off on
+ * scroll or as the list's end clears the nav bar. Android 13+ only (RuntimeShader).
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 class BarBlur(
@@ -85,11 +81,7 @@ class BarBlur(
 	private val bottomBlurFactorProvider: BottomBlurFactorProvider,
 ) : ViewTreeObserver.OnPreDrawListener {
 
-	private val shader = RuntimeShader(SHADER).apply {
-		// Top matches the old status bar scrim (fades into the screen background), bottom matches AirSync.
-		setColorUniform("topColor", Color.valueOf(color(materialR.attr.colorSurface)))
-		setColorUniform("bottomColor", Color.valueOf(color(materialR.attr.colorSurfaceContainer)))
-	}
+	private val shader = RuntimeShader(SHADER)
 	private var last = FloatArray(5) { Float.NaN }
 
 	var isEnabled = false
@@ -166,8 +158,6 @@ class BarBlur(
 		return true
 	}
 
-	private fun color(attr: Int) = MaterialColors.getColor(content, attr, Color.TRANSPARENT)
-
 	private companion object {
 
 		/** Bottom zone height relative to the visible part of the pill (incl. the gesture area below it). */
@@ -180,13 +170,8 @@ class BarBlur(
 			uniform float bottom;
 			uniform float bottomHeight;
 			uniform float bottomStrength;
-			layout(color) uniform half4 topColor;
-			layout(color) uniform half4 bottomColor;
 
 			const float BLUR_RADIUS = 40.0;
-			// The status bar icons sit right on the top fade, so it stays stronger than AirSync's 0.65.
-			const float TOP_ALPHA = 0.85;
-			const float BOTTOM_ALPHA = 0.65;
 			const int SAMPLES = 4;
 
 			float zone(float distance, float height) {
@@ -219,10 +204,7 @@ class BarBlur(
 						}
 					}
 				}
-				half4 blurred = weightSum > 0.0 ? accum / weightSum : content.eval(fragCoord);
-				return tTop >= tBottom
-					? mix(blurred, topColor, tTop * TOP_ALPHA)
-					: mix(blurred, bottomColor, tBottom * BOTTOM_ALPHA);
+				return weightSum > 0.0 ? accum / weightSum : content.eval(fragCoord);
 			}
 		""".trimIndent()
 	}
