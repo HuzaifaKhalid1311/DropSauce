@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gentle spatial ease that feels smooth standalone (tap-back) without stalling under AOSP's post-commit curve (predictive back). -->
+<pathInterpolator xmlns:android="http://schemas.android.com/apk/res/android"
+	android:controlX1="0.15"
+	android:controlY1="0.0"
+	android:controlX2="0.55"
+	android:controlY2="1.0" />

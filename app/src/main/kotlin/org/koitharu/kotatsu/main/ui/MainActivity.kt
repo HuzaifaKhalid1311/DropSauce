@@ -140,6 +140,9 @@ class MainActivity : BaseActivity(), AppBarOwner, BottomNavOwner, ListCheckpoint
 	private val isSearchOverlayActive = mutableStateOf(false)
 	private val searchScopeTab = mutableStateOf<NavItem?>(null)
 
+	override val useExpressiveBackTransition: Boolean
+		get() = false
+
 	override val appBar: AppBarLayout
 		get() = viewBinding.appbar
 

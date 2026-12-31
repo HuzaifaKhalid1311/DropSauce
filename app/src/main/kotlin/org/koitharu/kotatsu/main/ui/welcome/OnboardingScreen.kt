@@ -75,7 +75,7 @@ private val SCREEN_PADDING = 20.dp
 
 // Back-gesture preview, matching the View-side PredictiveBackCallback so both read as one gesture.
 private const val BACK_PREVIEW_SHRINK = 0.1f
-private val BACK_PREVIEW_SHIFT = 8.dp
+private val BACK_PREVIEW_SHIFT = 12.dp
 private val BACK_PREVIEW_CORNER = 28.dp
 
 data class OnboardingPermissions(
@@ -132,7 +132,7 @@ fun OnboardingScreen(
     var isBackFromLeftEdge by remember { mutableStateOf(true) }
     val backPreview by animateFloatAsState(
         targetValue = backProgress,
-        animationSpec = spring(stiffness = Spring.StiffnessHigh),
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "backPreview",
     )
     PredictiveBackHandler(enabled = backEnabled) { events ->
@@ -156,7 +156,7 @@ fun OnboardingScreen(
                 scaleY = scaleX
                 translationX = (if (isBackFromLeftEdge) 1f else -1f) * BACK_PREVIEW_SHIFT.toPx() * progress
                 transformOrigin = TransformOrigin(if (isBackFromLeftEdge) 1f else 0f, 0.5f)
-                shape = RoundedCornerShape(BACK_PREVIEW_CORNER * progress)
+                shape = RoundedCornerShape(BACK_PREVIEW_CORNER * progress.coerceAtLeast(0f))
                 clip = progress > 0f
             },
     ) {

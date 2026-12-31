@@ -38,6 +38,7 @@ import org.koitharu.kotatsu.core.ui.topbar.TopBarTitleStyle
 import org.koitharu.kotatsu.core.ui.util.ActivityRecreationHandle
 import org.koitharu.kotatsu.core.ui.util.PredictiveBackCallback
 import org.koitharu.kotatsu.core.ui.util.predictiveBackTarget
+import org.koitharu.kotatsu.core.util.ext.getThemeColor
 import org.koitharu.kotatsu.core.util.ext.getThemeDrawable
 import org.koitharu.kotatsu.core.util.ext.isWebViewUnavailable
 import org.koitharu.kotatsu.core.util.ext.withHiddenStatusBar
@@ -48,6 +49,10 @@ abstract class BaseActivity :
 	AppCompatActivity(),
 	OnApplyWindowInsetsListener,
 	ScreenshotPolicyHelper.ContentContainer {
+
+	/** Opt out on root/lock screens that should keep the platform back-to-home or instant close. */
+	protected open val useExpressiveBackTransition: Boolean
+		get() = true
 
 	private var isAmoledTheme = false
 
@@ -106,6 +111,14 @@ abstract class BaseActivity :
 		exceptionResolver = entryPoint.exceptionResolverFactory.create(this)
 		enableEdgeToEdge()
 		super.onCreate(savedInstanceState)
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && useExpressiveBackTransition) {
+			overrideActivityTransition(
+				OVERRIDE_TRANSITION_CLOSE,
+				R.anim.activity_back_enter,
+				R.anim.activity_back_exit,
+				getThemeColor(android.R.attr.colorBackground),
+			)
+		}
 		maybePlayRecreateFadeIn()
 		settings.subscribe(statusBarPrefListener)
 		applyStatusBarVisibility(settings.isStatusBarHidden)
@@ -243,6 +256,14 @@ abstract class BaseActivity :
 			}
 		}
 		return super.onKeyDown(keyCode, event)
+	}
+
+	override fun finish() {
+		super.finish()
+		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE && useExpressiveBackTransition) {
+			@Suppress("DEPRECATION")
+			overridePendingTransition(R.anim.activity_back_enter, R.anim.activity_back_exit)
+		}
 	}
 
 	protected open fun dispatchNavigateUp() {

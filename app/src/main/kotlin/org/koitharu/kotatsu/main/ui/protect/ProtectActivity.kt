@@ -25,6 +25,9 @@ class ProtectActivity :
 	BaseActivity(),
 	AuthenticationResultCallback {
 
+	override val useExpressiveBackTransition: Boolean
+		get() = false
+
 	@Inject
 	lateinit var protectHelper: AppProtectHelper
 

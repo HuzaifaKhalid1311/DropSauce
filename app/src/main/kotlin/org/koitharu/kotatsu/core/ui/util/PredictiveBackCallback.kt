@@ -5,10 +5,16 @@ import android.app.Activity
 import android.graphics.Outline
 import android.view.View
 import android.view.ViewOutlineProvider
+import android.view.animation.LinearInterpolator
 import android.view.animation.PathInterpolator
 import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedCallback
 import androidx.core.animation.doOnEnd
+import org.koitharu.kotatsu.core.util.ext.isAnimationsEnabled
+import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * An [OnBackPressedCallback] that previews itself while the back gesture is in progress.
@@ -56,11 +62,11 @@ abstract class PredictiveBackCallback(enabled: Boolean) : OnBackPressedCallback(
 	}
 
 	final override fun handleOnBackCancelled() {
-		transform?.settle()
+		transform?.settle(bounce = true)
 	}
 
 	final override fun handleOnBackPressed() {
-		transform?.settle()
+		transform?.settle(bounce = false)
 		onBackConfirmed()
 	}
 }
@@ -106,22 +112,35 @@ private class PredictiveBackTransform(val view: View) {
 		)
 	}
 
-	/** Eases everything back to rest, whether the gesture was cancelled or committed. */
-	fun settle() {
+	/**
+	 * Eases everything back to rest: a tactile M3 Expressive spatial spring when the swipe is
+	 * cancelled, or a crisp decelerate when committed so it never lingers behind the next view.
+	 */
+	fun settle(bounce: Boolean) {
 		cancelAnimator()
+		if (!view.context.isAnimationsEnabled) {
+			release()
+			return
+		}
 		val fromScale = view.scaleX
 		val fromTranslationX = view.translationX
 		val fromTranslationY = view.translationY
 		val fromRadius = cornerRadius
-		animator = ValueAnimator.ofFloat(1f, 0f).apply {
-			duration = SETTLE_DURATION_MS
+		animator = ValueAnimator.ofFloat(0f, 1f).apply {
+			duration = if (bounce) CANCEL_SPRING_DURATION_MS else COMMIT_SETTLE_DURATION_MS
+			interpolator = LinearInterpolator()
 			addUpdateListener { anim ->
-				val fraction = anim.animatedValue as Float
+				val t = anim.animatedValue as Float
+				val fraction = if (bounce) {
+					expressiveSpringRemaining(t)
+				} else {
+					1f - EMPHASIZED_DECELERATE.getInterpolation(t)
+				}
 				view.scaleX = 1f + (fromScale - 1f) * fraction
 				view.scaleY = view.scaleX
 				view.translationX = fromTranslationX * fraction
 				view.translationY = fromTranslationY * fraction
-				cornerRadius = fromRadius * fraction
+				cornerRadius = (fromRadius * fraction).coerceAtLeast(0f)
 				view.invalidateOutline()
 			}
 			doOnEnd { release() }
@@ -170,13 +189,29 @@ private class PredictiveBackTransform(val view: View) {
 	private companion object {
 
 		const val MIN_SCALE = 0.9f
-		const val MAX_TRANSLATION_X_DP = 8f
+		const val MAX_TRANSLATION_X_DP = 12f
 		const val MAX_TRANSLATION_Y_DP = 24f
 		const val MAX_CORNER_RADIUS_DP = 28f
-		const val SETTLE_DURATION_MS = 250L
+		const val COMMIT_SETTLE_DURATION_MS = 160L
+		const val CANCEL_SPRING_DURATION_MS = 280L
+
+		// Underdamped M3 Expressive fast spatial spring (~3.8% overshoot on cancel).
+		const val SPRING_DAMPING = 0.72f
+		const val SPRING_OMEGA = 26f
+		val SPRING_SQRT_TERM = sqrt(1f - SPRING_DAMPING * SPRING_DAMPING)
+		val SPRING_OMEGA_D = SPRING_OMEGA * SPRING_SQRT_TERM
+		val SPRING_SIN_COEFF = SPRING_DAMPING / SPRING_SQRT_TERM
 
 		// The platform's back-progress easing: most of the movement happens early in the swipe.
 		val INTERPOLATOR = PathInterpolator(0.1f, 0.1f, 0f, 1f)
+		val EMPHASIZED_DECELERATE = PathInterpolator(0.05f, 0.7f, 0.1f, 1f)
+
+		/** Remaining fraction (1 -> 0 with a brief spring overshoot below 0) over [normalizedTime] in 0..1. */
+		fun expressiveSpringRemaining(normalizedTime: Float): Float {
+			val t = normalizedTime * (CANCEL_SPRING_DURATION_MS / 1000f)
+			val decay = exp(-SPRING_DAMPING * SPRING_OMEGA * t)
+			return decay * (cos(SPRING_OMEGA_D * t) + SPRING_SIN_COEFF * sin(SPRING_OMEGA_D * t))
+		}
 	}
 }
 

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Opaque back enter: subtle horizontal parallax with no alpha pass (AOSP already fades its own scrim). -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+	android:shareInterpolator="false"
+	android:zAdjustment="bottom">
+
+	<translate
+		android:duration="300"
+		android:fromXDelta="-14%p"
+		android:interpolator="@interpolator/activity_back_curve"
+		android:toXDelta="0%" />
+
+</set>

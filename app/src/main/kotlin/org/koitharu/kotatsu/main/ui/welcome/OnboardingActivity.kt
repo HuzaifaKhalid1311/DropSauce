@@ -41,6 +41,9 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class OnboardingActivity : BaseActivity() {
 
+    override val useExpressiveBackTransition: Boolean
+        get() = false
+
     private val viewModel by viewModels<WelcomeViewModel>()
 
     @Inject
