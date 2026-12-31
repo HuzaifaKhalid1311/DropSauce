@@ -12,7 +12,6 @@ import android.view.ViewGroup
 import androidx.core.view.children
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
-import androidx.viewpager2.widget.ViewPager2.PageTransformer
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.coroutineScope
@@ -28,6 +27,7 @@ import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.doOnPageChanged
 import org.koitharu.kotatsu.core.util.ext.findCurrentViewHolder
 import org.koitharu.kotatsu.core.util.ext.hapticFeedback
+import org.koitharu.kotatsu.core.util.ext.isAnimationsEnabled
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.core.util.ext.recyclerView
@@ -36,7 +36,6 @@ import org.koitharu.kotatsu.databinding.FragmentReaderPagerBinding
 import org.koitharu.kotatsu.reader.domain.PageLoader
 import org.koitharu.kotatsu.reader.ui.ReaderState
 import org.koitharu.kotatsu.reader.ui.pager.standard.NoAnimPageTransformer
-import org.koitharu.kotatsu.reader.ui.pager.standard.PageAnimTransformer
 import org.koitharu.kotatsu.reader.ui.pager.standard.PageHolder
 import org.koitharu.kotatsu.reader.ui.pager.standard.PagerEventSupplier
 import org.koitharu.kotatsu.reader.ui.pager.standard.PagesAdapter
@@ -94,13 +93,28 @@ abstract class BasePagerReaderFragment : BaseReaderFragment<FragmentReaderPagerB
 			}
 			adapter = readerAdapter
 		}
+		binding.curlLayout.curlMode = curlMode
+		binding.curlLayout.attachPager(binding.pager)
 		readerAdapter?.onPageShown = ::updateSpread
 
+		viewModel.readerSettingsProducer.map { it.background }.distinctUntilChanged()
+			.observe(viewLifecycleOwner) { background ->
+				val ctx = requireContext()
+				val drawable = background.resolve(ctx)
+				val isLight = background.isLight(ctx)
+				val color = (drawable as? android.graphics.drawable.ColorDrawable)?.color
+					?: if (isLight) android.graphics.Color.WHITE else android.graphics.Color.BLACK
+				binding.curlLayout.readerBackgroundColor = color
+				binding.curlLayout.isReaderBackgroundLight = isLight
+			}
+
 		viewModel.pageAnimation.observe(viewLifecycleOwner) {
+			val isCurl = it == ReaderAnimation.ADVANCED && requireContext().isAnimationsEnabled
+			binding.curlLayout.isCurlEnabled = isCurl
 			val transformer = when (it) {
 				ReaderAnimation.NONE -> NoAnimPageTransformer(binding.pager.orientation)
-				ReaderAnimation.DEFAULT -> null
-				ReaderAnimation.ADVANCED -> onCreateAdvancedTransformer()
+				ReaderAnimation.DEFAULT,
+				ReaderAnimation.ADVANCED -> null
 			}
 			binding.pager.setPageTransformer(transformer)
 			if (transformer == null) {
@@ -109,7 +123,10 @@ abstract class BasePagerReaderFragment : BaseReaderFragment<FragmentReaderPagerB
 				}
 			}
 		}
-		viewModel.swipeFriction.observe(viewLifecycleOwner) { binding.pager.setSwipeFriction(it) }
+		viewModel.swipeFriction.observe(viewLifecycleOwner) {
+			binding.pager.setSwipeFriction(it)
+			binding.curlLayout.swipeFriction = it
+		}
 		viewModel.readerSettingsProducer.map { it.isSplitWideEnabled }.distinctUntilChanged()
 			.observe(viewLifecycleOwner) { isSplit ->
 				if (!isSplit) readerAdapter?.clearSplits()
@@ -188,6 +205,9 @@ abstract class BasePagerReaderFragment : BaseReaderFragment<FragmentReaderPagerB
 	}
 
 	override suspend fun onPagesChanged(pages: List<ReaderPage>, pendingState: ReaderState?) = coroutineScope {
+		if (pendingState != null) {
+			viewBinding?.curlLayout?.commitPendingTurn()
+		}
 		val items = launch {
 			requireAdapter().setItems(pages)
 			yield()
@@ -223,21 +243,38 @@ abstract class BasePagerReaderFragment : BaseReaderFragment<FragmentReaderPagerB
 	)
 
 	override fun switchPageBy(delta: Int) {
-		with(requireViewBinding().pager) {
+		val binding = requireViewBinding()
+		// Commit any in-flight curl turn before reading currentItem so rapid volume/key turns never drop.
+		binding.curlLayout.commitPendingTurn()
+		with(binding.pager) {
 			val target = currentItem + delta
 			val lastIndex = (adapter?.itemCount ?: 0) - 1
 			if (lastIndex >= 0 && target !in 0..lastIndex) {
 				// Trying to page past the very first / last loaded page — give a "blocked" cue
 				// instead of silently doing nothing.
 				hapticFeedback(HapticEffect.REJECT)
+				return
+			}
+			if (isAnimationEnabled() && binding.curlLayout.animatePageTurn(target) { setCurrentItem(target, false) }) {
+				return
 			}
 			setCurrentItem(target, isAnimationEnabled())
 		}
 	}
 
 	override fun switchPageTo(position: Int, smooth: Boolean) {
+		val binding = requireViewBinding()
+		binding.curlLayout.commitPendingTurn()
 		val target = requireAdapter().toAdapterPosition(position)
-		with(requireViewBinding().pager) {
+		with(binding.pager) {
+			if (
+				smooth &&
+				isAnimationEnabled() &&
+				(currentItem - target).absoluteValue == 1 &&
+				binding.curlLayout.animatePageTurn(target) { setCurrentItem(target, false) }
+			) {
+				return
+			}
 			setCurrentItem(
 				target,
 				smooth && isAnimationEnabled() && (currentItem - target).absoluteValue < SMOOTH_SCROLL_LIMIT,
@@ -272,7 +309,8 @@ abstract class BasePagerReaderFragment : BaseReaderFragment<FragmentReaderPagerB
 		switchPageBy(-axisValue.sign.toInt())
 	}
 
-	protected open fun onCreateAdvancedTransformer(): PageTransformer = PageAnimTransformer()
+	protected open val curlMode: PageCurlLayout.CurlMode
+		get() = PageCurlLayout.CurlMode.LTR
 
 	protected open fun onInitPager(pager: ViewPager2) {
 		pager.offscreenPageLimit = 2

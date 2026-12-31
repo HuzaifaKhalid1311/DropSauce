@@ -177,9 +177,9 @@ private fun ExtensionsScreen(
 	val incognitoNsfw = rememberStringPref(AppSettings.KEY_INCOGNITO_NSFW, "ASK")
 	val shizukuEnabled by rememberBooleanPref(AppSettings.KEY_SHIZUKU_INSTALLER, false)
 	var privateEnabled by rememberBooleanPref(AppSettings.KEY_PRIVATE_INSTALLER, false)
-	// F-Droid only allows updates that install by themselves when the user turns them on; elsewhere they always do.
+	// F-Droid defaults to off (opt-in required); GitHub defaults to on.
 	val isFdroid = BuildConfig.FLAVOR == "fdroid"
-	val autoUpdateExtensions = rememberBooleanPref(AppSettings.KEY_AUTO_UPDATE_EXTENSIONS, false)
+	val autoUpdateExtensions = rememberBooleanPref(AppSettings.KEY_AUTO_UPDATE_EXTENSIONS, !isFdroid)
 	var browseSort by remember { mutableStateOf(browseSortOrder) }
 	val browseSortOptions = remember { listOf(SortOrder.POPULARITY, SortOrder.UPDATED) }
 	// "Latest" rather than titleRes' "Updated": it is the name the extensions' own browse tab uses.
@@ -314,19 +314,22 @@ private fun ExtensionsScreen(
 						enabled = !privateEnabled,
 					)
 				}
-				if (isFdroid) {
-					switchItem(autoUpdateExtensions, R.string.ext_auto_update_title, R.drawable.ic_updated, R.string.ext_auto_update_summary)
-				}
+				switchItem(
+					autoUpdateExtensions,
+					R.string.ext_auto_update_title,
+					R.drawable.ic_ext_auto_update,
+					if (isFdroid) R.string.ext_auto_update_summary else R.string.ext_auto_update_summary_github,
+				)
 				switchItem(
 					updateNotifications,
 					R.string.ext_update_notifications_title,
 					R.drawable.ic_updated,
 					R.string.ext_update_notifications_summary,
-					enabled = !privateEnabled || isFdroid,
+					enabled = !privateEnabled || !autoUpdateExtensions.value,
 				)
 			}
 		}
-		if (privateEnabled && !isFdroid) {
+		if (privateEnabled && autoUpdateExtensions.value) {
 			item {
 				PlainInfoSettingsItem(
 					text = stringResource(R.string.private_mode_auto_update_note),

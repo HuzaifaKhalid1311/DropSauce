@@ -4,8 +4,10 @@ import android.database.SQLException
 import androidx.room.withTransaction
 import dagger.Reusable
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 import org.koitharu.kotatsu.bookmarks.data.BookmarkEntity
+import org.koitharu.kotatsu.bookmarks.data.BookmarkImageStore
 import org.koitharu.kotatsu.bookmarks.data.toBookmark
 import org.koitharu.kotatsu.bookmarks.data.toBookmarks
 import org.koitharu.kotatsu.bookmarks.data.toEntity
@@ -22,6 +24,7 @@ import javax.inject.Inject
 @Reusable
 class BookmarksRepository @Inject constructor(
 	private val db: MangaDatabase,
+	private val imageStore: BookmarkImageStore,
 ) {
 
 	suspend fun getBookmark(manga: Manga, pageId: Long): Bookmark? =
@@ -63,13 +66,18 @@ class BookmarksRepository @Inject constructor(
 	}
 
 	suspend fun removeBookmark(mangaId: Long, chapterId: Long, page: Int) {
+		val existing = db.getBookmarksDao().observe(mangaId, chapterId, page).firstOrNull()
 		check(db.getBookmarksDao().delete(mangaId, chapterId, page) != 0) {
 			"Bookmark not found"
+		}
+		if (existing != null) {
+			imageStore.delete(existing.mangaId, existing.pageId)
 		}
 	}
 
 	suspend fun removeBookmarks(ids: Set<Long>): ReversibleHandle {
 		val entities = ArrayList<BookmarkEntity>(ids.size)
+		val trashed = ArrayList<Pair<BookmarkEntity, BookmarkImageStore.TrashedFiles>>(ids.size)
 		db.withTransaction {
 			val dao = db.getBookmarksDao()
 			for (pageId in ids) {
@@ -80,14 +88,21 @@ class BookmarksRepository @Inject constructor(
 				dao.delete(pageId)
 			}
 		}
-		return BookmarksRestorer(entities)
+		for (e in entities) {
+			imageStore.trash(e.mangaId, e.pageId)?.let { trashed.add(e to it) }
+		}
+		return BookmarksRestorer(entities, trashed)
 	}
 
 	private inner class BookmarksRestorer(
 		private val entities: Collection<BookmarkEntity>,
+		private val trashed: Collection<Pair<BookmarkEntity, BookmarkImageStore.TrashedFiles>>,
 	) : ReversibleHandle {
 
 		override suspend fun reverse() {
+			for ((e, file) in trashed) {
+				imageStore.restore(e.mangaId, e.pageId, file)
+			}
 			db.withTransaction {
 				for (e in entities) {
 					try {

@@ -17,11 +17,14 @@ import okhttp3.OkHttpClient
 import okhttp3.Response
 import okio.FileSystem
 import okio.Path.Companion.toOkioPath
+import org.koitharu.kotatsu.bookmarks.data.BookmarkImageStore
+import org.koitharu.kotatsu.bookmarks.domain.Bookmark
 import org.koitharu.kotatsu.core.network.MangaHttpClient
 import org.koitharu.kotatsu.core.network.imageproxy.ImageProxyInterceptor
 import org.koitharu.kotatsu.core.model.isExternalSource
 import org.koitharu.kotatsu.core.parser.MangaRepository
 import org.koitharu.kotatsu.core.util.MimeTypes
+import org.koitharu.kotatsu.core.util.ext.bookmarkKey
 import org.koitharu.kotatsu.core.util.ext.fetch
 import org.koitharu.kotatsu.core.util.ext.isNetworkUri
 import org.koitharu.kotatsu.core.util.ext.toMimeTypeOrNull
@@ -37,6 +40,7 @@ import javax.inject.Provider
 class MangaPageFetcher(
 	private val okHttpClientProvider: Provider<OkHttpClient>,
 	private val pagesCache: LocalStorageCache,
+	private val bookmarkImageStore: BookmarkImageStore,
 	private val options: Options,
 	private val page: MangaPage,
 	private val mangaRepositoryFactoryProvider: Provider<MangaRepository.Factory>,
@@ -45,17 +49,33 @@ class MangaPageFetcher(
 ) : Fetcher {
 
 	override suspend fun fetch(): FetchResult? {
+		val bookmark = options.extras[bookmarkKey]
+		if (bookmark != null) {
+			bookmarkImageStore.get(bookmark)?.let { saved ->
+				return SourceFetchResult(
+					source = ImageSource(saved.toOkioPath(), FileSystem.SYSTEM),
+					mimeType = "image/webp",
+					dataSource = DataSource.DISK,
+				)
+			}
+		}
 		val repo = mangaRepositoryFactoryProvider.get().create(page.source)
 		if (!page.source.isExternalSource() && !page.preview.isNullOrEmpty()) {
 			runCatchingCancellable {
 				imageLoader.fetch(checkNotNull(page.preview), options)
-			}.onSuccess {
-				return it
+			}.onSuccess { result ->
+				if (bookmark != null && result is SourceFetchResult) {
+					cacheBookmarkThumbnail(bookmark, result, saveFullPage = false)
+				}
+				return result
 			}
 		}
 		val pageUrl = repo.getPageUrl(page)
 		if (options.diskCachePolicy.readEnabled) {
 			pagesCache[pageUrl]?.let { file ->
+				if (bookmark != null) {
+					bookmarkImageStore.saveFromFile(bookmark, file)
+				}
 				return SourceFetchResult(
 					source = ImageSource(file.toOkioPath(), options.fileSystem),
 					mimeType = MimeTypes.getMimeTypeFromExtension(file.name)?.toString(),
@@ -63,7 +83,18 @@ class MangaPageFetcher(
 				)
 			}
 		}
-		return loadPage(pageUrl, repo)
+		val result = loadPage(pageUrl, repo)
+		if (bookmark != null && result is SourceFetchResult) {
+			cacheBookmarkThumbnail(bookmark, result, saveFullPage = true)
+		}
+		return result
+	}
+
+	private fun cacheBookmarkThumbnail(bookmark: Bookmark, result: SourceFetchResult, saveFullPage: Boolean) {
+		runCatching {
+			val file = result.source.fileOrNull()?.toFile() ?: return
+			bookmarkImageStore.saveFromFile(bookmark, file, saveFullPage = saveFullPage)
+		}
 	}
 
 	private suspend fun loadPage(pageUrl: String, repo: MangaRepository): FetchResult? {
@@ -128,6 +159,7 @@ class MangaPageFetcher(
 	class Factory @Inject constructor(
 		@MangaHttpClient private val okHttpClientProvider: Provider<OkHttpClient>,
 		@PageCache private val pagesCache: LocalStorageCache,
+		private val bookmarkImageStore: BookmarkImageStore,
 		private val mangaRepositoryFactoryProvider: Provider<MangaRepository.Factory>,
 		private val imageProxyInterceptor: ImageProxyInterceptor,
 	) : Fetcher.Factory<MangaPage> {
@@ -135,6 +167,7 @@ class MangaPageFetcher(
 		override fun create(data: MangaPage, options: Options, imageLoader: ImageLoader) = MangaPageFetcher(
 			okHttpClientProvider = okHttpClientProvider,
 			pagesCache = pagesCache,
+			bookmarkImageStore = bookmarkImageStore,
 			options = options,
 			page = data,
 			mangaRepositoryFactoryProvider = mangaRepositoryFactoryProvider,

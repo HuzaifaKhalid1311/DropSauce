@@ -187,8 +187,14 @@ class LocalBackupRepository @Inject constructor(
 		var commonProgress = Progress(0, sections.size)
 		var entry = input.nextEntry
 		var result = CompositeResult.EMPTY
+		var backupCreatedAt = 0L
 		while (entry != null) {
 			val section = BackupSection.of(entry)
+			if (section == BackupSection.INDEX) {
+				backupCreatedAt = runCatchingCancellable {
+					input.readJsonArray<BackupIndex>(serializer()).firstOrNull()?.createdAt ?: 0L
+				}.getOrDefault(0L)
+			}
 			if (section in sections) {
 				// A broken section (unreadable record, bad JSON) costs only itself, never the sections after it
 				result += runCatchingCancellable {
@@ -198,22 +204,47 @@ class LocalBackupRepository @Inject constructor(
 						BackupSection.HISTORY -> input.readJsonArray<HistoryBackup>(serializer()).restoreToDb {
 							upsertMangaBackup(it.manga)
 							getHistoryDao().upsert(it.toEntity())
+							// Preserve the item's real last-read time so restoring an older backup
+							// never makes old progress beat newer progress during Google Drive sync.
+							getSyncDao().setVersion(
+								SyncTriggers.HISTORY,
+								it.mangaId.toString(),
+								maxOf(it.updatedAt, it.createdAt),
+								isDeleted = false,
+							)
 						}
 
 						BackupSection.CATEGORIES -> input.readJsonArray<CategoryBackup>(serializer()).restoreToDb {
 							getFavouriteCategoriesDao().upsert(it.toEntity())
-							it.uid?.let { uid -> getSyncDao().setKey(SyncTriggers.CATEGORIES, it.categoryId.toString(), uid) }
+							val pk = it.categoryId.toString()
+							it.uid?.let { uid -> getSyncDao().setKey(SyncTriggers.CATEGORIES, pk, uid) }
+							getSyncDao().setVersion(SyncTriggers.CATEGORIES, pk, it.createdAt, isDeleted = false)
 						}
 
 						BackupSection.FAVOURITES -> input.readJsonArray<FavouriteBackup>(serializer()).restoreToDb {
 							upsertMangaBackup(it.manga)
 							getFavouritesDao().upsert(it.toEntity())
+							getSyncDao().setVersion(
+								SyncTriggers.FAVOURITES,
+								"${it.mangaId}:${it.categoryId}",
+								it.createdAt,
+								isDeleted = false,
+							)
 						}
 
 						BackupSection.BOOKMARKS -> input.readJsonArray<BookmarkBackup>(serializer()).restoreToDb {
 							upsertMangaBackup(it.manga)
 							if (it.bookmarks.isNotEmpty()) {
 								getBookmarksDao().upsert(it.bookmarks.map { b -> b.toEntity() })
+								val syncDao = getSyncDao()
+								for (b in it.bookmarks) {
+									syncDao.setVersion(
+										SyncTriggers.BOOKMARKS,
+										"${b.mangaId}:${b.pageId}",
+										b.createdAt,
+										isDeleted = false,
+									)
+								}
 							}
 						}
 
@@ -224,10 +255,22 @@ class LocalBackupRepository @Inject constructor(
 
 						BackupSection.SCROBBLING -> input.readJsonArray<ScrobblingBackup>(serializer()).restoreToDb {
 							getScrobblingDao().upsert(it.toEntity())
+							getSyncDao().setVersion(
+								SyncTriggers.SCROBBLINGS,
+								"${it.scrobbler}:${it.id}:${it.mangaId}",
+								backupCreatedAt,
+								isDeleted = false,
+							)
 						}
 
 						BackupSection.STATS -> input.readJsonArray<StatsBackup>(serializer()).restoreToDb {
 							getStatsDao().upsert(it.toEntity())
+							getSyncDao().setVersion(
+								SyncTriggers.STATS,
+								"${it.mangaId}:${it.startedAt}",
+								it.startedAt + it.duration,
+								isDeleted = false,
+							)
 						}
 
 						BackupSection.CHAPTERS -> input.readJsonArray<MangaWithChaptersBackup>(serializer())
@@ -240,7 +283,7 @@ class LocalBackupRepository @Inject constructor(
 
 						BackupSection.FEED -> restoreFeed(input)
 
-						BackupSection.MANGA_PREFS -> restoreMangaPrefs(input)
+						BackupSection.MANGA_PREFS -> restoreMangaPrefs(input, backupCreatedAt)
 
 						null -> CompositeResult.EMPTY
 					}
@@ -384,13 +427,14 @@ class LocalBackupRepository @Inject constructor(
 						continue
 					}
 					database.upsertMangaBackup(log.manga)
-					logsDao.insert(log.toEntity())
+					val id = logsDao.insert(log.toEntity())
+					database.getSyncDao().setVersion(SyncTriggers.FEED, id.toString(), log.createdAt, isDeleted = false)
 				}
 			}
 		}.let { CompositeResult.EMPTY + it }
 	}
 
-	private suspend fun restoreMangaPrefs(input: InputStream): CompositeResult =
+	private suspend fun restoreMangaPrefs(input: InputStream, backupCreatedAt: Long): CompositeResult =
 		input.readJsonArray<MangaPrefsBackup>(serializer()).restoreEach { item ->
 			val prefs = item.prefs
 			val currentCover = database.getPreferencesDao().find(prefs.mangaId)?.coverUrlOverride
@@ -409,6 +453,12 @@ class LocalBackupRepository @Inject constructor(
 			database.withTransaction {
 				database.upsertMangaBackup(item.manga)
 				database.getPreferencesDao().upsert(prefs.toEntity(resolvedCover))
+				database.getSyncDao().setVersion(
+					SyncTriggers.MANGA_PREFS,
+					prefs.mangaId.toString(),
+					backupCreatedAt,
+					isDeleted = false,
+				)
 			}
 		}
 
@@ -422,6 +472,14 @@ class LocalBackupRepository @Inject constructor(
 			val readLater = dao.findAll().firstOrNull { it.title == readLaterTitle } ?: return
 			if (database.getFavouritesDao().findAll(readLater.categoryId.toLong()).isEmpty()) {
 				dao.delete(readLater.categoryId.toLong())
+				// Keep the category's backup timestamp so restoring an old backup with an empty
+				// "Read later" never deletes a newer populated one on Google Drive.
+				database.getSyncDao().setVersion(
+					SyncTriggers.CATEGORIES,
+					readLater.categoryId.toString(),
+					readLater.createdAt,
+					isDeleted = false,
+				)
 			}
 		}
 	}

@@ -1,12 +1,11 @@
 package org.koitharu.kotatsu.reader.ui.pager.reversed
 
-import androidx.viewpager2.widget.ViewPager2
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.reader.ui.ReaderState
 import org.koitharu.kotatsu.reader.ui.pager.BasePagerReaderFragment
+import org.koitharu.kotatsu.reader.ui.pager.PageCurlLayout
 import org.koitharu.kotatsu.reader.ui.pager.ReaderPage
-import org.koitharu.kotatsu.reader.ui.pager.standard.PageAnimTransformer
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -15,7 +14,8 @@ class ReversedReaderFragment : BasePagerReaderFragment() {
 	@Inject
 	lateinit var settings: AppSettings
 
-	override fun onCreateAdvancedTransformer(): ViewPager2.PageTransformer = PageAnimTransformer(isReversed = true)
+	override val curlMode: PageCurlLayout.CurlMode
+		get() = PageCurlLayout.CurlMode.RTL
 
 	override fun onCreateAdapter() = ReversedPagesAdapter(
 		lifecycleOwner = viewLifecycleOwner,

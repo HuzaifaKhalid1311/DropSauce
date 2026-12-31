@@ -167,6 +167,8 @@
     <string name="feed_counter_dot">Titik dan bukannya bilangan</string>
     <string name="feed_counter_dot_summary">Tandakan tab Suapan dengan titik biasa dan bukannya bilangan kemas kini belum dibaca</string>
     <string name="update_all">Kemas kini semua</string>
+    <string name="install_all">Pasang semua</string>
+    <string name="other_matches">Padanan lain</string>
     <string name="install">Pasang</string>
     <string name="uninstall">Nyahpasang</string>
     <string name="track_sources">Cari kemas kini</string>
@@ -1167,6 +1169,7 @@
     <string name="shizuku_invalid_package">APK sambungan yang dimuat turun tidak sah atau mempunyai nama pakej yang tidak dijangka.</string>
     <string name="ext_auto_update_title">Autokemas kini sambungan</string>
     <string name="ext_auto_update_summary">Pasang kemas kini sambungan secara senyap sebaik sahaja dikesan, dengan semakan latar belakang berkala. Kemas kini ini tidak melalui semakan F-Droid.</string>
+    <string name="ext_auto_update_summary_github">Pasang kemas kini sambungan secara senyap sebaik sahaja dikesan, dengan semakan latar belakang berkala.</string>
     <string name="ext_update_notifications_title">Beritahu tentang kemas kini sambungan</string>
     <string name="ext_update_notifications_summary">Papar pemberitahuan apabila sambungan yang dipasang mempunyai kemas kini tersedia.</string>
     <string name="extension_updates_available">Kemas kini sambungan tersedia</string>

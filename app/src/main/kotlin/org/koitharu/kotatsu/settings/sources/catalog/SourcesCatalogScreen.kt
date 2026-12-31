@@ -344,7 +344,12 @@ private fun CatalogList(
 						)
 						is ListHeader -> CatalogSectionHeader(
 							header = row,
-							onAction = viewModel::updateAllExtensions,
+							onAction = {
+								when (row.buttonTextRes) {
+									R.string.install_all -> viewModel.installRecommendedExtensions(pageId)
+									else -> viewModel.updateAllExtensions()
+								}
+							},
 							modifier = itemAnim.padding(top = if (index == 0) 0.dp else SectionTopGap),
 						)
 						is SourceCatalogItem.Hint -> CatalogHint(row, modifier = itemAnim)
@@ -352,8 +357,16 @@ private fun CatalogList(
 				}
 			}
 			PinnedHeader(pinnedHeader) { index ->
-				(rows.getOrNull(index) as? ListHeader)?.let {
-					CatalogSectionHeader(header = it, onAction = viewModel::updateAllExtensions)
+				(rows.getOrNull(index) as? ListHeader)?.let { header ->
+					CatalogSectionHeader(
+						header = header,
+						onAction = {
+							when (header.buttonTextRes) {
+								R.string.install_all -> viewModel.installRecommendedExtensions(pageId)
+								else -> viewModel.updateAllExtensions()
+							}
+						},
+					)
 				}
 			}
 		}

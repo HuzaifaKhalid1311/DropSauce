@@ -41,6 +41,7 @@ internal class EpubSelectableTextView(context: Context) : AppCompatTextView(
 	private var suppressDoubleTap = false
 	private var justifiedSource: Layout? = null
 	private var justifiedLayout: Layout? = null
+	private var justifiedWidth: Int = -1
 	private val boxFillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
 	private val boxStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG)
 	private val boxRect = RectF()
@@ -187,9 +188,10 @@ internal class EpubSelectableTextView(context: Context) : AppCompatTextView(
 		}
 		// What TextView.onDraw does for this view (top gravity, no drawables, never scrolled), minus
 		// drawing its own unjustified layout. Selection is drawn above in drawSelection().
+		// Leave horizontal padding outside the clip so serif/italic glyph overhangs are never sliced off.
 		paint.color = currentTextColor
 		paint.drawableState = drawableState
-		canvas.withClip(compoundPaddingLeft, 0, width - compoundPaddingRight, height - extendedPaddingBottom) {
+		canvas.withClip(0, 0, width, height - extendedPaddingBottom) {
 			withTranslation(compoundPaddingLeft.toFloat(), extendedPaddingTop.toFloat()) { justified.draw(this) }
 		}
 	}
@@ -241,20 +243,23 @@ internal class EpubSelectableTextView(context: Context) : AppCompatTextView(
 	}
 
 	/**
-	 * Android 8-14 never justify selectable text. Its DynamicLayout gives the justification mode to
-	 * the line breaker - which then lets lines run up to a third of a space too long, expecting them
-	 * to be squeezed back when drawn - but not to the drawing. So lines came out ragged, and the
-	 * overlong ones lost their last letters past the edge. Draw a StaticLayout with the very same line
-	 * breaks instead: it does justify. Android 15 fixed DynamicLayout itself.
+	 * Selectable TextViews use DynamicLayout, which passes JUSTIFICATION_MODE_INTER_WORD to the line
+	 * breaker (allowing lines to run slightly past the margin expecting inter-word shrinking during draw)
+	 * while failing to justify on Android 8–14 and several Android 15 OEM builds (e.g. Realme UI),
+	 * leaving ragged lines with clipped trailing letters. Always draw a matching StaticLayout when
+	 * justified so every device justifies cleanly without clipping.
 	 */
 	private fun compatJustifiedLayout(): Layout? {
-		if (Build.VERSION.SDK_INT > Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return null
 		if (justificationMode != Layout.JUSTIFICATION_MODE_INTER_WORD) return null
 		// TextView swaps in a new layout on every text, width or style change, so identity is the key.
 		val source = layout ?: return null
-		if (source !== justifiedSource) {
+		val availWidth = (width - compoundPaddingLeft - compoundPaddingRight)
+			.takeIf { it > 0 } ?: source.width
+		val layoutWidth = minOf(source.width, availWidth).coerceAtLeast(1)
+		if (source !== justifiedSource || layoutWidth != justifiedWidth) {
 			justifiedSource = source
-			justifiedLayout = StaticLayout.Builder.obtain(source.text, 0, source.text.length, paint, source.width)
+			justifiedWidth = layoutWidth
+			justifiedLayout = StaticLayout.Builder.obtain(source.text, 0, source.text.length, paint, layoutWidth)
 				.setAlignment(source.alignment)
 				.setTextDirection(
 					when {
@@ -268,7 +273,14 @@ internal class EpubSelectableTextView(context: Context) : AppCompatTextView(
 				.setBreakStrategy(breakStrategy)
 				.setHyphenationFrequency(hyphenationFrequency)
 				.setJustificationMode(justificationMode)
-				.apply { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) setUseLineSpacingFromFallbacks(isFallbackLineSpacing) }
+				.apply {
+					if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+						setUseLineSpacingFromFallbacks(isFallbackLineSpacing)
+					}
+					if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+						setUseBoundsForWidth(useBoundsForWidth)
+					}
+				}
 				.build()
 		}
 		return justifiedLayout
@@ -303,9 +315,13 @@ internal class EpubSelectableTextView(context: Context) : AppCompatTextView(
 	}
 
 	fun correctedHorizontal(offset: Int, line: Int): Float = withoutWordSpacing {
-		val textLayout = layout ?: return 0f
+		val textLayout = activeLayout() ?: return 0f
 		if (line !in 0 until textLayout.lineCount) return 0f
-		textLayout.getPrimaryHorizontal(offset) + justifiedShift(textLayout, offset, line)
+		if (textLayout === justifiedLayout) {
+			textLayout.getPrimaryHorizontal(offset)
+		} else {
+			textLayout.getPrimaryHorizontal(offset) + justifiedShift(textLayout, offset, line)
+		}
 	}
 
 	/** How far justification moves the character at [offset]. */
@@ -358,7 +374,7 @@ internal class EpubSelectableTextView(context: Context) : AppCompatTextView(
 	}
 
 	fun selectionEndHorizontal(offset: Int, line: Int): Float {
-		val textLayout = layout ?: return 0f
+		val textLayout = activeLayout() ?: return 0f
 		if (line !in 0 until textLayout.lineCount) return 0f
 		if (offset < textLayout.getLineEnd(line)) return correctedHorizontal(offset, line)
 		return if (textLayout.getParagraphDirection(line) == Layout.DIR_RIGHT_TO_LEFT) {

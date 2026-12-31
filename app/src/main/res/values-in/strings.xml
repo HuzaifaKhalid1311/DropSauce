@@ -166,6 +166,8 @@
     <string name="feed_counter_dot">Titik sebagai ganti angka</string>
     <string name="feed_counter_dot_summary">Tandai tab Feed dengan titik biasa, bukan jumlah pembaruan belum dibaca</string>
     <string name="update_all">Perbarui semua</string>
+    <string name="install_all">Pasang semua</string>
+    <string name="other_matches">Hasil lainnya</string>
     <string name="install">Instal</string>
     <string name="uninstall">Copot</string>
     <string name="track_sources">Cari pembaruan</string>
@@ -1158,6 +1160,7 @@
     <string name="shizuku_invalid_package">APK ekstensi yang diunduh tidak valid atau nama paketnya tidak sesuai.</string>
     <string name="ext_auto_update_title">Perbarui ekstensi otomatis</string>
     <string name="ext_auto_update_summary">Instal pembaruan ekstensi secara senyap segera setelah terdeteksi, dengan pemeriksaan rutin di latar belakang. Pembaruan ini melewati pemeriksaan F-Droid.</string>
+    <string name="ext_auto_update_summary_github">Instal pembaruan ekstensi secara senyap segera setelah terdeteksi, dengan pemeriksaan rutin di latar belakang.</string>
     <string name="ext_update_notifications_title">Beri tahu pembaruan ekstensi</string>
     <string name="ext_update_notifications_summary">Tampilkan notifikasi saat ekstensi terinstal memiliki pembaruan.</string>
     <string name="extension_updates_available">Pembaruan ekstensi tersedia</string>

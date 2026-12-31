@@ -166,6 +166,8 @@
     <string name="feed_counter_dot">用红点代替计数</string>
     <string name="feed_counter_dot_summary">在「动态」标签上仅显示红点，不显示未读更新数量</string>
     <string name="update_all">全部更新</string>
+    <string name="install_all">全部安装</string>
+    <string name="other_matches">其他匹配项</string>
     <string name="install">安装</string>
     <string name="uninstall">卸载</string>
     <string name="track_sources">检查更新范围</string>
@@ -1158,6 +1160,7 @@
     <string name="shizuku_invalid_package">下载的扩展 APK 无效，或包名与预期不符。</string>
     <string name="ext_auto_update_title">自动更新扩展</string>
     <string name="ext_auto_update_summary">检测到扩展更新时立即静默安装，并定期在后台检查。这些更新不会经过 F-Droid 的检查。</string>
+    <string name="ext_auto_update_summary_github">检测到扩展更新时立即静默安装，并定期在后台检查。</string>
     <string name="ext_update_notifications_title">扩展更新通知</string>
     <string name="ext_update_notifications_summary">已安装的扩展有可用更新时显示通知。</string>
     <string name="extension_updates_available">有可用的扩展更新</string>

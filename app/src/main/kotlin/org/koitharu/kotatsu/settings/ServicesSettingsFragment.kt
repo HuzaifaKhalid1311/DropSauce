@@ -1,11 +1,20 @@
 package org.koitharu.kotatsu.settings
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import org.koitharu.kotatsu.settings.compose.SettingsSwitch
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.ui.Alignment
@@ -311,6 +320,16 @@ private fun DiscordSettings(
 ) {
 	val rpcEnabled = rememberBooleanPref(AppSettings.KEY_DISCORD_RPC, false)
 	val skipNsfw = rememberBooleanPref(AppSettings.KEY_DISCORD_RPC_SKIP_NSFW, false)
+	val colors = MaterialTheme.colorScheme
+	val dotColor by animateColorAsState(
+		targetValue = when {
+			!rpcEnabled.value -> colors.outlineVariant
+			appProblem != null -> colors.error
+			else -> Color(0xFF34C759)
+		},
+		animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+		label = "discordStatusDot",
+	)
 
 	Column {
 		SettingsGroup(title = stringResource(R.string.discord)) {
@@ -328,6 +347,23 @@ private fun DiscordSettings(
 					shape = pos.shape,
 					enabled = rpcEnabled.value,
 					onClick = onOpenStore,
+					trailing = {
+						Box(
+							modifier = Modifier
+								.padding(end = 6.dp)
+								.size(18.dp)
+								.clip(CircleShape)
+								.background(dotColor.copy(alpha = if (rpcEnabled.value) 0.22f else 0f)),
+							contentAlignment = Alignment.Center,
+						) {
+							Box(
+								modifier = Modifier
+									.size(10.dp)
+									.clip(CircleShape)
+									.background(dotColor),
+							)
+						}
+					},
 				)
 			}
 			switchItem(skipNsfw, R.string.disable_nsfw, R.drawable.ic_nsfw, R.string.rpc_skip_nsfw_summary, enabled = rpcEnabled.value)

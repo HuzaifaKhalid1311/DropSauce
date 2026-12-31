@@ -167,6 +167,8 @@
     <string name="feed_counter_dot">गिनती की जगह बिंदु दिखाएं</string>
     <string name="feed_counter_dot_summary">फ़ीड टैब पर अपठित अपडेट की संख्या की जगह एक साधारण बिंदु दिखाएं</string>
     <string name="update_all">सभी अपडेट करें</string>
+    <string name="install_all">सभी इंस्टॉल करें</string>
+    <string name="other_matches">अन्य परिणाम</string>
     <string name="install">इंस्टॉल करें</string>
     <string name="uninstall">अनइंस्टॉल करें</string>
     <string name="track_sources">अपडेट देखें</string>
@@ -1174,6 +1176,7 @@
     <string name="shizuku_invalid_package">डाउनलोड किया गया एक्सटेंशन APK अमान्य है या इसका पैकेज नाम अप्रत्याशित है।</string>
     <string name="ext_auto_update_title">एक्सटेंशन ऑटो-अपडेट करें</string>
     <string name="ext_auto_update_summary">नियमित बैकग्राउंड जांच के साथ, अपडेट मिलते ही एक्सटेंशन को चुपचाप इंस्टॉल करें। ये अपडेट F-Droid की जांच से नहीं गुज़रते।</string>
+    <string name="ext_auto_update_summary_github">नियमित बैकग्राउंड जांच के साथ, अपडेट मिलते ही एक्सटेंशन को चुपचाप इंस्टॉल करें।</string>
     <string name="ext_update_notifications_title">एक्सटेंशन अपडेट की सूचना दें</string>
     <string name="ext_update_notifications_summary">इंस्टॉल किए गए एक्सटेंशन के लिए अपडेट उपलब्ध होने पर सूचना दिखाएं।</string>
     <string name="extension_updates_available">एक्सटेंशन अपडेट उपलब्ध हैं</string>

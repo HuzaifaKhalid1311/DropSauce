@@ -9,6 +9,7 @@ import org.koitharu.kotatsu.scrobbling.common.domain.withoutBracketNotes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -126,6 +127,7 @@ class ScrobblingSelectorViewModel @Inject constructor(
 	}
 
 	fun search(query: String) {
+		if (doneJob?.isActive == true) return
 		initJob?.cancel()
 		searchQuery = query
 		clearList()
@@ -187,16 +189,19 @@ class ScrobblingSelectorViewModel @Inject constructor(
 	}
 
 	fun onDoneClick() {
-		if (doneJob?.isActive == true) {
+		if (doneJob?.isActive == true || isEmpty) {
 			return
 		}
 		val selected = selectedManga.value ?: return
 		// The entry id only belongs to the tracker that was open when Done was tapped.
 		val tracker = currentScrobbler
-		doneJob = launchLoadingJob(Dispatchers.Default) {
+		val snapshot = scrobblerMangaList.value
+		// UNDISPATCHED increments loadingCounter synchronously on the tap thread so tracker tabs,
+		// search, and type switches lock immediately with no race window.
+		doneJob = launchLoadingJob(Dispatchers.Default, start = CoroutineStart.UNDISPATCHED) {
 			if (isBulkPick) {
 				// An already linked entry knows less about itself than the same one in the results
-				val chosen = scrobblerMangaList.value.find { it.id == selected.id } ?: selected
+				val chosen = snapshot.find { it.id == selected.id } ?: selected
 				bulkPicker.pick(manga.id, chosen.toCandidate())
 			} else {
 				linkScrobblerUseCase(tracker, manga, selected.id)
@@ -206,7 +211,7 @@ class ScrobblingSelectorViewModel @Inject constructor(
 	}
 
 	fun setScrobblerIndex(index: Int) {
-		if (index == selectedScrobblerIndex.value || index !in availableScrobblers.indices) return
+		if (doneJob?.isActive == true || index == selectedScrobblerIndex.value || index !in availableScrobblers.indices) return
 		selectedScrobblerIndex.value = index
 		// Another tracker's id means nothing here, or worse, some other title
 		selectedManga.value = null
@@ -214,7 +219,7 @@ class ScrobblingSelectorViewModel @Inject constructor(
 	}
 
 	fun setTypeIndex(index: Int) {
-		if (index == selectedTypeIndex.value || index !in ScrobblerMangaType.entries.indices) return
+		if (doneJob?.isActive == true || index == selectedTypeIndex.value || index !in ScrobblerMangaType.entries.indices) return
 		selectedTypeIndex.value = index
 		initialize()
 	}

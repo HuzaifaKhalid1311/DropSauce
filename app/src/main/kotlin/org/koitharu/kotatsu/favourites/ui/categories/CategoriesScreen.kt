@@ -239,18 +239,21 @@ internal fun CategoriesScreen(
 					modifier = Modifier
 						.animateItem(ItemFadeInSpec, if (isLifted) null else ItemPlacementSpec, ItemFadeOutSpec)
 						.zIndex(if (isLifted) 1f else 0f),
-				) {
-					if (ordered.size > 1) {
-						ReorderHandle(
-							position = index + 1,
-							count = ordered.size,
-							onStart = { reorder.start(id, ordered) },
-							onMove = { reorder.moveBy(id, it) },
-							onEnd = { reorder.end(id, categories)?.let(actions::onReorder) },
-							onMoveTo = { actions.onReorder(reorder.moveTo(id, it - 1, ordered)) },
-						)
-					}
-				}
+					handle = if (ordered.size > 1) {
+						{
+							ReorderHandle(
+								position = index + 1,
+								count = ordered.size,
+								onStart = { reorder.start(id, ordered) },
+								onMove = { reorder.moveBy(id, it) },
+								onEnd = { reorder.end(id, categories)?.let(actions::onReorder) },
+								onMoveTo = { actions.onReorder(reorder.moveTo(id, it - 1, ordered)) },
+							)
+						}
+					} else {
+						null
+					},
+				)
 			}
 		}
 		ComposeFastScroller(
@@ -370,7 +373,7 @@ private fun CategoryCard(
 	imageLoader: ImageLoader,
 	actions: CategoriesActions,
 	modifier: Modifier = Modifier,
-	handle: @Composable () -> Unit,
+	handle: (@Composable () -> Unit)? = null,
 ) {
 	val colors = MaterialTheme.colorScheme
 	val motion = MaterialTheme.motionScheme
@@ -423,7 +426,9 @@ private fun CategoryCard(
 		CardButtons(isShown = !isSelecting) {
 			CardButton(R.drawable.ic_edit, R.string.edit) { actions.onEditClick(category) }
 		}
-		CardButtons(isShown = !isSelecting, content = handle)
+		if (handle != null) {
+			CardButtons(isShown = !isSelecting, content = handle)
+		}
 	}
 }
 

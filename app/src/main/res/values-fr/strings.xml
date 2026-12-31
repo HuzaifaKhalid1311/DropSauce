@@ -167,6 +167,8 @@
     <string name="feed_counter_dot">Point au lieu d\'un compteur</string>
     <string name="feed_counter_dot_summary">Afficher un simple point sur l\'onglet Fil au lieu du nombre de nouveautés non lues</string>
     <string name="update_all">Tout mettre à jour</string>
+    <string name="install_all">Tout installer</string>
+    <string name="other_matches">Autres résultats</string>
     <string name="install">Installer</string>
     <string name="uninstall">Désinstaller</string>
     <string name="track_sources">Rechercher des mises à jour</string>
@@ -1174,6 +1176,7 @@
     <string name="shizuku_invalid_package">L\'APK d\'extension téléchargé est invalide ou son nom de paquet est inattendu.</string>
     <string name="ext_auto_update_title">Mise à jour auto des extensions</string>
     <string name="ext_auto_update_summary">Installer les mises à jour d\'extensions sans confirmation dès leur détection, avec des vérifications régulières. Ces mises à jour contournent les vérifications de F-Droid.</string>
+    <string name="ext_auto_update_summary_github">Installer les mises à jour d\'extensions sans confirmation dès leur détection, avec des vérifications régulières.</string>
     <string name="ext_update_notifications_title">Notifier les MAJ d\'extensions</string>
     <string name="ext_update_notifications_summary">Afficher une notification lorsqu\'une mise à jour est disponible pour vos extensions.</string>
     <string name="extension_updates_available">Mises à jour d\'extensions disponibles</string>

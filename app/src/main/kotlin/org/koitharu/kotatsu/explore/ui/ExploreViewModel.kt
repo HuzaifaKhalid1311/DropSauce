@@ -135,7 +135,11 @@ class ExploreViewModel @Inject constructor(
 		launchJob(Dispatchers.Default) {
 			if (!settings.isSuggestionsEnabled && settings.isTipEnabled(TIP_SUGGESTIONS)) {
 				onShowSuggestionsTip.call(Unit)
-			} else if (!settings.isAutoUpdateExtensionsEnabled && settings.isTipEnabled(TIP_AUTO_UPDATE)) {
+			} else if (
+				org.koitharu.kotatsu.BuildConfig.FLAVOR == "fdroid" &&
+				!settings.isAutoUpdateExtensionsEnabled &&
+				settings.isTipEnabled(TIP_AUTO_UPDATE)
+			) {
 				// F-Droid version only: asked once, as soon as there is an extension to update.
 				sourcesRepository.observeEnabledSources().first { it.isNotEmpty() }
 				settings.closeTip(TIP_AUTO_UPDATE)

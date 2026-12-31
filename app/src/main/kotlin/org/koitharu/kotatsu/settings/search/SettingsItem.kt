@@ -8,6 +8,6 @@ data class SettingsItem(
 	val title: CharSequence,
 	val section: SettingsSection,
 	val breadcrumbs: List<String>,
-	val searchText: String,
+	val secondaryText: String,
 	val fragmentClass: Class<out Fragment>,
 )

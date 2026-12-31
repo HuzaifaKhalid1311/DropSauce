@@ -309,6 +309,7 @@ private fun SearchAndType(
 	val searchField = @Composable { modifier: Modifier ->
 		SearchField(
 			currentQuery = viewModel::searchQuery,
+			enabled = enabled,
 			focusRequester = focusRequester,
 			closeSearch = closeSearch,
 			onFocusChanged = onSearchFocusChanged,
@@ -350,6 +351,7 @@ private fun SearchAndType(
 @Composable
 private fun SearchField(
 	currentQuery: () -> String,
+	enabled: Boolean,
 	focusRequester: FocusRequester,
 	closeSearch: Flow<Unit>,
 	onFocusChanged: (Boolean) -> Unit,
@@ -368,6 +370,7 @@ private fun SearchField(
 	TextField(
 		value = value,
 		onValueChange = { value = it },
+		enabled = enabled,
 		singleLine = true,
 		shape = CircleShape,
 		textStyle = MaterialTheme.typography.bodyLarge,
@@ -400,8 +403,10 @@ private fun SearchField(
 		colors = TextFieldDefaults.colors(
 			focusedContainerColor = colors.surfaceContainerHigh,
 			unfocusedContainerColor = colors.surfaceContainerHigh,
+			disabledContainerColor = colors.surfaceContainerHigh,
 			focusedIndicatorColor = Color.Transparent,
 			unfocusedIndicatorColor = Color.Transparent,
+			disabledIndicatorColor = Color.Transparent,
 		),
 		modifier = modifier
 			.focusRequester(focusRequester)

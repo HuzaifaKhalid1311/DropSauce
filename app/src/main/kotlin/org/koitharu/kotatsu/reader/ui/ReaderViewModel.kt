@@ -33,13 +33,16 @@ import kotlinx.coroutines.plus
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.bookmarks.data.BookmarkImageStore
 import org.koitharu.kotatsu.bookmarks.domain.Bookmark
 import org.koitharu.kotatsu.bookmarks.domain.BookmarksRepository
 import org.koitharu.kotatsu.bookmarks.domain.PdfHighlight
 import org.koitharu.kotatsu.bookmarks.domain.pdfHighlight
 import org.koitharu.kotatsu.bookmarks.domain.pdfHighlightUrl
 import org.koitharu.kotatsu.core.exceptions.EmptyMangaException
+import androidx.core.net.toUri
 import org.koitharu.kotatsu.core.model.getPreferredBranch
+import org.koitharu.kotatsu.core.model.isNovelSource
 import org.koitharu.kotatsu.core.logs.breadcrumb
 import org.koitharu.kotatsu.core.nav.MangaIntent
 import org.koitharu.kotatsu.core.nav.ReaderIntent
@@ -56,6 +59,7 @@ import org.koitharu.kotatsu.core.util.ext.call
 import org.koitharu.kotatsu.core.util.ext.firstNotNull
 import org.koitharu.kotatsu.core.util.ext.isHttpUrl
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
+import org.koitharu.kotatsu.core.util.ext.toFileOrNull
 import org.koitharu.kotatsu.core.util.ext.processLifecycleScope
 import org.koitharu.kotatsu.core.util.ext.requireValue
 import org.koitharu.kotatsu.details.data.MangaDetails
@@ -105,6 +109,7 @@ class ReaderViewModel @Inject constructor(
     private val dataRepository: MangaDataRepository,
     private val historyRepository: HistoryRepository,
     private val bookmarksRepository: BookmarksRepository,
+    private val bookmarkImageStore: BookmarkImageStore,
     settings: AppSettings,
     private val pageLoader: PageLoader,
     private val chaptersLoader: ChaptersLoader,
@@ -139,6 +144,10 @@ class ReaderViewModel @Inject constructor(
     private var bookmarkJob: Job? = null
     private var stateChangeJob: Job? = null
     private var autoSaveJob: Job? = null
+
+    // True while only the instant local bookmark placeholder is on screen before the real chapter loads.
+    @Volatile
+    private var isBookmarkPlaceholderActive = false
 
     // Chapter of the last history write, so an autosave knows whether trackers must hear about it
     @Volatile
@@ -321,6 +330,7 @@ class ReaderViewModel @Inject constructor(
     }
 
     fun saveCurrentState(state: ReaderState? = null) {
+        if (isBookmarkPlaceholderActive) return
         autoSaveJob?.cancel() // this save is the newer, exact one
         if (state != null) {
             readingState.value = state
@@ -354,7 +364,8 @@ class ReaderViewModel @Inject constructor(
         val prevJob = pageSaveJob
         pageSaveJob = launchLoadingJob(Dispatchers.Default) {
             prevJob?.cancelAndJoin()
-            val dest = pageSaveHelper.save(setOf(currentPageSaveTask()))
+            val task = currentPageSaveTask() ?: return@launchLoadingJob
+            val dest = pageSaveHelper.save(setOf(task))
             onPageSaved.call(dest)
         }
     }
@@ -365,16 +376,21 @@ class ReaderViewModel @Inject constructor(
         val prevJob = pageSaveJob
         pageSaveJob = launchLoadingJob(Dispatchers.Default) {
             prevJob?.cancelAndJoin()
-            onPageReadyToShare.call(pageSaveHelper.saveToTempFile(currentPageSaveTask()))
+            val task = currentPageSaveTask() ?: return@launchLoadingJob
+            onPageReadyToShare.call(pageSaveHelper.saveToTempFile(task))
         }
     }
 
-    private fun currentPageSaveTask() = PageSaveHelper.Task(
-        manga = manga.requireValue(),
-        chapterId = checkNotNull(getCurrentState()).chapterId,
-        pageNumber = checkNotNull(getCurrentState()).epubPage + 1,
-        page = checkNotNull(getCurrentPage()) { "Cannot find current page" },
-    )
+    private fun currentPageSaveTask(): PageSaveHelper.Task? {
+        val state = getCurrentState() ?: return null
+        val page = getCurrentPage() ?: return null
+        return PageSaveHelper.Task(
+            manga = manga.requireValue(),
+            chapterId = state.chapterId,
+            pageNumber = state.epubPage + 1,
+            page = page,
+        )
+    }
 
     fun getCurrentPage(): MangaPage? {
         val state = readingState.value ?: return null
@@ -487,7 +503,7 @@ class ReaderViewModel @Inject constructor(
         }
         bookmarkJob = launchJob(Dispatchers.Default) {
             loadingJob?.join()
-            val state = checkNotNull(getCurrentState())
+            val state = getCurrentState() ?: return@launchJob
             if (isBookmarkAdded.value) {
                 val manga = requireManga()
                 bookmarksRepository.removeBookmark(manga.id, state.chapterId, state.epubPage)
@@ -505,6 +521,12 @@ class ReaderViewModel @Inject constructor(
                     percent = computePercent(state),
                 )
                 bookmarksRepository.addBookmark(bookmark)
+                // Save a local thumbnail from the already-loaded page so the Bookmarks menu works offline
+                runCatchingCancellable {
+                    pageLoader.loadPageImage(page).toFileOrNull()?.let { file ->
+                        bookmarkImageStore.saveFromFile(bookmark, file)
+                    }
+                }
                 onShowToast.call(R.string.bookmark_added)
             }
         }
@@ -565,6 +587,13 @@ class ReaderViewModel @Inject constructor(
             var exception: Exception? = null
             var loadedDetails: MangaDetails? = null
             var isChapterEmpty = false
+            val bookmarkPageId = savedStateHandle.get<Long>(ReaderIntent.EXTRA_BOOKMARK_PAGE_ID)
+            val bookmarkInitialState = if (bookmarkPageId != null) {
+                savedStateHandle.get<ReaderState>(ReaderIntent.EXTRA_STATE)
+            } else {
+                null
+            }
+            val savedBookmarkFile = seedInstantBookmarkPage(bookmarkPageId, bookmarkInitialState)
             try {
                 detailsLoadUseCase(intent, force = false, canUseStored = ::isStoredCopyEnough)
                     .collect { details ->
@@ -575,7 +604,7 @@ class ReaderViewModel @Inject constructor(
                         chaptersLoader.init(details)
                         val manga = details.toManga()
                         // obtain state
-                        if (readingState.value == null) {
+                        if (readingState.value == null || isBookmarkPlaceholderActive) {
                             isChapterEmpty = false // only the latest attempt's outcome counts
                             val newState = getStateFromIntent(manga, details.isLoaded)?.inPdfChapter(details)
                             if (newState == null) {
@@ -602,21 +631,51 @@ class ReaderViewModel @Inject constructor(
                             }
                             exception = null // it opened with the refreshed details
                         }
+                        isBookmarkPlaceholderActive = false
                         mangaDetails.value = details.filterChapters(selectedBranch.value)
                         val pages = chaptersLoader.snapshot()
+                        val currentState = readingState.value
+                        if (
+                            bookmarkPageId != null &&
+                            bookmarkInitialState != null &&
+                            currentState != null &&
+                            currentState.chapterId == bookmarkInitialState.chapterId &&
+                            currentState.page == bookmarkInitialState.page
+                        ) {
+                            savedStateHandle.remove<Long>(ReaderIntent.EXTRA_BOOKMARK_PAGE_ID)
+                            val bookmarkedPage = pages.firstOrNull {
+                                it.chapterId == currentState.chapterId && it.index == currentState.page
+                            }
+                            if (bookmarkedPage != null) {
+                                if (savedBookmarkFile != null) {
+                                    // Also bind the loaded chapter's page id in case source URLs rotated.
+                                    pageLoader.setBookmarkedPage(bookmarkedPage.id, savedBookmarkFile)
+                                } else {
+                                    // Backfill older bookmarks created before full-page caching existed.
+                                    val mangaId = manga.id
+                                    launchJob(Dispatchers.Default) {
+                                        runCatchingCancellable {
+                                            pageLoader.loadPageImage(bookmarkedPage.toMangaPage()).toFileOrNull()?.let { file ->
+                                                bookmarkImageStore.saveFullPageCopy(mangaId, bookmarkPageId, file)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
                         // Before the history save, which can wait for the incognito question
-                        preloadState(pages, readingState.value)
+                        preloadState(pages, currentState)
 
                         // save state
                         if (!isIncognitoMode.firstNotNull() && !isPeekMode.value) {
-                            readingState.value?.takeUnless { it.page == ReaderState.EPUB_PAGE_CENTERED }?.let {
+                            currentState?.takeUnless { it.page == ReaderState.EPUB_PAGE_CENTERED }?.let {
                                 val percent = computePercent(it)
                                 historyUpdateUseCase(manga, it, percent)
                                 savedChapterId = it.chapterId
                             }
                         }
                         notifyStateChanged()
-                        content.value = ReaderContent(pages, readingState.value)
+                        content.value = ReaderContent(pages, currentState)
                     }
             } catch (e: CancellationException) {
                 throw e
@@ -645,6 +704,35 @@ class ReaderViewModel @Inject constructor(
                 errorEvent.call(e)
             }
         }
+    }
+
+    /**
+     * When opening an image bookmark whose full page was saved locally, puts that page on screen
+     * immediately before chapter details/pages finish fetching over the network.
+     */
+    private suspend fun seedInstantBookmarkPage(bookmarkPageId: Long?, state: ReaderState?): File? {
+        if (bookmarkPageId == null || state == null) return null
+        val manga = intent.manga ?: return null
+        if (manga.isEpub || manga.source.isNovelSource) return null
+        val file = bookmarkImageStore.getPage(manga.id, bookmarkPageId) ?: return null
+        pageLoader.setBookmarkedPage(bookmarkPageId, file)
+        if (content.value.pages.isEmpty()) {
+            val mode = runCatchingCancellable {
+                detectReaderModeUseCase(manga, state)
+            }.getOrDefault(settings.defaultReaderMode)
+            readerMode.value = mode
+            val placeholder = ReaderPage(
+                id = bookmarkPageId,
+                url = file.toUri().toString(),
+                preview = null,
+                source = manga.source,
+                index = state.page,
+                chapterId = state.chapterId,
+            )
+            isBookmarkPlaceholderActive = true
+            content.value = ReaderContent(listOf(placeholder), state)
+        }
+        return file
     }
 
     /**

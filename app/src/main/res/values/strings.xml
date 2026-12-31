@@ -168,6 +168,8 @@
     <string name="feed_counter_dot">Dot instead of a count</string>
     <string name="feed_counter_dot_summary">Mark the Feed tab with a plain dot instead of the number of unread updates</string>
     <string name="update_all">Update all</string>
+    <string name="install_all">Install all</string>
+    <string name="other_matches">Other matches</string>
     <string name="install">Install</string>
     <string name="uninstall">Uninstall</string>
     <string name="track_sources">Look for updates</string>
@@ -1197,6 +1199,7 @@
     <string name="shizuku_invalid_package">The downloaded extension APK is invalid or has an unexpected package name.</string>
     <string name="ext_auto_update_title">Auto-update extensions</string>
     <string name="ext_auto_update_summary">Install extension updates silently as soon as they are detected, with regular background checks. These updates skip F-Droid\'s checks.</string>
+    <string name="ext_auto_update_summary_github">Install extension updates silently as soon as they are detected, with regular background checks.</string>
     <string name="ext_update_notifications_title">Notify about extension updates</string>
     <string name="ext_update_notifications_summary">Show a notification when installed extensions have updates available.</string>
     <string name="extension_updates_available">Extension updates available</string>

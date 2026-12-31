@@ -2,8 +2,14 @@
 
 ## Unreleased
 
+### New
+- Natural page curl animation for manga (settings > reader > pages animation > advanced)
+- Install all button for recommended extensions in manage extensions
+
 ### Improved
-- Redesigned categories, alternatives, settings search, the genre picker and the tracker link sheet
+- Redesigned categories, alternatives, settings search, legacy navigation bar, the genre picker and the tracker link sheet
+- Auto-update extensions can now be turned off (settings > extensions, on by default on GitHub)
+- Bookmarked pages are saved on the device so the bookmarks page works offline and opening one shows the page right away
 - Favorites stay selected when you rotate the screen or resize the app
 - The keyboard closes after you search a source or Local storage
 - Faster and lighter all round: source and extension pages no longer keep redrawing while you're not touching them
@@ -11,7 +17,8 @@
 - Restoring a new backup turns off password-protected proxies (set up again in settings > storage & network > proxy)
 
 ### Fixed
-- Kitsu sign-in details could open in another app
+- Restoring an older backup before syncing with Google Drive overwriting newer progress (GitHub version only)
+- Novel text getting clipped at the side in justified mode on some phones
 - Losing the whole CBZ if deleting a chapter failed
 - Wrong pages or broken bookmarks after adding chapters to a single CBZ (if pages are already mixed up, delete the download and download it again)
 - Downloaded novels showing the wrong text or chapter order after new chapters were inserted
@@ -21,7 +28,6 @@
 - Guided reading buttons missing when opening a chapter you already loaded
 - App closing on start when Android's WebView is turned off
 - Web view going blank after unfolding the phone or switching theme
-- Selection handles and highlight taps missing the word in novels
 - Other small bug fixes
 
 ## 1.3.0 (2026-12-28)

@@ -325,7 +325,7 @@ class FeedViewModel @Inject constructor(
 				icon = R.drawable.ic_empty_feed,
 				textPrimary = R.string.text_feed_holder_primary,
 				textSecondary = if (hasFilters) R.string.text_empty_holder_secondary_filtered else R.string.text_feed_holder,
-				actionStringRes = if (hasFilters) R.string.show_all else R.string.update,
+				actionStringRes = if (hasFilters) R.string.show_all else 0,
 			)
 			return result
 		}

@@ -897,9 +897,9 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 			if (value) putBoolean(KEY_SHIZUKU_INSTALLER, false)
 		}
 
-	/** Always on, except in the F-Droid version: F-Droid only allows it when the user asks for it. */
+	/** On by default on GitHub; off by default on F-Droid, which requires opt-in for silent updates. */
 	var isAutoUpdateExtensionsEnabled: Boolean
-		get() = BuildConfig.FLAVOR != "fdroid" || prefs.getBoolean(KEY_AUTO_UPDATE_EXTENSIONS, false)
+		get() = prefs.getBoolean(KEY_AUTO_UPDATE_EXTENSIONS, BuildConfig.FLAVOR != "fdroid")
 		set(value) = prefs.edit { putBoolean(KEY_AUTO_UPDATE_EXTENSIONS, value) }
 
 	/** The F-Droid version is updated by F-Droid only. */

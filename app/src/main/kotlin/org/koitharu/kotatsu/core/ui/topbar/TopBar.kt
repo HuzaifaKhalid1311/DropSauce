@@ -260,6 +260,7 @@ private fun TopBarButtons(state: TopBarState, maxButtons: Int) {
 		readOverflow = {
 			state.readActions().splitForTopBar(maxButtons, state.search?.isOpen == true).overflow
 		},
+		keepStartFlat = isSearchOpen,
 		onOverflowOpener = { state.overflowOpener = it },
 		modifier = Modifier.graphicsLayer {
 			// Not yet started on the very first frame after the search
@@ -276,51 +277,60 @@ internal fun BarButtonsRow(
 	content: BarButtons,
 	readOverflow: () -> List<MenuAction>,
 	modifier: Modifier = Modifier,
+	keepStartFlat: Boolean = false,
 	onOverflowOpener: ((() -> Unit)?) -> Unit = {},
 ) {
 	val count = content.buttons.size + if (content.overflow.isNotEmpty()) 1 else 0
 	Row(modifier, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
 		content.buttons.forEachIndexed { index, action ->
-			BarButton(
-				icon = painterResource(action.icon),
-				label = action.title,
-				index = index,
-				count = count,
-				isEnabled = action.isEnabled,
-				iconAlpha = if (action.isDimmed) 0.38f else 1f,
-				onClick = action.onClick,
-			)
+			// Key each button so removing the leading search button never hands its active
+			// press ripple to the next button that shifts into index 0.
+			key(action.title, action.icon) {
+				BarButton(
+					icon = painterResource(action.icon),
+					label = action.title,
+					index = index,
+					count = count,
+					keepStartFlat = keepStartFlat,
+					isEnabled = action.isEnabled,
+					iconAlpha = if (action.isDimmed) 0.38f else 1f,
+					onClick = action.onClick,
+				)
+			}
 		}
 		if (content.overflow.isNotEmpty()) {
-			val view = LocalView.current
-			val coordinates = remember { arrayOfNulls<LayoutCoordinates>(1) }
-			val currentReadOverflow by rememberUpdatedState(readOverflow)
-			val isOpen = remember { booleanArrayOf(false) }
-			val open: () -> Unit = {
-				// The menu key also works while the menu is open
-				if (!isOpen[0]) {
-					isOpen[0] = showMenu(view, coordinates[0].windowBounds(), onDismiss = { isOpen[0] = false }) {
-						currentReadOverflow()
+			key("overflow") {
+				val view = LocalView.current
+				val coordinates = remember { arrayOfNulls<LayoutCoordinates>(1) }
+				val currentReadOverflow by rememberUpdatedState(readOverflow)
+				val isOpen = remember { booleanArrayOf(false) }
+				val open: () -> Unit = {
+					// The menu key also works while the menu is open
+					if (!isOpen[0]) {
+						isOpen[0] = showMenu(view, coordinates[0].windowBounds(), onDismiss = { isOpen[0] = false }) {
+							currentReadOverflow()
+						}
 					}
 				}
+				DisposableEffect(Unit) {
+					onOverflowOpener(open)
+					onDispose { onOverflowOpener(null) }
+				}
+				BarButton(
+					icon = painterResource(R.drawable.ic_more_vert),
+					label = stringResource(appcompatR.string.abc_action_menu_overflow_description),
+					index = count - 1,
+					count = count,
+					keepStartFlat = keepStartFlat,
+					modifier = Modifier.onPlaced { coordinates[0] = it },
+					onClick = open,
+				)
 			}
-			DisposableEffect(Unit) {
-				onOverflowOpener(open)
-				onDispose { onOverflowOpener(null) }
-			}
-			BarButton(
-				icon = painterResource(R.drawable.ic_more_vert),
-				label = stringResource(appcompatR.string.abc_action_menu_overflow_description),
-				index = count - 1,
-				count = count,
-				modifier = Modifier.onPlaced { coordinates[0] = it },
-				onClick = open,
-			)
 		}
 	}
 }
 
-/** One of [count] connected buttons. A lone one is as round and big as the back button. */
+/** One of [count] connected buttons. A lone one is as round and big as the back button unless [keepStartFlat]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun BarButton(
@@ -329,11 +339,12 @@ internal fun BarButton(
 	index: Int,
 	count: Int,
 	modifier: Modifier = Modifier,
+	keepStartFlat: Boolean = false,
 	isEnabled: Boolean = true,
 	iconAlpha: Float = 1f,
 	onClick: () -> Unit,
 ) {
-	val start = if (index == 0) ButtonSize / 2 else 8.dp
+	val start = if (index == 0 && !keepStartFlat) ButtonSize / 2 else 8.dp
 	val end = if (index == count - 1) ButtonSize / 2 else 8.dp
 	TooltipBox(
 		positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Below),
@@ -343,7 +354,7 @@ internal fun BarButton(
 		Box(
 			contentAlignment = Alignment.Center,
 			modifier = modifier
-				.size(width = if (count == 1) ButtonSize else 42.dp, height = ButtonSize)
+				.size(width = if (count == 1 && !keepStartFlat) ButtonSize else 42.dp, height = ButtonSize)
 				.clip(RoundedCornerShape(topStart = start, bottomStart = start, topEnd = end, bottomEnd = end))
 				.background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = BUTTON_ALPHA))
 				.clickable(enabled = isEnabled, role = Role.Button, onClick = onClick),

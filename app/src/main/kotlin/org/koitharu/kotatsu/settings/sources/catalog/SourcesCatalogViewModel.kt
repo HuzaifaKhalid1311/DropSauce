@@ -290,6 +290,24 @@ class SourcesCatalogViewModel @Inject constructor(
 		}
 	}
 
+	fun installRecommendedExtensions(pageId: String) {
+		launchJob(Dispatchers.Default) {
+			val items = pagesContent.value[pageId]?.items.orEmpty()
+			val headerIndex = items.indexOfFirst { it is ListHeader && it.buttonTextRes == R.string.install_all }
+			if (headerIndex < 0) return@launchJob
+			val recommended = items.drop(headerIndex + 1)
+				.takeWhile { it is SourceCatalogItem.Extension }
+				.filterIsInstance<SourceCatalogItem.Extension>()
+				.filter { !it.isInProgress && it.action == SourceCatalogItem.Extension.Action.INSTALL }
+			val requests = recommended.mapNotNull(::createInstallRequest)
+			if (requests.isEmpty()) {
+				onShowMessage.call(R.string.nothing_found)
+				return@launchJob
+			}
+			emitInstallRequests(requests)
+		}
+	}
+
 	/**
 	 * Novel plugins are not package installs, so they are invisible to the PackageManager sweep above —
 	 * without this, "Update all" reported "nothing found" whenever the only pending updates were novels.
@@ -656,7 +674,7 @@ class SourcesCatalogViewModel @Inject constructor(
 				)
 			}
 			if (recommended.isNotEmpty()) {
-				add(ListHeader(R.string.recommended_to_install))
+				add(ListHeader(R.string.recommended_to_install, buttonTextRes = R.string.install_all))
 				addAll(recommended)
 			}
 			if (installedItems.isNotEmpty()) {

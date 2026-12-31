@@ -167,6 +167,8 @@
     <string name="feed_counter_dot">Punkt statt Zähler</string>
     <string name="feed_counter_dot_summary">Im Feed-Tab einen schlichten Punkt statt der Anzahl ungelesener Updates anzeigen</string>
     <string name="update_all">Alle aktualisieren</string>
+    <string name="install_all">Alle installieren</string>
+    <string name="other_matches">Weitere Treffer</string>
     <string name="install">Installieren</string>
     <string name="uninstall">Deinstallieren</string>
     <string name="track_sources">Nach Updates suchen</string>
@@ -1174,6 +1176,7 @@
     <string name="shizuku_invalid_package">Die heruntergeladene Erweiterungs-APK ist ungültig oder hat einen unerwarteten Paketnamen.</string>
     <string name="ext_auto_update_title">Erweiterungen automatisch aktualisieren</string>
     <string name="ext_auto_update_summary">Erweiterungs-Updates still installieren, sobald sie erkannt werden, mit regelmäßiger Hintergrundprüfung. Diese Updates umgehen die Prüfungen von F-Droid.</string>
+    <string name="ext_auto_update_summary_github">Erweiterungs-Updates still installieren, sobald sie erkannt werden, mit regelmäßiger Hintergrundprüfung.</string>
     <string name="ext_update_notifications_title">Über Erweiterungs-Updates benachrichtigen</string>
     <string name="ext_update_notifications_summary">Benachrichtigung anzeigen, wenn Updates für installierte Erweiterungen verfügbar sind.</string>
     <string name="extension_updates_available">Erweiterungs-Updates verfügbar</string>

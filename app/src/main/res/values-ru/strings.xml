@@ -167,6 +167,8 @@
     <string name="feed_counter_dot">Точка вместо счётчика</string>
     <string name="feed_counter_dot_summary">Показывать на вкладке «Лента» простую точку вместо числа непрочитанных обновлений</string>
     <string name="update_all">Обновить всё</string>
+    <string name="install_all">Установить всё</string>
+    <string name="other_matches">Другие совпадения</string>
     <string name="install">Установить</string>
     <string name="uninstall">Удалить</string>
     <string name="track_sources">Следить за обновлениями</string>
@@ -1188,6 +1190,7 @@
     <string name="shizuku_invalid_package">Скачанный APK расширения повреждён или имеет неверное имя пакета.</string>
     <string name="ext_auto_update_title">Автообновление расширений</string>
     <string name="ext_auto_update_summary">Устанавливать обновления расширений автоматически в фоне с регулярной проверкой. Эти обновления не проходят проверку F-Droid.</string>
+    <string name="ext_auto_update_summary_github">Устанавливать обновления расширений автоматически в фоне с регулярной проверкой.</string>
     <string name="ext_update_notifications_title">Уведомлять об обновлениях расширений</string>
     <string name="ext_update_notifications_summary">Показывать уведомление, когда для установленных расширений выходят обновления.</string>
     <string name="extension_updates_available">Доступны обновления расширений</string>

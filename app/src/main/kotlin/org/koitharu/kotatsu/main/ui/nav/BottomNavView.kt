@@ -5,6 +5,11 @@ import android.animation.AnimatorListenerAdapter
 import android.animation.TimeInterpolator
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.Parcelable
 import android.util.AttributeSet
@@ -71,6 +76,14 @@ class BottomNavView @JvmOverloads constructor(
 	)
 
 	private var isFloatingState by mutableStateOf(true)
+	private val legacyRadiusPx = 24f * resources.displayMetrics.density
+	private val legacyOutlinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+		style = Paint.Style.STROKE
+		strokeWidth = 1f * resources.displayMetrics.density
+		color = context.getThemeColor(materialR.attr.colorOutlineVariant)
+	}
+	private val legacyOutlinePath = Path()
+	private val legacyCornerRect = RectF()
 
 	var isFloating: Boolean
 		get() = isFloatingState
@@ -81,9 +94,21 @@ class BottomNavView @JvmOverloads constructor(
 				background = null
 				elevation = 0f
 			} else {
-				setBackgroundColor(floatingColors.container)
+				// Keep stroke unset so GradientDrawable reports no padding and never wipes the
+				// system navigation-bar bottom inset applied by MainActivity. The matching 1dp
+				// outlineVariant border along the rounded top edge is drawn in dispatchDraw.
+				background = GradientDrawable().apply {
+					shape = GradientDrawable.RECTANGLE
+					setColor(floatingColors.container)
+					cornerRadii = floatArrayOf(
+						legacyRadiusPx, legacyRadiusPx,
+						legacyRadiusPx, legacyRadiusPx,
+						0f, 0f, 0f, 0f,
+					)
+				}
 				elevation = LEGACY_ELEVATION_DP * resources.displayMetrics.density
 			}
+			invalidate()
 		}
 
 	var isPinned: Boolean
@@ -100,6 +125,26 @@ class BottomNavView @JvmOverloads constructor(
 	}
 
 	override fun getBehavior(): CoordinatorLayout.Behavior<*> = behavior
+
+	override fun dispatchDraw(canvas: Canvas) {
+		super.dispatchDraw(canvas)
+		if (!isFloatingState && width > 0 && height > 0) {
+			val half = legacyOutlinePaint.strokeWidth * 0.5f
+			val r = (legacyRadiusPx - half).coerceAtMost(width * 0.5f - half).coerceAtMost(height - half).coerceAtLeast(0f)
+			val w = width.toFloat()
+			val h = height.toFloat()
+			legacyOutlinePath.reset()
+			legacyOutlinePath.moveTo(half, h)
+			legacyOutlinePath.lineTo(half, half + r)
+			legacyCornerRect.set(half, half, half + 2f * r, half + 2f * r)
+			legacyOutlinePath.arcTo(legacyCornerRect, 180f, 90f, false)
+			legacyOutlinePath.lineTo(w - half - r, half)
+			legacyCornerRect.set(w - half - 2f * r, half, w - half, half + 2f * r)
+			legacyOutlinePath.arcTo(legacyCornerRect, 270f, 90f, false)
+			legacyOutlinePath.lineTo(w - half, h)
+			canvas.drawPath(legacyOutlinePath, legacyOutlinePaint)
+		}
+	}
 
 	@Composable
 	override fun Content() = DropSauceTheme {

@@ -12,6 +12,7 @@ import kotlinx.coroutines.plus
 import org.koitharu.kotatsu.core.ui.BaseViewModel
 import org.koitharu.kotatsu.core.util.ext.MutableEventFlow
 import org.koitharu.kotatsu.core.util.ext.call
+import org.koitharu.kotatsu.settings.SettingsSection
 import java.text.Normalizer
 import javax.inject.Inject
 
@@ -29,20 +30,61 @@ class SettingsSearchViewModel @Inject constructor(
 	val content = query.filterNotNull().map { q ->
 		val normalizedQuery = q.normalizeSearchText()
 		if (normalizedQuery.isBlank()) {
-			allSettings.map { SettingsSearchResult(it, emptyList()) }
+			val groups = allSettings
+				.groupBy { it.section }
+				.map { (section, items) ->
+					SettingsSearchCategoryGroup(
+						section = section,
+						results = items.map { SettingsSearchResult(it, emptyList()) },
+					)
+				}
+			SettingsSearchResults(primaryGroups = groups, otherMatches = emptyList())
 		} else {
 			val tokens = normalizedQuery.split(' ').filter { it.isNotBlank() }
-			allSettings.asSequence()
-				.mapNotNull { item ->
-					item.matchScore(normalizedQuery, tokens)?.let { score -> item to score }
+			val primary = ArrayList<Pair<SettingsItem, Int>>()
+			val secondary = ArrayList<Pair<SettingsItem, Int>>()
+			for (item in allSettings) {
+				val titleScore = item.titleMatchScore(normalizedQuery, tokens)
+				if (titleScore != null) {
+					primary += item to titleScore
+				} else {
+					val weakScore = item.secondaryMatchScore(normalizedQuery, tokens)
+					if (weakScore != null) {
+						secondary += item to weakScore
+					}
 				}
+			}
+			val primaryGroups = primary
+				.groupBy { it.first.section }
+				.entries
+				.sortedWith(
+					compareBy<Map.Entry<SettingsSection, List<Pair<SettingsItem, Int>>>> { entry ->
+						entry.value.minOf { it.second }
+					}.thenBy { it.key.ordinal },
+				)
+				.map { (section, list) ->
+					SettingsSearchCategoryGroup(
+						section = section,
+						results = list
+							.sortedWith(
+								compareBy<Pair<SettingsItem, Int>> { it.second }
+									.thenBy { it.first.title.toString() },
+							)
+							.map { (item, _) ->
+								SettingsSearchResult(item, findSearchMatches(item.title.toString(), normalizedQuery))
+							},
+					)
+				}
+			val otherMatches = secondary
 				.sortedWith(
 					compareBy<Pair<SettingsItem, Int>> { it.second }
-						.thenBy { it.first.breadcrumbs.joinToString(" > ") }
+						.thenBy { it.first.section.ordinal }
 						.thenBy { it.first.title.toString() },
 				)
-				.map { (item, _) -> SettingsSearchResult(item, findSearchMatches(item.title.toString(), normalizedQuery)) }
-				.toList()
+				.map { (item, _) ->
+					SettingsSearchResult(item, findSearchMatches(item.title.toString(), normalizedQuery))
+				}
+			SettingsSearchResults(primaryGroups = primaryGroups, otherMatches = otherMatches)
 		}
 	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Lazily, null)
 
@@ -66,19 +108,41 @@ class SettingsSearchViewModel @Inject constructor(
 		onNavigateToPreference.call(item)
 	}
 
-	private fun SettingsItem.matchScore(query: String, tokens: List<String>): Int? {
+	/** Strong match against the option's own name. */
+	private fun SettingsItem.titleMatchScore(query: String, tokens: List<String>): Int? {
 		val normalizedTitle = title.toString().normalizeSearchText()
-		val normalizedText = searchText.normalizeSearchText()
 		return when {
 			normalizedTitle == query -> 0
 			normalizedTitle.startsWith(query) -> 1
-			normalizedText.startsWith(query) -> 2
+			normalizedTitle.contains(query) -> 2
 			tokens.all { normalizedTitle.contains(it) } -> 3
-			tokens.all { normalizedText.contains(it) } -> 4
+			else -> null
+		}
+	}
+
+	/** Weak match through description, option values, breadcrumbs or key. */
+	private fun SettingsItem.secondaryMatchScore(query: String, tokens: List<String>): Int? {
+		val combined = "${title.toString().normalizeSearchText()} ${secondaryText.normalizeSearchText()}".trim()
+		return when {
+			combined.contains(query) -> 0
+			tokens.all { combined.contains(it) } -> 1
 			else -> null
 		}
 	}
 }
+
+class SettingsSearchResults(
+	val primaryGroups: List<SettingsSearchCategoryGroup>,
+	val otherMatches: List<SettingsSearchResult>,
+) {
+	val isEmpty: Boolean
+		get() = primaryGroups.isEmpty() && otherMatches.isEmpty()
+}
+
+class SettingsSearchCategoryGroup(
+	val section: SettingsSection,
+	val results: List<SettingsSearchResult>,
+)
 
 /** A setting that was found, with the parts of its title to mark. */
 class SettingsSearchResult(val item: SettingsItem, val titleMatches: List<IntRange>)

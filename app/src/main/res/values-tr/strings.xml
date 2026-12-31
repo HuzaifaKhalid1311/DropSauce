@@ -167,6 +167,8 @@
     <string name="feed_counter_dot">Sayı yerine nokta göster</string>
     <string name="feed_counter_dot_summary">Akış sekmesinde okunmamış güncelleme sayısı yerine sade bir nokta göster</string>
     <string name="update_all">Tümünü güncelle</string>
+    <string name="install_all">Tümünü yükle</string>
+    <string name="other_matches">Diğer eşleşmeler</string>
     <string name="install">Yükle</string>
     <string name="uninstall">Kaldır</string>
     <string name="track_sources">Güncellemeleri denetle</string>
@@ -1174,6 +1176,7 @@
     <string name="shizuku_invalid_package">İndirilen uzantı APK\'sı geçersiz veya beklenmeyen bir paket adına sahip.</string>
     <string name="ext_auto_update_title">Uzantıları otomatik güncelle</string>
     <string name="ext_auto_update_summary">Uzantı güncellemelerini algılandığı anda sessizce yükle; düzenli arka plan denetimi yapılır. Bu güncellemeler F-Droid denetimlerinden geçmez.</string>
+    <string name="ext_auto_update_summary_github">Uzantı güncellemelerini algılandığı anda sessizce yükle; düzenli arka plan denetimi yapılır.</string>
     <string name="ext_update_notifications_title">Uzantı güncellemelerini bildir</string>
     <string name="ext_update_notifications_summary">Yüklü uzantılar için güncelleme olduğunda bildirim göster.</string>
     <string name="extension_updates_available">Uzantı güncellemeleri mevcut</string>

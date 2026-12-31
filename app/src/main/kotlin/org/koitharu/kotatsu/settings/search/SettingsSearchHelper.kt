@@ -112,9 +112,11 @@ class SettingsSearchHelper @Inject constructor(
 		section(SettingsSection.EXTENSIONS) {
 			group(R.string.auto_update) {
 				item(AppSettings.KEY_SHIZUKU_INSTALLER, R.string.shizuku_title, R.string.shizuku_summary)
-				if (BuildConfig.FLAVOR == "fdroid") {
-					item(AppSettings.KEY_AUTO_UPDATE_EXTENSIONS, R.string.ext_auto_update_title, R.string.ext_auto_update_summary)
-				}
+				item(
+					AppSettings.KEY_AUTO_UPDATE_EXTENSIONS,
+					R.string.ext_auto_update_title,
+					if (BuildConfig.FLAVOR == "fdroid") R.string.ext_auto_update_summary else R.string.ext_auto_update_summary_github,
+				)
 				item(AppSettings.KEY_EXTENSION_UPDATE_NOTIFICATIONS, R.string.ext_update_notifications_title, R.string.ext_update_notifications_summary)
 			}
 			group("Catalog") {
@@ -377,7 +379,7 @@ class SettingsSearchHelper @Inject constructor(
 				title = title,
 				section = section,
 				breadcrumbs = breadcrumbs,
-				searchText = (listOf(title, key, summary) + breadcrumbs + keywords).filter { it.isNotBlank() }.joinToString(" "),
+				secondaryText = (listOf(summary, key) + breadcrumbs + keywords).filter { it.isNotBlank() }.joinToString(" "),
 				fragmentClass = page,
 			)
 		}

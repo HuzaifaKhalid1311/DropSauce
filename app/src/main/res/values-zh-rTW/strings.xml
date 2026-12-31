@@ -167,6 +167,8 @@
     <string name="feed_counter_dot">以圓點取代未讀數字</string>
     <string name="feed_counter_dot_summary">在「動態」分頁上僅顯示圓點，不顯示未讀更新數量</string>
     <string name="update_all">全部更新</string>
+    <string name="install_all">全部安裝</string>
+    <string name="other_matches">其他符合項目</string>
     <string name="install">安裝</string>
     <string name="uninstall">解除安裝</string>
     <string name="track_sources">檢查更新</string>
@@ -1167,6 +1169,7 @@
     <string name="shizuku_invalid_package">下載的擴充功能 APK 無效或套件名稱異常。</string>
     <string name="ext_auto_update_title">自動更新擴充功能</string>
     <string name="ext_auto_update_summary">定期於背景檢查，偵測到更新時立即靜默安裝。這些更新不會經過 F-Droid 的檢查。</string>
+    <string name="ext_auto_update_summary_github">定期於背景檢查，偵測到更新時立即靜默安裝。</string>
     <string name="ext_update_notifications_title">擴充功能更新通知</string>
     <string name="ext_update_notifications_summary">當已安裝的擴充功能有更新時顯示通知。</string>
     <string name="extension_updates_available">有可用的擴充功能更新</string>

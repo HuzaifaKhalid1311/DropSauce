@@ -172,7 +172,7 @@ class FilterHeaderProducer @Inject constructor(
         }
         val hasTags = result.any { it.data is MangaTag }
         if (hasTags) {
-            result.addFirst(moreTagsChip())
+            result.addFirst(moreTagsChip(isChecked = snapshot.tags.isNotEmpty()))
         }
         savedFilters.availableItems.asReversed().forEach { saved ->
             result.addFirst(
@@ -187,9 +187,10 @@ class FilterHeaderProducer @Inject constructor(
         return result
     }
 
-    private fun moreTagsChip() = ChipsView.ChipModel(
+    private fun moreTagsChip(isChecked: Boolean = false) = ChipsView.ChipModel(
         titleResId = R.string.genres,
         icon = R.drawable.ic_tag,
+        isChecked = isChecked,
         isDropdown = true,
     )
 }

@@ -166,6 +166,8 @@
     <string name="feed_counter_dot">件数の代わりにドット表示</string>
     <string name="feed_counter_dot_summary">フィードタブの未読バッジを数値ではなくドットのみで表示します</string>
     <string name="update_all">すべて更新</string>
+    <string name="install_all">すべてインストール</string>
+    <string name="other_matches">その他の一致</string>
     <string name="install">インストール</string>
     <string name="uninstall">アンインストール</string>
     <string name="track_sources">更新を確認</string>
@@ -1158,6 +1160,7 @@
     <string name="shizuku_invalid_package">ダウンロードした拡張機能 APK が無効か、パッケージ名が一致しません。</string>
     <string name="ext_auto_update_title">拡張機能を自動更新</string>
     <string name="ext_auto_update_summary">定期的にバックグラウンドで確認し、更新が見つかるとサイレントインストールします。これらの更新は F-Droid の審査を受けていません</string>
+    <string name="ext_auto_update_summary_github">定期的にバックグラウンドで確認し、更新が見つかるとサイレントインストールします。</string>
     <string name="ext_update_notifications_title">拡張機能の更新を通知</string>
     <string name="ext_update_notifications_summary">インストール済み拡張機能に更新があるときに通知します</string>
     <string name="extension_updates_available">拡張機能の更新があります</string>

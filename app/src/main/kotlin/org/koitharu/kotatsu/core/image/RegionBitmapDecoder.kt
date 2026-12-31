@@ -151,9 +151,9 @@ class RegionBitmapDecoder(
 		val dstRatio = dstWidth / dstHeight.toDouble()
 		val rect = if (srcRatio < dstRatio) {
 			// probably manga
-			Rect(0, 0, srcWidth, (srcWidth / dstRatio).toInt().coerceAtLeast(1))
+			Rect(0, 0, srcWidth, (srcWidth / dstRatio).toInt().coerceIn(1, srcHeight))
 		} else {
-			Rect(0, 0, (srcHeight / dstRatio).toInt().coerceAtLeast(1), srcHeight)
+			Rect(0, 0, (srcHeight * dstRatio).toInt().coerceIn(1, srcWidth), srcHeight)
 		}
 		val scroll = options.getExtra(regionScrollKey)
 		if (scroll == SCROLL_UNDEFINED) {
@@ -163,8 +163,8 @@ class RegionBitmapDecoder(
 			)
 		} else {
 			rect.offsetTo(
-				(srcWidth - rect.width()) / 2,
-				(scroll * dstRatio).toInt().coerceAtMost(srcHeight - rect.height()),
+				((srcWidth - rect.width()) / 2).coerceAtLeast(0),
+				(scroll * dstRatio).toInt().coerceIn(0, (srcHeight - rect.height()).coerceAtLeast(0)),
 			)
 		}
 		return rect

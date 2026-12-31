@@ -167,6 +167,8 @@
     <string name="feed_counter_dot">숫자 대신 점으로 표시</string>
     <string name="feed_counter_dot_summary">피드 탭에 안 읽은 업데이트 개수 대신 작은 점을 표시해요</string>
     <string name="update_all">모두 업데이트</string>
+    <string name="install_all">모두 설치</string>
+    <string name="other_matches">기타 일치 항목</string>
     <string name="install">설치</string>
     <string name="uninstall">제거</string>
     <string name="track_sources">업데이트 확인</string>
@@ -1167,6 +1169,7 @@
     <string name="shizuku_invalid_package">다운로드한 확장 기능 APK가 올바르지 않거나 패키지 이름이 일치하지 않아요.</string>
     <string name="ext_auto_update_title">확장 기능 자동 업데이트</string>
     <string name="ext_auto_update_summary">주기적으로 백그라운드에서 확인해 새 버전이 감지되면 알림 창 없이 바로 설치해요. 이 업데이트는 F-Droid의 검사를 거치지 않아요.</string>
+    <string name="ext_auto_update_summary_github">주기적으로 백그라운드에서 확인해 새 버전이 감지되면 알림 창 없이 바로 설치해요.</string>
     <string name="ext_update_notifications_title">확장 기능 업데이트 알림</string>
     <string name="ext_update_notifications_summary">설치된 확장 기능의 업데이트가 있을 때 알림을 표시해요.</string>
     <string name="extension_updates_available">확장 기능 업데이트 가능</string>

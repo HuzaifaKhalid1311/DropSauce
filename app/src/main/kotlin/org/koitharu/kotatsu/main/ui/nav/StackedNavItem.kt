@@ -2,17 +2,22 @@ package org.koitharu.kotatsu.main.ui.nav
 
 import android.graphics.Path
 import android.view.animation.PathInterpolator
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.selection.selectable
@@ -32,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -47,7 +53,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -75,7 +83,6 @@ private val WideLabelEnd = 16.dp
 internal val WideItemPadding = WideLabelStart + WideLabelEnd + 40.dp
 
 private val BarItemMaxWidth = 168.dp
-private val BarHeight = 80.dp
 
 /** Material's emphasized easing, the curve its View components use. */
 internal val EmphasizedInterpolator = PathInterpolator(
@@ -86,28 +93,148 @@ internal val EmphasizedInterpolator = PathInterpolator(
 )
 internal val EmphasizedEasing = Easing(EmphasizedInterpolator::getInterpolation)
 
-/** The full-width bar of the "legacy navigation bar" setting. */
+private val LegacyBarHeight = 62.dp
+private val LegacyBarHeightCompact = 52.dp
+
+/**
+ * Full-width navigation bar with softly rounded top corners and a calm Material 3 Expressive
+ * in-place active pill (no cross-tab jumping), crisp filled/outlined icons, and compact spacing.
+ */
 @Composable
 internal fun LegacyNavBar(state: NavBarState, modifier: Modifier = Modifier) {
 	val items = state.items
-	val minHeight = if (state.isLabeled) BarHeight else 0.dp
+	if (items.isEmpty()) return
+	val barHeight = if (state.isLabeled) LegacyBarHeight else LegacyBarHeightCompact
 	Row(
 		modifier = modifier
 			.fillMaxWidth()
 			.wrapContentWidth()
 			.widthIn(max = BarItemMaxWidth * items.size)
-			.heightIn(min = minHeight)
+			.heightIn(min = barHeight)
 			.selectableGroup(),
+		verticalAlignment = Alignment.CenterVertically,
 	) {
 		for (item in items) {
 			key(item.id) {
-				StackedNavItem(
+				val selected = item.id == state.selectedId
+				LegacyNavItem(
 					item = item,
-					selected = item.id == state.selectedId,
+					selected = selected,
 					labeled = state.isLabeled,
-					minHeight = minHeight,
-					onClick = { state.onItemClick(item.id) },
+					barHeight = barHeight,
+					onClick = {
+						if (selected) {
+							state.onItemReselected(item.id)
+						} else {
+							state.onItemClick(item.id)
+						}
+					},
 					modifier = Modifier.weight(1f),
+				)
+			}
+		}
+	}
+}
+
+@Composable
+private fun LegacyNavItem(
+	item: FloatingNavBarItem,
+	selected: Boolean,
+	labeled: Boolean,
+	barHeight: Dp,
+	onClick: () -> Unit,
+	modifier: Modifier = Modifier,
+) {
+	val colors = MaterialTheme.colorScheme
+	val motion = MaterialTheme.motionScheme
+	val title = stringResource(item.titleRes)
+	val description = navItemDescription(title, item.badgeCount)
+	val interactionSource = remember { MutableInteractionSource() }
+	val iconColor by animateColorAsState(
+		targetValue = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant,
+		animationSpec = motion.fastEffectsSpec(),
+		label = "legacyIconColor",
+	)
+	val labelColor by animateColorAsState(
+		targetValue = if (selected) colors.onSurface else colors.onSurfaceVariant,
+		animationSpec = motion.fastEffectsSpec(),
+		label = "legacyLabelColor",
+	)
+	val pillProgress by animateFloatAsState(
+		targetValue = if (selected) 1f else 0f,
+		animationSpec = tween(durationMillis = 320, easing = EmphasizedEasing),
+		label = "legacyPill",
+	)
+	val pillColor = colors.primaryContainer
+	NavTooltip(title, modifier) {
+		Column(
+			modifier = Modifier
+				.fillMaxWidth()
+				.heightIn(min = barHeight)
+				.selectable(
+					selected = selected,
+					interactionSource = interactionSource,
+					indication = null,
+					role = Role.Tab,
+					onClick = onClick,
+				)
+				.semantics { contentDescription = description }
+				.padding(
+					top = if (labeled) 8.dp else 6.dp,
+					bottom = if (labeled) 4.dp else 6.dp,
+				),
+			horizontalAlignment = Alignment.CenterHorizontally,
+			verticalArrangement = Arrangement.Center,
+		) {
+			Box(
+				modifier = Modifier
+					.width(PillWidth)
+					.height(PillHeight)
+					.drawBehind {
+						val alpha = (if (selected) pillProgress / 0.25f else (pillProgress - 0.75f) / 0.25f)
+							.coerceIn(0f, 1f)
+						if (alpha > 0f) {
+							val stretch = lerp(0.45f, 1f, pillProgress)
+							scale(scaleX = stretch, scaleY = 1f) {
+								drawRoundRect(
+									color = pillColor,
+									alpha = alpha,
+									cornerRadius = CornerRadius(size.height / 2f),
+								)
+							}
+						}
+					}
+					.clip(CircleShape)
+					.indication(interactionSource, ripple(color = colors.onPrimaryContainer)),
+				contentAlignment = Alignment.Center,
+			) {
+				Box(Modifier.size(IconSize)) {
+					NavIcon(
+						resId = item.icon,
+						selected = selected,
+						tint = { iconColor },
+						modifier = Modifier.size(IconSize),
+						isFullyAnimated = true,
+					)
+					if (item.badgeCount != 0) {
+						NavBadge(item.badgeCount, isEndFixed = false)
+					}
+				}
+			}
+			if (labeled) {
+				Text(
+					text = title,
+					style = MaterialTheme.typography.labelMedium.copy(
+						fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+						lineHeight = TextUnit.Unspecified,
+					),
+					color = labelColor,
+					maxLines = 1,
+					overflow = TextOverflow.Ellipsis,
+					textAlign = TextAlign.Center,
+					modifier = Modifier
+						.padding(top = 4.dp, start = 4.dp, end = 4.dp)
+						.clearAndSetSemantics { },
 				)
 			}
 		}

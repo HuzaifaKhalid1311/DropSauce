@@ -167,6 +167,8 @@
     <string name="feed_counter_dot">Hiện dấu chấm thay cho số</string>
     <string name="feed_counter_dot_summary">Đánh dấu tab Bảng tin bằng một chấm nhỏ thay vì số cập nhật chưa đọc</string>
     <string name="update_all">Cập nhật tất cả</string>
+    <string name="install_all">Cài đặt tất cả</string>
+    <string name="other_matches">Kết quả khác</string>
     <string name="install">Cài đặt</string>
     <string name="uninstall">Gỡ cài đặt</string>
     <string name="track_sources">Tìm chương mới</string>
@@ -1167,6 +1169,7 @@
     <string name="shizuku_invalid_package">Tệp APK tiện ích vừa tải không hợp lệ hoặc sai tên gói.</string>
     <string name="ext_auto_update_title">Tự động cập nhật tiện ích</string>
     <string name="ext_auto_update_summary">Cài bản cập nhật tiện ích thầm lặng ngay khi phát hiện, kiểm tra nền định kỳ. Các bản cập nhật này không qua kiểm tra của F-Droid.</string>
+    <string name="ext_auto_update_summary_github">Cài bản cập nhật tiện ích thầm lặng ngay khi phát hiện, kiểm tra nền định kỳ.</string>
     <string name="ext_update_notifications_title">Thông báo cập nhật tiện ích</string>
     <string name="ext_update_notifications_summary">Hiện thông báo khi các tiện ích đã cài có bản cập nhật mới.</string>
     <string name="extension_updates_available">Có bản cập nhật tiện ích</string>

@@ -167,6 +167,8 @@
     <string name="feed_counter_dot">ใช้จุดแทนตัวเลข</string>
     <string name="feed_counter_dot_summary">แสดงจุดธรรมดาบนแถบฟีดแทนจำนวนตอนที่ยังไม่ได้อ่าน</string>
     <string name="update_all">อัปเดตทั้งหมด</string>
+    <string name="install_all">ติดตั้งทั้งหมด</string>
+    <string name="other_matches">ผลลัพธ์อื่น</string>
     <string name="install">ติดตั้ง</string>
     <string name="uninstall">ถอนการติดตั้ง</string>
     <string name="track_sources">ค้นหาตอนใหม่</string>
@@ -1167,6 +1169,7 @@
     <string name="shizuku_invalid_package">ไฟล์ APK ส่วนขยายที่ดาวน์โหลดมาไม่ถูกต้องหรือชื่อแพ็กเกจไม่ตรง</string>
     <string name="ext_auto_update_title">อัปเดตส่วนขยายอัตโนมัติ</string>
     <string name="ext_auto_update_summary">ติดตั้งอัปเดตส่วนขยายอัตโนมัติทันทีที่ตรวจพบ โดยตรวจเช็กเบื้องหลังเป็นประจำ อัปเดตเหล่านี้ไม่ผ่านการตรวจสอบของ F-Droid</string>
+    <string name="ext_auto_update_summary_github">ติดตั้งอัปเดตส่วนขยายอัตโนมัติทันทีที่ตรวจพบ โดยตรวจเช็กเบื้องหลังเป็นประจำ</string>
     <string name="ext_update_notifications_title">แจ้งเตือนอัปเดตส่วนขยาย</string>
     <string name="ext_update_notifications_summary">แจ้งเตือนเมื่อส่วนขยายที่ติดตั้งไว้มีเวอร์ชันใหม่</string>
     <string name="extension_updates_available">มีอัปเดตส่วนขยาย</string>

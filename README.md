@@ -121,12 +121,6 @@ You can send a Pull Request for your patches, fixes, or new features here.
 
 Small fixes are welcome. Clear screenshots or short screen recordings are extra helpful for UI changes.
 
-## Credits
-
-DropSauce exists because of the work already done by the open-source Android manga reader community.
-
-Special thanks to the original [Kotatsu](https://github.com/KotatsuApp/Kotatsu) developers, [LNReader](https://github.com/LNReader/lnreader) developers, and the [Mihon](https://github.com/mihonapp/mihon) developers/community for the ideas, code, source ecosystem, and long-running maintenance work that helped shape projects like this.
-
 ## Certificate fingerprint
 
 <div align="left">

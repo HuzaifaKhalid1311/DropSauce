@@ -52,6 +52,7 @@ value class ReaderIntent private constructor(
 				intent.putExtra(EXTRA_EPUB_HIGHLIGHT_ID, bookmark.pageId)
 				state(ReaderState(bookmark.chapterId, ReaderState.EPUB_PAGE_CENTERED, ReaderState.encodeEpubOffset(bookmark.page)))
 			} else {
+				intent.putExtra(EXTRA_BOOKMARK_PAGE_ID, bookmark.pageId)
 				state(ReaderState(bookmark.chapterId, bookmark.page, bookmark.scroll))
 			}
 		}
@@ -63,6 +64,7 @@ value class ReaderIntent private constructor(
 		const val ACTION_MANGA_READ = "${BuildConfig.APPLICATION_ID}.action.READ_MANGA"
 		const val EXTRA_STATE = "state"
 		const val EXTRA_EPUB_HIGHLIGHT_ID = "epub_highlight_id"
+		const val EXTRA_BOOKMARK_PAGE_ID = "bookmark_page_id"
 		const val EXTRA_BRANCH = "branch"
 		const val EXTRA_INCOGNITO = "incognito"
 		const val EXTRA_PEEK = "peek"

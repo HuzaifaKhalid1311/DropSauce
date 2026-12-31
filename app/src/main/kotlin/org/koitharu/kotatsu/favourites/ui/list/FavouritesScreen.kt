@@ -70,10 +70,8 @@ import org.koitharu.kotatsu.core.ui.compose.rememberCoordinatorBarScrollConnecti
 import org.koitharu.kotatsu.core.ui.list.PinnedHeader
 import org.koitharu.kotatsu.core.ui.list.PinnedSection
 import org.koitharu.kotatsu.core.ui.list.clipBelowPinnedHeader
-import org.koitharu.kotatsu.core.ui.list.animateSectionFold
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ComposeFastScroller
 import org.koitharu.kotatsu.core.ui.list.rememberPinnedHeaderState
-import org.koitharu.kotatsu.core.ui.list.rememberSectionFold
 import org.koitharu.kotatsu.core.ui.widgets.ChipsView
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
@@ -202,21 +200,15 @@ fun FavouritesPageContent(
 			.mapIndexed { i, (start, header) -> regularStartIndex + start + i to header }
 			.toMap()
 	}
-	val sections = remember(pinnedHeaderIndex, regularStartIndex, headersByIndex) {
-		buildList {
-			if (pinnedHeaderIndex >= 0) add(PinnedSection(pinnedHeaderIndex))
-			// "Pinned" ends with its titles; the rest of the list has no name of its own.
-			if (pinnedHeaderIndex >= 0 && regularStartIndex >= 0) add(PinnedSection(regularStartIndex - 1, hasHeader = false))
-			headersByIndex.keys.mapTo(this) { PinnedSection(it) }
-		}
+	val sections = remember(headersByIndex) {
+		headersByIndex.keys.map { PinnedSection(it) }
 	}
 	val firstCard = when {
-		hasPinned -> if (state.isPinnedCollapsed) pinnedHeaderIndex else pinnedStartIndex
+		hasPinned -> pinnedHeaderIndex
 		hasRegular && 0 in state.headers -> regularStartIndex + 1
 		else -> prefixSlotCount
 	}
 	val stickyHeader = rememberPinnedHeaderState(gridState, sections, firstCard)
-	val fold = rememberSectionFold(gridState, stickyHeader) { if (state.isPinnedCollapsed) pinnedHeaderIndex else -1 }
 	val pinnedSectionHeader = @Composable { headerModifier: Modifier, onClick: () -> Unit ->
 		PinnedSectionHeader(
 			isCollapsed = state.isPinnedCollapsed,
@@ -273,8 +265,7 @@ fun FavouritesPageContent(
 					radius = grid.topCorner,
 					startInset = grid.startPad,
 					endInset = grid.endPad,
-				)
-				.animateSectionFold(fold),
+				),
 		) {
 			state.tip?.let { tip ->
 				item(key = "tip", span = { GridItemSpan(maxLineSpan) }, contentType = "tip") {
@@ -456,18 +447,7 @@ fun FavouritesPageContent(
 		}
 
 		PinnedHeader(stickyHeader, Modifier.padding(start = grid.startPad, end = grid.endPad)) { index ->
-			if (index == pinnedHeaderIndex) {
-				pinnedSectionHeader(Modifier) {
-					if (state.isPinnedCollapsed) {
-						gridState.requestScrollToItem(index, stickyHeader.scrollOffsetFor(index))
-						actions.onTogglePinnedCollapsed()
-					} else {
-						fold.start(Unit, actions::onTogglePinnedCollapsed)
-					}
-				}
-			} else {
-				headersByIndex[index]?.let { MangaSectionLabel(it.getText(context)?.toString().orEmpty()) }
-			}
+			headersByIndex[index]?.let { MangaSectionLabel(it.getText(context)?.toString().orEmpty()) }
 		}
 
 		val pinnedLabel = stringResource(R.string.pinned)
