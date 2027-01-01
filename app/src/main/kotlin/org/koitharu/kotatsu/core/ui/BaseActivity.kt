@@ -4,7 +4,13 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.res.Configuration
-import org.koitharu.kotatsu.core.prefs.AppSettings
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.PixelFormat
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
@@ -32,6 +38,7 @@ import org.koitharu.kotatsu.BuildConfig
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.exceptions.resolve.ExceptionResolver
 import org.koitharu.kotatsu.core.nav.AppRouter
+import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.ui.topbar.SelectionBarHost
 import org.koitharu.kotatsu.core.ui.topbar.TopBarState
 import org.koitharu.kotatsu.core.ui.topbar.TopBarTitleStyle
@@ -259,11 +266,32 @@ abstract class BaseActivity :
 	}
 
 	override fun finish() {
+		if (useExpressiveBackTransition && !isFinishing) roundClosingWindow()
 		super.finish()
 		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE && useExpressiveBackTransition) {
 			@Suppress("DEPRECATION")
 			overridePendingTransition(R.anim.activity_back_enter, R.anim.activity_back_exit)
 		}
+	}
+
+	// A quick Back can skip the system's rounded preview. Clear only the corners of
+	// the final frame so the window stays opaque during normal use.
+	private fun roundClosingWindow() {
+		val decor = window.peekDecorView() ?: return
+		if (!decor.isLaidOut || isTaskRoot) return
+		window.setFormat(PixelFormat.TRANSLUCENT)
+		val radius = resources.displayMetrics.density * 28f
+		val mask = Path().apply {
+			addRoundRect(0f, 0f, decor.width.toFloat(), decor.height.toFloat(), radius, radius, Path.Direction.CW)
+			fillType = Path.FillType.INVERSE_WINDING
+		}
+		decor.overlay.add(object : ColorDrawable() {
+			private val clear = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+				xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
+			}
+
+			override fun draw(canvas: Canvas) = canvas.drawPath(mask, clear)
+		}.apply { setBounds(0, 0, decor.width, decor.height) })
 	}
 
 	protected open fun dispatchNavigateUp() {

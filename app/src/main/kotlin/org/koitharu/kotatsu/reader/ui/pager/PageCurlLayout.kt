@@ -10,7 +10,6 @@ import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
-import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.RuntimeShader
@@ -26,46 +25,36 @@ import android.widget.FrameLayout
 import androidx.annotation.RequiresApi
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.createBitmap
-import androidx.core.graphics.withClip
 import androidx.core.graphics.withSave
+import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.util.ext.getAnimationDuration
+import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.core.util.ext.recyclerView
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-/**
- * Interactive Apple Books-style page-turn host wrapping [ViewPager2].
- *
- * - Horizontal modes (LTR / RTL): analytical cylindrical AGSL page curl (API 33+, Canvas fallback
- *   on API 26–32) bounded strictly to the real rendered manga image so empty margins never bend,
- *   with page-brightness-aware paper backface and direct 1:1 finger tracking + velocity settle.
- * - Vertical paged mode: smooth depth card-stack lift where the current page glides cleanly off
- *   the top edge with a soft drop shadow while the next page rises gently into focus underneath.
- * - Taps, double-taps, long-presses, pinch zooms, zoomed-in panning, and Swipe Friction are
- *   preserved cleanly.
- */
+internal const val CURL_COMMIT_THRESHOLD = 0.30f
+
+/** Turns the visible artwork around a fold running across the page, in any reading direction. */
 class PageCurlLayout @JvmOverloads constructor(
 	context: Context,
 	attrs: AttributeSet? = null,
 	defStyleAttr: Int = 0,
 ) : FrameLayout(context, attrs, defStyleAttr) {
 
-	enum class CurlMode {
-		/** Left-to-right reading: pages peel from the right edge toward the left spine. */
-		LTR,
+	enum class CurlMode { LTR, RTL, VERTICAL }
 
-		/** Right-to-left (reversed manga): pages peel from the left edge toward the right spine. */
-		RTL,
-
-		/** Vertical paged mode: smooth layered vertical lift-and-reveal. */
-		VERTICAL,
-	}
+	private val isVertical get() = curlMode == CurlMode.VERTICAL
+	private val pageSpan get() = if (isVertical) topPageRect.height() else topPageRect.width()
+	private val crossSpan get() = if (isVertical) topPageRect.width() else topPageRect.height()
+	private val dragSpan get() = pageSpan * 0.88f
 
 	var curlMode: CurlMode = CurlMode.LTR
 		set(value) {
@@ -80,33 +69,34 @@ class PageCurlLayout @JvmOverloads constructor(
 		set(value) {
 			if (field == value) return
 			field = value
+			updateSwipeFriction()
 			if (!value) {
 				resetDragState()
 				cancelTurn(commit = true)
-				endCurl()
 				releaseBitmaps()
 			}
 		}
 
-	/** Matches BasePagerReaderFragment's swipe friction levels (0..4). */
-	var swipeFriction: Int = 0
+	internal var swipeFriction = 0
 		set(value) {
-			field = value.coerceAtLeast(0)
-			updateTouchSlop()
+			if (field == value) return
+			field = value
+			updateSwipeFriction()
 		}
+
+	private var touchSlopPx = ViewConfiguration.get(context).scaledPagingTouchSlop
 
 	/** Reader background color behind transparent margins. */
 	var readerBackgroundColor: Int = Color.BLACK
-	var isReaderBackgroundLight: Boolean = false
 
 	private var pager: ViewPager2? = null
+	// Two-page reading uses a scrolling list of half-width slots instead of a pager.
+	private val isSpread get() = pager == null
 	private var isCurling = false
 	private var curlProgress = 0f
-	private var targetTilt = 0f
 	private var smoothedTilt = 0f
 
 	// Direct touch-drag state
-	private var touchSlopPx = ViewConfiguration.get(context).scaledPagingTouchSlop
 	private var activePointerId = MotionEvent.INVALID_POINTER_ID
 	private var downX = 0f
 	private var downY = 0f
@@ -120,23 +110,33 @@ class PageCurlLayout @JvmOverloads constructor(
 	private var bottomBitmap: Bitmap? = null
 	private var topCanvas: Canvas? = null
 	private var bottomCanvas: Canvas? = null
-	private var topShader: BitmapShader? = null
-	private var bottomShader: BitmapShader? = null
 	private var capturedTopPos = -1
 	private var capturedBottomPos = -1
+	private var pendingSlots = 0 // One bit per page, left and right on each spread.
 	private val topPageRect = RectF()
-	private var topPageIsDark = false
+	private val slotBounds = RectF()
+	private var paperColor = Color.WHITE
 
 	private var turnAnimator: ValueAnimator? = null
 	private var pendingTurnCallback: (() -> Unit)? = null
 
 	private val shaderPaint = Paint(Paint.ANTI_ALIAS_FLAG)
 	private val fallbackPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-	private val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-	private val tintPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-	private val fallbackMatrix = Matrix()
-
-	private var curlShader: Any? = null // RuntimeShader on API 33+
+	private val tintPaint = Paint()
+	// Unit gradients are scaled to the moving fold on older versions of Android.
+	private val castPaint by lazy {
+		Paint().apply {
+			shader = LinearGradient(0f, 0f, 1f, 0f, 0x66000000, Color.TRANSPARENT, Shader.TileMode.CLAMP)
+		}
+	}
+	private val bendPaint by lazy {
+		Paint().apply {
+			shader = LinearGradient(
+				-1f, 0f, 0f, 0f, intArrayOf(0x00000000, 0x26FFFFFF, 0x55000000),
+				floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP,
+			)
+		}
+	}
 
 	private val pageChangeCallback = object : ViewPager2.OnPageChangeCallback() {
 		override fun onPageScrolled(position: Int, positionOffset: Float, positionOffsetPixels: Int) {
@@ -164,10 +164,7 @@ class PageCurlLayout @JvmOverloads constructor(
 				endCurl()
 				return
 			}
-			if (!isCurling) {
-				targetTilt = 0f
-				smoothedTilt = 0f
-			}
+			smoothedTilt = 0f
 			isCurling = true
 			curlProgress = progress.coerceIn(0f, 1f)
 			invalidate()
@@ -180,20 +177,50 @@ class PageCurlLayout @JvmOverloads constructor(
 		}
 	}
 
-	init {
-		updateTouchSlop()
-	}
-
-	private fun updateTouchSlop() {
-		val base = ViewConfiguration.get(context).scaledPagingTouchSlop
-		val extra = (swipeFriction * SWIPE_FRICTION_DP * resources.displayMetrics.density).roundToInt()
-		touchSlopPx = base + extra
-	}
-
 	fun attachPager(viewPager: ViewPager2) {
 		pager?.unregisterOnPageChangeCallback(pageChangeCallback)
 		pager = viewPager
 		viewPager.registerOnPageChangeCallback(pageChangeCallback)
+	}
+
+	/** The curl and its scrolling child must start together or the child can steal a short drag. */
+	private fun updateSwipeFriction() {
+		val list = pager?.recyclerView ?: getChildAt(0) as? RecyclerView
+		if (isSpread && !isCurlEnabled) {
+			list?.setScrollingTouchSlop(RecyclerView.TOUCH_SLOP_DEFAULT)
+			return
+		}
+		val extraDp = if (isCurlEnabled && swipeFriction == 0) 14 else swipeFriction * 28
+		touchSlopPx = ViewConfiguration.get(context).scaledPagingTouchSlop +
+			(extraDp * resources.displayMetrics.density).roundToInt()
+		// RecyclerView only exposes two fixed slop presets.
+		if (list != null) runCatching {
+			RecyclerView::class.java.getDeclaredField("mTouchSlop").apply {
+				isAccessible = true
+				setInt(list, touchSlopPx)
+			}
+		}.onFailure { it.printStackTraceDebug() }
+	}
+
+	/** Follow the list's real scroll so snapping, zoom, fling sensitivity and reading progress stay in sync. */
+	internal fun showSpreadTurn(list: RecyclerView, start: Int, offset: Float, dx: Int) {
+		if (offset <= EPSILON || offset >= 1f - EPSILON) return endCurl()
+		// Lift the edge being pulled. Keep that same leaf if the drag reverses or snaps back.
+		if (!isCurling || start != min(capturedTopPos, capturedBottomPos)) {
+			val rtl = list.layoutDirection == LAYOUT_DIRECTION_RTL
+			val fromEnd = if (dx == 0) offset > 0.5f else (dx < 0) != rtl
+			curlMode = if (fromEnd != rtl) CurlMode.RTL else CurlMode.LTR
+			if (width <= 0 || height <= 0 || !allocateBitmapsIfNeeded(width, height)) return endCurl()
+			capturedTopPos = if (fromEnd) start + 2 else start
+			capturedBottomPos = if (fromEnd) start else start + 2
+			captureSpread(list, initial = true)
+			smoothedTilt = if (list.scrollState == RecyclerView.SCROLL_STATE_DRAGGING) {
+				fingerTilt(downX, downY)
+			} else 0.16f
+		}
+		isCurling = true
+		curlProgress = if (capturedTopPos == start) offset else 1f - offset
+		invalidate()
 	}
 
 	/**
@@ -223,89 +250,61 @@ class PageCurlLayout @JvmOverloads constructor(
 
 		val startProgress = if (isForward) 0f else 1f
 		val endProgress = if (isForward) 1f else 0f
-		targetTilt = if (isForward) 0.13f else 0.07f
-		smoothedTilt = targetTilt
+		smoothedTilt = 0.18f
 		isCurling = true
 		curlProgress = startProgress
-
-		val durationMs = context.getAnimationDuration(android.R.integer.config_mediumAnimTime)
-			.coerceAtLeast(320L)
-			.coerceAtMost(420L)
-		startSettleAnimation(
-			fromProgress = startProgress,
-			toProgress = endProgress,
-			durationMs = durationMs,
-			onCommit = onCommit,
-		)
+		startSettleAnimation(endProgress, 420L, onCommit)
 		return true
 	}
 
 	/** Finishes any in-flight turn immediately so rapid key/button turns chain cleanly. */
 	fun commitPendingTurn() {
-		if (turnAnimator?.isRunning == true) {
-			cancelTurn(commit = true)
-			return
-		}
-		val callback = pendingTurnCallback ?: return
-		pendingTurnCallback = null
-		callback.invoke()
-		endCurl()
+		if (turnAnimator != null) cancelTurn(commit = true)
 	}
 
 	private fun startSettleAnimation(
-		fromProgress: Float,
 		toProgress: Float,
 		durationMs: Long,
 		onCommit: (() -> Unit)?,
+		initialSlope: Float = 0f,
 	) {
-		turnAnimator?.cancel()
-		pendingTurnCallback = onCommit
-		val startTilt = smoothedTilt
-		val endTilt = startTilt * 0.55f
-		turnAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-			duration = durationMs.coerceAtLeast(120L)
-			interpolator = APPLE_CURL_INTERPOLATOR
-			addUpdateListener { anim ->
-				val f = anim.animatedValue as Float
-				curlProgress = fromProgress + (toProgress - fromProgress) * f
-				smoothedTilt = startTilt + (endTilt - startTilt) * f
-				invalidate()
-			}
-			addListener(object : AnimatorListenerAdapter() {
-				private var cancelled = false
-
-				override fun onAnimationCancel(animation: Animator) {
-					cancelled = true
-				}
-
-				override fun onAnimationEnd(animation: Animator) {
-					turnAnimator = null
-					if (!cancelled) {
-						val cb = pendingTurnCallback
-						pendingTurnCallback = null
-						cb?.invoke()
-						endCurl()
-					}
-				}
-			})
-			start()
+		val fromProgress = curlProgress
+		if (abs(toProgress - fromProgress) < EPSILON) {
+			onCommit?.invoke()
+			endCurl()
+			return
 		}
-		invalidate()
+		pendingTurnCallback = onCommit
+		val animator = ValueAnimator.ofFloat(fromProgress, toProgress)
+		turnAnimator = animator
+		animator.duration = durationMs
+		// The initial slope continues a flick at its release speed. A tap starts from rest.
+		animator.interpolator = PathInterpolator(0.29f, (0.29f * initialSlope).coerceIn(0.04f, 1f), 0.27f, 1f)
+		animator.addUpdateListener {
+			curlProgress = it.animatedValue as Float
+			invalidate()
+		}
+		animator.addListener(object : AnimatorListenerAdapter() {
+			override fun onAnimationEnd(animation: Animator) {
+				if (animation !== turnAnimator) return
+				turnAnimator = null
+				val callback = pendingTurnCallback
+				pendingTurnCallback = null
+				callback?.invoke()
+				endCurl()
+			}
+		})
+		animator.start()
 	}
 
 	private fun cancelTurn(commit: Boolean) {
 		val animator = turnAnimator
 		turnAnimator = null
 		animator?.cancel()
-		if (commit) {
-			val callback = pendingTurnCallback
-			pendingTurnCallback = null
-			callback?.invoke()
-			endCurl()
-		} else {
-			pendingTurnCallback = null
-			endCurl()
-		}
+		val callback = pendingTurnCallback
+		pendingTurnCallback = null
+		if (commit) callback?.invoke()
+		endCurl()
 	}
 
 	override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -313,7 +312,6 @@ class PageCurlLayout @JvmOverloads constructor(
 		if (w != oldw || h != oldh) {
 			resetDragState()
 			cancelTurn(commit = true)
-			endCurl()
 			releaseBitmaps()
 		}
 	}
@@ -322,6 +320,7 @@ class PageCurlLayout @JvmOverloads constructor(
 		if (!isCurlEnabled || width <= 0 || height <= 0) {
 			return super.onInterceptTouchEvent(ev)
 		}
+		if (isSpread && ev.actionMasked == MotionEvent.ACTION_DOWN) downY = ev.y
 		val vp = pager ?: return super.onInterceptTouchEvent(ev)
 
 		when (ev.actionMasked) {
@@ -355,7 +354,6 @@ class PageCurlLayout @JvmOverloads constructor(
 				val y = ev.getY(idx)
 				val dx = x - downX
 				val dy = y - downY
-				val isVertical = curlMode == CurlMode.VERTICAL
 				val primaryDelta = if (isVertical) dy else dx
 				val crossDelta = if (isVertical) dx else dy
 
@@ -405,8 +403,8 @@ class PageCurlLayout @JvmOverloads constructor(
 				if (ev.getPointerId(upIndex) == activePointerId) {
 					val newIndex = if (upIndex == 0) 1 else 0
 					if (newIndex < ev.pointerCount) {
-						val oldPrimary = if (curlMode == CurlMode.VERTICAL) ev.getY(upIndex) else ev.getX(upIndex)
-						val newPrimary = if (curlMode == CurlMode.VERTICAL) ev.getY(newIndex) else ev.getX(newIndex)
+						val oldPrimary = if (isVertical) ev.getY(upIndex) else ev.getX(upIndex)
+						val newPrimary = if (isVertical) ev.getY(newIndex) else ev.getX(newIndex)
 						dragStartPrimary += (newPrimary - oldPrimary)
 						activePointerId = ev.getPointerId(newIndex)
 					}
@@ -415,6 +413,8 @@ class PageCurlLayout @JvmOverloads constructor(
 			}
 
 			MotionEvent.ACTION_UP -> {
+				val idx = ev.findPointerIndex(activePointerId)
+				if (idx >= 0) updateDragProgress(ev.getX(idx), ev.getY(idx))
 				finishDrag(cancelled = false)
 				return true
 			}
@@ -432,16 +432,8 @@ class PageCurlLayout @JvmOverloads constructor(
 		val count = vp.adapter?.itemCount ?: 0
 		if (count <= 1) return false
 
-		// Positive drag direction = user pulling to reveal next page (forward) vs previous (backward).
-		val isForward = when (curlMode) {
-			CurlMode.LTR -> primaryDelta < 0f
-			CurlMode.RTL -> primaryDelta > 0f
-			CurlMode.VERTICAL -> primaryDelta < 0f
-		}
-		val targetPos = when (curlMode) {
-			CurlMode.RTL -> if (isForward) current - 1 else current + 1
-			CurlMode.LTR, CurlMode.VERTICAL -> if (isForward) current + 1 else current - 1
-		}
+		val isForward = (primaryDelta > 0f) == (curlMode == CurlMode.RTL)
+		val targetPos = if (primaryDelta < 0f) current + 1 else current - 1
 		if (targetPos !in 0 until count) return false
 
 		val topPos = if (isForward) current else targetPos
@@ -451,51 +443,28 @@ class PageCurlLayout @JvmOverloads constructor(
 		isDragging = true
 		dragIsForward = isForward
 		dragTargetPos = targetPos
-		dragStartPrimary = if (curlMode == CurlMode.VERTICAL) y else x
+		// Keep the part of the first move beyond touch slop, even on a very quick swipe.
+		dragStartPrimary = (if (isVertical) downY else downX) + if (primaryDelta > 0f) touchSlopPx else -touchSlopPx
 		isCurling = true
-		curlProgress = if (isForward) 0f else 1f
-		updateTiltFromTouch(x, y, snap = true)
-		invalidate()
+		smoothedTilt = fingerTilt(x, y)
+		updateDragProgress(x, y)
 		return true
 	}
 
 	private fun updateDragProgress(x: Float, y: Float) {
-		val currentPrimary = if (curlMode == CurlMode.VERTICAL) y else x
-		// Distance moved in the forward-peel direction (positive = peeling forward, negative = pulling back).
-		val signedTravel = when (curlMode) {
-			CurlMode.LTR -> dragStartPrimary - currentPrimary
-			CurlMode.RTL -> currentPrimary - dragStartPrimary
-			CurlMode.VERTICAL -> dragStartPrimary - currentPrimary
-		}
-		val dragSpan = if (curlMode == CurlMode.VERTICAL) {
-			(height * VERTICAL_DRAG_SPAN_FACTOR).coerceAtLeast(1f)
-		} else {
-			(topPageRect.width() * HORIZONTAL_DRAG_SPAN_FACTOR).coerceAtLeast(1f)
-		}
-		curlProgress = if (dragIsForward) {
-			(signedTravel / dragSpan).coerceIn(0f, 1f)
-		} else {
-			// Backward drag moves opposite to forward direction (signedTravel is negative as previous page returns).
-			(1f + signedTravel / dragSpan).coerceIn(0f, 1f)
-		}
-		updateTiltFromTouch(x, y, snap = false)
+		val travel = if (isVertical) dragStartPrimary - y else dragStartPrimary - x
+		val delta = if (curlMode == CurlMode.RTL) -travel else travel
+		curlProgress = ((if (dragIsForward) 0f else 1f) + delta / dragSpan).coerceIn(0f, 1f)
+		smoothedTilt += (fingerTilt(x, y) - smoothedTilt) * 0.25f
 		invalidate()
 	}
 
-	private fun updateTiltFromTouch(x: Float, y: Float, snap: Boolean) {
-		if (curlMode == CurlMode.VERTICAL) {
-			targetTilt = 0f
-			smoothedTilt = 0f
-			return
-		}
-		val span = topPageRect.height().coerceAtLeast(1f)
-		val cornerRatio = ((y - topPageRect.top) / span).coerceIn(0f, 1f)
-		targetTilt = ((cornerRatio - 0.5f) * 0.42f).coerceIn(-MAX_TILT_RAD, MAX_TILT_RAD)
-		if (snap) {
-			smoothedTilt = targetTilt
-		} else {
-			smoothedTilt += (targetTilt - smoothedTilt) * TILT_SMOOTHING
-		}
+	/** A corner leads the turn, and pulling it toward the centre deepens the bend. */
+	private fun fingerTilt(x: Float, y: Float): Float {
+		val start = if (isVertical) downX else downY
+		val center = if (isVertical) topPageRect.centerX() else topPageRect.centerY()
+		val across = if (isVertical) x else y
+		return ((0.48f * (start - center) + 0.65f * (start - across)) / crossSpan).coerceIn(-0.32f, 0.32f)
 	}
 
 	private fun finishDrag(cancelled: Boolean) {
@@ -504,7 +473,7 @@ class PageCurlLayout @JvmOverloads constructor(
 		var primaryVel = 0f
 		if (vt != null) {
 			vt.computeCurrentVelocity(1000)
-			primaryVel = if (curlMode == CurlMode.VERTICAL) {
+			primaryVel = if (isVertical) {
 				vt.getYVelocity(activePointerId)
 			} else {
 				vt.getXVelocity(activePointerId)
@@ -533,30 +502,18 @@ class PageCurlLayout @JvmOverloads constructor(
 		val shouldCommit = !cancelled && targetPos in 0 until (vp.adapter?.itemCount ?: 0) && when {
 			directedVel >= flingThreshold -> true
 			directedVel <= -cancelThreshold -> false
-			else -> progressTowardGoal >= COMMIT_PROGRESS_THRESHOLD
+			else -> progressTowardGoal >= CURL_COMMIT_THRESHOLD
 		}
 
-		val endProgress = if (shouldCommit) {
-			if (isForward) 1f else 0f
-		} else {
-			if (isForward) 0f else 1f
-		}
+		val endProgress = if (shouldCommit == isForward) 1f else 0f
 		val remaining = abs(endProgress - curlProgress)
-		val speedFactor = (abs(directedVel) / (2600f * density)).coerceIn(0f, 1f)
-		val durationMs = ((170f + 220f * remaining) * (1f - 0.35f * speedFactor))
-			.roundToInt()
-			.toLong()
-			.coerceIn(170L, 400L)
-
+		val speed = (if (shouldCommit) directedVel else -directedVel).coerceAtLeast(0f) / dragSpan
+		val duration = ((120f + 270f * remaining) / (1f + 0.12f * speed)).toLong().coerceAtLeast(110L)
 		startSettleAnimation(
-			fromProgress = curlProgress,
 			toProgress = endProgress,
-			durationMs = durationMs,
-			onCommit = if (shouldCommit) {
-				{ vp.setCurrentItem(targetPos, false) }
-			} else {
-				null
-			},
+			durationMs = duration,
+			onCommit = if (shouldCommit) ({ vp.setCurrentItem(targetPos, false) }) else null,
+			initialSlope = speed * duration / (1000f * remaining.coerceAtLeast(EPSILON)),
 		)
 	}
 
@@ -598,6 +555,11 @@ class PageCurlLayout @JvmOverloads constructor(
 		}
 	}
 
+	override fun onDescendantInvalidated(child: View, target: View) {
+		super.onDescendantInvalidated(child, target)
+		if (pendingSlots != 0 && target is SubsamplingScaleImageView) invalidate()
+	}
+
 	override fun dispatchDraw(canvas: Canvas) {
 		val top = topBitmap
 		val bottom = bottomBitmap
@@ -605,218 +567,112 @@ class PageCurlLayout @JvmOverloads constructor(
 			super.dispatchDraw(canvas)
 			return
 		}
-		if (curlMode == CurlMode.VERTICAL) {
-			drawVerticalDepthLift(canvas, top, bottom)
-		} else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-			drawWithShader(canvas, top, bottom)
+		if (pendingSlots != 0) {
+			// Tiled images need their normal draw pass to start decoding, even under the curl.
+			super.dispatchDraw(canvas)
+			captureSpread(getChildAt(0) as RecyclerView, initial = false)
+		}
+		// Let the sheet cover the binding, then ease the last bend flat against the new spread.
+		// Its real centre gap is part of that spread and must never be drawn across the flap.
+		val t = if (isSpread && curlProgress > 0.7f) {
+			val remaining = 1f - curlProgress
+			val x = remaining / 0.3f
+			1f - remaining * x * x * (3f - 2f * x)
+		} else curlProgress
+		if (curlProgress <= EPSILON || curlProgress >= 1f - EPSILON || t == 1f) {
+			canvas.drawBitmap(if (t < 0.5f) top else bottom, 0f, 0f, null)
+			return
+		}
+
+		// Position the crest, not the base of the bend, at the drag distance. Limit the tilt
+		// on narrow pages so even the far corner keeps moving toward the spine.
+		val lift = sin(t * PI).toFloat()
+		val sheet = if (isSpread) pageSpan * 0.5f else pageSpan
+		val maxTilt = (if (isSpread) 0.28f else 0.4f) * sheet / crossSpan
+		val tilt = smoothedTilt.coerceIn(-maxTilt, maxTilt) * lift
+		val along = cos(tilt)
+		val across = sin(tilt)
+		val direction = if (curlMode == CurlMode.RTL) -1f else 1f
+		val nx = if (isVertical) across else direction * along
+		val ny = if (isVertical) along else across
+		val offset = if (isSpread) (1f - t) * sheet else (0.5f - t) * sheet
+		val cx = topPageRect.centerX() + if (isVertical) 0f else direction * offset
+		val cy = topPageRect.centerY() + if (isVertical) offset else 0f
+		val radius = min(sheet, crossSpan * 1.15f) * 0.135f * lift
+		val reveal = (t * 7f).coerceAtMost(1f)
+
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && canvas.isHardwareAccelerated) {
+			val shader = shaderPaint.shader as RuntimeShader
+			shader.setFloatUniform("fold", cx, cy, nx, ny)
+			shader.setFloatUniform("book", if (isSpread) topPageRect.centerX() else 0f, lift)
+			// A wider roll at the lifted corner tapers the curl toward the other end.
+			val taper = 1.65f * tilt / crossSpan
+			shader.setFloatUniform("bend", radius, if (isVertical) taper else 0f, if (isVertical) 0f else taper, reveal)
+			canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), shaderPaint)
 		} else {
-			drawHorizontalFallback(canvas, top, bottom)
+			drawCanvasCurl(canvas, top, bottom, cx, cy, atan2(ny, nx) * 180f / PI.toFloat(), radius, reveal)
+		}
+		// Resolve the last few pixels of curvature gradually instead of snapping on the final frame.
+		if (isSpread && offset < 2f) {
+			fallbackPaint.alpha = ((1f - offset / 2f) * 255f).roundToInt()
+			canvas.drawBitmap(bottom, 0f, 0f, fallbackPaint)
+			fallbackPaint.alpha = 255
 		}
 	}
 
-	/**
-	 * Vertical paged mode has no side spine and nowhere for a curled paper flap to fold at the top,
-	 * so it uses a silky layered lift-and-reveal: the current page glides cleanly off the top edge
-	 * with a soft drop shadow under its real bottom edge while the next page gently rises into focus.
-	 */
-	private fun drawVerticalDepthLift(canvas: Canvas, top: Bitmap, bottom: Bitmap) {
-		val w = width.toFloat()
-		val h = height.toFloat()
-		val t = curlProgress.coerceIn(0f, 1f)
-		val easedT = t * t * (3f - 2f * t)
-
+	/** In fold-local coordinates the front is always on the left and the shadow on the right. */
+	private fun drawCanvasCurl(
+		canvas: Canvas, top: Bitmap, bottom: Bitmap, cx: Float, cy: Float,
+		angle: Float, radius: Float, reveal: Float,
+	) {
+		val reach = (width + height).toFloat()
 		canvas.drawColor(readerBackgroundColor)
-
-		// 1. Underlying page gently scaling up from 95.5% -> 100% and brightening as top lifts away.
-		// Fade in smoothly over the first 12% so a taller next page never pops into the margins on frame 1.
-		val revealAlpha = ((t / 0.12f).coerceIn(0f, 1f) * 255f).roundToInt()
-		val underScale = 0.955f + 0.045f * easedT
-		fallbackPaint.alpha = revealAlpha
-		canvas.withSave {
-			scale(underScale, underScale, w * 0.5f, h * 0.5f)
-			drawBitmap(bottom, 0f, 0f, fallbackPaint)
-		}
+		fallbackPaint.alpha = (reveal * 255f).roundToInt()
+		canvas.drawBitmap(bottom, 0f, 0f, fallbackPaint)
 		fallbackPaint.alpha = 255
-		val dimAlpha = ((1f - easedT) * 72f * (revealAlpha / 255f)).roundToInt().coerceIn(0, 255)
-		if (dimAlpha > 0) {
-			tintPaint.color = Color.argb(dimAlpha, 0, 0, 0)
-			canvas.drawRect(0f, 0f, w, h, tintPaint)
-		}
-
-		// 2. Top page lifting cleanly upward off the top edge by its exact bottom coordinate so
-		// backward drags slide in immediately with zero dead zone.
-		val liftSpan = topPageRect.bottom.coerceAtLeast(1f)
-		val liftY = -liftSpan * t
-		val bottomEdgeY = topPageRect.bottom + liftY
-		if (bottomEdgeY > 0f && t > EPSILON && t < 1f - EPSILON) {
-			val shadowH = (38f * resources.displayMetrics.density * sin(t * PI).toFloat()).coerceAtLeast(1f)
-			shadowPaint.shader = LinearGradient(
-				0f, bottomEdgeY, 0f, bottomEdgeY + shadowH,
-				intArrayOf(Color.argb((120 * sin(t * PI)).toInt(), 0, 0, 0), Color.TRANSPARENT),
-				null, Shader.TileMode.CLAMP,
-			)
-			canvas.drawRect(topPageRect.left, bottomEdgeY, topPageRect.right, min(h, bottomEdgeY + shadowH), shadowPaint)
-		}
 		canvas.withSave {
-			translate(0f, liftY)
 			clipRect(topPageRect)
-			drawBitmap(top, 0f, 0f, fallbackPaint)
+			translate(cx, cy)
+			rotate(angle)
+			withSave {
+				scale(radius * 1.3f, 1f)
+				drawRect(0f, -reach, 1f, reach, castPaint)
+			}
+			clipRect(-reach, -reach, 0f, reach)
+			withSave {
+				rotate(-angle)
+				drawBitmap(top, -cx, -cy, fallbackPaint)
+			}
+			// Reflect the same sheet about its moving crease, including its actual edges.
+			scale(-1f, 1f)
+			rotate(-angle)
+			translate(-cx, -cy)
+			clipRect(topPageRect)
+			if (isSpread) {
+				withSave {
+					scale(-1f, 1f, topPageRect.centerX(), 0f)
+					drawBitmap(bottom, 0f, 0f, fallbackPaint)
+				}
+			} else {
+				drawBitmap(top, 0f, 0f, fallbackPaint)
+				tintPaint.color = ColorUtils.setAlphaComponent(paperColor, 190)
+				drawRect(topPageRect, tintPaint)
+			}
+			translate(cx, cy)
+			rotate(angle)
+			scale(-radius * 1.4f, 1f)
+			drawRect(-1f, -reach, 0f, reach, bendPaint)
 		}
 	}
 
 	@RequiresApi(Build.VERSION_CODES.TIRAMISU)
-	private fun drawWithShader(canvas: Canvas, top: Bitmap, bottom: Bitmap) {
-		val shader = (curlShader as? RuntimeShader) ?: RuntimeShader(CURL_AGSL).also { curlShader = it }
-		val w = width.toFloat()
-		val h = height.toFloat()
-		val paperColor = resolvePaperBackfaceColor()
-		val ts = topShader ?: BitmapShader(top, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).also { topShader = it }
-		val bs = bottomShader ?: BitmapShader(bottom, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).also { bottomShader = it }
-
-		shader.setInputShader("topPage", ts)
-		shader.setInputShader("bottomPage", bs)
-		shader.setFloatUniform("resolution", w, h)
-		shader.setFloatUniform(
-			"pageRect",
-			topPageRect.left,
-			topPageRect.top,
-			topPageRect.right,
-			topPageRect.bottom,
-		)
-		shader.setFloatUniform("progress", curlProgress.coerceIn(0f, 1f))
-		shader.setFloatUniform("tiltRad", smoothedTilt)
-		shader.setIntUniform("mode", curlMode.ordinal)
-		shader.setColorUniform("paperColor", Color.valueOf(paperColor))
-		shader.setFloatUniform("isDark", if (topPageIsDark) 1f else 0f)
-
-		shaderPaint.shader = shader
-		canvas.drawRect(0f, 0f, w, h, shaderPaint)
-	}
-
-	/** Clean curved-feel Canvas fallback for Android 8–12 (API 26–32), clipped to the real page rect. */
-	private fun drawHorizontalFallback(canvas: Canvas, top: Bitmap, bottom: Bitmap) {
-		val t = curlProgress.coerceIn(0f, 1f)
-		val sinT = sin(t * PI).toFloat()
-		val paperBack = resolvePaperBackfaceColor()
-		val left = topPageRect.left
-		val topY = topPageRect.top
-		val right = topPageRect.right
-		val bottomY = topPageRect.bottom
-		val pageW = (right - left).coerceAtLeast(1f)
-
-		canvas.drawColor(readerBackgroundColor)
-
-		if (curlMode == CurlMode.LTR) {
-			val foldX = right - pageW * t
-			val flapW = min(foldX - left, (right - foldX) * 0.92f).coerceAtLeast(0f)
-			val castW = (pageW * 0.14f * sinT).coerceAtLeast(1f)
-
-			canvas.withClip(foldX, 0f, width.toFloat(), height.toFloat()) {
-				drawBitmap(bottom, 0f, 0f, fallbackPaint)
-			}
-
-			shadowPaint.shader = LinearGradient(
-				foldX, 0f, foldX + castW, 0f,
-				intArrayOf(Color.argb((125 * sinT).toInt(), 0, 0, 0), Color.TRANSPARENT),
-				null, Shader.TileMode.CLAMP,
-			)
-			canvas.drawRect(foldX, topY, min(width.toFloat(), foldX + castW), bottomY, shadowPaint)
-
-			canvas.withClip(left, topY, foldX, bottomY) {
-				drawBitmap(top, 0f, 0f, fallbackPaint)
-			}
-
-			if (flapW > 1f) {
-				val flapLeft = (foldX - flapW).coerceAtLeast(left)
-				val flapShadowW = (pageW * 0.06f * sinT).coerceAtLeast(1f)
-				shadowPaint.shader = LinearGradient(
-					flapLeft - flapShadowW, 0f, flapLeft, 0f,
-					intArrayOf(Color.TRANSPARENT, Color.argb((75 * sinT).toInt(), 0, 0, 0)),
-					null, Shader.TileMode.CLAMP,
-				)
-				canvas.drawRect((flapLeft - flapShadowW).coerceAtLeast(left), topY, flapLeft, bottomY, shadowPaint)
-
-				canvas.withSave {
-					clipRect(flapLeft, topY, foldX, bottomY)
-					fallbackMatrix.reset()
-					fallbackMatrix.setScale(-1f, 1f)
-					fallbackMatrix.postTranslate(foldX * 2f, 0f)
-					drawBitmap(top, fallbackMatrix, fallbackPaint)
-					tintPaint.color = ColorUtils.setAlphaComponent(paperBack, 196)
-					drawRect(flapLeft, topY, foldX, bottomY, tintPaint)
-					shadowPaint.shader = LinearGradient(
-						flapLeft, 0f, foldX, 0f,
-						intArrayOf(
-							Color.argb((38 * sinT).toInt(), 0, 0, 0),
-							Color.argb((32 * sinT).toInt(), 255, 255, 255),
-							Color.argb((68 * sinT).toInt(), 0, 0, 0),
-						),
-						floatArrayOf(0f, 0.72f, 1f),
-						Shader.TileMode.CLAMP,
-					)
-					drawRect(flapLeft, topY, foldX, bottomY, shadowPaint)
-				}
-			}
-		} else {
-			val foldX = left + pageW * t
-			val flapW = min(right - foldX, (foldX - left) * 0.92f).coerceAtLeast(0f)
-			val castW = (pageW * 0.14f * sinT).coerceAtLeast(1f)
-
-			canvas.withClip(0f, 0f, foldX, height.toFloat()) {
-				drawBitmap(bottom, 0f, 0f, fallbackPaint)
-			}
-
-			shadowPaint.shader = LinearGradient(
-				foldX - castW, 0f, foldX, 0f,
-				intArrayOf(Color.TRANSPARENT, Color.argb((125 * sinT).toInt(), 0, 0, 0)),
-				null, Shader.TileMode.CLAMP,
-			)
-			canvas.drawRect((foldX - castW).coerceAtLeast(0f), topY, foldX, bottomY, shadowPaint)
-
-			canvas.withClip(foldX, topY, right, bottomY) {
-				drawBitmap(top, 0f, 0f, fallbackPaint)
-			}
-
-			if (flapW > 1f) {
-				val flapRight = min(right, foldX + flapW)
-				val flapShadowW = (pageW * 0.06f * sinT).coerceAtLeast(1f)
-				shadowPaint.shader = LinearGradient(
-					flapRight, 0f, flapRight + flapShadowW, 0f,
-					intArrayOf(Color.argb((75 * sinT).toInt(), 0, 0, 0), Color.TRANSPARENT),
-					null, Shader.TileMode.CLAMP,
-				)
-				canvas.drawRect(flapRight, topY, min(right, flapRight + flapShadowW), bottomY, shadowPaint)
-
-				canvas.withSave {
-					clipRect(foldX, topY, flapRight, bottomY)
-					fallbackMatrix.reset()
-					fallbackMatrix.setScale(-1f, 1f)
-					fallbackMatrix.postTranslate(foldX * 2f, 0f)
-					drawBitmap(top, fallbackMatrix, fallbackPaint)
-					tintPaint.color = ColorUtils.setAlphaComponent(paperBack, 196)
-					drawRect(foldX, topY, flapRight, bottomY, tintPaint)
-					shadowPaint.shader = LinearGradient(
-						foldX, 0f, flapRight, 0f,
-						intArrayOf(
-							Color.argb((68 * sinT).toInt(), 0, 0, 0),
-							Color.argb((32 * sinT).toInt(), 255, 255, 255),
-							Color.argb((38 * sinT).toInt(), 0, 0, 0),
-						),
-						floatArrayOf(0f, 0.28f, 1f),
-						Shader.TileMode.CLAMP,
-					)
-					drawRect(foldX, topY, flapRight, bottomY, shadowPaint)
-				}
-			}
-		}
-	}
-
-	private fun resolvePaperBackfaceColor(): Int {
-		return if (topPageIsDark) {
-			ColorUtils.blendARGB(readerBackgroundColor, Color.WHITE, 0.16f)
-		} else {
-			0xFFF4F1EA.toInt()
-		}
+	private fun prepareShader(top: Bitmap, bottom: Bitmap) {
+		val shader = shaderPaint.shader as? RuntimeShader ?: RuntimeShader(CURL_AGSL).also { shaderPaint.shader = it }
+		val clamp = Shader.TileMode.CLAMP
+		shader.setInputShader("topPage", BitmapShader(top, clamp, clamp))
+		shader.setInputShader("bottomPage", BitmapShader(bottom, clamp, clamp))
+		shader.setColorUniform("paper", paperColor)
+		topPageRect.let { shader.setFloatUniform("rect", it.left, it.top, it.right, it.bottom) }
 	}
 
 	private fun ensurePagesCaptured(topPos: Int, bottomPos: Int): Boolean {
@@ -849,37 +705,86 @@ class PageCurlLayout @JvmOverloads constructor(
 		bc.drawColor(readerBackgroundColor)
 		bottomView.draw(bc)
 
-		topBitmap?.let {
-			topPageIsDark = estimatePageIsDark(it, topPageRect)
-			topShader = BitmapShader(it, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+		val top = topBitmap ?: return false
+		paperColor = samplePaperColor(top)
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+			prepareShader(top, bottomBitmap ?: return false)
 		}
-		bottomBitmap?.let { bottomShader = BitmapShader(it, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP) }
 
 		capturedTopPos = topPos
 		capturedBottomPos = bottomPos
 		return true
 	}
 
-	/**
-	 * Samples a 3x3 grid inside [rect] to tell whether the page artwork itself is dark or light,
-	 * so white manga pages get natural off-white paper backface even on a black reader background.
-	 */
-	private fun estimatePageIsDark(bitmap: Bitmap, rect: RectF): Boolean {
-		val w = bitmap.width
-		val h = bitmap.height
-		if (w <= 0 || h <= 0) return !isReaderBackgroundLight
-		var lumSum = 0.0
-		var count = 0
-		val fracs = floatArrayOf(0.2f, 0.5f, 0.8f)
-		for (fy in fracs) {
-			val py = (rect.top + rect.height() * fy).toInt().coerceIn(0, h - 1)
-			for (fx in fracs) {
-				val px = (rect.left + rect.width() * fx).toInt().coerceIn(0, w - 1)
-				lumSum += ColorUtils.calculateLuminance(bitmap.getPixel(px, py))
-				count++
+	/** Only capture printed pages. A late image fills its own half without moving the fold. */
+	private fun captureSpread(list: RecyclerView, initial: Boolean) {
+		val top = topCanvas ?: return
+		val bottom = bottomCanvas ?: return
+		val rtl = list.layoutDirection == LAYOUT_DIRECTION_RTL
+		if (initial) {
+			top.drawColor(readerBackgroundColor)
+			bottom.drawColor(readerBackgroundColor)
+			topPageRect.setEmpty()
+			pendingSlots = 0b1111
+		}
+		val before = pendingSlots
+		for (i in 0..3) {
+			val bit = 1 shl i
+			if (pendingSlots and bit == 0) continue
+			val right = i % 2 == 1
+			val start = if (i < 2) capturedTopPos else capturedBottomPos
+			val position = if (right == rtl) start else start + 1
+			val slot = list.findViewHolderForAdapterPosition(position)?.itemView ?: continue
+			if (slot.width == 0 || slot.height == 0) continue
+			if (slot.findViewById<SubsamplingScaleImageView>(R.id.ssiv)?.isReady == false) continue
+
+			val x = if (right) slot.width.toFloat() else 0f
+			val canvas = if (i < 2) top else bottom
+			canvas.withSave {
+				translate(x, 0f)
+				clipRect(0, 0, slot.width, slot.height)
+				if (!initial) drawColor(readerBackgroundColor)
+				slot.draw(canvas)
+			}
+			if (initial) {
+				measureRenderedPageBounds(slot, slotBounds)
+				slotBounds.offset(x, 0f)
+				topPageRect.union(slotBounds)
+			}
+			pendingSlots = pendingSlots and bit.inv()
+		}
+		if (initial) {
+			if (topPageRect.isEmpty) topPageRect.set(0f, 0f, width.toFloat(), height.toFloat())
+			val margin = min(topPageRect.left, width - topPageRect.right)
+			topPageRect.left = margin
+			topPageRect.right = width - margin
+			// A loading indicator belongs to the stationary reader, never printed on the paper.
+			tintPaint.color = ColorUtils.blendARGB(readerBackgroundColor, Color.GRAY, 0.32f)
+			for (i in 0..3) {
+				if (pendingSlots and (1 shl i) == 0) continue
+				slotBounds.set(topPageRect)
+				if (i % 2 == 1) slotBounds.left = width / 2f else slotBounds.right = width / 2f
+				(if (i < 2) top else bottom).drawRect(slotBounds, tintPaint)
 			}
 		}
-		return if (count > 0) (lumSum / count) < 0.38 else !isReaderBackgroundLight
+		if ((initial || before != pendingSlots) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+			prepareShader(topBitmap ?: return, bottomBitmap ?: return)
+		}
+	}
+
+	/** A gradual change of paper tone keeps darker artwork from flashing white on the turn. */
+	private fun samplePaperColor(bitmap: Bitmap): Int {
+		var brightness = 0f
+		for (row in 1..5) {
+			val y = (topPageRect.top + topPageRect.height() * row / 6f).toInt().coerceAtMost(bitmap.height - 1)
+			for (col in 1..5) {
+				val x = (topPageRect.left + topPageRect.width() * col / 6f).toInt().coerceAtMost(bitmap.width - 1)
+				val rgb = bitmap.getPixel(x, y)
+				brightness += 0.3f * Color.red(rgb) + 0.59f * Color.green(rgb) + 0.11f * Color.blue(rgb)
+			}
+		}
+		val light = ((brightness / 25f - 42f) / 128f).coerceIn(0f, 1f)
+		return ColorUtils.blendARGB(0xFF424449.toInt(), 0xFFFAF8F2.toInt(), light)
 	}
 
 	/**
@@ -900,13 +805,13 @@ class PageCurlLayout @JvmOverloads constructor(
 				var oy = 0f
 				var v: View? = ssiv
 				while (v != null && v !== itemView) {
-					ox += v.left
-					oy += v.top
+					ox += v.x
+					oy += v.y
 					v = v.parent as? View
 				}
 				val left = (ox + origin.x).coerceIn(0f, width.toFloat())
 				val top = (oy + origin.y).coerceIn(0f, height.toFloat())
-				val right = (ox + origin.x + shownW).coerceIn(0f, width.toFloat())
+				val right = (ox + origin.x + shownW).coerceIn(0f, itemView.width.toFloat())
 				val bottom = (oy + origin.y + shownH).coerceIn(0f, height.toFloat())
 				if (right - left > 4f && bottom - top > 4f) {
 					out.set(left, top, right, bottom)
@@ -914,7 +819,7 @@ class PageCurlLayout @JvmOverloads constructor(
 				}
 			}
 		}
-		out.set(0f, 0f, width.toFloat(), height.toFloat())
+		out.set(0f, 0f, itemView.width.toFloat(), itemView.height.toFloat())
 	}
 
 	private fun allocateBitmapsIfNeeded(w: Int, h: Int): Boolean {
@@ -938,6 +843,7 @@ class PageCurlLayout @JvmOverloads constructor(
 	private fun endCurl() {
 		val wasCurling = isCurling
 		isCurling = false
+		pendingSlots = 0
 		curlProgress = 0f
 		capturedTopPos = -1
 		capturedBottomPos = -1
@@ -946,10 +852,6 @@ class PageCurlLayout @JvmOverloads constructor(
 
 	private fun releaseBitmaps() {
 		shaderPaint.shader = null
-		shadowPaint.shader = null
-		curlShader = null
-		topShader = null
-		bottomShader = null
 		topCanvas = null
 		bottomCanvas = null
 		topBitmap?.recycle()
@@ -970,182 +872,74 @@ class PageCurlLayout @JvmOverloads constructor(
 
 	private companion object {
 		const val EPSILON = 0.0005f
-		const val SWIPE_FRICTION_DP = 28
 		const val PAN_EDGE_SLOP_PX = 2f
-		const val HORIZONTAL_DRAG_SPAN_FACTOR = 0.85f
-		const val VERTICAL_DRAG_SPAN_FACTOR = 0.78f
-		const val COMMIT_PROGRESS_THRESHOLD = 0.30f
 		const val FLING_VELOCITY_DP = 420f
 		const val CANCEL_VELOCITY_DP = 360f
-		const val MAX_TILT_RAD = 0.22f
-		const val TILT_SMOOTHING = 0.18f
 
-		// Silky Apple Books settle curve: responsive launch, smooth deceleration into a soft settle.
-		val APPLE_CURL_INTERPOLATOR = PathInterpolator(0.18f, 0.74f, 0.28f, 1.0f)
-
-		/**
-		 * Analytical cylindrical page curl AGSL shader (API 33+) for horizontal reading (LTR / RTL).
-		 *
-		 * Canonical coordinate space curls right-to-left along +X; RTL mirrors X.
-		 * Bounds checks run strictly against the real rendered image rectangle ([pageRect]) so
-		 * empty top/bottom or side margins never bend, reflect, or cast phantom shadows.
-		 */
-		val CURL_AGSL = """
+		// One cross-section for every reading direction. The normal points toward the lifted edge.
+		const val CURL_AGSL = """
 			uniform shader topPage;
 			uniform shader bottomPage;
-			uniform float2 resolution;
-			uniform float4 pageRect;
-			uniform float progress;
-			uniform float tiltRad;
-			uniform int mode;
-			layout(color) uniform half4 paperColor;
-			uniform float isDark;
+			uniform float4 rect;
+			uniform float4 fold;
+			uniform float4 bend;
+			uniform float2 book;
+			layout(color) uniform half4 paper;
 
-			const float PI = 3.14159265359;
-
-			float2 toCanonical(float2 p, float2 res, int m) {
-				if (m == 1) return float2(res.x - p.x, p.y); // RTL
-				return p;
+			float edge(float2 p) {
+				float2 inset = min(p - rect.xy, rect.zw - p);
+				return min(inset.x, inset.y);
 			}
 
-			float2 fromCanonical(float2 c, float2 res, int m) {
-				if (m == 1) return float2(res.x - c.x, c.y);
-				return c;
-			}
-
-			float4 toCanonicalRect(float4 r, float2 res, int m) {
-				if (m == 1) return float4(res.x - r.z, r.y, res.x - r.x, r.w);
-				return r;
-			}
-
-			float rectEdgeDist(float2 q, float4 r) {
-				float dx = min(q.x - r.x, r.z - q.x);
-				float dy = min(q.y - r.y, r.w - q.y);
-				return min(dx, dy);
-			}
-
-			bool insideRect(float2 q, float4 r) {
-				return q.x >= r.x && q.x <= r.z && q.y >= r.y && q.y <= r.w;
-			}
-
-			float edgeCoverage(float2 q, float4 r) {
-				return smoothstep(-1.0, 1.0, rectEdgeDist(q, r));
-			}
-
-			half4 sampleBackface(float2 q, float4 r, float2 res, int m, float shade) {
-				half4 ink = topPage.eval(fromCanonical(q, res, m));
-				// Natural printed-paper bleed-through: subtle ghost of the front artwork on off-white/slate paper
-				float bleed = mix(0.22, 0.28, isDark);
-				half3 col = mix(paperColor.rgb, ink.rgb, half(bleed));
-				col *= half(shade);
-				// Crisp subtle paper-edge highlight along the page perimeter
-				float rimDist = rectEdgeDist(q, r);
-				float rim = (1.0 - smoothstep(0.0, 2.0, rimDist)) * mix(0.10, 0.08, isDark);
-				col = clamp(col + half3(rim), half3(0.0), half3(1.0));
-				return half4(col, 1.0);
-			}
-
-			half4 main(float2 fragCoord) {
-				float t = clamp(progress, 0.0, 1.0);
-				if (t <= 0.0002) return topPage.eval(fragCoord);
-				if (t >= 0.9998) return bottomPage.eval(fragCoord);
-
-				float4 rect = toCanonicalRect(pageRect, resolution, mode);
-				float pageW = max(rect.z - rect.x, 1.0);
-				float2 P = toCanonical(fragCoord, resolution, mode);
-
-				float sinT = sin(t * PI);
-				// Subtle graceful tilt toward touch corner, zeroing smoothly at both flat ends.
-				float tilt = clamp(tiltRad, -0.24, 0.24) * sinT;
-				float2 n = float2(cos(tilt), sin(tilt));
-
-				// Firm, consistent paper stiffness (~7-11% of page width): curls cleanly from the first touch.
-				float R = pageW * (0.068 + 0.042 * sinT);
-
-				float c0 = dot(float2(rect.x, rect.y), n);
-				float c1 = dot(float2(rect.z, rect.y), n);
-				float c2 = dot(float2(rect.x, rect.w), n);
-				float c3 = dot(float2(rect.z, rect.w), n);
-				float dMin = min(min(c0, c1), min(c2, c3));
-				float dMax = max(max(c0, c1), max(c2, c3));
-
-				float d0 = mix(dMax + 2.0, dMin - R - 2.0, t);
-				float d = dot(P, n) - d0;
-
-				half4 bottomCol = bottomPage.eval(fragCoord);
-				half4 topColFlat = topPage.eval(fragCoord);
-
-				float crossMargin = min(P.y - rect.y, rect.w - P.y);
-				float shadowSpanMask = smoothstep(-R * 0.35, R * 0.15, crossMargin);
-
-				// Region 1: Exposed underlying page past the cylinder crest (d > R)
-				if (d > R) {
-					float dist = d - R;
-					float sw = max(R * 1.15 * pow(max(sinT, 0.0001), 0.48), 1.0);
-					float contact = mix(0.30, 0.42, isDark) * exp(-5.6 * dist / sw);
-					float ambient = mix(0.18, 0.26, isDark) * exp(-2.0 * dist / sw);
-					float sh = clamp(contact + ambient, 0.0, 0.68) * shadowSpanMask;
-					return half4(bottomCol.rgb * half(1.0 - sh), 1.0);
+			half4 main(float2 p) {
+				// Never draw the flap or its shadow in the margins, even when page sizes differ.
+				if (edge(p) < 0.0) {
+					return mix(topPage.eval(p), bottomPage.eval(p), half(bend.w));
+				}
+				float2 n = fold.zw;
+				float2 offset = p - fold.xy;
+				float r = max(0.5, bend.x * (1.0 + dot(offset, bend.yz)));
+				float dist = dot(offset, n);
+				if (dist > 0.5) {
+					float u = dist / r;
+					float shadow = 0.23 * exp(-2.6 * u) + 0.24 * exp(-12.0 * u);
+					return half4(bottomPage.eval(p).rgb * half(1.0 - shadow), 1.0);
 				}
 
-				// Region 2: Over the curved cylinder (0 <= d <= R)
-				if (d >= 0.0) {
-					float ratio = clamp(d / R, 0.0, 1.0);
-					float theta = asin(ratio);
-					float sBack = R * (PI - theta);
-					float2 qBack = P + (sBack - d) * n;
-
-					float sFront = R * theta;
-					float2 qFront = P + (sFront - d) * n;
-
-					half4 underCol;
-					if (insideRect(qFront, rect)) {
-						half4 frontSample = topPage.eval(fromCanonical(qFront, resolution, mode));
-						float curveShade = 1.0 - 0.16 * pow(max(ratio, 0.0001), 1.45);
-						underCol = half4(frontSample.rgb * half(curveShade), 1.0);
-					} else if (crossMargin < 0.0) {
-						float reveal = smoothstep(0.0, 1.0, ratio);
-						underCol = mix(topColFlat, bottomCol, half(reveal));
+				// Unroll the front and reverse arcs of the paper back to their printed positions.
+				float d = dist + r;
+				float u = clamp(d / r, 0.0, 1.0);
+				float arc = r * asin(u);
+				float2 front = p + (arc - max(d, 0.0)) * n;
+				float2 back = p + (3.14159265 * r - arc - d - min(d, 0.0)) * n;
+				float flap = edge(back);
+				half3 color = half3(0.0);
+				if (flap < 1.0) {
+					float shade = 1.0 - 0.21 * u * u - 0.26 * exp(4.0 * min(flap, 0.0) / r);
+					color = topPage.eval(front).rgb * half(shade);
+					float coverage = smoothstep(-0.75, 0.75, edge(front));
+					if (coverage < 1.0) color = mix(bottomPage.eval(p).rgb, color, half(coverage));
+				}
+				if (flap > -1.0) {
+					half3 reverse;
+					float shade = 0.89 + 0.09 * exp(min(d, 0.0) / (2.5 * r)) - 0.31 * u * u * u;
+					float glint = (u - 0.42) * 4.0;
+					float light = 0.062 * exp(-glint * glint) + 0.095 * (1.0 - smoothstep(0.0, 2.0, flap));
+					if (book.x > 0.0) {
+						// The back of a turning leaf is the facing page of the next spread.
+						reverse = bottomPage.eval(float2(2.0 * book.x - back.x, back.y)).rgb;
+						shade = mix(1.0, shade, book.y);
+						light *= book.y;
 					} else {
-						float sh = mix(0.42, 0.56, isDark) * pow(max(sinT, 0.0001), 0.48) * shadowSpanMask;
-						underCol = half4(bottomCol.rgb * half(1.0 - sh), 1.0);
+						reverse = mix(paper.rgb, topPage.eval(back).rgb, 0.25);
 					}
-
-					float backCov = edgeCoverage(qBack, rect);
-					if (backCov > 0.001) {
-						float shade = 0.96 - 0.19 * pow(max(ratio, 0.0001), 1.35);
-						float sheenU = (ratio - 0.34) / 0.19;
-						float sheen = (1.0 - isDark * 0.55) * 0.075 * exp(-(sheenU * sheenU)) * smoothstep(0.0, 0.18, ratio);
-						half4 backCol = sampleBackface(qBack, rect, resolution, mode, shade);
-						backCol.rgb = clamp(backCol.rgb + half3(sheen), half3(0.0), half3(1.0));
-						return mix(underCol, backCol, half(backCov));
-					}
-					return underCol;
+					reverse = min(half3(1.0), reverse * half(shade) + half3(light));
+					if (flap >= 1.0) color = reverse;
+					else color = mix(color, reverse, half(smoothstep(-1.0, 1.0, flap)));
 				}
-
-				// Region 3: Flat side of fold line (d < 0) — uncurled front page possibly covered by flipped flap
-				float2 qFlap = P + (PI * R - 2.0 * d) * n;
-				half4 frontCol = topColFlat;
-
-				float flapEdgeDist = rectEdgeDist(qFlap, rect);
-				if (flapEdgeDist < 0.0) {
-					float shadowDist = -flapEdgeDist;
-					float sw = max(R * 0.50 * pow(max(sinT, 0.0001), 0.5), 1.0);
-					// Mask strictly to the front page so light/sepia empty margins never darken.
-					float sh = mix(0.24, 0.34, isDark) * exp(-3.2 * shadowDist / sw) * edgeCoverage(P, rect);
-					frontCol.rgb *= half(1.0 - sh);
-				}
-
-				float flapCov = edgeCoverage(qFlap, rect);
-				if (flapCov > 0.001) {
-					float fromSpine = clamp(-d / max(pageW * 0.45, 1.0), 0.0, 1.0);
-					float shade = 0.96 - 0.07 * fromSpine;
-					half4 flapCol = sampleBackface(qFlap, rect, resolution, mode, shade);
-					return mix(frontCol, flapCol, half(flapCov));
-				}
-
-				return frontCol;
+				if (dist > -0.5) color = mix(color, bottomPage.eval(p).rgb * 0.53, half(dist + 0.5));
+				return half4(color, 1.0);
 			}
-		""".trimIndent()
+		"""
 	}
 }

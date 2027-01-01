@@ -7,10 +7,8 @@ import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
-import android.view.ViewConfiguration
 import android.view.ViewGroup
 import androidx.core.view.children
-import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
@@ -27,9 +25,7 @@ import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.doOnPageChanged
 import org.koitharu.kotatsu.core.util.ext.findCurrentViewHolder
 import org.koitharu.kotatsu.core.util.ext.hapticFeedback
-import org.koitharu.kotatsu.core.util.ext.isAnimationsEnabled
 import org.koitharu.kotatsu.core.util.ext.observe
-import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.core.util.ext.recyclerView
 import org.koitharu.kotatsu.core.util.ext.resetTransformations
 import org.koitharu.kotatsu.databinding.FragmentReaderPagerBinding
@@ -41,7 +37,6 @@ import org.koitharu.kotatsu.reader.ui.pager.standard.PagerEventSupplier
 import org.koitharu.kotatsu.reader.ui.pager.standard.PagesAdapter
 import javax.inject.Inject
 import kotlin.math.absoluteValue
-import kotlin.math.roundToInt
 import kotlin.math.sign
 
 @AndroidEntryPoint
@@ -97,20 +92,7 @@ abstract class BasePagerReaderFragment : BaseReaderFragment<FragmentReaderPagerB
 		binding.curlLayout.attachPager(binding.pager)
 		readerAdapter?.onPageShown = ::updateSpread
 
-		viewModel.readerSettingsProducer.map { it.background }.distinctUntilChanged()
-			.observe(viewLifecycleOwner) { background ->
-				val ctx = requireContext()
-				val drawable = background.resolve(ctx)
-				val isLight = background.isLight(ctx)
-				val color = (drawable as? android.graphics.drawable.ColorDrawable)?.color
-					?: if (isLight) android.graphics.Color.WHITE else android.graphics.Color.BLACK
-				binding.curlLayout.readerBackgroundColor = color
-				binding.curlLayout.isReaderBackgroundLight = isLight
-			}
-
-		viewModel.pageAnimation.observe(viewLifecycleOwner) {
-			val isCurl = it == ReaderAnimation.ADVANCED && requireContext().isAnimationsEnabled
-			binding.curlLayout.isCurlEnabled = isCurl
+		bindPageCurl(binding.curlLayout) {
 			val transformer = when (it) {
 				ReaderAnimation.NONE -> NoAnimPageTransformer(binding.pager.orientation)
 				ReaderAnimation.DEFAULT,
@@ -122,10 +104,6 @@ abstract class BasePagerReaderFragment : BaseReaderFragment<FragmentReaderPagerB
 					view.resetTransformations()
 				}
 			}
-		}
-		viewModel.swipeFriction.observe(viewLifecycleOwner) {
-			binding.pager.setSwipeFriction(it)
-			binding.curlLayout.swipeFriction = it
 		}
 		viewModel.readerSettingsProducer.map { it.isSplitWideEnabled }.distinctUntilChanged()
 			.observe(viewLifecycleOwner) { isSplit ->
@@ -292,19 +270,6 @@ abstract class BasePagerReaderFragment : BaseReaderFragment<FragmentReaderPagerB
 		)
 	}
 
-	/** Each level of [friction] makes a swipe go further before the pager follows it; 0 is the system's own distance. */
-	private fun ViewPager2.setSwipeFriction(friction: Int) {
-		val extra = friction * SWIPE_FRICTION_DP * resources.displayMetrics.density
-		val slop = ViewConfiguration.get(context).scaledPagingTouchSlop + extra.roundToInt()
-		// RecyclerView only offers two fixed distances and has no setter for others
-		runCatching {
-			RecyclerView::class.java.getDeclaredField("mTouchSlop").apply {
-				isAccessible = true
-				setInt(recyclerView, slop)
-			}
-		}.onFailure { it.printStackTraceDebug() }
-	}
-
 	protected open fun onWheelScroll(axisValue: Float) {
 		switchPageBy(-axisValue.sign.toInt())
 	}
@@ -325,6 +290,5 @@ abstract class BasePagerReaderFragment : BaseReaderFragment<FragmentReaderPagerB
 	companion object {
 
 		const val SMOOTH_SCROLL_LIMIT = 3
-		private const val SWIPE_FRICTION_DP = 28
 	}
 }

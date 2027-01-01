@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### New
-- Natural page curl animation for manga (settings > reader > pages animation > advanced)
+- The Advanced animation now curls manga pages in horizontal, vertical and two-page modes (Settings > Reading > Page animation, choose Default to turn it off)
 - Install all button for recommended extensions in manage extensions
 
 ### Improved

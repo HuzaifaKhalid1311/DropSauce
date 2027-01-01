@@ -1,5 +1,7 @@
 package org.koitharu.kotatsu.reader.ui.pager
 
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -139,6 +141,20 @@ abstract class BaseReaderFragment<B : ViewBinding> : BaseFragment(), ZoomControl
 			}
 			addOnLayoutChangeListener(listener)
 			cont.invokeOnCancellation { removeOnLayoutChangeListener(listener) }
+		}
+	}
+
+	protected fun bindPageCurl(layout: PageCurlLayout, onAnimationChanged: (ReaderAnimation) -> Unit) {
+		viewModel.swipeFriction.observe(viewLifecycleOwner) { layout.swipeFriction = it }
+		viewModel.readerSettingsProducer.map { it.background }.distinctUntilChanged()
+			.observe(viewLifecycleOwner) { background ->
+				val ctx = layout.context
+				layout.readerBackgroundColor = (background.resolve(ctx) as? ColorDrawable)?.color
+					?: if (background.isLight(ctx)) Color.WHITE else Color.BLACK
+			}
+		viewModel.pageAnimation.observe(viewLifecycleOwner) {
+			layout.isCurlEnabled = it == ReaderAnimation.ADVANCED && layout.context.isAnimationsEnabled
+			onAnimationChanged(it)
 		}
 	}
 

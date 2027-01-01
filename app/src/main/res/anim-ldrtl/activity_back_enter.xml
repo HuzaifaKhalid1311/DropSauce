@@ -1,13 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- RTL mirror of activity_back_enter. -->
 <set xmlns:android="http://schemas.android.com/apk/res/android"
-	android:shareInterpolator="false"
+	android:duration="240"
+	android:interpolator="@android:anim/decelerate_interpolator"
+	android:showBackdrop="true"
 	android:zAdjustment="bottom">
 
 	<translate
-		android:duration="300"
-		android:fromXDelta="14%p"
-		android:interpolator="@interpolator/activity_back_curve"
+		android:fromXDelta="7%p"
 		android:toXDelta="0%" />
+
+	<alpha
+		android:fromAlpha="0.84"
+		android:toAlpha="1" />
 
 </set>

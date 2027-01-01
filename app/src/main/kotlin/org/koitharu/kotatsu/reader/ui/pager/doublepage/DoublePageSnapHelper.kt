@@ -107,6 +107,9 @@ class DoublePageSnapHelper(private val settings: AppSettings) : SnapHelper() {
 		if (firstVisiblePos == RecyclerView.NO_POSITION) {
 			return RecyclerView.NO_POSITION
 		}
+		if (layoutManager is DoublePageLayoutManager && layoutManager.isCurlEnabled) {
+			return layoutManager.curlTarget(firstVisiblePos)
+		}
 		initItemDimensionIfNeeded(layoutManager)
 		if (firstVisiblePos >= priorFirstPosition) {
 			// Scrolling toward bottom of data
@@ -251,10 +254,14 @@ class DoublePageSnapHelper(private val settings: AppSettings) : SnapHelper() {
 
 			// Apply a minimum threshold
 			if (positionsToMove == 0 && scroll.absoluteValue > itemSize * 0.2) {
-				positionsToMove = 1 * scroll.sign
+				positionsToMove = scroll.sign
 			}
 
-			val currentPosition = if (layoutDirectionHelper.isDirectionToBottom(scroll < 0)) {
+			if (llm is DoublePageLayoutManager && llm.isCurlEnabled) {
+				if (positionsToMove == 0) return calcTargetPosition(llm)
+				if (isRTL) positionsToMove = -positionsToMove
+			}
+			val currentPosition = if (isDirectionToBottom(scroll < 0)) {
 				llm.findFirstVisibleItemPosition()
 			} else {
 				llm.findLastVisibleItemPosition()
