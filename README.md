@@ -47,12 +47,12 @@ DropSauce is a free and open-source comic and novel reader for Android, built to
   <img src="assets/manga_details_page-preview.webp" alt="DropSauce details screen" width="31%" />
   <img src="assets/chapters_list-preview.webp" alt="DropSauce chapter list" width="31%" />
   <img src="assets/paged_reading_ui-preview.webp" alt="DropSauce manga reading screen" width="31%" />
-  <img src="assets/reading_ui-preview.webp" alt="DropSauce manhwa reading screen" width="31%" />
   <img src="assets/novel_reading_ui-preview.webp" alt="DropSauce novel reading screen" width="31%" />
+  <img src="assets/reading_ui-preview.webp" alt="DropSauce manhwa reading screen" width="31%" />
 </p>
 
 <p align="center">
-  <sub>Favorites | Feed | Settings | Source Browsing | Details | Chapters | Manga Reader | Webtoon Reader | Novel Reader</sub>
+  <sub>Favorites | Feed | Source Browsing | Settings | Details | Chapters | Manga Reader | Novel Reader | Webtoon Reader</sub>
 </p>
 
 ## Highlights
